@@ -197,3 +197,72 @@ keys = { kind = "none" }
 lasting = "no"
 dry_run = "none"
 params = []
+
+# The apps that may share the screen without asking again, and the apps that could be let in. Each
+# line is an app's id (and its name, when a system desktop entry gives one): ids and names are
+# read from files and from the portal, so no more is trusted than a file's content. The portal's
+# list holds how long an app was let share, not which screens or devices.
+[[actions]]
+name = "settings.screen_sharing.list"
+label = "List apps that share the screen"
+on = { kind = "nothing" }
+effect = "read"
+classes = ["app_own"]
+undo = false
+reach = "offered"
+latency = "quick"
+result = { kind = "value", v = { ty = { kind = "text", v = { max = 8000, multiline = true } }, trust = { kind = "third_party", v = { kind = "file" } } } }
+keys = { kind = "none" }
+lasting = "no"
+dry_run = "none"
+params = []
+
+# Lets one installed app see every screen and use the keyboard and the pointer without asking, until
+# it is taken back. That is control of the whole computer, so an agent may offer it but the
+# person is asked every time and a standing "always" is never offered for it (`ask_always`). The
+# confirm sheet shows only this label and the argument, so the label says all of it. Undo takes the
+# app back. The app must be one `settings.screen_sharing.list` names as one that could be allowed.
+[[actions]]
+name = "settings.screen_sharing.allow"
+label = "Let an app see every screen and use the keyboard and pointer without asking, until taken back"
+on = { kind = "nothing" }
+effect = "undoable_write"
+classes = ["app_own"]
+undo = true
+reach = "ask_always"
+latency = "quick"
+result = { kind = "nothing" }
+keys = { kind = "none" }
+lasting = "no"
+dry_run = "none"
+
+[[actions.params]]
+name = "app"
+label = "App"
+ty = { kind = "text", v = { max = 255, multiline = false } }
+need = { kind = "required" }
+sink = "inert"
+
+# Takes an app back, so it is asked the next time it wants the screen. Taking access away is safe.
+# It has no undo: putting the app back is `settings.screen_sharing.allow`, which asks the person.
+# (The manifest rules want a write to declare undo; the outcome carries no token.)
+[[actions]]
+name = "settings.screen_sharing.revoke"
+label = "Stop an app sharing the screen without asking"
+on = { kind = "nothing" }
+effect = "undoable_write"
+classes = ["app_own"]
+undo = true
+reach = "offered"
+latency = "quick"
+result = { kind = "nothing" }
+keys = { kind = "none" }
+lasting = "no"
+dry_run = "none"
+
+[[actions.params]]
+name = "app"
+label = "App"
+ty = { kind = "text", v = { max = 255, multiline = false } }
+need = { kind = "required" }
+sink = "inert"

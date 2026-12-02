@@ -17,6 +17,7 @@ caller-roles = {path = "../../identity/caller-roles"}
 settings-app-callers = {path = "../settings-app-callers"}
 settings-app-client = {path = "../settings-app-client"}
 settings-app-files = {path = "../settings-app-files"}
+settings-app-link = {path = "../settings-app-link"}
 settings-app-model = {path = "../settings-app-model"}
 action-provider = {path = "../../actions/action-provider", features = ["dbus"]}
 action-core = {path = "../../actions/action-core"}
@@ -26,6 +27,7 @@ settings-types = { path = "../../settings/settings-types" }
 account-core = {path = "../../accounts/account-core"}
 provenance = {path = "../../provenance/provenance"}
 thiserror = { workspace = true }
+tokio = {workspace = true, features = ["rt"]}
 toml = { workspace = true }
 zbus = {workspace = true, features = ["default", "tokio"]}
 
@@ -37,6 +39,8 @@ base-testkit = {path = "../../base/base-testkit", features = ["dbus"]}
 settings-app-callers = {path = "../settings-app-callers", features = ["testing"]}
 action-dbus = {path = "../../actions/action-dbus", features = ["fixture-callers"]}
 settings-app-testkit = {path = "../settings-app-testkit"}
+# The in-memory screen-sharing portal the tests let apps in and out of.
+settings-app-system = {path = "../settings-app-system", features = ["testing"]}
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros"]}

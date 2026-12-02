@@ -5,7 +5,7 @@
 //! is opened on demand, and the process leaves once no window has been open for [`IDLE`].
 
 use crate::{HEIGHT, WIDTH, ended, enter_runtime_block, environment};
-use settings_app_intents::{IntentServeError, SettingsProvider, serve_session};
+use settings_app_intents::{IntentServeError, ScreenSharing, SettingsProvider, serve_session};
 use settings_app_model::{Inbox, Notice, Outbox, Receiver, inbox};
 use settings_app_ui::{App, Env, Opening};
 use std::process::ExitCode;
@@ -76,6 +76,11 @@ pub fn run() -> ExitCode {
         env.config_home.clone(),
         outbox,
         Arc::new(env.client.clone()),
+        ScreenSharing::new(
+            env.client.screen_sharing_link(),
+            env.application_dirs.clone(),
+            env.entry_rule.clone(),
+        ),
     ) {
         Ok(provider) => provider,
         Err(fault) => {

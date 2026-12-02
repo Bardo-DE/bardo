@@ -9,6 +9,9 @@ pub(crate) const KEY_VALUE_CHARS: usize = 500;
 /// `settings.accounts.list`: one line an account, `max = 2000`.
 pub(crate) const ACCOUNTS_CHARS: usize = 2000;
 
+/// `settings.screen_sharing.list`: one line an app, `max = 8000`.
+pub(crate) const SCREEN_SHARING_CHARS: usize = 8000;
+
 /// `text` cut to at most `max` characters, the last of them an ellipsis when it was cut.
 fn cut(text: &str, max: usize) -> String {
     if text.chars().count() <= max {
@@ -31,7 +34,7 @@ pub(crate) fn many_lines(text: &str, max: usize) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{ACCOUNTS_CHARS, KEY_VALUE_CHARS, many_lines, one_line};
+    use super::{ACCOUNTS_CHARS, KEY_VALUE_CHARS, SCREEN_SHARING_CHARS, many_lines, one_line};
     use crate::manifest::manifest;
     use action_manifest::ResultShape;
     use action_vocab::ParamType;
@@ -58,6 +61,10 @@ mod tests {
     fn the_limits_are_what_the_manifest_declares() {
         assert_eq!(declared("settings.key.read"), (KEY_VALUE_CHARS, false));
         assert_eq!(declared("settings.accounts.list"), (ACCOUNTS_CHARS, true));
+        assert_eq!(
+            declared("settings.screen_sharing.list"),
+            (SCREEN_SHARING_CHARS, true)
+        );
     }
 
     #[test]

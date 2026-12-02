@@ -1,8 +1,8 @@
-//! The undo entries of settings changes: for each token, the key, the value it had and the
-//! value the change gave it. In memory only: an undo after the app restarted is `Gone`.
+//! The undo entries of what Settings did: for each token, the key, the value it had and the
+//! value the change gave it, or the app that was let share the screen. In memory only: an undo after the app restarted is `Gone`.
 
 use action_vocab::UndoToken;
-use settings_app_model::ConfigFile;
+use settings_app_model::{ConfigFile, ProgramSubject};
 use settings_types::schema::KeyPath;
 use std::collections::BTreeMap;
 
@@ -22,16 +22,25 @@ pub(crate) struct Change {
     pub after: toml::Value,
 }
 
+/// What a token takes back.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum Undo {
+    /// A setting changed.
+    Key(Change),
+    /// An app was let share the screen without asking.
+    Allowed(ProgramSubject),
+}
+
 /// The changes that can still be undone.
 #[derive(Debug, Default)]
 pub(crate) struct Journal {
     next: u64,
-    changes: BTreeMap<u64, Change>,
+    changes: BTreeMap<u64, Undo>,
 }
 
 impl Journal {
     /// Writes `change` down and returns the token that undoes it.
-    pub(crate) fn record(&mut self, change: Change) -> Option<UndoToken> {
+    pub(crate) fn record(&mut self, change: Undo) -> Option<UndoToken> {
         self.next += 1;
         self.changes.insert(self.next, change);
         while self.changes.len() > KEPT {
@@ -41,7 +50,7 @@ impl Journal {
     }
 
     /// The change `token` names, without forgetting it.
-    pub(crate) fn find(&self, token: &UndoToken) -> Option<&Change> {
+    pub(crate) fn find(&self, token: &UndoToken) -> Option<&Undo> {
         self.changes.get(&number(token)?)
     }
 
@@ -59,17 +68,17 @@ fn number(token: &UndoToken) -> Option<u64> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Change, Journal, KEPT};
-    use settings_app_model::ConfigFile;
+    use super::{Change, Journal, KEPT, Undo};
+    use settings_app_model::{ConfigFile, ProgramSubject};
     use settings_types::schema::{FilePath, KeyPath};
 
-    fn change(n: i64) -> Change {
-        Change {
+    fn change(n: i64) -> Undo {
+        Undo::Key(Change {
             file: ConfigFile::parse(&FilePath("shell/settings.toml".into())).expect("a file"),
             key: KeyPath("dock.tile_size_px".into()),
             before: toml::Value::Integer(n),
             after: toml::Value::Integer(n + 1),
-        }
+        })
     }
 
     #[test]
@@ -82,6 +91,14 @@ mod tests {
         journal.forget(&first);
         assert_eq!(journal.find(&first), None);
         assert_eq!(journal.find(&second), Some(&change(2)));
+    }
+
+    #[test]
+    fn an_allowed_app_is_kept_beside_the_changes_to_keys() {
+        let mut journal = Journal::default();
+        let app = ProgramSubject("rustdesk".to_owned());
+        let token = journal.record(Undo::Allowed(app.clone())).expect("a token");
+        assert_eq!(journal.find(&token), Some(&Undo::Allowed(app)));
     }
 
     #[test]

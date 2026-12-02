@@ -10,7 +10,8 @@ use cli::Run;
 use settings_app_client::{ClientBuilder, ClientHomes};
 use settings_app_files::{FirstRunMark, KeymapFiles, discover, find_agents_program};
 use settings_app_intents::{
-    IntentServeError, SettingsProvider, hand_over_session, search_entries, serve_session,
+    IntentServeError, ScreenSharing, SettingsProvider, hand_over_session, search_entries,
+    serve_session,
 };
 use settings_app_link::bus::BusSource;
 use settings_app_model::{Catalogue, PageKind, PageSlug, inbox};
@@ -173,6 +174,11 @@ fn settings(opening: Opening) -> ExitCode {
         config_home,
         outbox,
         Arc::new(env.client.clone()),
+        ScreenSharing::new(
+            env.client.screen_sharing_link(),
+            env.application_dirs.clone(),
+            env.entry_rule.clone(),
+        ),
     );
     // Held until the process ends: dropping the connection takes the service off the bus.
     let _service = match provider {

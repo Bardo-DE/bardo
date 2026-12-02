@@ -31,6 +31,7 @@ pub fn manifest() -> Result<ValidManifest, ManifestLoadError> {
 #[cfg(test)]
 mod tests {
     use super::manifest;
+    use action_manifest::AgentReach;
     use provenance::Effect;
 
     #[test]
@@ -39,7 +40,7 @@ mod tests {
         let m = manifest.manifest();
         assert_eq!(m.app.as_str(), "org.bardo.Settings");
         // Nothing offers to change an account or an `ai.*` row: only a key may be set, and it
-        // can be taken back.
+        // can be taken back. An app is let share the screen only on the person's yes, every time.
         let actions: Vec<(&str, Effect)> = m
             .actions
             .iter()
@@ -56,7 +57,35 @@ mod tests {
                 ("settings.accounts.list", Effect::Read),
                 ("settings.accounts.open", Effect::Read),
                 ("settings.intelligence.open", Effect::Read),
+                ("settings.screen_sharing.list", Effect::Read),
+                ("settings.screen_sharing.allow", Effect::UndoableWrite),
+                ("settings.screen_sharing.revoke", Effect::UndoableWrite),
             ]
+        );
+    }
+
+    #[test]
+    fn letting_an_app_share_the_screen_is_asked_every_time_and_the_rest_is_offered() {
+        let manifest = manifest().expect("a valid manifest");
+        let reach = |name: &str| {
+            manifest
+                .manifest()
+                .actions
+                .iter()
+                .find(|a| a.name.as_str() == name)
+                .map(|a| a.reach)
+        };
+        assert_eq!(
+            reach("settings.screen_sharing.allow"),
+            Some(AgentReach::AskAlways)
+        );
+        assert_eq!(
+            reach("settings.screen_sharing.revoke"),
+            Some(AgentReach::Offered)
+        );
+        assert_eq!(
+            reach("settings.screen_sharing.list"),
+            Some(AgentReach::Offered)
         );
     }
 }

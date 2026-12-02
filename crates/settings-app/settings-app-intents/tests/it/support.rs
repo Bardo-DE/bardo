@@ -13,8 +13,11 @@ use caller_roles::SHELL;
 use provenance::{Actor, EntityId, Label, Labelled, Source, SpaceId};
 use settings_app_callers::{BusPeers, RoleName, introduce_service, private_peers};
 use settings_app_files::{ConfigHome, discover_under};
-use settings_app_intents::{AccountsRead, AccountsSource, SettingsProvider, serve_with};
+use settings_app_intents::{
+    AccountsRead, AccountsSource, ScreenSharing, SettingsProvider, serve_with,
+};
 use settings_app_model::{Absence, AccountsPane, Catalogue, Notice, OriginRule, Receiver, inbox};
+use settings_app_system::screen_sharing::FakeScreenSharing;
 use settings_app_testkit::{Scratch, seed_schemas_settable};
 use std::sync::{Arc, Mutex};
 
@@ -53,6 +56,8 @@ impl AccountsSource for Listed {
 /// The Settings provider serving, and actiond's stand-in calling it.
 pub struct World {
     pub window: Arc<WrittenDown>,
+    /// The portal the screen-sharing actions reach.
+    pub portal: FakeScreenSharing,
     scratch: Scratch,
     proxy: IntentProviderProxy<'static>,
     bus: PrivateBus,
@@ -120,6 +125,25 @@ impl World {
 
     /// The same, with accountd answering `accounts`.
     pub async fn start_listing(test: &str, settable: &[&str], accounts: Listed) -> World {
+        World::start_sharing(
+            test,
+            settable,
+            accounts,
+            FakeScreenSharing::granting(Vec::new()),
+            &[],
+        )
+        .await
+    }
+
+    /// The same, with the portal `portal` and these installed apps: `(file, name)`, each a system
+    /// desktop entry `file.desktop` named `name`.
+    pub async fn start_sharing(
+        test: &str,
+        settable: &[&str],
+        accounts: Listed,
+        portal: FakeScreenSharing,
+        apps: &[(&str, &str)],
+    ) -> World {
         let scratch = Scratch::under(TMP, test);
         let schemas = seed_schemas_settable(&scratch.join("data"), settable);
         // The scratch folder is the person's, so it is declared a system folder, as a developer
@@ -129,6 +153,23 @@ impl World {
             &OriginRule::declared(std::slice::from_ref(&schemas)),
         );
         let catalogue = Arc::new(Catalogue::build(&found.programs));
+        let applications = scratch.join("applications");
+        std::fs::create_dir_all(&applications).expect("the applications folder");
+        for (file, name) in apps {
+            std::fs::write(
+                applications.join(format!("{file}.desktop")),
+                format!("[Desktop Entry]\nType=Application\nName={name}\nExec={file}\n"),
+            )
+            .expect("a desktop entry");
+        }
+        let real = applications
+            .canonicalize()
+            .expect("the folder that was made");
+        let sharing = ScreenSharing::new(
+            Arc::new(portal.clone()),
+            vec![real.clone()],
+            OriginRule::declared(&[real]),
+        );
         let (outbox, inbox) = inbox();
         let window = Arc::new(WrittenDown(Mutex::new(Heard {
             receiver: inbox.take().expect("the receiver"),
@@ -139,6 +180,7 @@ impl World {
             ConfigHome(scratch.join("config")),
             outbox,
             Arc::new(accounts),
+            sharing,
         )
         .expect("a provider");
 
@@ -169,6 +211,7 @@ impl World {
             .expect("proxy");
         World {
             window,
+            portal,
             scratch,
             proxy,
             bus,

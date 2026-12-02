@@ -5050,8 +5050,8 @@ crate = "settings-app-intents"
 features = "all"
 exactly = ["account-core", "action-core", "action-dbus", "action-manifest", "action-provider",
   "action-vocab", "action-wire", "base-ids", "base-time", "caller-roles", "provenance",
-  "settings-app-callers", "settings-app-client", "settings-app-files", "settings-app-model",
-  "settings-types"]
+  "settings-app-callers", "settings-app-client", "settings-app-files", "settings-app-link",
+  "settings-app-model", "settings-types"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]

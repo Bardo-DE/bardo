@@ -22,6 +22,12 @@ pub(crate) enum Ask {
     SetKey { key: KeyPath, text: String },
     /// Tell the accounts, one line each.
     ListAccounts,
+    /// Tell which apps may share the screen without asking and which could.
+    ListScreenSharing,
+    /// Let the app with this id share the screen and be controlled without asking.
+    AllowScreenSharing(String),
+    /// Take the app with this id back.
+    RevokeScreenSharing(String),
     /// Show the Accounts page.
     OpenAccounts,
     /// Show the Intelligence page.
@@ -114,6 +120,9 @@ pub(crate) fn ask(inv: &Invocation, app: &AppName) -> Result<Ask, AppRefusal> {
             text: text_arg(inv, "value")?,
         }),
         "settings.accounts.list" => Ok(Ask::ListAccounts),
+        "settings.screen_sharing.list" => Ok(Ask::ListScreenSharing),
+        "settings.screen_sharing.allow" => text_arg(inv, "app").map(Ask::AllowScreenSharing),
+        "settings.screen_sharing.revoke" => text_arg(inv, "app").map(Ask::RevokeScreenSharing),
         "settings.accounts.open" => Ok(Ask::OpenAccounts),
         "settings.intelligence.open" => Ok(Ask::OpenIntelligence),
         _ => Err(AppRefusal::Unsupported),

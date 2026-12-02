@@ -225,6 +225,13 @@ impl Client {
         ScreenSharing::over(Arc::clone(&self.screen_sharing))
     }
 
+    /// The link behind [`Client::screen_sharing`], for the intents service that lists, allows and
+    /// takes back the same apps from the command line: one way to reach the portal.
+    #[must_use]
+    pub fn screen_sharing_link(&self) -> Arc<dyn ScreenSharingLink> {
+        Arc::clone(&self.screen_sharing)
+    }
+
     /// The desktop-wide Spaces.
     #[must_use]
     pub fn spaces(&self) -> Spaces {
