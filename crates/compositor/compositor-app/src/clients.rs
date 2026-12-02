@@ -23,6 +23,7 @@ mod image;
 mod judge;
 mod probes;
 mod processes;
+mod responsible;
 mod roster;
 mod standing;
 pub use judge::{Arrival, Judge, desktop_table};

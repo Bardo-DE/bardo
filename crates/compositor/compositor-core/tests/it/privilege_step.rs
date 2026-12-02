@@ -7,9 +7,9 @@ use crate::support::headless;
 use compositor_core::lock::LockEvent;
 use compositor_core::policy::{ConnectionRole, GlobalKind, advertised_to};
 use compositor_core::privilege::{
-    ASK_TTL, ASKS_PER_MINUTE, AskSubject, Book, ClientStanding, Edit, Engine, Floor, FloorRule,
-    OPEN_ASKS, PowerOutcome, ProgramPath, REASK_AFTER, SHELL_WAIT, SandboxAppId, ServiceRole,
-    Subject, UnixSeconds, Verdict,
+    ASK_TTL, ASKS_PER_MINUTE, AskSubject, Book, ClientStanding, DesktopAppId, Edit, Engine, Floor,
+    FloorRule, OPEN_ASKS, PowerOutcome, ProgramPath, REASK_AFTER, Responsible, SHELL_WAIT,
+    SandboxAppId, ServiceRole, Subject, UnixSeconds, Verdict,
 };
 use compositor_core::time::{Mono, TimerKey};
 use compositor_core::{ClientKey, Effect, Event, Model};
@@ -359,6 +359,148 @@ fn a_program_is_asked_once_and_the_answer_is_kept() {
         Some(PowerOutcome::Allowed)
     );
     assert!(questions(&effects).is_empty());
+}
+
+fn ghostty() -> Responsible {
+    Responsible::App(DesktopAppId::parse("com.mitchellh.ghostty").expect("an app id"))
+}
+
+/// A program of any kind run in the app: what the compositor makes of a claim it has checked.
+fn in_ghostty(program: &str) -> ClientStanding {
+    ClientStanding::Responsible {
+        who: ghostty(),
+        exe: Some(path(program)),
+    }
+}
+
+/// The owner's decision (2026-12-03): the app responsible for a program is asked about and the
+/// answer kept for the app, so an interpreter, a build fresh from the compiler and a script in
+/// one app's tabs are one question, once.
+#[test]
+fn programs_in_one_app_are_one_question_and_the_answer_is_kept_for_the_app() {
+    let mut desk = Desk::with_shell();
+    desk.public(1, in_ghostty("/usr/bin/python3.13"));
+    let effects = desk.uses(1, Power::Clipboard);
+    let asked = questions(&effects);
+    assert_eq!(asked.len(), 1);
+    let (ask, _, subject, memory) = asked[0].clone();
+    assert_eq!(subject.kind, SubjectKind::ResponsibleApp);
+    assert_eq!(subject.text, "com.mitchellh.ghostty");
+    assert_eq!(
+        subject.program.as_deref(),
+        Some("/usr/bin/python3.13"),
+        "the log knows the program that runs"
+    );
+    assert_eq!(
+        memory,
+        Memory::Remembered,
+        "an interpreter in an app is kept"
+    );
+
+    let effects = desk.answers(ask, Answer::Allow);
+    assert_eq!(
+        outcome(&effects, 1, Power::Clipboard),
+        Some(PowerOutcome::Allowed)
+    );
+    let book = saved(&effects).expect("the book is saved");
+    assert_eq!(
+        book.get(&Subject::Responsible(ghostty()), Power::Clipboard),
+        Some(Verdict::Allow)
+    );
+
+    // Another program of the app, even one nothing could be remembered about, is let in.
+    desk.public(
+        2,
+        ClientStanding::Responsible {
+            who: ghostty(),
+            exe: None,
+        },
+    );
+    let effects = desk.uses(2, Power::Clipboard);
+    assert_eq!(
+        outcome(&effects, 2, Power::Clipboard),
+        Some(PowerOutcome::Allowed)
+    );
+    assert!(questions(&effects).is_empty());
+    // Another power is a question of its own, and Forget in Settings asks again.
+    assert_eq!(questions(&desk.uses(2, Power::Screen)).len(), 1);
+    let effects = desk.send(Event::PrivilegeEdited {
+        edit: Edit::Forget(Subject::Responsible(ghostty()), Power::Clipboard),
+        at: STAMP,
+    });
+    assert_eq!(
+        outcome(&effects, 1, Power::Clipboard),
+        Some(PowerOutcome::Revoked)
+    );
+}
+
+#[test]
+fn a_login_outside_the_desktop_is_one_subject() {
+    let mut desk = Desk::with_shell();
+    let login = |program: &str| ClientStanding::Responsible {
+        who: Responsible::Login,
+        exe: Some(path(program)),
+    };
+    desk.public(1, login("/usr/bin/python3"));
+    desk.public(2, login("/usr/bin/grim"));
+    let all: Vec<Effect> = [1, 2]
+        .iter()
+        .flat_map(|n| desk.uses(*n, Power::Keys))
+        .collect();
+    let asked = questions(&all);
+    assert_eq!(asked.len(), 1, "both share one question");
+    assert_eq!(asked[0].2.kind, SubjectKind::Login);
+    assert_eq!(asked[0].3, Memory::Remembered);
+}
+
+#[test]
+fn the_floor_can_refuse_an_app_or_never_keep_its_answers() {
+    let mut desk = Desk::with_shell();
+    let floor = Floor::empty()
+        .with_never_remembered_app(DesktopAppId::parse("com.mitchellh.ghostty").expect("an id"));
+    desk.send(Event::FloorLoaded(Box::new(floor)));
+    desk.public(1, in_ghostty("/usr/bin/python3.13"));
+    let asked = questions(&desk.uses(1, Power::Screen));
+    assert_eq!(asked.len(), 1);
+    assert_eq!(asked[0].3, Memory::ThisTimeOnly, "the floor names the app");
+
+    let floor = Floor::empty().with_rule(FloorRule {
+        power: Power::Keys,
+        subject: Subject::Responsible(ghostty()),
+        verdict: Verdict::Deny,
+    });
+    let mut desk = Desk::with_shell();
+    desk.send(Event::FloorLoaded(Box::new(floor)));
+    desk.public(1, in_ghostty("/usr/bin/python3.13"));
+    let effects = desk.uses(1, Power::Keys);
+    assert_eq!(
+        outcome(&effects, 1, Power::Keys),
+        Some(PowerOutcome::Denied)
+    );
+    assert!(questions(&effects).is_empty());
+}
+
+#[test]
+fn a_sandboxed_app_is_never_replaced_by_the_app_it_was_launched_from() {
+    // The compositor makes `Sandboxed` and never `Responsible` for a sandbox; the model keeps
+    // the two subjects apart even when their ids read alike.
+    let mut desk = Desk::with_shell();
+    desk.public(
+        1,
+        ClientStanding::Sandboxed {
+            app: SandboxAppId::parse("com.mitchellh.ghostty").expect("an app id"),
+            engine: Engine::Flatpak,
+        },
+    );
+    let asked = questions(&desk.uses(1, Power::Keys));
+    assert_eq!(asked[0].2.kind, SubjectKind::SandboxedApp);
+    desk.answers(desk.shown(), Answer::Allow);
+    desk.public(2, in_ghostty("/usr/bin/python3.13"));
+    assert_eq!(
+        questions(&desk.uses(2, Power::Keys)).len(),
+        1,
+        "the sandbox's answer is not the app's"
+    );
 }
 
 #[test]

@@ -9,7 +9,7 @@ use compositor_ipc::roles::SANDBOX_LAUNCHER;
 use compositor_wayland::security_context::Maker;
 
 /// The path of the image a process runs, when it could be read.
-fn image_path(exe: &Exe) -> Option<ProgramPath> {
+pub(super) fn image_path(exe: &Exe) -> Option<ProgramPath> {
     match exe {
         Exe::Read { path, .. } => ProgramPath::parse(&path.to_text()).ok(),
         _ => None,

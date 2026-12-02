@@ -78,6 +78,10 @@ wire_enum! {
         SandboxedApp = 1,
         /// A program the compositor cannot vouch for; the subject is its path, or empty.
         Unrecognised = 2,
+        /// The installed app a program runs in; the subject is its desktop entry's id.
+        ResponsibleApp = 3,
+        /// A login outside the desktop (over ssh, on a text console); the subject is plain words.
+        Login = 4,
     }
 }
 

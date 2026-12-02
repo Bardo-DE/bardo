@@ -9,6 +9,7 @@
 //! services that own them; this crate has only the [`RoleName`] type.
 
 mod cgroup;
+mod claim;
 mod error;
 mod facts;
 mod ids;
@@ -23,7 +24,10 @@ mod walk;
 
 pub mod procinfo;
 
-pub use cgroup::{CgroupPath, escape_unit, flatpak_scope_in, scope_app, unescape_unit};
+pub use cgroup::{
+    CgroupPath, Home, escape_unit, flatpak_scope_in, home_of, scope_app, unescape_unit,
+};
+pub use claim::{ANCESTORS_MAX, backed_entry};
 pub use error::{IdError, NotHeldError, ProbeError, RowError, TableError};
 pub use facts::{
     DropIns, Engine, Exe, Facts, FileTrust, Fragment, LOADER_VARIABLES, Loader, Pin, PinNeed,

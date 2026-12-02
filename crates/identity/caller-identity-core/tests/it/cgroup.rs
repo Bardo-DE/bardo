@@ -1,7 +1,8 @@
 //! Cgroup paths, unit-name escapes and the names a scope claims.
 
 use caller_identity_core::{
-    AppKey, CgroupPath, escape_unit, flatpak_scope_in, scope_app, unescape_unit,
+    AppKey, CgroupPath, Home, UnitName, escape_unit, flatpak_scope_in, home_of, scope_app,
+    unescape_unit,
 };
 
 fn cg(text: &str) -> CgroupPath {
@@ -114,4 +115,99 @@ fn a_flatpak_scope_must_spell_the_apps_own_id_and_a_number() {
         &cg("/a/app-flatpak-org.x.Foo\\x2dBar-9.scope"),
         &dashed
     ));
+}
+
+fn apps(ids: &[&str]) -> Home {
+    Home::App(
+        ids.iter()
+            .map(|id| AppKey::new(id).expect("an app"))
+            .collect(),
+    )
+}
+
+#[test]
+fn a_process_claims_the_app_or_the_login_its_units_name() {
+    let cases = [
+        (
+            "Ghostty's own tab scope",
+            "/user.slice/user-1000.slice/user@1000.service/app.slice/app-ghostty-surface-transient-1290490.scope",
+            Some(apps(&["ghostty", "surface", "transient"])),
+        ),
+        (
+            "the desktop's convention, launcher and id",
+            "/user.slice/user-1000.slice/user@1000.service/app.slice/app-gnome-org.gnome.Calculator-4242.scope",
+            Some(apps(&["org.gnome.Calculator"])),
+        ),
+        (
+            "the convention without a launcher",
+            "/user.slice/user-1000.slice/user@1000.service/app.slice/app-org.gnome.Calculator-4242.scope",
+            Some(apps(&["org.gnome.Calculator"])),
+        ),
+        (
+            "a scope the compositor started for a program",
+            "/user.slice/user-1000.slice/user@1000.service/app.slice/app-bardo-foot-41-3.scope",
+            Some(apps(&["bardo", "foot"])),
+        ),
+        (
+            "an app's service, plain and as an instance",
+            "/user.slice/user-1000.slice/user@1000.service/app.slice/app-com.mitchellh.ghostty.service",
+            Some(apps(&["com.mitchellh.ghostty"])),
+        ),
+        (
+            "an instance of an autostarted service, with an escaped dash",
+            "/user.slice/user-1000.slice/user@1000.service/app.slice/app-geoclue\\x2ddemo\\x2dagent@autostart.service",
+            Some(apps(&["geoclue-demo-agent"])),
+        ),
+        (
+            "an app's scope below its service",
+            "/user.slice/user-1000.slice/user@1000.service/app.slice/app-org.x.Foo@1.service/app-org.x.Bar-9.scope",
+            Some(apps(&["org.x.Foo"])),
+        ),
+        (
+            "Flatpak's own scope names nobody",
+            "/user.slice/user-1000.slice/user@1000.service/app.slice/app-flatpak-org.mozilla.firefox-4242.scope",
+            None,
+        ),
+        (
+            "a login over ssh",
+            "/user.slice/user-1000.slice/session-c15.scope",
+            Some(Home::Login(
+                UnitName::new("session-c15.scope").expect("a unit"),
+            )),
+        ),
+        (
+            "a session scope a user's own manager made is no login",
+            "/user.slice/user-1000.slice/user@1000.service/app.slice/session-3.scope",
+            None,
+        ),
+        (
+            "a desktop service",
+            "/user.slice/user-1000.slice/user@1000.service/app.slice/bardo-shell.service",
+            None,
+        ),
+        (
+            "a scope with no random part",
+            "/app.slice/app-ghostty.scope",
+            None,
+        ),
+        (
+            "a random part that is no word",
+            "/app.slice/app-org.x.Foo-not!.scope",
+            None,
+        ),
+        ("an empty name", "/app.slice/app-.service", None),
+        ("garbage", "/a/b/c", None),
+    ];
+    for (what, path, want) in cases {
+        assert_eq!(home_of(&cg(path)), want, "{what}");
+    }
+}
+
+#[test]
+fn a_scope_that_is_not_the_conventions_is_no_display_claim() {
+    // The display claim (Dock grouping) stays strict: only `[launcher-]<id>-<n>.scope`.
+    let path = "/app.slice/app-ghostty-surface-transient-1290490.scope";
+    assert_eq!(scope_app(&cg(path)), None);
+    let service = "/app.slice/app-org.x.Foo@1.service";
+    assert_eq!(scope_app(&cg(service)), None);
 }

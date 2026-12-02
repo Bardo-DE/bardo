@@ -3,7 +3,7 @@
 //! library when the connection is accepted; the model never reads a process.
 
 use super::limits::{MAX_ROLE_BYTES, MAX_SUBJECT_BYTES};
-use super::subject::{Engine, ProgramPath, SandboxAppId, Subject};
+use super::subject::{Engine, LOGIN_TEXT, ProgramPath, Responsible, SandboxAppId, Subject};
 use crate::error::CoreError;
 use desktop_protocols::vocab::SubjectKind;
 
@@ -68,6 +68,15 @@ pub enum ClientStanding {
         /// The engine that vouches for it.
         engine: Engine,
     },
+    /// A program that runs in an app the person knows, or in a login outside the desktop: the
+    /// app is asked about and its answer kept, whatever the program is (a script, a build fresh
+    /// from the compiler). The composition root makes it only for a claim it has checked.
+    Responsible {
+        /// The app, or the login.
+        who: Responsible,
+        /// The program's image, when it could be read: for the log, never what is asked about.
+        exe: Option<ProgramPath>,
+    },
     /// A program nothing can be remembered about: an image the person can write, a hidden
     /// image, a peer that is gone, one that changed its image after connecting.
     Unverified {
@@ -83,6 +92,9 @@ pub struct AskSubject {
     pub kind: SubjectKind,
     /// Its path or app id, or its file name, or nothing.
     pub text: String,
+    /// The program that actually runs (its image path, or its file name for a program nothing
+    /// can name), for the log. The shell is never told.
+    pub program: Option<String>,
 }
 
 impl ClientStanding {
@@ -116,13 +128,15 @@ impl ClientStanding {
                 app: app.clone(),
                 engine: *engine,
             }),
+            ClientStanding::Responsible { who, .. } => Some(Subject::Responsible(who.clone())),
             ClientStanding::Service { exe: None, .. } | ClientStanding::Unverified { .. } => None,
         }
     }
 
     /// The program or app this connection is, as text: the image path of a program (or of a
-    /// service whose image is known), the id of a sandboxed app. Nothing for a connection that
-    /// cannot be named (an unverified program, a service whose image is not known).
+    /// service whose image is known), the id of a sandboxed or responsible app. Nothing for a
+    /// connection that cannot be named (an unverified program, a service whose image is not
+    /// known).
     #[must_use]
     pub fn subject_text(&self) -> Option<&str> {
         match self {
@@ -130,7 +144,25 @@ impl ClientStanding {
                 Some(exe.as_str())
             }
             ClientStanding::Sandboxed { app, .. } => Some(app.as_str()),
+            ClientStanding::Responsible { who, .. } => Some(match who {
+                Responsible::App(app) => app.as_str(),
+                Responsible::Login => LOGIN_TEXT,
+            }),
             ClientStanding::Service { exe: None, .. } | ClientStanding::Unverified { .. } => None,
+        }
+    }
+
+    /// The program that actually runs, as text for the log: its image path, or the file name of
+    /// one nothing can name. Nothing for a sandboxed app (its image is not the host's).
+    #[must_use]
+    pub fn program_text(&self) -> Option<&str> {
+        match self {
+            ClientStanding::Service { exe, .. } | ClientStanding::Responsible { exe, .. } => {
+                exe.as_ref().map(ProgramPath::as_str)
+            }
+            ClientStanding::Program { exe } => Some(exe.as_str()),
+            ClientStanding::Unverified { exe_name } => exe_name.as_deref(),
+            ClientStanding::Sandboxed { .. } => None,
         }
     }
 
@@ -161,10 +193,12 @@ impl ClientStanding {
             Some(subject) => AskSubject {
                 kind: subject.kind(),
                 text: subject.text().to_owned(),
+                program: self.program_text().map(str::to_owned),
             },
             None => AskSubject {
                 kind: SubjectKind::Unrecognised,
                 text: self.unnamed_text(),
+                program: self.program_text().map(str::to_owned),
             },
         }
     }

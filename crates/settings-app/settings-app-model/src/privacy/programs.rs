@@ -1,5 +1,5 @@
 //! What a program is called and what it looks like. The program is known by its proven identity
-//! (the image path, or the sandboxed app's id, that the grant book stores), never by what a
+//! (the image path, or the app's id, that the grant book stores), never by what a
 //! desktop entry says about itself: an entry names a program only when it is a system one (in a
 //! folder only an administrator can change) whose launch line or app id is that identity. Any
 //! other program is shown by its file name and the folder it runs from, so a same-user program
@@ -83,8 +83,8 @@ impl DesktopApp {
         self.origin == SchemaOrigin::System
     }
 
-    /// Whether this is the sandboxed app `id`: by its Flatpak id, or its entry's id.
-    fn is_sandboxed(&self, id: &str) -> bool {
+    /// Whether this is the app `id`: by its Flatpak id, or its entry's id.
+    fn is_app(&self, id: &str) -> bool {
         self.flatpak.as_deref() == Some(id) || self.id == id
     }
 
@@ -147,7 +147,7 @@ impl ProgramBook {
     fn app_of(&self, subject: &ProgramSubject) -> Option<&DesktopApp> {
         let mut system = self.apps.iter().filter(|app| app.is_system());
         match subject.kind() {
-            SubjectKind::Sandboxed => system.find(|app| app.is_sandboxed(&subject.0)),
+            SubjectKind::App => system.find(|app| app.is_app(&subject.0)),
             SubjectKind::PrivacyProgram => {
                 system.find(|app| app.runs(&subject.0, &self.system_bins))
             }
@@ -163,7 +163,7 @@ impl ProgramBook {
             .map(|app| app.name.as_str())
             .filter(|name| !name.is_empty());
         let (fallback, place) = match subject.kind() {
-            SubjectKind::Sandboxed => (Some(subject.0.as_str()).filter(|id| !id.is_empty()), None),
+            SubjectKind::App => (Some(subject.0.as_str()).filter(|id| !id.is_empty()), None),
             SubjectKind::PrivacyProgram => (file_name(&subject.0), folder_of(&subject.0)),
         };
         let place = place.filter(|_| named.is_none());

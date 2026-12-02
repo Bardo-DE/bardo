@@ -113,26 +113,100 @@ fn is_word(text: &str) -> bool {
     !text.is_empty() && text.bytes().all(|b| b.is_ascii_alphanumeric())
 }
 
+/// The dash-separated words of the app name an `app-…` unit spells: `app-<name>-<random>.scope`
+/// or `app-<name>[@<instance>].service` (systemd's desktop naming: `<name>` is `[<launcher>-]<id>`).
+fn app_words(segment: &str) -> Option<Vec<&str>> {
+    let rest = segment.strip_prefix("app-")?;
+    let name = match rest.strip_suffix(".scope") {
+        Some(scope) => {
+            let (name, random) = scope.rsplit_once('-')?;
+            is_word(random).then_some(name)?
+        }
+        None => rest.strip_suffix(".service")?.split('@').next()?,
+    };
+    (!name.is_empty()).then(|| name.split('-').collect())
+}
+
 /// The app a launcher's scope names, as a **claim**: `app-[<launcher>-]<id>-<n>.scope` anywhere in the path.
 ///
 /// Anyone may run `systemd-run --user --scope -u app-<id>-1`, so this is for display and grouping,
 /// never for authorisation. Flatpak's own scopes name nobody here.
 #[must_use]
+#[expect(
+    clippy::case_sensitive_file_extension_comparisons,
+    reason = "a unit's type suffix is case-sensitive; it is not a file extension"
+)]
 pub fn scope_app(cgroup: &CgroupPath) -> Option<AppKey> {
-    cgroup.segments().find_map(|segment| {
-        let unit = segment.strip_prefix("app-")?.strip_suffix(".scope")?;
-        let parts: Vec<&str> = unit.split('-').collect();
-        let (id, random) = match parts.as_slice() {
-            [id, random] => (*id, *random),
-            [launcher, id, random] if is_word(launcher) && *launcher != FLATPAK_LAUNCHER => {
-                (*id, *random)
-            }
-            _ => return None,
-        };
-        if !is_word(random) {
-            return None;
-        }
-        AppKey::new(&unescape_unit(id)?).ok()
+    cgroup
+        .segments()
+        .filter(|segment| segment.ends_with(".scope"))
+        .find_map(|segment| {
+            let id = match app_words(segment)?.as_slice() {
+                [id] => *id,
+                [launcher, id] if is_word(launcher) && *launcher != FLATPAK_LAUNCHER => *id,
+                _ => return None,
+            };
+            AppKey::new(&unescape_unit(id)?).ok()
+        })
+}
+
+/// Where a process's cgroup says it lives, as a **claim**: any process of the same user can start
+/// a unit under an `app-…` name, so a consumer checks the claim before it relies on it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Home {
+    /// An app's unit (`app-[<launcher>-]<id>[-<n>].scope`, or `app-<id>[@<instance>].service`):
+    /// the ids the name could spell, the likeliest first. A name that follows systemd's
+    /// convention spells one; a launcher that adds words of its own (Ghostty's
+    /// `app-ghostty-surface-transient-<n>.scope`) spells each of its words.
+    App(Vec<AppKey>),
+    /// A login session of the login manager (`session-<id>.scope` directly under the user's
+    /// slice): a login outside the desktop's own units, over ssh or on a text console. The
+    /// scope's name tells one session from another.
+    Login(UnitName),
+}
+
+/// The ids an app unit's name words could spell (see [`Home::App`]). Flatpak's own scopes name
+/// nobody here: the sandbox's metadata does.
+fn app_candidates(words: &[&str]) -> Vec<AppKey> {
+    let ids: &[&str] = match words {
+        [] | [FLATPAK_LAUNCHER, _, ..] => &[],
+        [id] => std::slice::from_ref(id),
+        [launcher, id] if is_word(launcher) => std::slice::from_ref(id),
+        many => many,
+    };
+    ids.iter()
+        .filter(|word| !word.bytes().all(|b| b.is_ascii_digit()))
+        .filter_map(|word| unescape_unit(word))
+        .filter_map(|id| AppKey::new(&id).ok())
+        .collect()
+}
+
+/// The login session scope in `slice`/`unit`, when `unit` is one directly under a user's slice.
+#[expect(
+    clippy::case_sensitive_file_extension_comparisons,
+    reason = "a unit's type suffix is case-sensitive; it is not a file extension"
+)]
+fn login_scope(slice: &str, unit: &str) -> Option<UnitName> {
+    let under_user = slice.starts_with("user-") && slice.ends_with(".slice");
+    let id = unit.strip_prefix("session-")?.strip_suffix(".scope")?;
+    (under_user && is_word(id))
+        .then(|| UnitName::new(unit).ok())
+        .flatten()
+}
+
+/// Where the path says the process lives: in an app's unit, else in a login session. An app's unit
+/// anywhere in the path wins, so a login shell's job inside an app's scope is the app's.
+#[must_use]
+pub fn home_of(cgroup: &CgroupPath) -> Option<Home> {
+    let segments: Vec<&str> = cgroup.segments().collect();
+    let app = segments.iter().find_map(|segment| {
+        let ids = app_candidates(&app_words(segment)?);
+        (!ids.is_empty()).then_some(Home::App(ids))
+    });
+    app.or_else(|| {
+        segments
+            .windows(2)
+            .find_map(|pair| login_scope(pair[0], pair[1]).map(Home::Login))
     })
 }
 

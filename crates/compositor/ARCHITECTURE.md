@@ -166,16 +166,40 @@ the protocol layer (wave 2: `pa2-ccore` is this half, the others follow it).
   sent once per public connection, right after `Event::ClientConnected`. `ClientStanding` is core's
   own small vocabulary: `Service { role, exe }` (a row of the desktop's callers table), `Program
   { exe }` (a root-owned image), `Sandboxed { app, engine }` (vouched for by the sandbox, never by a
-  name), `Unverified { exe_name }` (a writable or hidden image, a peer that is gone, a program that
+  name), `Responsible { who, exe }` (the app the program runs in, or a login outside the desktop;
+  see "The responsible app" below), `Unverified { exe_name }` (a writable or hidden image, a peer that is gone, a program that
   changed its image after connecting). The composition root converts the caller-identity library's
   standing into it; core never reads a process and links no identity library. Until the event
   arrives a public client is `Unverified` (fail closed). A client that is later reported as someone
   else loses every power it was given and every question it waited on.
-- **A grant binds to a `Subject`** (`Program(path)` or `Sandboxed { app, engine }`), never to a
-  display name or a claimed app id. `Unverified` clients and interpreters (`python*`, `perl`,
+- **A grant binds to a `Subject`** (`Program(path)`, `Sandboxed { app, engine }` or
+  `Responsible(App(id) | Login)`), never to a display name or a claimed app id. `Unverified` clients and interpreters (`python*`, `perl`,
   `ruby`, `node`, `deno`, `bun`, `java`, `lua*`, `sh`, `bash`, `zsh`, `fish`, `wine*`, plus the
   floor's `[never_remember]`) are asked with `Memory::ThisTimeOnly` (Allow Once) and nothing about
-  them is written to the book or read from it.
+  them is written to the book or read from it, unless they run in an app (next point).
+- **The responsible app** (the owner's decision of 2026-12-03, the Mac's model). A privacy question
+  is asked about, and its answer saved for, the app the person launched that is responsible for
+  the process, not the process: a script, an interpreter or a build fresh from the compiler run in
+  a terminal tab is asked as the terminal, once per power, kept until revoked in Settings. The
+  composition root (`compositor-app/src/clients/responsible.rs`) reads the client's cgroup
+  (`caller_identity_core::home_of`): in an app's unit (`app-[<launcher>-]<id>[-<n>].scope`, or
+  `app-<id>[@<instance>].service`; Ghostty's tab scopes, `app-ghostty-surface-transient-<n>.scope`,
+  spell the id as their first word) the responsible app is the installed app's desktop entry id;
+  in a login session scope directly under the user's slice (ssh, a text console), other than the
+  one the compositor itself runs in, it is one subject, "a login outside the desktop"; anywhere
+  else it stays the program. A sandbox's identity is never replaced, and the desktop's own
+  services (`Service`) are unchanged. The floor's rules and `[never_remember] apps = [...]` name
+  responsible apps (`subject = { responsible_app = "<id>" }` or `{ login = true }`).
+  *The claim is checked.* A unit name is a claim any process of the same user can make, so an
+  app counts only when `caller_identity_core::backed_entry` agrees: a desktop entry in
+  `/usr/share/applications` or `/usr/local/share/applications` names the app (its id, or its last
+  dotted part, so `ghostty` names `com.mitchellh.ghostty`), the entry and the program its `Exec`
+  starts are root-owned all the way up, and some ancestor of the client, up its parent chain, runs
+  exactly that program. If any part fails, the program keeps its own subject. This is a speed
+  bump, not a boundary: the chain is read from `/proc` by number (a parent that exits and has its
+  number reused could be mistaken), a same-user process can run the real program under a
+  preloaded library, and it can edit the person's book anyway. It stops a scope renamed by a
+  script that is not below the app.
 - **Use.** The protocol layer sends `Event::PrivilegeUse { client, power }` at the first use of a
   gated power and holds the request (at most `HELD_REQUESTS`) until `Effect::Resolve { client,
   power, outcome }` says `Allowed` (replay), `Denied` (the protocol's denial) or `Revoked` (end the
@@ -189,6 +213,11 @@ the protocol layer (wave 2: `pa2-ccore` is this half, the others follow it).
   connection. Questions wait `SHELL_WAIT` for a shell after start, are not shown while the lock is
   up, time out after `ASK_TTL` (the deadline timer is `TimerKey::AskDeadline`, armed and cancelled
   through the usual timer effects), and are not asked again for `REASK_AFTER` after a dismissal.
+  The sheet names the app ("Ghostty would like to ...", with Allow and Don't Allow; Allow saves):
+  the wire carries `subject_kind` `responsible_app` with the entry's id, which the shell turns into
+  the entry's name, or `login` with plain words. `handlers/consent.rs` logs every question at info
+  level (subject kind and text, the program that actually runs, the power, whether the answer is
+  kept and why not), never a window's contents or a key.
 - **The records.** The root reads `/etc/bardo/privacy.toml` (the floor, `Floor::from_toml`, strict:
   a wrong file is an error) and the person's `privacy.toml` in the state directory
   (`Book::from_toml`, lenient: an unreadable row is dropped) and sends `Event::FloorLoaded` and

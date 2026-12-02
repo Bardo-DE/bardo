@@ -4,9 +4,11 @@
 
 use super::Vetting;
 use super::image::PinnedImage;
+use super::responsible::{own_session, responsible};
 use super::standing::{client_standing, maker_of, peer_of};
 use crate::privacy::{SystemDir, writable_image};
 use account_core::PeerIdentity;
+use caller_identity_core::UnitName;
 use compositor_core::privilege::{ClientStanding, Floor};
 use compositor_ipc::dbus::peer::{Pinned, Prober, Table, judge};
 use compositor_ipc::dbus::{RealProc, TableFiles};
@@ -86,23 +88,31 @@ pub struct Judge {
     table: Table,
     /// Where the administrator's floor is read from, for [`writable_image`].
     system: SystemDir,
+    /// The login session the compositor itself runs in, if it runs in one: its programs are the
+    /// desktop's own, not a login outside the desktop.
+    session: Option<UnitName>,
 }
 
 impl Judge {
     /// A judge over `table`, reading the system's `/proc`, for a run whose floor is in `system`.
+    /// It knows of no login session the compositor runs in.
     #[must_use]
     pub fn new(table: Table, system: SystemDir) -> Judge {
         Judge {
             prober: Prober::new(RealProc::system()),
             table,
             system,
+            session: None,
         }
     }
 
-    /// A judge over the desktop's own table ([`desktop_table`]).
+    /// A judge over the desktop's own table ([`desktop_table`]), for the login session this
+    /// compositor runs in.
     #[must_use]
     pub fn desktop(system: SystemDir) -> Judge {
-        Judge::new(desktop_table(&system), system)
+        let judge = Judge::new(desktop_table(&system), system);
+        let session = own_session(judge.prober.fs());
+        Judge { session, ..judge }
     }
 
     /// Who the program on the other end of `stream` is, under the administrator's `floor` as the
@@ -116,13 +126,13 @@ impl Judge {
             return Arrival::unknown();
         };
         let found = judge(&facts, &self.table);
-        let standing = writable_image(
-            &self.system,
-            floor,
-            &found,
-            &facts.exe,
+        let known = responsible(
+            self.prober.fs(),
+            self.session.as_ref(),
+            &facts,
             client_standing(&found, &facts.exe),
         );
+        let standing = writable_image(&self.system, floor, &found, &facts.exe, known);
         Arrival {
             peer: peer_of(&found),
             standing: Vetting::Judged {
@@ -152,11 +162,14 @@ mod tests {
             panic!("a public client is always judged");
         };
         // This test binary is no desktop service (the table is empty): a program the system
-        // owns, or one the person can write (the build folder), or one that could not be read.
+        // owns, or one the person can write (the build folder), or one that could not be read;
+        // or, when the run itself sits in an app's tab or a login, the app or the login.
         assert!(
             matches!(
                 standing,
-                ClientStanding::Program { .. } | ClientStanding::Unverified { .. }
+                ClientStanding::Program { .. }
+                    | ClientStanding::Unverified { .. }
+                    | ClientStanding::Responsible { .. }
             ),
             "{standing:?}"
         );

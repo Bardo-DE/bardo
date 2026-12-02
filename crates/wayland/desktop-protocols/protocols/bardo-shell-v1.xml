@@ -206,6 +206,8 @@
       <entry name="program" value="0" summary="a program whose image the system owns; the subject is its path"/>
       <entry name="sandboxed_app" value="1" summary="a sandboxed app; the subject is its app id"/>
       <entry name="unrecognised" value="2" summary="a program the compositor cannot vouch for; the subject is its path, or empty when none is known"/>
+      <entry name="responsible_app" value="3" summary="the installed app a program runs in; the subject is its desktop entry's id"/>
+      <entry name="login" value="4" summary="a login outside the desktop; the subject is plain words naming it"/>
     </enum>
 
     <enum name="memory">
@@ -668,7 +670,7 @@
       <arg name="ask" type="uint" summary="the ask's id; the answer and the withdrawal name it"/>
       <arg name="power" type="uint" enum="power"/>
       <arg name="subject_kind" type="uint" enum="subject_kind"/>
-      <arg name="subject" type="string" summary="the program's path or the sandboxed app's id, at most 4096 bytes"/>
+      <arg name="subject" type="string" summary="the program's path, or the app's id, at most 4096 bytes"/>
       <arg name="memory" type="uint" enum="memory"/>
     </event>
 

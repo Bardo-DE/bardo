@@ -24,7 +24,8 @@ pub const DENIED_WORD: &str = "off";
 /// The word of a row's value that says nobody has answered: the program asks first.
 pub(super) const ASK_WORD: &str = "ask";
 
-/// What the compositor calls a program: its path on disk, or the id of its sandboxed app.
+/// What the compositor calls a program: its path on disk, the id of its sandboxed app, the id of
+/// the app it runs in, or the words that name a login outside the desktop.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ProgramSubject(pub String);
 
@@ -33,18 +34,19 @@ pub struct ProgramSubject(pub String);
 pub enum SubjectKind {
     /// A program, named by the path of its image.
     PrivacyProgram,
-    /// A sandboxed app, named by its id.
-    Sandboxed,
+    /// An app, named by its id (a sandboxed app, or the app a program runs in), or a login
+    /// outside the desktop, named by plain words.
+    App,
 }
 
 impl ProgramSubject {
-    /// A path names a program; anything else is a sandboxed app's id.
+    /// A path names a program; anything else names an app.
     #[must_use]
     pub fn kind(&self) -> SubjectKind {
         if self.0.starts_with('/') {
             SubjectKind::PrivacyProgram
         } else {
-            SubjectKind::Sandboxed
+            SubjectKind::App
         }
     }
 }

@@ -80,7 +80,10 @@ fn short(administrator: bool, subject: &Subject) -> String {
     let who = u8::from(administrator);
     let kind = match subject.kind() {
         SubjectKind::Program => 0_u8,
-        _ => 1,
+        SubjectKind::SandboxedApp => 1,
+        SubjectKind::ResponsibleApp => 2,
+        SubjectKind::Login => 3,
+        SubjectKind::Unrecognised => 4,
     };
     let engine = match subject {
         Subject::Sandboxed {

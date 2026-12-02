@@ -58,8 +58,12 @@ fn entries_are_read_in_the_order_of_their_folders_and_name_the_program_they_star
     assert_eq!(loupe.icon, None, "an icon no theme has is no icon");
     assert_eq!(
         ProgramSubject("org.gnome.Loupe".to_owned()).kind(),
-        SubjectKind::Sandboxed
+        SubjectKind::App
     );
+    // A login outside the desktop has no entry: the words that name it are its name.
+    let login = book.look_of(&ProgramSubject("A login outside the desktop".to_owned()));
+    assert_eq!(login.name.as_deref(), Some("A login outside the desktop"));
+    assert_eq!(login.icon, None);
 }
 
 #[test]

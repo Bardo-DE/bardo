@@ -8,6 +8,7 @@
 //! lock   = "deny"
 //! [never_remember]
 //! programs = ["/usr/bin/python3.13"]
+//! apps     = ["com.mitchellh.ghostty"]
 //! [[rule]]
 //! power   = "clipboard"
 //! subject = { program = "/usr/bin/cliphist" }
@@ -17,7 +18,7 @@
 use super::book::Verdict;
 use super::floor::{Floor, FloorRule};
 use super::limits::{MAX_FILE_BYTES, MAX_FLOOR_RULES, MAX_NEVER_REMEMBER};
-use super::subject::ProgramPath;
+use super::subject::{DesktopAppId, ProgramPath};
 use super::subject_dto::SubjectDto;
 use desktop_protocols::vocab::Power;
 use serde::Deserialize;
@@ -79,6 +80,8 @@ impl Defaults {
 struct Never {
     #[serde(default)]
     programs: Vec<String>,
+    #[serde(default)]
+    apps: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -113,7 +116,8 @@ impl Floor {
         }
         let file: InFloor = toml::from_str(text)?;
         if file.rule.len() > MAX_FLOOR_RULES
-            || file.never_remember.programs.len() > MAX_NEVER_REMEMBER
+            || file.never_remember.programs.len() + file.never_remember.apps.len()
+                > MAX_NEVER_REMEMBER
         {
             return Err(FloorError::TooMany);
         }
@@ -134,6 +138,16 @@ impl Floor {
                 ProgramPath::parse(program)
                     .ok()
                     .map(|path| floor.with_never_remembered(path))
+                    .ok_or(FloorError::Subject)
+            })?;
+        let floor = file
+            .never_remember
+            .apps
+            .iter()
+            .try_fold(floor, |floor, app| {
+                DesktopAppId::parse(app)
+                    .ok()
+                    .map(|app| floor.with_never_remembered_app(app))
                     .ok_or(FloorError::Subject)
             })?;
         file.rule.into_iter().try_fold(floor, |floor, rule| {

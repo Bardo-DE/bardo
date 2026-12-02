@@ -49,7 +49,9 @@ pub use limits::{
 pub use rows::PrivacyRow;
 pub use standing::{AskSubject, ClientStanding, ServiceRole};
 pub use step::PowerOutcome;
-pub use subject::{Engine, ProgramPath, SandboxAppId, Subject};
+pub use subject::{
+    DesktopAppId, Engine, LOGIN_TEXT, ProgramPath, Responsible, SandboxAppId, Subject,
+};
 
 pub(crate) use step::Input;
 

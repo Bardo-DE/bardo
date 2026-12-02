@@ -3,7 +3,8 @@
 //! and one from the compositor look alike. Pure.
 //!
 //! A program is named from the desktop entries only when the compositor vouches for it: a root-held
-//! image (its entry's `Exec` is that image) or a sandboxed app (its id). A program it cannot vouch
+//! image (its entry's `Exec` is that image), a sandboxed app (its id) or the app a program runs in
+//! (its entry's id). A program it cannot vouch
 //! for is called by its file name: a user-writable program could otherwise write an entry that
 //! names it "Firefox".
 
@@ -24,17 +25,16 @@ const NAME_MAX_CHARS: usize = 48;
 /// The installed app `subject` is, when the compositor vouches for the subject.
 fn app_of<'a>(subject: &ConsentSubject, apps: &'a AppIndex) -> Option<&'a App> {
     match subject.kind {
-        SubjectKind::SandboxedApp => apps
-            .apps
-            .iter()
-            .find(|app| is_sandboxed(app, &subject.text)),
+        SubjectKind::SandboxedApp | SubjectKind::ResponsibleApp => {
+            apps.apps.iter().find(|app| is_app(app, &subject.text))
+        }
         SubjectKind::Program => apps.apps.iter().find(|app| runs_image(app, &subject.text)),
-        SubjectKind::Unrecognised => None,
+        SubjectKind::Unrecognised | SubjectKind::Login => None,
     }
 }
 
-/// Whether `app` is the Flatpak app `id`.
-fn is_sandboxed(app: &App, id: &str) -> bool {
+/// Whether `app` is the app `id`: the Flatpak app of that id, or the entry of that id.
+fn is_app(app: &App, id: &str) -> bool {
     let entry = app.id.0.strip_suffix(".desktop").unwrap_or(&app.id.0);
     app.flatpak.as_deref() == Some(id) || entry == id
 }
@@ -61,7 +61,10 @@ fn file_name(path: &str) -> Option<&str> {
 pub(super) fn subject_name(subject: &ConsentSubject, apps: &AppIndex) -> String {
     let named = app_of(subject, apps).map(|app| app.name.clone());
     let fallback = match subject.kind {
-        SubjectKind::SandboxedApp => Some(subject.text.as_str()).filter(|id| !id.is_empty()),
+        // A login's text is the plain words that name it.
+        SubjectKind::SandboxedApp | SubjectKind::ResponsibleApp | SubjectKind::Login => {
+            Some(subject.text.as_str()).filter(|id| !id.is_empty())
+        }
         SubjectKind::Program | SubjectKind::Unrecognised => file_name(&subject.text),
     };
     let name = named

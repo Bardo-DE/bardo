@@ -84,7 +84,8 @@ each feature:
 
 ## Open questions
 
-- Session grants for a terminal agent: the command line knows only "a terminal"; MCP names the
-  client and its session. Whether grants should key on the MCP session, the terminal's process
-  tree, or both, is decided with the permission-prompt work.
+- Grants for a terminal agent: decided 2026-12-03, the responsible app (macOS's model). A privacy
+  question is asked about, and its answer kept for, the app the person launched that is responsible
+  for the process (a terminal, for a tool run in one of its tabs), not the process; nothing is
+  specific to agents. See the compositor's ARCHITECTURE.md, consent section.
 - Watch delivery on `bardo-do`: a long-lived process per watch, or a socket the terminal holds.

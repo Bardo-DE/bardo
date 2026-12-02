@@ -92,7 +92,8 @@ fn a_program_is_named_by_its_entry_only_when_the_desktop_vouches_for_it() {
     let mut viewer = test_app("viewer", "Viewer");
     viewer.exec = "/usr/bin/viewer %U".to_owned();
     let cat = test_app("cat", "Cat");
-    let index = AppIndex::new(vec![cat, loupe, viewer]);
+    let ghostty = test_app("com.mitchellh.ghostty", "Ghostty");
+    let index = AppIndex::new(vec![cat, loupe, viewer, ghostty]);
     let subject = |kind, text: &str| ConsentSubject {
         kind,
         text: text.to_owned(),
@@ -127,6 +128,21 @@ fn a_program_is_named_by_its_entry_only_when_the_desktop_vouches_for_it() {
             "a sandboxed app with no entry: its id",
             subject(SubjectKind::SandboxedApp, "org.other.App"),
             "org.other.App",
+        ),
+        (
+            "the app a program runs in: its entry",
+            subject(SubjectKind::ResponsibleApp, "com.mitchellh.ghostty"),
+            "Ghostty",
+        ),
+        (
+            "the app a program runs in, with no entry here: its id",
+            subject(SubjectKind::ResponsibleApp, "org.other.App"),
+            "org.other.App",
+        ),
+        (
+            "a login outside the desktop: the words that name it",
+            subject(SubjectKind::Login, "A login outside the desktop"),
+            "A login outside the desktop",
         ),
         (
             "nothing known",

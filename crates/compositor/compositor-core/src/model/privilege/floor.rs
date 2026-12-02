@@ -1,10 +1,10 @@
-//! The administrator's floor: what an unlisted program gets, programs that are never
+//! The administrator's floor: what an unlisted program gets, programs and apps that are never
 //! remembered, and pre-approvals or refusals by program. Read-only for the compositor; the text
 //! codec is in `floor_codec.rs`.
 
 use super::book::Verdict;
 use super::limits::{MAX_FLOOR_RULES, MAX_NEVER_REMEMBER};
-use super::subject::{ProgramPath, Subject};
+use super::subject::{DesktopAppId, ProgramPath, Responsible, Subject};
 use desktop_protocols::vocab::{Memory, Power};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -59,6 +59,7 @@ fn is_interpreter(path: &ProgramPath) -> bool {
 pub struct Floor {
     fallbacks: BTreeMap<Power, bool>,
     never: BTreeSet<ProgramPath>,
+    never_apps: BTreeSet<DesktopAppId>,
     rules: Vec<FloorRule>,
 }
 
@@ -89,15 +90,33 @@ impl Floor {
     }
 
     /// The floor that never remembers answers about `program` (ignored when it already names
-    /// [`MAX_NEVER_REMEMBER`]).
+    /// [`MAX_NEVER_REMEMBER`] programs and apps).
     #[must_use]
     pub fn with_never_remembered(self, program: ProgramPath) -> Floor {
-        if self.never.len() >= MAX_NEVER_REMEMBER {
+        if self.never_named() >= MAX_NEVER_REMEMBER {
             return self;
         }
         let mut never = self.never;
         never.insert(program);
         Floor { never, ..self }
+    }
+
+    /// The floor that never remembers answers about the responsible app `app` (the program an
+    /// app runs does not matter: it is the app that is asked about). Ignored when it already
+    /// names [`MAX_NEVER_REMEMBER`] programs and apps.
+    #[must_use]
+    pub fn with_never_remembered_app(self, app: DesktopAppId) -> Floor {
+        if self.never_named() >= MAX_NEVER_REMEMBER {
+            return self;
+        }
+        let mut never_apps = self.never_apps;
+        never_apps.insert(app);
+        Floor { never_apps, ..self }
+    }
+
+    /// How many programs and apps the floor never remembers.
+    fn never_named(&self) -> usize {
+        self.never.len() + self.never_apps.len()
     }
 
     /// Whether an unlisted program is refused without being asked for `power` (otherwise it is
@@ -123,14 +142,20 @@ impl Floor {
 
     /// Whether an answer about `subject` is kept ([`Memory::Remembered`]) or lasts for one
     /// connection ([`Memory::ThisTimeOnly`]): never for an interpreter or a program the floor
-    /// names.
+    /// names, nor for a responsible app the floor names. An interpreter run inside an app is not
+    /// the subject (the app is), so its answer is kept.
     #[must_use]
     pub fn remembers(&self, subject: &Subject) -> Memory {
         match subject {
             Subject::Program(path) if is_interpreter(path) || self.never.contains(path) => {
                 Memory::ThisTimeOnly
             }
-            Subject::Program(_) | Subject::Sandboxed { .. } => Memory::Remembered,
+            Subject::Responsible(Responsible::App(app)) if self.never_apps.contains(app) => {
+                Memory::ThisTimeOnly
+            }
+            Subject::Program(_) | Subject::Sandboxed { .. } | Subject::Responsible(_) => {
+                Memory::Remembered
+            }
         }
     }
 
@@ -159,6 +184,10 @@ impl Floor {
             .never
             .into_iter()
             .fold(merged, Floor::with_never_remembered);
+        let merged = other
+            .never_apps
+            .into_iter()
+            .fold(merged, Floor::with_never_remembered_app);
         other.rules.into_iter().fold(merged, Floor::with_rule)
     }
 }

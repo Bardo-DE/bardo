@@ -17,7 +17,7 @@ use compositor_wayland::consent::{ConsentHandler, Ledger, release_gate};
 use compositor_wayland::handler::EventSink;
 use compositor_wayland::{gamma, output_management, output_power, virtual_keyboard};
 use compositor_wayland::{wlr_toplevel, workspace};
-use desktop_protocols::vocab::{AskId, Memory, Power};
+use desktop_protocols::vocab::{AskId, Memory, Power, SubjectKind};
 use smithay::reexports::wayland_server::backend::ClientId;
 use smithay::wayland::input_method::InputMethodSeat;
 
@@ -119,7 +119,10 @@ fn end_served(state: &mut State, power: Power, id: &ClientId) {
     }
 }
 
-/// `Effect::AskPermission`: the question goes to the shell.
+/// `Effect::AskPermission`: the question goes to the shell. Every question is logged here, the one
+/// place it opens on the person's screen: who is asked about (the app or the program) and the
+/// program that actually runs, the power, and whether the answer is kept and, if not, why.
+/// Never what a window shows or what a key types.
 pub(crate) fn ask(
     state: &mut State,
     ask: AskId,
@@ -127,8 +130,35 @@ pub(crate) fn ask(
     subject: &AskSubject,
     memory: Memory,
 ) {
+    tracing::info!(
+        ask = ask.get(),
+        ?power,
+        subject_kind = ?subject.kind,
+        subject = %subject.text,
+        program = subject.program.as_deref().unwrap_or("unknown"),
+        ?memory,
+        why_not_kept = not_kept_because(subject.kind, memory).unwrap_or("kept"),
+        "asking the person"
+    );
     let now = state.clock.now();
     shell_permission::apply_ask(&mut state.wl.bardo_shell, ask, power, subject, memory, now);
+}
+
+/// Why an answer about `kind` of subject is not kept, when `memory` says it is not.
+fn not_kept_because(kind: SubjectKind, memory: Memory) -> Option<&'static str> {
+    match (memory, kind) {
+        (Memory::Remembered, _) => None,
+        (Memory::ThisTimeOnly, SubjectKind::Unrecognised) => {
+            Some("the program cannot be recognised (not a program the system owns, or it changed)")
+        }
+        (Memory::ThisTimeOnly, SubjectKind::Program) => {
+            Some("an interpreter, or a program the administrator's list names")
+        }
+        (Memory::ThisTimeOnly, SubjectKind::ResponsibleApp) => {
+            Some("the administrator's list names the app")
+        }
+        (Memory::ThisTimeOnly, SubjectKind::SandboxedApp | SubjectKind::Login) => Some("not kept"),
+    }
 }
 
 /// `Effect::WithdrawAsk`: the question is taken back from the shell.

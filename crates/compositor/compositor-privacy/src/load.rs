@@ -47,7 +47,7 @@ fn forgetting_gone(store: &dyn PrivacyStore, book: Book) -> Book {
     }
     book.retained(|grant| match &grant.subject {
         Subject::Program(path) => store.program_exists(path.as_str()),
-        Subject::Sandboxed { .. } => true,
+        Subject::Sandboxed { .. } | Subject::Responsible(_) => true,
     })
 }
 

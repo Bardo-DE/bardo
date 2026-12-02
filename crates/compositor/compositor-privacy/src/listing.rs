@@ -68,6 +68,7 @@ fn subject_words(subject: &Subject) -> String {
         Subject::Sandboxed { app, engine } => {
             format!("{} ({engine:?})", app.as_str())
         }
+        Subject::Responsible(_) => subject.text().to_owned(),
     }
 }
 

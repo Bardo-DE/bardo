@@ -2,8 +2,9 @@
 //! person's book (precedence), the book's and the floor's text, and the caps.
 
 use compositor_core::privilege::{
-    Book, BookError, Decision, Engine, Floor, FloorError, FloorRule, Grant, MAX_FILE_BYTES,
-    MAX_GRANTS, ProgramPath, SandboxAppId, Subject, UnixSeconds, Verdict, decide, decide_trusted,
+    Book, BookError, Decision, DesktopAppId, Engine, Floor, FloorError, FloorRule, Grant,
+    MAX_FILE_BYTES, MAX_GRANTS, ProgramPath, Responsible, SandboxAppId, Subject, UnixSeconds,
+    Verdict, decide, decide_trusted,
 };
 use desktop_protocols::vocab::{Memory, Power, WireCode};
 use proptest::prelude::*;
@@ -17,6 +18,12 @@ fn flatpak(id: &str) -> Subject {
         app: SandboxAppId::parse(id).expect("an app id"),
         engine: Engine::Flatpak,
     }
+}
+
+fn app(id: &str) -> Subject {
+    Subject::Responsible(Responsible::App(
+        DesktopAppId::parse(id).expect("an app id"),
+    ))
 }
 
 fn grant(power: Power, subject: Subject, verdict: Verdict, at: i64) -> Grant {
@@ -42,6 +49,8 @@ fn any_subject() -> impl Strategy<Value = Subject> {
         ])
         .prop_map(program),
         proptest::sample::select(vec!["org.gnome.Loupe", "org.example.Tool"]).prop_map(flatpak),
+        proptest::sample::select(vec!["com.mitchellh.ghostty", "org.example.Term"]).prop_map(app),
+        Just(Subject::Responsible(Responsible::Login)),
     ]
 }
 
@@ -512,4 +521,106 @@ fn a_refusal_in_the_floor_beats_its_own_pre_approval() {
                 })
             });
     assert_eq!(floor.rule(&grim, Power::Screen), Some(Verdict::Deny));
+}
+
+#[test]
+fn an_app_is_remembered_whatever_program_it_runs_unless_the_floor_names_the_app() {
+    let ghostty = app("com.mitchellh.ghostty");
+    let floor = Floor::empty();
+    assert_eq!(floor.remembers(&ghostty), Memory::Remembered);
+    assert_eq!(
+        floor.remembers(&Subject::Responsible(Responsible::Login)),
+        Memory::Remembered
+    );
+    // Asked once, with an answer that is kept; then the book decides.
+    let none = Book::empty();
+    assert_eq!(
+        decide(&floor, &none, Some(&ghostty), Power::Clipboard),
+        Decision::Ask(Memory::Remembered)
+    );
+    let allowed = Book::empty().with(grant(Power::Clipboard, ghostty.clone(), Verdict::Allow, 1));
+    assert_eq!(
+        decide(&floor, &allowed, Some(&ghostty), Power::Clipboard),
+        Decision::Open
+    );
+    // Another app is another subject.
+    assert_eq!(
+        decide(
+            &floor,
+            &allowed,
+            Some(&app("org.example.Term")),
+            Power::Clipboard
+        ),
+        Decision::Ask(Memory::Remembered)
+    );
+
+    // The floor never keeps an app's answers, and so never reads one from the book.
+    let never = Floor::empty()
+        .with_never_remembered_app(DesktopAppId::parse("com.mitchellh.ghostty").expect("an id"));
+    assert_eq!(never.remembers(&ghostty), Memory::ThisTimeOnly);
+    assert_eq!(
+        decide(&never, &allowed, Some(&ghostty), Power::Clipboard),
+        Decision::Ask(Memory::ThisTimeOnly)
+    );
+    // A refusal of the floor still stands over an allow in the book.
+    let refused = Floor::empty().with_rule(FloorRule {
+        power: Power::Clipboard,
+        subject: ghostty.clone(),
+        verdict: Verdict::Deny,
+    });
+    assert_eq!(
+        decide(&refused, &allowed, Some(&ghostty), Power::Clipboard),
+        Decision::Closed
+    );
+}
+
+#[test]
+fn the_book_and_the_floor_read_and_write_the_responsible_app_forms() {
+    let book = Book::empty()
+        .with(grant(
+            Power::Screen,
+            app("com.mitchellh.ghostty"),
+            Verdict::Allow,
+            5,
+        ))
+        .with(grant(
+            Power::Keys,
+            Subject::Responsible(Responsible::Login),
+            Verdict::Deny,
+            6,
+        ));
+    let text = book.to_toml().expect("writes");
+    assert!(
+        text.contains("responsible_app = \"com.mitchellh.ghostty\""),
+        "{text}"
+    );
+    assert!(text.contains("login = true"), "{text}");
+    let back = Book::from_toml(&text).expect("reads");
+    assert_eq!(back.dropped, 0);
+    assert_eq!(back.value, book);
+
+    let wrong = "version = 1\n[[grant]]\npower = \"screen\"\nanswer = \"allow\"\nat = 1\nsubject = { login = false }\n";
+    let loaded = Book::from_toml(wrong).expect("reads");
+    assert_eq!(
+        (loaded.dropped, loaded.value.len()),
+        (1, 0),
+        "no login = false"
+    );
+
+    let floor = Floor::from_toml(
+        "[never_remember]\napps = [\"com.mitchellh.ghostty\"]\n[[rule]]\npower = \"keys\"\nanswer = \"deny\"\nsubject = { login = true }\n",
+    )
+    .expect("reads");
+    assert_eq!(
+        floor.remembers(&app("com.mitchellh.ghostty")),
+        Memory::ThisTimeOnly
+    );
+    assert_eq!(
+        floor.rule(&Subject::Responsible(Responsible::Login), Power::Keys),
+        Some(Verdict::Deny)
+    );
+    assert!(matches!(
+        Floor::from_toml("[never_remember]\napps = [\"not an id\"]\n"),
+        Err(FloorError::Subject)
+    ));
 }
