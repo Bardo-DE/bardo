@@ -10,6 +10,9 @@ assembler, a roster, side-conversation capture, an idle pass, restart recovery, 
 folder, which wins where it differs) with the gating research, the persistent-agent research and
 the voice area spec; this file is the map of the code that freezes those interfaces.
 `CONVENTIONS.md` holds the rules; `FINDINGS.md` the open items and every `todo!()`.
+`docs/agent-interface.md` is the design for how agents reach actions (the edges, and what the
+manifest takes from MCP: watches, suggestions, asking for a missing value, list changes, finding
+actions in steps).
 
 Reading order: section 1 (find the crate), section 3 (find the home), section 4 (find the
 trait), section 5 (the gate in one picture), section 6 (copy the recipe).
