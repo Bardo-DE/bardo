@@ -2824,7 +2824,9 @@ features = ["media", "pane"]
 # 608 when ui-blitz took the window protocol from desktop-protocols instead of its own copy (phase 4.4).
 # 609 when the appearance enums moved out of ui-style into appearance-settings (phase 4.1, likewise).
 # 610 when the kinds and format families moved out of anyview-core into file-types (phase 4.7: same code).
-max = 610
+# 611 when sevenz-rust2 went to 0.21 for RUSTSEC-2026-0624 (extraction outside the folder); it reads LZMA
+# through lzma-rust2 now.
+max = 611
 why = "the launcher links the peek, so growth here is growth of its binary"
 
 [[budget]]
@@ -2833,7 +2835,8 @@ features = "none"
 # 202 in the script; 212 since the monorepo moves, as above.
 # 213 when ui-core's machine and stamp code moved into base-machine (phase 3.4: same code).
 # 214 when the kinds and format families moved out of anyview-core into file-types (phase 4.7: same code).
-max = 214
+# 215 when sevenz-rust2 went to 0.21 for RUSTSEC-2026-0624; it reads LZMA through lzma-rust2 now.
+max = 215
 why = "the headless peek is what a mail client or a terminal links to look at a file"
 
 # The lock file holds none of the libmpv, libav and picture-codec bindings at all, so a dev-dependency cannot
