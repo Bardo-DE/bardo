@@ -68,6 +68,7 @@ ignore = [
 # unused and it goes. Ours follow the newest version in the tree.
 multiple-versions = "deny"
 skip = [
+    { crate = "cfb@0.7.3", reason = "kept by infer (newest here: 0.16.0)" },
     { crate = "aes@0.8.4", reason = "kept by oo7 (newest here: 0.9.3)" },
     { crate = "annotate-snippets@0.11.5", reason = "kept by bindgen (newest here: 0.12.16)" },
     { crate = "arrayvec@0.5.2", reason = "kept by pretty (newest here: 0.7.8)" },
