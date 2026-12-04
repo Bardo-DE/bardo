@@ -296,7 +296,7 @@ the compositor for the acceptance scripts. Handlers become table-testable by str
 2. `handlers/<protocol>/decide.rs` (make the file a directory once it has one): every decision
    as a pure function returning a value; body of the handler stays under about 15 lines.
 3. `handlers/mod.rs`: `mod <protocol>;`.
-4. `state.rs`: the `delegate_*!` line (the only file naming them), the bound global as an
+4. `state.rs`: the `delegate_dispatch2!` line (the only file naming it), the bound global as an
    `Option<..>` field of `HostState` (drop order: after the surfaces), and its bind in
    `HostState::bind`.
 5. Surface the effect to shells only through a `HostEvent` variant (`event.rs`); a new public

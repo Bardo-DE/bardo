@@ -119,7 +119,7 @@ pub fn parse(file: &str) -> Protocol {
     loop {
         match reader.read_event() {
             Ok(Event::Start(element)) => {
-                let tag = String::from_utf8_lossy(element.name().as_ref()).into_owned();
+                let tag = element.name().as_ref().to_owned();
                 open(&mut protocol, &stack, &tag, &element);
                 stack.push(tag);
             }
@@ -205,6 +205,6 @@ fn attribute(element: &BytesStart, key: &str) -> Option<String> {
     element
         .attributes()
         .map(|attr| attr.expect("well-formed attribute"))
-        .find(|attr| attr.key.as_ref() == key.as_bytes())
-        .map(|attr| String::from_utf8_lossy(&attr.value).into_owned())
+        .find(|attr| attr.key.as_ref() == key)
+        .map(|attr| attr.value.into_owned())
 }

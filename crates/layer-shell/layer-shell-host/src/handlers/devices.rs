@@ -67,7 +67,7 @@ impl HostState {
     /// `TimerRequest::Repeat*`), plus the text input and the data device. Those two belong to
     /// the seat, not to the keyboard, so a keyboard that comes back reuses them.
     fn make_keyboard(&mut self, qh: &QueueHandle<Self>, seat: &wl_seat::WlSeat) {
-        if let Ok(keyboard) = self.seat.get_keyboard::<Self, Self>(qh, seat, None) {
+        if let Ok(keyboard) = self.seat.get_keyboard::<Self>(qh, seat, None) {
             self.input.keyboard = Some(keyboard);
         }
         if let Some(text_input) = &mut self.text_input {

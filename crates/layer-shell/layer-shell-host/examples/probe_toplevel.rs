@@ -18,10 +18,7 @@ use smithay_client_toolkit::shell::xdg::window::{
 };
 use smithay_client_toolkit::shm::slot::SlotPool;
 use smithay_client_toolkit::shm::{Shm, ShmHandler};
-use smithay_client_toolkit::{
-    delegate_compositor, delegate_output, delegate_registry, delegate_shm, delegate_xdg_shell,
-    delegate_xdg_window, registry_handlers,
-};
+use smithay_client_toolkit::{delegate_dispatch2, delegate_registry, registry_handlers};
 use wayland_client::globals::registry_queue_init;
 use wayland_client::protocol::{wl_output, wl_shm, wl_surface::WlSurface};
 use wayland_client::{Connection, Dispatch, QueueHandle, delegate_noop};
@@ -300,12 +297,8 @@ impl ProvidesRegistryState for Probe {
     registry_handlers![OutputState];
 }
 
-delegate_compositor!(Probe);
-delegate_output!(Probe);
-delegate_shm!(Probe);
-delegate_xdg_shell!(Probe);
-delegate_xdg_window!(Probe);
 delegate_registry!(Probe);
+delegate_dispatch2!(Probe);
 delegate_noop!(Probe: ignore WpFractionalScaleManagerV1);
 delegate_noop!(Probe: ignore WpViewporter);
 delegate_noop!(Probe: ignore WpViewport);

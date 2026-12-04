@@ -16,7 +16,7 @@ computer-use-geometry = {path = "../../models/computer-use-geometry"}
 computer-use-desktop = {path = "../computer-use-desktop"}
 computer-use-types = {path = "../computer-use-types"}
 keyboard-types = {workspace = true, features = ["serde"]}
-xkbcommon = {version = "0.8", default-features = false}
+xkbcommon = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 thiserror = { workspace = true }
 

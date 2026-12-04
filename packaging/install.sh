@@ -10,7 +10,8 @@
 #   --destdir DIR  a staging root put in front of every path (default $DESTDIR, else none)
 #   --sysconfdir   where the accounts' and inference caller tables go (default $SYSCONFDIR, else /etc); memory, actions and computer-use always use /etc/bardo; models writes nothing there
 #   --tree DIR     the bardo tree (default $BARDO_TREE, else the parent of packaging/)
-#   --no-build     do not build: install the programs already in <tree>/target (or $CARGO_TARGET_DIR) release folder
+#   --no-build     do not build: install the programs already in the build folder's release folder ($CARGO_TARGET_DIR, else
+#                  ~/.cache/bardo/install-build, kept between installs)
 #   --check        change nothing: look for what the desktop needs on this machine (Fedora, Ubuntu/Debian, Arch;
 #                  the family comes from /etc/os-release) and print the exact dnf, apt or pacman line for what
 #                  is missing; exit 1 when something needed is missing. --runtime-only leaves out the build tools
@@ -45,7 +46,8 @@
 #
 # Builds. The tree pins Rust 1.100.0 (rust-toolchain.toml) and needs rustup (a distro's rust package is the wrong
 # version). The tree is one cargo workspace: every program the selected components install is built by one
-# `cargo build --release --locked -p ...` into <tree>/target (or $CARGO_TARGET_DIR), as you, then each component's
+# `cargo build --release --locked -p ...` into $CARGO_TARGET_DIR, else ~/.cache/bardo/install-build (kept between
+# installs, so a reinstall rebuilds only what changed), as you, then each component's
 # installer runs with --no-build. The build runs from / with --manifest-path (install/cargo.sh), so the tree's own cargo
 # config is never read and the system's own linker is used; no linker is asked for or installed.
 #
@@ -130,7 +132,9 @@ destdir=${destdir%/}
 prefix=${prefix%/}
 case "$tree" in /*) ;; *) die "--tree must be an absolute path" ;; esac
 tree=${tree%/}
-target_dir=${CARGO_TARGET_DIR:-$tree/target}
+# One build folder kept between installs (not <tree>/target): a later install from a new tree reuses
+# every outside crate it already built and recompiles only what changed.
+target_dir=${CARGO_TARGET_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/bardo/install-build}
 
 # root_prefix: where a program that root runs, or that the input service believes for being root's file, goes (input-broker, key-remap,
 # mouse-gestures). Anyone who can replace the program could run their own code in its place: the prefix is used only when every

@@ -13,7 +13,7 @@ publish.workspace = true
 [dependencies]
 wayland-client = { workspace = true }
 wayland-protocols-plasma = { workspace = true, features = ["client"] }
-xkbcommon = { version = "0.8", default-features = false }
+xkbcommon = { workspace = true }
 
 [lints]
 workspace = true

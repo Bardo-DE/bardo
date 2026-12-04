@@ -1,5 +1,6 @@
 //! Rendering one surface and presenting it, with the popup refit and the scroll wake it raises.
 
+use smithay_client_toolkit::compositor::FrameCallbackData;
 use std::time::Instant;
 
 use crate::error::{Recovery, Result};
@@ -60,7 +61,7 @@ pub(super) fn render(state: &mut HostState, id: SurfaceId) -> Result<()> {
         blur,
     );
     let wl = surface.role.wl_surface().clone();
-    wl.frame(&state.qh, wl.clone());
+    wl.frame(&state.qh, FrameCallbackData(wl.clone()));
     let target = FrameTarget {
         buffer: surface.buffer(),
         content: surface.content(),

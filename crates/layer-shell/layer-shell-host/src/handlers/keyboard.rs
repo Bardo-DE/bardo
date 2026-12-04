@@ -101,7 +101,7 @@ impl KeyboardHandler for HostState {
         // Start (or restart, replacing any key already repeating) the repeat timer; the
         // context re-synthesizes repeated presses from `self.input.repeating` on
         // every firing (sctk's own repeat source is not used, since it must name the
-        // calloop data type and `delegate_keyboard!` names the non-generic `HostState`).
+        // calloop data type and `delegate_dispatch2!` names the non-generic `HostState`).
         self.input.repeating = Some(event);
         self.timers.push(TimerRequest::RepeatStart {
             delay: self.input.repeat_delay,

@@ -10,7 +10,9 @@
 use std::io::Read;
 use std::os::fd::AsFd;
 
-use smithay_client_toolkit::compositor::{CompositorHandler, CompositorState, Region};
+use smithay_client_toolkit::compositor::{
+    CompositorHandler, CompositorState, FrameCallbackData, Region,
+};
 use smithay_client_toolkit::output::{OutputHandler, OutputState};
 use smithay_client_toolkit::registry::{ProvidesRegistryState, RegistryState};
 use smithay_client_toolkit::shell::WaylandSurface;
@@ -23,10 +25,7 @@ use smithay_client_toolkit::shell::xdg::window::{
 };
 use smithay_client_toolkit::shm::slot::SlotPool;
 use smithay_client_toolkit::shm::{Shm, ShmHandler};
-use smithay_client_toolkit::{
-    delegate_compositor, delegate_layer, delegate_output, delegate_registry, delegate_shm,
-    delegate_xdg_shell, delegate_xdg_window, registry_handlers,
-};
+use smithay_client_toolkit::{delegate_dispatch2, delegate_registry, registry_handlers};
 use wayland_client::globals::registry_queue_init;
 use wayland_client::protocol::{wl_output, wl_shm, wl_surface::WlSurface};
 use wayland_client::{Connection, Dispatch, QueueHandle};
@@ -252,7 +251,7 @@ impl Probe {
         }
         surface.damage_buffer(0, 0, signed(w), signed(h));
         let _ = buffer.attach_to(&surface);
-        surface.frame(qh, surface.clone());
+        surface.frame(qh, FrameCallbackData(surface.clone()));
         surface.commit();
     }
 }
@@ -390,10 +389,5 @@ impl Dispatch<ExtBackgroundEffectSurfaceV1, ()> for Probe {
     }
 }
 
-delegate_compositor!(Probe);
-delegate_output!(Probe);
-delegate_shm!(Probe);
-delegate_layer!(Probe);
-delegate_xdg_shell!(Probe);
-delegate_xdg_window!(Probe);
 delegate_registry!(Probe);
+delegate_dispatch2!(Probe);

@@ -19,12 +19,7 @@ use smithay_client_toolkit::session_lock::SessionLockState;
 use smithay_client_toolkit::shell::wlr_layer::LayerShell;
 use smithay_client_toolkit::shell::xdg::XdgShell;
 use smithay_client_toolkit::shm::Shm;
-use smithay_client_toolkit::{
-    delegate_activation, delegate_compositor, delegate_data_device, delegate_keyboard,
-    delegate_layer, delegate_output, delegate_pointer, delegate_registry, delegate_seat,
-    delegate_session_lock, delegate_shm, delegate_xdg_popup, delegate_xdg_shell,
-    delegate_xdg_window, registry_handlers,
-};
+use smithay_client_toolkit::{delegate_dispatch2, delegate_registry, registry_handlers};
 use wayland_client::{Connection, QueueHandle, delegate_dispatch};
 use wayland_protocols::ext::background_effect::v1::client::ext_background_effect_manager_v1::ExtBackgroundEffectManagerV1;
 use wayland_protocols::ext::background_effect::v1::client::ext_background_effect_surface_v1::ExtBackgroundEffectSurfaceV1;
@@ -52,7 +47,6 @@ use crate::error::{HostError, Result};
 use crate::event::ShellEvent;
 use crate::frame::{FrameInput, TimerCmd};
 use crate::gpu::context::GpuContext;
-use crate::handlers::activation::ActivationRequest;
 use crate::handlers::background_effect::BackgroundEffect;
 use crate::handlers::bardo_window::BardoWindows;
 use crate::handlers::drag_source::Dragging;
@@ -345,20 +339,10 @@ impl AsMut<RenderDevice> for HostState {
 }
 
 delegate_registry!(HostState);
-delegate_compositor!(HostState);
-delegate_output!(HostState);
-delegate_shm!(HostState);
-delegate_layer!(HostState);
-delegate_xdg_shell!(HostState);
-delegate_xdg_window!(HostState);
-delegate_xdg_popup!(HostState);
-delegate_seat!(HostState);
-// Also routes wp_cursor_shape_manager_v1 and its devices to sctk's CursorShapeManager.
-delegate_pointer!(HostState);
-delegate_keyboard!(HostState);
-delegate_data_device!(HostState);
-delegate_activation!(HostState, ActivationRequest);
-delegate_session_lock!(HostState);
+// One blanket impl routes every sctk-owned protocol object (compositor, output, shm, shells,
+// seat, pointer with wp_cursor_shape_manager_v1, keyboard, data device, activation, session
+// lock) to the handler traits `HostState` implements in `handlers/*`.
+delegate_dispatch2!(HostState);
 
 delegate_dispatch!(HostState: [WpFractionalScaleManagerV1: ()] => Fractional);
 delegate_dispatch!(HostState: [WpFractionalScaleV1: ()] => Fractional);

@@ -5,7 +5,7 @@ use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
 
 fn is(start: &BytesStart<'_>, local: &str) -> bool {
-    start.local_name().as_ref() == local.as_bytes()
+    start.local_name().as_ref() == local
 }
 
 /// The text of the first element called `local`, trimmed; `None` when there is none or it is
@@ -18,12 +18,12 @@ pub(super) fn element_text(xml: &[u8], local: &str) -> Option<String> {
     loop {
         match reader.read_event_into(&mut buf).ok()? {
             Event::Start(start) if !inside && is(&start, local) => inside = true,
-            Event::Text(chunk) if inside => text.push_str(&chunk.decode().ok()?),
+            Event::Text(chunk) if inside => text.push_str(&chunk.xml10_content()),
             Event::GeneralRef(entity) if inside => {
                 if let Ok(Some(c)) = entity.resolve_char_ref() {
                     text.push(c);
                 } else {
-                    match entity.decode().ok()?.as_ref() {
+                    match &*entity {
                         "amp" => text.push('&'),
                         "lt" => text.push('<'),
                         "gt" => text.push('>'),
@@ -62,8 +62,8 @@ pub(super) fn attribute(xml: &[u8], element: &str, attribute: &str) -> Option<St
                 return start
                     .attributes()
                     .filter_map(Result::ok)
-                    .find(|attr| attr.key.local_name().as_ref() == attribute.as_bytes())
-                    .map(|attr| String::from_utf8_lossy(&attr.value).into_owned());
+                    .find(|attr| attr.key.local_name().as_ref() == attribute)
+                    .map(|attr| attr.value.into_owned());
             }
             Event::Eof => return None,
             Event::Start(_)

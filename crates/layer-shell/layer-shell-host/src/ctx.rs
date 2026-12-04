@@ -25,6 +25,7 @@ use std::ops::ControlFlow;
 
 use blitz_traits::shell::ColorScheme;
 use calloop::{LoopHandle, RegistrationToken};
+use smithay_client_toolkit::activation::RequestData;
 use tokio::sync::oneshot;
 use wayland_client::protocol::wl_surface::WlSurface;
 
@@ -32,7 +33,6 @@ use crate::config::Backend;
 use crate::error::{HostError, Result};
 use crate::frame::FrameInput;
 use crate::gpu::rebuild::Rebuilds;
-use crate::handlers::activation::ActivationRequest;
 use crate::handlers::output::output_info;
 use crate::state::HostState;
 use crate::stats::FrameStats;
@@ -251,13 +251,13 @@ pub(crate) fn request_token(
         .seat
         .clone()
         .map(|seat| (seat, state.input.last_serial));
-    activation.request_token_with_data(
+    activation.request_token(
         &state.qh,
-        ActivationRequest {
+        RequestData {
             app_id,
             seat_and_serial,
             surface: Some(surface),
-            reply: std::sync::Mutex::new(Some(reply)),
+            udata: std::sync::Mutex::new(Some(reply)),
         },
     );
 }
