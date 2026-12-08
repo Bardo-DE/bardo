@@ -11,7 +11,7 @@ publish.workspace = true
 [dependencies]
 base-ids = { path = "../../base/base-ids" }
 base-time = { path = "../../base/base-time" }
-drive-fs = {path = "../drive-fs"}
+drive-core = {path = "../drive-core"}
 sync-core = {path = "../sync-core"}
 sync-engine = {path = "../sync-engine"}
 rusqlite = { workspace = true, features = ["bundled-sqlcipher-vendored-openssl"] }

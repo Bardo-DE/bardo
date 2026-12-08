@@ -4,7 +4,7 @@
 //! whole. Every write edits that table and nothing else, under the file's lock, so another
 //! writer's key is never put back old.
 
-use drive_fs::CacheLimit;
+use drive_core::CacheLimit;
 use std::collections::BTreeSet;
 use std::path::Path;
 use toml_edit::{Array, DocumentMut, Item};

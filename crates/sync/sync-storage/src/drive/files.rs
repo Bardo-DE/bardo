@@ -1,4 +1,4 @@
-//! The drives shown in Files: each one's files on demand (`drive_fs::Drive` over its
+//! The drives shown in Files: each one's files on demand (`drive_cache::Drive` over its
 //! journal), its folder in `~/Cloud`, and where it stands, shared between the storage supervisor
 //! that runs them and `org.bardo.Storage1` that serves them.
 //!
@@ -12,7 +12,8 @@
 //! nothing twice. A drive not shown (Files turned off, or it did not start) has its cache
 //! opened for this; a cache that cannot be read stops the removal.
 
-use drive_fs::{Changed, Drive, DriveConfig, NodeId};
+use drive_cache::{Drive, DriveConfig};
+use drive_core::{Changed, NodeId};
 use drive_fuse::Mounted;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -25,7 +26,7 @@ use tokio::task::JoinHandle;
 
 /// The cache limit every drive's eviction uses (Settings' `storage.cache_limit`), shared by the
 /// settings module that sets it and the drives that follow it.
-pub type CacheKnob = Arc<watch::Sender<drive_fs::CacheLimit>>;
+pub type CacheKnob = Arc<watch::Sender<drive_core::CacheLimit>>;
 
 /// What a drive needing sign-in says.
 pub const SIGN_IN_WORDS: &str = "Sign in again to see this drive's files.";
@@ -78,14 +79,14 @@ fn not_uploaded(folder: &Path) -> PathBuf {
 /// The bytes of a drive not shown: none can be had (only what is here is read).
 struct Away;
 
-impl drive_fs::Source for Away {
+impl drive_core::Source for Away {
     fn fetch<'a>(
         &'a self,
-        _id: &'a drive_fs::RemoteId,
+        _id: &'a drive_core::RemoteId,
         _start: u64,
         _len: u64,
-    ) -> drive_fs::Fetching<'a> {
-        Box::pin(std::future::ready(Err(drive_fs::SourceError::Offline)))
+    ) -> drive_core::Fetching<'a> {
+        Box::pin(std::future::ready(Err(drive_core::SourceError::Offline)))
     }
 }
 
@@ -194,6 +195,27 @@ impl LiveDrive {
         *held(&self.shown) = Some(Shown::Stuck);
     }
 
+    /// Lets it go before its account is removed: paused, its folder taken away, and not started
+    /// again while the account is still here. Its files on demand, and where its folder was.
+    ///
+    /// # Errors
+    /// The folder could not be taken away: it is still shown, and the drive is held and paused.
+    pub async fn let_go(&self) -> std::io::Result<(Drive, PathBuf)> {
+        *held(&self.hold) = Hold::Held;
+        self.set_paused(true);
+        self.take_away().await?;
+        Ok((self.drive.clone(), self.path.clone()))
+    }
+
+    /// Its account stays after all (the removal did not go through): once let go, it is to be
+    /// started again.
+    pub fn release(&self) {
+        let mut hold = held(&self.hold);
+        if *hold == Hold::Held {
+            *hold = Hold::Released;
+        }
+    }
+
     /// Whether it was let go and its account stays: to be started again.
     pub fn released(&self) -> bool {
         *held(&self.hold) == Hold::Released
@@ -223,7 +245,7 @@ impl LiveDrive {
     }
 
     /// Notes that its folder could not be shown on this computer, and the words Files shows
-    /// (drive-fs's `NO_FILES_HERE`, or bardo-drive-mount's when it refused).
+    /// (the words' `NO_FILES_HERE`, or bardo-drive-mount's when it refused).
     pub fn set_unshown(&self, words: &str) {
         held(&self.standing).unshown = Some(words.to_owned());
     }
@@ -376,10 +398,8 @@ impl DriveSet {
         let cache = paths.drive_cache_dir(account);
         let (drive, path) = match self.get(account.as_str()) {
             Some(live) => {
-                *held(&live.hold) = Hold::Held;
-                live.set_paused(true);
-                live.take_away().await.map_err(|why| why.to_string())?;
-                (Some(live.drive.clone()), live.path.clone())
+                let (drive, path) = live.let_go().await.map_err(|why| why.to_string())?;
+                (Some(drive), path)
             }
             None if !cache.exists() => return Ok(Vec::new()),
             None => (None, super::shown_at(paths, account)),
@@ -415,10 +435,7 @@ impl DriveSet {
     pub fn release(&self, id: &str) {
         held(&self.held).remove(id);
         if let Some(live) = self.get(id) {
-            let mut hold = held(&live.hold);
-            if *hold == Hold::Held {
-                *hold = Hold::Released;
-            }
+            live.release();
         }
     }
 
@@ -502,7 +519,7 @@ impl DriveSet {
     }
 
     /// Hears the ids of the drives whose room to keep everything downloaded changes from now on:
-    /// short of it, or no longer ([`drive_fs::Drive::short_of_room`]).
+    /// short of it, or no longer ([`drive_cache::Drive::short_of_room`]).
     #[must_use]
     pub fn watch_room(&self) -> broadcast::Receiver<String> {
         self.room.subscribe()
@@ -523,8 +540,8 @@ impl DriveSet {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use drive_fs::RemoteId;
-    use drive_fs::testing::{MemoryListing, MemorySource};
+    use drive_core::RemoteId;
+    use drive_fake::{MemoryListing, MemorySource};
 
     #[tokio::test]
     async fn changes_missed_tell_of_every_tracked_item_again() {
@@ -612,7 +629,7 @@ mod tests {
         let settings = dir.join("syncd.toml");
         let listing = Arc::new(MemoryListing::default());
         let source = Arc::new(MemorySource::default());
-        let sink = Arc::new(drive_fs::testing::MemorySink::new(
+        let sink = Arc::new(drive_fake::MemorySink::new(
             Arc::clone(&listing),
             Arc::clone(&source),
             4,
@@ -622,7 +639,7 @@ mod tests {
             DriveConfig::new(dir.join("cache")),
             Arc::<MemoryListing>::clone(&listing),
             Arc::<MemorySource>::clone(&source),
-            Arc::<drive_fs::testing::MemorySink>::clone(&sink),
+            Arc::<drive_fake::MemorySink>::clone(&sink),
         )
         .await
         .expect("drive");
@@ -715,7 +732,7 @@ mod tests {
         let dir = base_testkit::Scratch::new("drive-files-stuck");
         let listing = Arc::new(MemoryListing::default());
         let source = Arc::new(MemorySource::default());
-        let sink = Arc::new(drive_fs::testing::MemorySink::new(
+        let sink = Arc::new(drive_fake::MemorySink::new(
             Arc::clone(&listing),
             Arc::clone(&source),
             4,
@@ -775,7 +792,7 @@ mod tests {
             DriveJournal::open(&super::super::journal_path(&paths, &account)).expect("journal"),
         );
         let source = Arc::new(MemorySource::default());
-        let sink = Arc::new(drive_fs::testing::MemorySink::new(
+        let sink = Arc::new(drive_fake::MemorySink::new(
             Arc::new(MemoryListing::default()),
             Arc::clone(&source),
             4,

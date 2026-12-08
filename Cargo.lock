@@ -4648,27 +4648,54 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
-name = "drive-fs"
+name = "drive-cache"
 version = "0.1.0"
 dependencies = [
  "account-capability",
  "base-clock",
  "base-fs",
- "base-ids",
  "base-testkit",
  "base-time",
+ "drive-core",
+ "drive-fake",
+ "hex",
+ "rustix 1.1.6",
+ "serde_json",
+ "sha2 0.11.0",
+ "sync-core",
+ "thiserror 2.0.21",
+ "tokio",
+]
+
+[[package]]
+name = "drive-core"
+version = "0.1.0"
+dependencies = [
+ "account-capability",
+ "base-ids",
+ "base-time",
  "base-url",
- "drive-fs",
  "hex",
  "md-5 0.11.0",
  "quickxorhash",
  "rangemap",
- "rustix 1.1.6",
  "serde",
  "serde_json",
  "sha2 0.11.0",
  "sync-core",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "drive-fake"
+version = "0.1.0"
+dependencies = [
+ "account-capability",
+ "base-ids",
+ "base-time",
+ "base-url",
+ "drive-core",
+ "sync-core",
  "tokio",
 ]
 
@@ -4678,7 +4705,9 @@ version = "0.1.0"
 dependencies = [
  "base-testkit",
  "base-time",
- "drive-fs",
+ "drive-cache",
+ "drive-core",
+ "drive-fake",
  "drive-mount-daemon",
  "fuser",
  "rustix 1.1.6",
@@ -12952,7 +12981,9 @@ dependencies = [
  "caller-role-types",
  "clap",
  "dbus-kit",
- "drive-fs",
+ "drive-cache",
+ "drive-core",
+ "drive-fake",
  "drive-fuse",
  "http-core",
  "http-relay",
@@ -12973,7 +13004,6 @@ dependencies = [
  "sync-fake-graph",
  "sync-fakes",
  "sync-journal-sqlite",
- "sync-photos",
  "sync-pim-feed",
  "sync-pim-mirror",
  "sync-relay",
@@ -13070,7 +13100,7 @@ version = "0.1.0"
 dependencies = [
  "base-ids",
  "base-time",
- "drive-fs",
+ "drive-core",
  "rusqlite",
  "serde",
  "serde_json",
@@ -13078,44 +13108,6 @@ dependencies = [
  "sync-engine",
  "tempfile",
  "thiserror 2.0.21",
-]
-
-[[package]]
-name = "sync-photos"
-version = "0.1.0"
-dependencies = [
- "account-callers",
- "account-capability",
- "account-client",
- "account-core",
- "account-fake-servers",
- "base-clock",
- "base-fs",
- "base-ids",
- "base-testkit",
- "base-time",
- "base-url",
- "base64",
- "caller-role-types",
- "hex",
- "http-core",
- "http-relay",
- "mime_guess",
- "replica-webdav",
- "serde",
- "serde_json",
- "sha2 0.11.0",
- "sync-core",
- "sync-core-fake",
- "sync-driver",
- "sync-engine",
- "sync-engine-fake",
- "sync-journal-sqlite",
- "sync-relay",
- "sync-xdg",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
@@ -13226,8 +13218,9 @@ dependencies = [
  "base-fs",
  "base-ids",
  "base-testkit",
- "base-url",
- "drive-fs",
+ "drive-cache",
+ "drive-core",
+ "drive-fake",
  "drive-fuse",
  "hex",
  "http-core",
@@ -13239,7 +13232,6 @@ dependencies = [
  "sync-driver",
  "sync-engine",
  "sync-journal-sqlite",
- "sync-photos",
  "sync-pim-mirror",
  "sync-relay",
  "sync-xdg",

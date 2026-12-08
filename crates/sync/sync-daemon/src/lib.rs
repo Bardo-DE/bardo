@@ -1,7 +1,7 @@
 //! syncd: the program of design/31 §6, as a library so each part is tested without the binary.
 //! What it runs is in the crates it is built from: the engine and the scheduler (`sync-engine`),
 //! the SQLite journal (`sync-journal-sqlite`), the loop and the hub (`sync-driver`), the datasets
-//! (`sync-pim-mirror`, `sync-photos`, and the storage folder and drives of `sync-storage`), and the
+//! (`sync-pim-mirror`, and the storage folder and drives of `sync-storage`), and the
 //! replicas over accountd's relays (`sync-relay`).
 //!
 //! - `keep`: what syncd keeps of the accounts accountd has: the sync switches (each is a grant

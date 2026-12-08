@@ -1,0 +1,29 @@
+[package]
+name = "drive-core"
+description = "A drive's files on demand, without the disk or a runtime: the listing a drive is read from, the names its items are shown by, the link files of online documents, the byte ranges and the index of what the cache holds and what was changed here, how the tree shown is the listing with those changes laid over it, an item's status, and the Source and Sink a drive's bytes and changes go through. The cache that keeps the files on the disk is drive-cache; the file-system mount is drive-fuse."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+account-capability = {path = "../../accounts/account-capability"}
+base-ids = { path = "../../base/base-ids" }
+base-time = { path = "../../base/base-time" }
+quickxorhash = {path = "../quickxorhash"}
+sync-core = {path = "../sync-core"}
+hex = { workspace = true }
+md-5 = { workspace = true }
+rangemap = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+base-url = { path = "../../base/base-url" }
+
+[lints]
+workspace = true

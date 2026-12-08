@@ -265,8 +265,6 @@ impl<C: Callers> SyncServer for SyncObject<C> {
 
 /// Serves `org.bardo.Sync1` on `connection` over `hub`, with `callers` saying who calls, and claims `org.bardo.Sync1` once the connection takes calls ([`dbus_kit::ready::serving`]).
 ///
-/// Any other object on `connection` (the Photos picker) is registered before this is called.
-///
 /// # Errors
 ///
 /// Returns the [`zbus::Error`] when the object cannot be registered or the name cannot be claimed.
@@ -312,7 +310,7 @@ pub async fn serve<C: Callers>(connection: &Connection, hub: Hub, callers: C) ->
             }
         }
     });
-    // Every object is registered (the Photos picker, when it runs, before this); the name is the
+    // Every object is registered; the name is the
     // promise that calls are taken: claim it only once they are.
     dbus_kit::ready::serving(connection).await?;
     dbus_kit::name::claim(connection, SYNC_BUS).await?;

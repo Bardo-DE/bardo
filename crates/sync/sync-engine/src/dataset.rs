@@ -1,13 +1,13 @@
 //! A dataset is the local side of a sync: what is held here, how to read it, how to store what the replica has.
 //!
-//! The engine runs one over a [`sync_core::Replica`]; the real ones (the PIM mirror W6e, Photos
-//! W6f) implement this trait, and tests implement it over memory (`sync-engine-fake`).
+//! The engine runs one over a [`sync_core::Replica`]; the real ones (the PIM mirror, the app
+//! folder) implement this trait, and tests implement it over memory (`sync-engine-fake`).
 
 use account_capability::HashKind;
 use sha2::{Digest, Sha256};
 use sync_core::{Blob, ConflictRule, ContentHash, ItemPath, LocalId, Scanned};
 
-/// A dataset's name: a slug (`photos_originals`, `pim`), one path component and one word of a
+/// A dataset's name: a slug (`storage_app_folder`, `pim`), one path component and one word of a
 /// `Sync1` dataset name.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct DatasetId(String);
@@ -153,7 +153,7 @@ mod tests {
     fn a_dataset_name_is_a_plain_slug() {
         const CASES: &[(&str, bool)] = &[
             ("pim", true),
-            ("photos_originals", true),
+            ("storage_app_folder", true),
             ("", false),
             ("Photos", false),
             ("a/b", false),

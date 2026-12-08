@@ -1,6 +1,5 @@
 //! The sync service's bus interfaces and vocabulary: syncd's datasets (`Sync`), the drives shown in Files
-//! (`Storage`) and, with feature `photos-picker`, the Photos Picker, with the bus names, object
-//! paths and keys that go with them. Each interface is written once under account-dbus's
+//! (`Storage`), with the bus names, object paths and keys that go with them. Each interface is written once under account-dbus's
 //! `#[bus_interface]`, which makes its proxy, the trait the daemon implements and the object that
 //! serves it; the checked-in `dbus/*.xml` must equal the introspection (`tests/it/introspection.rs`).
 #![expect(
@@ -10,8 +9,6 @@
 
 mod interface;
 mod names;
-#[cfg(feature = "photos-picker")]
-mod photos_picker;
 pub mod roles;
 mod storage;
 
@@ -19,11 +16,6 @@ use dbus_kit::{Document, Unserved};
 
 pub use interface::{SyncProxy, SyncServed, SyncServer};
 pub use names::*;
-#[cfg(feature = "photos-picker")]
-pub use photos_picker::{
-    PICKER_ERROR_NO_SUCH_SESSION, PICKER_ERROR_NOT_YET, PICKER_ERROR_PREFIX, PICKER_PICKED,
-    PICKER_WAITING, PhotosPickerProxy, PhotosPickerServed, PhotosPickerServer,
-};
 pub use storage::{
     DRIVE_KEY_ACCOUNT, DRIVE_KEY_LABEL, DRIVE_KEY_LOCAL, DRIVE_KEY_PATH, DRIVE_KEY_PROVIDER,
     DRIVE_KEY_STATE, DRIVE_KEY_TOTAL, DRIVE_KEY_USED, DRIVE_KEY_WORDS, DriveState, DrivesChanged,
@@ -32,17 +24,7 @@ pub use storage::{
     ItemsChangedStream, Refused, Saved, StorageProxy, StorageServed, StorageServer,
 };
 
-/// `org.bardo.Sync1`, and the Photos Picker beside it only with the `photos-picker` feature.
-#[cfg(feature = "photos-picker")]
-pub const SYNC: Document = Document {
-    file_name: "org.bardo.Sync1.xml",
-    interfaces: &[
-        SyncServed::<Unserved>::introspect,
-        PhotosPickerServed::<Unserved>::introspect,
-    ],
-};
 /// `org.bardo.Sync1`.
-#[cfg(not(feature = "photos-picker"))]
 pub const SYNC: Document = Document {
     file_name: "org.bardo.Sync1.xml",
     interfaces: &[SyncServed::<Unserved>::introspect],

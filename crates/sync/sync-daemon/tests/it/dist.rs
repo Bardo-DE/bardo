@@ -78,7 +78,7 @@ fn the_unit_is_a_sandbox_that_writes_only_its_own_directories() {
         value(&unit, "ExecStartPre"),
         Some(
             "+/usr/bin/mkdir -p %h/.local/share/bardo/sync/vdir %h/.local/share/bardo/sync/storage \
-             %h/.local/share/bardo/sync/photos %h/.cache/bardo/sync %h/.config/bardo/sync"
+             %h/.cache/bardo/sync %h/.config/bardo/sync"
         )
     );
     // The bus, and the servers syncd talks to itself now that it holds its own sign-ins (and the
@@ -147,10 +147,6 @@ fn every_path_syncd_writes_is_writable_under_the_unit() {
     let account = AccountDir::parse("a1").expect("segment");
     let mut written: Vec<PathBuf> = vec![
         paths.journal(&account, "storage"),
-        paths.photos_ledger(&account),
-        paths.photos_dir(&account),
-        paths.photos_upload_dir(&account),
-        paths.photos_picked_dir(&account),
         paths.storage_dir(&account),
         // A drive's downloaded files, and the settings file (Downloaded Files Limit).
         paths.drive_cache_dir(&account).join("index.json"),

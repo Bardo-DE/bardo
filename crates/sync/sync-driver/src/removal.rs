@@ -2,8 +2,7 @@
 //!
 //! Syncd forgets everything of it: its running datasets, its journals and anchors
 //! (`<state>/bardo/sync/sync/<account>`, the drive listing's `storage_drive` among them), its
-//! mirrors (`<data>/bardo/sync/vdir/<account>`), its photos library
-//! (`<data>/bardo/sync/photos/<account>`) and its app folder mirror
+//! mirrors (`<data>/bardo/sync/vdir/<account>`), its app folder mirror
 //! (`<data>/bardo/sync/storage/<account>`), and its drive's downloaded files
 //! (`<cache>/bardo/sync/drives/<account>`).
 //!
@@ -29,12 +28,11 @@ pub async fn wipe(paths: &Paths, hub: &Hub, account: &AccountDir) -> std::io::Re
         .account_dirs(account)
         .into_iter()
         .chain([
-            paths.photos_dir(account),
             paths.storage_dir(account),
             paths.drive_cache_dir(account),
         ])
         .collect();
-    // Mirrors and libraries hold many files: removing them blocks, so it runs off the async
+    // Mirrors hold many files: removing them blocks, so it runs off the async
     // threads (the daemon's other accounts keep being served meanwhile).
     tokio::task::spawn_blocking(move || {
         let mut removed = 0;

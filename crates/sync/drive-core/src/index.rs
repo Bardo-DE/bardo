@@ -1,0 +1,453 @@
+//! The cache's index as data (drive-cache keeps it as `index.json` in the cache directory):
+//! per item the version cached, its size, the ranges that are there and when it was last
+//! opened; the items kept downloaded; and the changes made on this computer that the drive does
+//! not have yet ([`Edit`]: files and folders made here, new bytes, new names and places,
+//! removals), which are the queue of what is sent.
+//!
+//! The aliases and the conflict pairs are changed only through the operations of [`Index`], which
+//! keep each side of a pair and each number's name in step.
+
+use crate::SkipError;
+use crate::node::{DEPTH, NodeId, key_text};
+use crate::ranges::Ranges;
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
+use sync_core::Session;
+
+/// One cached item.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Row {
+    /// The drive's version the bytes are of.
+    pub version: String,
+    /// Its size at that version.
+    pub size: u64,
+    /// The ranges that are in the file.
+    pub present: Ranges,
+    /// When it was last opened, as the index's own clock counts: oldest is evicted first.
+    pub opened: u64,
+    /// Every byte is there and was checked against the drive's hash (or its version): the file
+    /// is the drive's at `version`. A row of an index from before the check is not, and is
+    /// checked when next opened.
+    #[serde(default)]
+    pub checked: bool,
+}
+
+impl Row {
+    /// Whether every byte is there, checked.
+    #[must_use]
+    pub fn whole(&self) -> bool {
+        self.checked && self.present.covers(0, self.size)
+    }
+}
+
+/// The drive's item as this computer last knew it: what a change of it was made against.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Base {
+    /// Its version.
+    pub version: String,
+    /// Its folder; `None` at the top.
+    pub parent: Option<String>,
+    /// Its name.
+    pub name: String,
+    /// Its size.
+    pub size: u64,
+    /// When it last changed.
+    #[serde(default)]
+    pub modified: Option<i64>,
+}
+
+/// Bytes written here and not sent: the file `local/<file>`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Dirty {
+    /// The number that names its file.
+    pub file: u64,
+    /// Its size.
+    pub size: u64,
+    /// When it was last written.
+    pub modified: i64,
+    /// Which version of the bytes this is: a number no other version in the index has had
+    /// ([`Index::take_generation`]), new with each change; `0` for a copy of the drive's not
+    /// written to yet. An upload of an older generation leaves the bytes to be sent again.
+    #[serde(default)]
+    pub generation: u64,
+}
+
+/// A change sent and not in the listing yet.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Awaiting {
+    /// The version the listing showed before it was sent (`None`: it listed nothing), which it
+    /// shows until it has caught up.
+    pub before: Option<String>,
+    /// Listing passes since that found nothing of an item new to it.
+    #[serde(default)]
+    pub passes: u32,
+}
+
+/// One item changed or made on this computer, as it is here and as the drive last had it.
+/// Changes coalesce: an item has one edit whatever was done to it, and what is sent is the
+/// difference between the two.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Edit {
+    /// The item: one of the drive's, or one made here (until the drive gives it an id).
+    pub id: NodeId,
+    /// Whether it is a folder.
+    pub folder: bool,
+    /// The folder it is in here.
+    pub parent: NodeId,
+    /// Its name here, as the drive is to have it.
+    pub name: String,
+    /// The drive's item as last known; `None` for one made here that the drive has not got.
+    pub base: Option<Base>,
+    /// Bytes written here and not sent.
+    pub dirty: Option<Dirty>,
+    /// Removed here: it goes to the drive's recycle bin.
+    #[serde(default)]
+    pub removed: bool,
+    /// The upload session in flight, resumed after a restart. A credential: the index is
+    /// owner-only, and the session never shows in a log.
+    #[serde(default)]
+    pub session: Option<Session>,
+    /// The generation of the bytes the session sends: a session never resumes with other bytes.
+    #[serde(default)]
+    pub session_of: u64,
+    /// Sent, and not in the listing yet.
+    #[serde(default)]
+    pub awaiting: Option<Awaiting>,
+    /// When it was made here.
+    pub made: i64,
+    /// Its place in the queue: the oldest change is sent first.
+    pub seq: u64,
+    /// The drive refused it (no room, no right to change it): why, until it is tried again
+    /// (the next listing change, or a new change of it).
+    #[serde(default, deserialize_with = "crate::reason::read_kept")]
+    pub refused: Option<SkipError>,
+    /// The id reserved for an item made here, on a drive that lets its client choose one: on
+    /// the disk before it is first sent, so every try makes the same item.
+    #[serde(default)]
+    pub reserved: Option<String>,
+}
+
+impl Edit {
+    /// A file or folder made here in `parent`, named `name`, with its bytes (a file's) in
+    /// `local/<file>`.
+    #[must_use]
+    pub fn made_here(n: u64, parent: NodeId, name: String, file: Option<Dirty>, made: i64) -> Self {
+        Self {
+            id: NodeId::Local(n),
+            folder: file.is_none(),
+            parent,
+            name,
+            base: None,
+            dirty: file,
+            removed: false,
+            session: None,
+            session_of: 0,
+            awaiting: None,
+            made,
+            seq: 0,
+            refused: None,
+            reserved: None,
+        }
+    }
+
+    /// A change of the drive's item as `base` describes it, in `parent` here, with nothing
+    /// changed yet.
+    #[must_use]
+    pub fn of_base(id: NodeId, folder: bool, parent: NodeId, base: Base, made: i64) -> Self {
+        Self {
+            id,
+            folder,
+            parent,
+            name: base.name.clone(),
+            base: Some(base),
+            dirty: None,
+            removed: false,
+            session: None,
+            session_of: 0,
+            awaiting: None,
+            made,
+            seq: 0,
+            refused: None,
+            reserved: None,
+        }
+    }
+
+    /// A change of the drive's item as the listing has it, with nothing changed yet.
+    #[must_use]
+    pub fn of_entry(entry: crate::listing::Entry, made: i64) -> Self {
+        let parent = entry.parent.clone().map_or(NodeId::Top, NodeId::Remote);
+        let base = Base {
+            version: entry.version.0,
+            parent: entry.parent.map(|p| p.0),
+            name: entry.name,
+            size: entry.size.0,
+            modified: entry.modified.map(|m| m.0),
+        };
+        let folder = entry.kind == sync_core::ItemKind::Folder;
+        Self::of_base(NodeId::Remote(entry.id), folder, parent, base, made)
+    }
+
+    /// Whether it holds nothing any more: the drive has it as it is here, and nothing waits on
+    /// a listing pass.
+    #[must_use]
+    pub fn spent(&self) -> bool {
+        self.base.is_some()
+            && !self.removed
+            && self.dirty.is_none()
+            && self.awaiting.is_none()
+            && self.in_place()
+    }
+
+    /// Whether the drive's item still stands where it was and as it was named.
+    #[must_use]
+    pub fn in_place(&self) -> bool {
+        self.base.as_ref().is_some_and(|base| {
+            base.name == self.name
+                && match &self.parent {
+                    NodeId::Top => base.parent.is_none(),
+                    NodeId::Remote(id) => base.parent.as_deref() == Some(id.0.as_str()),
+                    NodeId::Local(_) => false,
+                }
+        })
+    }
+
+    /// Whether something of it is still to be sent (a removal is sent once; one made here and
+    /// removed, kept only while it is open, is never sent).
+    #[must_use]
+    pub fn pending(&self) -> bool {
+        match (&self.base, self.removed) {
+            (None, removed) => !removed,
+            (Some(_), true) => self.awaiting.is_none(),
+            (Some(_), false) => self.dirty.is_some() || !self.in_place(),
+        }
+    }
+}
+
+/// The whole index.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Index {
+    /// The cached items by id.
+    #[serde(default)]
+    pub items: BTreeMap<String, Row>,
+    /// The items kept downloaded by id (a folder keeps everything under it).
+    #[serde(default)]
+    pub kept: BTreeSet<String>,
+    /// The changes made here, by item.
+    #[serde(default, with = "edits")]
+    pub edits: BTreeMap<NodeId, Edit>,
+    /// What an item made here became: the id the drive gave it, or the file it was saved over.
+    #[serde(default, with = "aliases")]
+    aliases: BTreeMap<u64, NodeId>,
+    /// The inode number an item keeps that changed its id ([`key_text`] names it).
+    #[serde(default)]
+    pub inos: BTreeMap<String, u64>,
+    /// Two versions of one file kept side by side: each names the other.
+    #[serde(default, with = "pairs")]
+    conflicts: BTreeMap<NodeId, NodeId>,
+    /// The next number a file made here takes.
+    #[serde(default)]
+    pub next_local: u64,
+    /// The next place in the queue.
+    #[serde(default)]
+    pub next_seq: u64,
+    /// The open clock.
+    #[serde(default)]
+    pub clock: u64,
+    /// The format it was written in: [`FORMAT`]; an index of another format is dropped.
+    #[serde(default)]
+    pub format: u32,
+}
+
+/// The index's format now.
+pub const FORMAT: u32 = 1;
+
+impl Index {
+    /// A new number for a file made here.
+    pub fn take_local(&mut self) -> u64 {
+        let n = self.next_local.max(1);
+        self.next_local = n + 1;
+        n
+    }
+
+    /// The next place in the queue.
+    pub fn take_seq(&mut self) -> u64 {
+        self.next_seq += 1;
+        self.next_seq
+    }
+
+    /// A generation for bytes just changed: the clock's next tick, so no two versions of any
+    /// file's bytes share one.
+    pub fn take_generation(&mut self) -> u64 {
+        self.clock += 1;
+        self.clock
+    }
+
+    /// Pairs `a` and `b` as two versions of one file.
+    pub fn pair(&mut self, a: &NodeId, b: &NodeId) {
+        self.conflicts.insert(a.clone(), b.clone());
+        self.conflicts.insert(b.clone(), a.clone());
+    }
+
+    /// `id` and the other version it named are no longer a pair.
+    pub fn unpair(&mut self, id: &NodeId) -> Option<NodeId> {
+        let other = self.conflicts.remove(id)?;
+        self.conflicts.remove(&other);
+        Some(other)
+    }
+
+    /// The other version of `id`, while it is one of a pair.
+    #[must_use]
+    pub fn other_version(&self, id: &NodeId) -> Option<&NodeId> {
+        self.conflicts.get(id)
+    }
+
+    /// The node `id` names now: an item made here follows what it became.
+    #[must_use]
+    pub fn canonical(&self, id: &NodeId) -> NodeId {
+        let mut at = id;
+        for _ in 0..DEPTH {
+            match at {
+                NodeId::Local(n) => match self.aliases.get(n) {
+                    Some(next) => at = next,
+                    None => break,
+                },
+                _ => break,
+            }
+        }
+        at.clone()
+    }
+
+    /// What each number of an item made here became, for the numbers that became something.
+    pub fn forwards(&self) -> impl Iterator<Item = (u64, &NodeId)> {
+        self.aliases.iter().map(|(n, to)| (*n, to))
+    }
+
+    /// The item made here as number `n` is `to` from now on (it was saved over `to`, or `to` was
+    /// saved over it): its number names `to`, nothing else changes.
+    pub fn forward(&mut self, n: u64, to: &NodeId) {
+        self.aliases.insert(n, to.clone());
+    }
+
+    /// The item made here as number `n`, which keeps inode number `ino`, is now `to` (the id the
+    /// drive gave it): `to` keeps `ino`, what was in it is in `to`, a pair it was one of is a
+    /// pair of `to`, and its number names `to` from now on.
+    pub fn alias(&mut self, n: u64, to: &NodeId, ino: u64) {
+        let local = NodeId::Local(n);
+        self.forward(n, to);
+        self.inos.insert(key_text(to), ino);
+        for edit in self.edits.values_mut() {
+            if edit.parent == local {
+                edit.parent = to.clone();
+            }
+        }
+        let pairs: Vec<(NodeId, NodeId)> = self
+            .conflicts
+            .iter()
+            .filter(|(a, b)| **a == local || **b == local)
+            .map(|(a, b)| (a.clone(), b.clone()))
+            .collect();
+        for (a, b) in pairs {
+            self.conflicts.remove(&a);
+            let swap = |x: NodeId| if x == local { to.clone() } else { x };
+            self.conflicts.insert(swap(a), swap(b));
+        }
+    }
+
+    /// Drops what names an item made here or an inode it kept, once nothing of it is left to
+    /// send: no one names those after a restart. Whether anything was dropped.
+    pub fn prune(&mut self) -> bool {
+        let before = (self.aliases.len(), self.inos.len());
+        let live: BTreeSet<String> = self.edits.keys().map(key_text).collect();
+        self.aliases.retain(|_, to| live.contains(&key_text(to)));
+        self.inos.retain(|key, _| live.contains(key));
+        before != (self.aliases.len(), self.inos.len())
+    }
+}
+
+/// The edits as a list (JSON has string keys only).
+mod edits {
+    use super::{Edit, NodeId};
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+    use std::collections::BTreeMap;
+
+    pub fn serialize<S: Serializer>(map: &BTreeMap<NodeId, Edit>, s: S) -> Result<S::Ok, S::Error> {
+        map.values().collect::<Vec<_>>().serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        d: D,
+    ) -> Result<BTreeMap<NodeId, Edit>, D::Error> {
+        let list = Vec::<Edit>::deserialize(d)?;
+        Ok(list.into_iter().map(|e| (e.id.clone(), e)).collect())
+    }
+}
+
+/// The aliases as a list of pairs.
+mod aliases {
+    use super::NodeId;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+    use std::collections::BTreeMap;
+
+    pub fn serialize<S: Serializer>(map: &BTreeMap<u64, NodeId>, s: S) -> Result<S::Ok, S::Error> {
+        map.iter().collect::<Vec<_>>().serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<BTreeMap<u64, NodeId>, D::Error> {
+        Ok(Vec::<(u64, NodeId)>::deserialize(d)?.into_iter().collect())
+    }
+}
+
+/// The conflict pairs as a list.
+mod pairs {
+    use super::NodeId;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+    use std::collections::BTreeMap;
+
+    pub fn serialize<S: Serializer>(
+        map: &BTreeMap<NodeId, NodeId>,
+        s: S,
+    ) -> Result<S::Ok, S::Error> {
+        map.iter().collect::<Vec<_>>().serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        d: D,
+    ) -> Result<BTreeMap<NodeId, NodeId>, D::Error> {
+        Ok(Vec::<(NodeId, NodeId)>::deserialize(d)?
+            .into_iter()
+            .collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sync_core::RemoteId;
+
+    #[test]
+    fn a_made_item_that_became_the_drives_takes_its_pairs_and_children() {
+        let mut index = Index::default();
+        let (local, kid, other) = (NodeId::Local(3), NodeId::Local(4), NodeId::Local(9));
+        let mut child = Edit::made_here(4, local.clone(), "kid".into(), None, 0);
+        child.seq = index.take_seq();
+        index.edits.insert(kid.clone(), child);
+        index.pair(&local, &other);
+        let to = NodeId::Remote(RemoteId("r1".into()));
+        index.alias(3, &to, 77);
+        assert_eq!(index.canonical(&local), to);
+        assert_eq!(index.edits[&kid].parent, to);
+        assert_eq!(index.other_version(&to), Some(&other));
+        assert_eq!(index.other_version(&other), Some(&to));
+        assert_eq!(index.other_version(&local), None);
+        assert_eq!(index.inos.get(&key_text(&to)), Some(&77));
+    }
+
+    #[test]
+    fn unpairing_frees_both_sides() {
+        let mut index = Index::default();
+        let (a, b) = (NodeId::Local(1), NodeId::Local(2));
+        index.pair(&a, &b);
+        assert_eq!(index.unpair(&b), Some(a.clone()));
+        assert_eq!(index.other_version(&a), None);
+    }
+}

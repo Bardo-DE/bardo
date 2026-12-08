@@ -1,0 +1,62 @@
+//! How much the cache may hold of what is not kept downloaded.
+
+/// The least the automatic limit is.
+pub const AUTOMATIC_FLOOR: u64 = 1 << 30;
+
+/// The cache's limit: past it, what is not kept downloaded and not open is removed, oldest
+/// opened first.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum CacheLimit {
+    /// A tenth of the file system the cache is on, and at least [`AUTOMATIC_FLOOR`].
+    #[default]
+    Automatic,
+    /// This many bytes.
+    Bytes(u64),
+}
+
+impl CacheLimit {
+    /// The limit a setting in bytes names: 0 is automatic.
+    #[must_use]
+    pub fn from_setting(bytes: u64) -> Self {
+        match bytes {
+            0 => CacheLimit::Automatic,
+            bytes => CacheLimit::Bytes(bytes),
+        }
+    }
+
+    /// The setting in bytes this limit is written as: 0 for automatic.
+    #[must_use]
+    pub fn setting(self) -> u64 {
+        match self {
+            CacheLimit::Automatic => 0,
+            CacheLimit::Bytes(bytes) => bytes,
+        }
+    }
+
+    /// The limit in bytes on a file system of `total` bytes (the cache's, as drive-cache measures
+    /// it).
+    #[must_use]
+    pub fn bytes(self, total: u64) -> u64 {
+        match self {
+            CacheLimit::Bytes(bytes) => bytes,
+            CacheLimit::Automatic => (total / 10).max(AUTOMATIC_FLOOR),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn zero_is_automatic_and_automatic_is_at_least_a_gibibyte() {
+        assert_eq!(CacheLimit::from_setting(0), CacheLimit::Automatic);
+        assert_eq!(CacheLimit::from_setting(5).setting(), 5);
+        assert_eq!(CacheLimit::Automatic.bytes(0), AUTOMATIC_FLOOR);
+        assert_eq!(
+            CacheLimit::Automatic.bytes(100 * AUTOMATIC_FLOOR),
+            10 * AUTOMATIC_FLOOR
+        );
+        assert_eq!(CacheLimit::Bytes(7).bytes(1 << 40), 7);
+    }
+}

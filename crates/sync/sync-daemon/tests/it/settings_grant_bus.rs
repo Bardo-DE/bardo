@@ -2,10 +2,8 @@
 //! (`/org/bardo/Sync1/settings`) over accountd (hosted in process), a Graph account that holds no
 //! grant, syncd's storage supervisor and a fake Graph drive. Switching "Keep this account's files
 //! on this computer" on asks accountd for the grant, whose consent sheet shows once, and the mirror
-//! starts;
-//! off takes it back, the dataset goes and the files stay. The Photos row does the same for the
-//! Photos datasets, and is all that runs them. Nothing seeds a grant by hand. Only the Settings
-//! role may use the module.
+//! starts; off takes it back, the dataset goes and the files stay. Nothing seeds a grant by hand.
+//! Only the Settings role may use the module.
 
 use crate::common;
 
@@ -30,16 +28,14 @@ use settings_types::schema::KeyPath;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use sync_bus::SyncProxy;
-use sync_daemon::keep::{SyncClass, sync_allowed};
+use sync_daemon::keep::sync_allowed;
 use sync_daemon::service::serve;
 use sync_daemon::settings::{SETTINGS_PATH, SyncSettings, serve_settings};
 use sync_driver::hub::{Access, Hub};
 use sync_engine::scheduler::Network;
 use sync_fake_graph::{FakeGraph, GraphHandle};
 use sync_pim_mirror::Wiring;
-use sync_storage::storage::{
-    ClientStorageGrants, FILES_APP, PHOTOS_APP, StorageConfig, StorageSupervisor,
-};
+use sync_storage::storage::{ClientStorageGrants, FILES_APP, StorageConfig, StorageSupervisor};
 use sync_xdg::{AccountDir, Paths};
 use tokio::sync::watch;
 
@@ -48,7 +44,6 @@ const SEGMENT: &str = "graph_acct";
 const BEARER: &str = "fake:graph-acct:graph";
 const DATASET: &str = "graph_acct/storage_app_folder";
 const FILES_ROW: &str = "accounts.graph-acct.sync.files";
-const PHOTOS_ROW: &str = "accounts.graph-acct.sync.photos";
 
 const PROVIDER: &str = r#"
 id = "fake-graph"
@@ -234,10 +229,7 @@ async fn switching_files_on_in_settings_starts_the_mirror_and_off_drops_it_but_k
     let mut rig = rig().await;
     let schema = rig.settings.describe().await.expect("schema");
     let paths: Vec<&str> = schema.key.iter().map(|k| k.path.0.as_str()).collect();
-    assert!(
-        paths.contains(&FILES_ROW) && paths.contains(&PHOTOS_ROW),
-        "{paths:?}"
-    );
+    assert!(paths.contains(&FILES_ROW), "{paths:?}");
     assert!(paths.contains(&"accounts.sync.add"), "{paths:?}");
     assert!(
         !paths.contains(&"accounts.graph-acct.storage.files"),
@@ -263,8 +255,7 @@ async fn switching_files_on_in_settings_starts_the_mirror_and_off_drops_it_but_k
     let held = grants(&rig);
     assert!(sync_allowed(
         &held,
-        &AccountId::parse(ACCOUNT).expect("id"),
-        SyncClass::Files
+        &AccountId::parse(ACCOUNT).expect("id")
     ));
     assert_eq!(held.len(), 1, "only the files grant");
     assert_eq!(
@@ -312,55 +303,6 @@ async fn switching_files_on_in_settings_starts_the_mirror_and_off_drops_it_but_k
         .expect("on again");
     rig.supervisor.tick().await;
     assert_eq!(names(&rig, FILES_APP).await, [DATASET]);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn the_photos_row_alone_turns_the_photos_datasets_on_and_off_and_keeps_the_library() {
-    let mut rig = rig().await;
-    assert_eq!(
-        rig.settings.get(&row(PHOTOS_ROW)).await.expect("get"),
-        word(false)
-    );
-    rig.supervisor.tick().await;
-    assert!(
-        names(&rig, PHOTOS_APP).await.is_empty(),
-        "off: nothing runs"
-    );
-
-    rig.settings
-        .set(&row(PHOTOS_ROW), &word(true))
-        .await
-        .expect("photos on");
-    rig.supervisor.tick().await;
-    assert_eq!(
-        names(&rig, PHOTOS_APP).await,
-        ["graph_acct/photos_metadata", "graph_acct/photos_originals"]
-    );
-    assert!(
-        names(&rig, FILES_APP).await.is_empty(),
-        "photos alone, no app folder mirror"
-    );
-    assert!(rig.supervisor.photos_library(&rig.account).is_some());
-
-    // Off stops them as a Files grant that goes does, and keeps what they kept.
-    rig.settings
-        .set(&row(PHOTOS_ROW), &word(false))
-        .await
-        .expect("photos off");
-    rig.supervisor.tick().await;
-    assert!(names(&rig, PHOTOS_APP).await.is_empty());
-    assert!(rig.supervisor.photos_library(&rig.account).is_none());
-    assert!(
-        rig.paths.photos_dir(&rig.account).is_dir(),
-        "the library stays"
-    );
-
-    rig.settings
-        .set(&row(PHOTOS_ROW), &word(true))
-        .await
-        .expect("photos on again");
-    rig.supervisor.tick().await;
-    assert_eq!(names(&rig, PHOTOS_APP).await.len(), 2);
 }
 
 #[tokio::test(flavor = "multi_thread")]

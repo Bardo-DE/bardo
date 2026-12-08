@@ -62,8 +62,7 @@ module-cycle compositor_wayland::alpha_modifier,compositor_wayland::background_e
 module-cycle compositor_wayland::bardo::shell,compositor_wayland::bardo::shell_overview,compositor_wayland::bardo::shell_permission,compositor_wayland::bardo::shell_screen,compositor_wayland::bardo::shell_space,compositor_wayland::bardo::shell_split,compositor_wayland::bardo::shell_trial
 module-cycle desktop_client::bardo,desktop_client::event,desktop_client::state
 module-cycle desktop_client::client::capture,desktop_client::client::handles,desktop_client::client::wire
-module-cycle drive_fs::drive,drive_fs::index
-module-cycle drive_fs::drive::actions,drive_fs::drive::conflict,drive_fs::drive::fetch,drive_fs::drive::send,drive_fs::drive::state,drive_fs::drive::write
+module-cycle drive_cache::drive::actions,drive_cache::drive::conflict,drive_cache::drive::fetch,drive_cache::drive::send,drive_cache::drive::state,drive_cache::drive::write
 module-cycle files_core::entry,files_core::trashed
 module-cycle files_desktop::launch::build,files_desktop::launch::desktop
 module-cycle files_fs::info,files_fs::list
@@ -160,7 +159,6 @@ module-cycle shell_ui_kit::harness,shell_ui_kit::hooks,shell_ui_kit::look,shell_
 module-cycle shell_ui_kit::widgets::calendar,shell_ui_kit::widgets::card,shell_ui_kit::widgets::up_next
 module-cycle shell_ui_kit::widgets::calendar::grid,shell_ui_kit::widgets::calendar::shown
 module-cycle shell_ui_kit::widgets::up_next::provider,shell_ui_kit::widgets::up_next::widget
-module-cycle sync_photos::library,sync_photos::originals
 module-cycle ui_blitz::blitz_host,ui_blitz::click_focus,ui_blitz::focus,ui_blitz::focus_keep
 module-cycle ui_blitz::frame_hover,ui_blitz::frame_image,ui_blitz::frame_links,ui_blitz::frame_menu
 module-cycle ui_blitz::host,ui_blitz::window_build
@@ -243,7 +241,7 @@ tangle compositor_wayland::output_power::OutputPowerGlobal,compositor_wayland::o
 tangle compositor_wayland::wlr_toplevel::WlrHandleData,compositor_wayland::wlr_toplevel::WlrManagerData,compositor_wayland::wlr_toplevel::WlrToplevelGlobal,compositor_wayland::wlr_toplevel::WlrToplevelHandler,compositor_wayland::wlr_toplevel::WlrToplevelPart,compositor_wayland::wlr_toplevel::gate::wait,compositor_wayland::wlr_toplevel::gate::waiting_of,compositor_wayland::wlr_toplevel::list_all_on,compositor_wayland::wlr_toplevel::on_request
 tangle compositor_wayland::workspace::ManagerData,compositor_wayland::workspace::WorkspaceGlobal,compositor_wayland::workspace::WorkspaceHandler,compositor_wayland::workspace::WorkspacePart,compositor_wayland::workspace::attach,compositor_wayland::workspace::gate::wait,compositor_wayland::workspace::on_request
 tangle desktop_client::client::bardo::app_change,desktop_client::client::bardo::emit_all,desktop_client::client::bardo::on_app,desktop_client::client::bardo::on_manager,desktop_client::client::bardo::on_space,desktop_client::client::bardo::on_window,desktop_client::client::bardo::window_change,desktop_client::client::capture::begin_frame,desktop_client::client::capture::capture_event,desktop_client::client::capture::fail,desktop_client::client::capture::make_frame,desktop_client::client::capture::on_frame,desktop_client::client::capture::on_session,desktop_client::client::capture::ready,desktop_client::client::capture::release,desktop_client::client::output::head_change,desktop_client::client::output::mode_change,desktop_client::client::output::on_configuration,desktop_client::client::output::on_head,desktop_client::client::output::on_manager,desktop_client::client::output::on_mode,desktop_client::client::output::output_event,desktop_client::client::shell::key_of,desktop_client::client::shell::on_shell,desktop_client::client::shell::translate,desktop_client::client::shell::translate_windows,desktop_client::client::toplevel::change,desktop_client::client::toplevel::on_list,desktop_client::client::toplevel::on_listed,desktop_client::client::toplevel::on_managed,desktop_client::client::toplevel::on_manager,desktop_client::client::toplevel::pair_up,desktop_client::client::toplevel::toplevel_event,desktop_client::client::wire::Wire,desktop_client::client::workspace::group_change,desktop_client::client::workspace::on_group,desktop_client::client::workspace::on_manager,desktop_client::client::workspace::on_workspace,desktop_client::client::workspace::workspace_change,desktop_client::client::workspace::workspace_event
-tangle drive_fs::drive::Drive,drive_fs::drive::Inner,drive_fs::drive::fetch::finish,drive_fs::drive::fetch::run,drive_fs::drive::flusher,drive_fs::drive::send::Told,drive_fs::drive::send::adopted,drive_fs::drive::send::reserved,drive_fs::drive::send::same_bytes,drive_fs::drive::send::sender,drive_fs::drive::send::snapshot
+tangle drive_cache::drive::Drive,drive_cache::drive::Inner,drive_cache::drive::fetch::finish,drive_cache::drive::fetch::run,drive_cache::drive::flusher,drive_cache::drive::send::Told,drive_cache::drive::send::adopted,drive_cache::drive::send::reserved,drive_cache::drive::send::same_bytes,drive_cache::drive::send::sender,drive_cache::drive::send::snapshot
 tangle files_model::app::Stepped,files_model::asked::Stepped,files_model::behave::Stepped,files_model::browser::Browser,files_model::changes::Stepped,files_model::cloud::Stepped,files_model::goto::Stepped,files_model::look::Stepped,files_model::nav::Stepped,files_model::pathname::Stepped,files_model::preview::Stepped,files_model::renaming::Stepped,files_model::reveal::Stepped,files_model::step::Stepped,files_model::volumes::Stepped
 tangle files_model::tabs::Stepped,files_model::tabs::Tabs
 tangle files_ui::edge::Edge,files_ui::edge::thumbs::Thumbnails
@@ -514,16 +512,14 @@ field-leak desktop_client::client::wire::Wire::handles
 field-leak desktop_client::client::wire::Wire::linker
 field-leak desktop_client::client::wire::Wire::qh
 field-leak desktop_client::client::wire::Wire::state
-field-leak drive_fs::index::Index::aliases
-field-leak drive_fs::index::Index::clock
-field-leak drive_fs::index::Index::conflicts
-field-leak drive_fs::index::Index::edits
-field-leak drive_fs::index::Index::format
-field-leak drive_fs::index::Index::inos
-field-leak drive_fs::index::Index::items
-field-leak drive_fs::index::Index::kept
-field-leak drive_fs::index::Index::next_local
-field-leak drive_fs::testing::MemorySource::bytes
+field-leak drive_core::index::Index::clock
+field-leak drive_core::index::Index::edits
+field-leak drive_core::index::Index::format
+field-leak drive_core::index::Index::inos
+field-leak drive_core::index::Index::items
+field-leak drive_core::index::Index::kept
+field-leak drive_core::index::Index::next_local
+field-leak drive_fake::MemorySource::bytes
 field-leak drive_fuse::fs::DriveFs::clock
 field-leak drive_fuse::fs::DriveFs::runtime
 field-leak files_core::cloud::drive::CloudDrive::label
@@ -666,7 +662,6 @@ field-leak sync_daemon::settings::SyncSettings::keep
 field-leak sync_daemon::settings::SyncSettings::served
 field-leak sync_fake_graph::drive::Drive::limit
 field-leak sync_fakes::storage::World::items
-field-leak sync_photos::google::ledger::Kept::ledger
 field-leak sync_pim_feed::source::google::event::Event::attendees
 field-leak sync_pim_feed::source::google::event::Event::end
 field-leak sync_pim_feed::source::google::event::Event::organizer
@@ -684,7 +679,6 @@ field-leak sync_pim_feed::source::google::person::Person::phones
 field-leak sync_pim_feed::source::google::person::Person::resource_name
 field-leak sync_pim_feed::source::google::person::Person::urls
 field-leak sync_storage::drive::files::LiveDrive::drive
-field-leak sync_storage::drive::files::LiveDrive::hold
 field-leak sync_storage::drive::files::LiveDrive::path
 field-leak sync_xdg::Paths::callers_system
 field-leak sync_xdg::Paths::cloud

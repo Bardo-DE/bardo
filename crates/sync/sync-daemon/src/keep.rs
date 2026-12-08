@@ -3,9 +3,9 @@
 //! The accounts are accountd's: syncd lists them, asks accountd for the grants it needs and reads
 //! its own, all through account-client (`Grants`, `Accounts`), over the bus in the daemon and in
 //! process in tests. syncd holds no account, no token and no sign-in of its own; what it keeps is a
-//! switch per account and class in the grants accountd holds for it.
+//! switch per account in the grants accountd holds for it.
 //!
-//! - [`Keep::set_sync`]: the sync switches. On asks accountd for the grant of the class
+//! - [`Keep::set_sync`]: the sync switch. On asks accountd for the grant of the app folder
 //!   (`Grants::request_grant`): accountd's consent sheet shows the first time and its answer is
 //!   kept, so a later turning on finds the grant and asks nothing. Off takes the grant back, and
 //!   the mirror stops at the supervisor's next look; the files stay.
@@ -15,18 +15,18 @@
 //!   grant back and keeps the listing, and the access stays given, so on again asks nothing.
 //! - [`Keep::keep_everything`]: "Keep Everything Downloaded" for a drive shown in Files, kept in
 //!   syncd's settings so it holds across restarts (the drive does the keeping:
-//!   `drive_fs::Drive::set_keep_all`).
+//!   `drive_cache::Drive::set_keep_all`).
 //! - [`Keep::add_and_keep`]: "Add Account": accountd's add-account sheet, then the first thing
 //!   the account offers for syncd to keep switched on.
 //! - [`Keep::remove`]: forgets an account here: stops its datasets, deletes its journals and
 //!   mirrors ([`sync_driver::removal::wipe`]) and takes back syncd's grants of it. The account stays in
 //!   accountd, which the person removes it from.
 
-mod classes;
+mod grants;
 
-pub use classes::{
-    SyncClass, claims_whole_drive, drive_allowed, drive_key, holds, keys_of, lists_whole_drive,
-    need_for, photos_key, sync_allowed, sync_app, sync_key, sync_offers,
+pub use grants::{
+    claims_whole_drive, drive_allowed, drive_key, holds, lists_whole_drive, offers_sync,
+    sync_allowed, sync_app, sync_key,
 };
 
 use account_capability::CapabilityKind;
@@ -214,9 +214,8 @@ impl<T: GrantsLink + AccountsLink> Keep<T> {
         }
     }
 
-    /// "Add Account", then the first thing the account offers for syncd to keep (the files, else
-    /// the photos): the person asked to sync this account. The switch turns on only once the
-    /// account was added.
+    /// "Add Account", then the sync switch for what the account offers: the person asked to sync
+    /// this account. The switch turns on only once the account was added.
     ///
     /// # Errors
     ///
@@ -225,55 +224,47 @@ impl<T: GrantsLink + AccountsLink> Keep<T> {
     pub async fn add_and_keep(&self, window: &ParentWindow) -> Result<Continued, ContinueError> {
         let continued = self.add_account(window).await?;
         let account = continued.account().clone();
-        let first = match self.snapshot().await {
-            Ok(snapshot) => snapshot
-                .account(&account)
-                .and_then(|row| sync_offers(row).first().copied()),
-            Err(_) => None,
+        let offered = match self.snapshot().await {
+            Ok(snapshot) => snapshot.account(&account).is_some_and(offers_sync),
+            Err(_) => false,
         };
-        if let Some(class) = first {
-            // A switch that is refused leaves the account added with its switches off, as the
-            // person can turn them on in the rows.
-            if let Err(why) = self.set_sync(&account, class, true).await {
+        if offered {
+            // A switch that is refused leaves the account added with its switch off, as the
+            // person can turn it on in the rows.
+            if let Err(why) = self.set_sync(&account, true).await {
                 eprintln!("syncd: could not switch sync on for a new account: {why}");
             }
         }
         Ok(continued)
     }
 
-    /// Turns syncd's keeping of `class` of `account` on or off.
+    /// Turns syncd's keeping of the app folder of `account` on or off.
     ///
     /// # Errors
     ///
     /// Returns a [`SwitchError`] when accountd is unreachable, the account is unknown, the account
-    /// offers nothing of `class` to keep, or the grant cannot be changed.
-    pub async fn set_sync(
-        &self,
-        account: &AccountId,
-        class: SyncClass,
-        on: bool,
-    ) -> Result<(), SwitchError> {
+    /// offers no app folder to keep, or the grant cannot be changed.
+    pub async fn set_sync(&self, account: &AccountId, on: bool) -> Result<(), SwitchError> {
         let snapshot = self.snapshot().await.map_err(SwitchError::Unreachable)?;
         let row = snapshot
             .account(account)
             .ok_or(SwitchError::UnknownAccount)?;
         if on {
-            if !sync_offers(row).contains(&class) {
+            if !offers_sync(row) {
                 return Err(SwitchError::NothingToKeep);
             }
-            if sync_allowed(&snapshot.grants, account, class) {
+            if sync_allowed(&snapshot.grants, account) {
                 return Ok(());
             }
             let offer = ConsentOffer {
-                need: need_for(row, class),
-                class: class.class(),
+                need: sync_storage::storage::storage_need(),
+                class: account_core::DataClass::Files,
                 usage: Usage::Background,
                 account: Some(account.clone()),
             };
             self.ask(&offer).await
         } else {
-            self.revoke(&snapshot.grants, &keys_of(account, class))
-                .await
+            self.revoke(&snapshot.grants, &[sync_key(account)]).await
         }
     }
 

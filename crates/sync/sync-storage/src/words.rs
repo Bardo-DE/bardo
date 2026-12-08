@@ -1,9 +1,9 @@
-//! The words Files shows for a drive's items and folders, written from the typed reasons drive-fs, drive-fuse and bardo-drive-mount return.
+//! The words Files shows for a drive's items and folders, written from the typed reasons drive-cache, drive-fuse and bardo-drive-mount return.
 //!
 //! syncd serves `org.bardo.Storage1` and the sync settings rows, so the sentences live here and
 //! nowhere in those libraries.
 
-use drive_fs::SkipError;
+use drive_core::SkipError;
 use drive_fuse::MountError;
 use drive_fuse::mountd::wire::Code;
 

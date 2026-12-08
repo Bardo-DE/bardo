@@ -1,0 +1,31 @@
+[package]
+name = "drive-cache"
+description = "A drive's files on demand kept on the local disk under a tokio runtime: the content cache (chunked fetches a read waits on, Keep Downloaded, Remove Download, eviction past a limit), the changes made here and sent after, and each item's state, over drive-core's listing, rules and index. The FUSE adapter (drive-fuse) and syncd's Storage1 are built over it."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+account-capability = {path = "../../accounts/account-capability"}
+base-time = { path = "../../base/base-time" }
+base-fs = {path = "../../base/base-fs"}
+base-clock = { path = "../../base/base-clock" }
+drive-core = {path = "../drive-core"}
+sync-core = {path = "../sync-core"}
+rustix = {workspace = true, features = ["std", "event", "fs", "net", "time", "process"]}
+serde_json = { workspace = true }
+hex = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros", "net", "io-util", "process"]}
+
+[dev-dependencies]
+base-testkit = {path = "../../base/base-testkit", features = ["tokio"]}
+drive-fake = {path = "../drive-fake"}
+tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros", "net", "io-util", "process"]}
+
+[lints]
+workspace = true

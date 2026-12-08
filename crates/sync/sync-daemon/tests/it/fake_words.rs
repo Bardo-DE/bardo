@@ -1,7 +1,7 @@
 //! The fake of `org.bardo.Storage1` (sync-fakes, which the rig serves to Files) says the words
 //! the live service says.
 
-use drive_fs::SkipError;
+use drive_core::SkipError;
 use sync_fakes::storage::words as fake;
 use sync_storage::words;
 

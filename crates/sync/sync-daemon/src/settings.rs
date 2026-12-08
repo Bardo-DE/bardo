@@ -3,8 +3,8 @@
 //! Only the `Settings` role may `Get`, `Describe` or `Set`, as in accountd's module.
 //!
 //! One group of rows per account accountd lists: `accounts.<id>.label`, `.provider` and `.state`
-//! (read-outs), `.sync.files` and `.sync.photos` (what syncd keeps of the account, shown for what
-//! it offers; the app folder's `.sync.files` is hidden once the account shows in Files and that
+//! (read-outs), `.sync.files` (what syncd keeps of the account, shown when
+//! it offers it; the app folder's `.sync.files` is hidden once the account shows in Files and that
 //! switch is off, its folder left where it is), `.storage.files` ("Show in Files", for an account whose provider asks the whole
 //! drive on use), `.storage.keep` ("Keep Everything Downloaded", only while Show in Files is on;
 //! kept in `syncd.toml`, with a line under it when the drive does not fit this computer's free
@@ -20,15 +20,15 @@
 //! is agent-settable.
 
 use crate::keep::{
-    ContinueError, Keep, Snapshot, SwitchError, SyncClass, drive_allowed, sync_allowed, sync_offers,
+    ContinueError, Keep, Snapshot, SwitchError, drive_allowed, offers_sync, sync_allowed,
 };
 use account_callers::Callers;
 use account_client::{AccountsLink, GrantsLink};
 use account_core::AccountId;
-use account_core::{Account, Family};
+use account_core::Account;
 use account_wire::ParentWindow;
 use caller_role_types::CallerRole;
-use drive_fs::CacheLimit;
+use drive_core::CacheLimit;
 use settings_dbus::{Access, Caller, LiveError, LiveModule, Served, Verdict, serve};
 use settings_proto::LiveSchema;
 use settings_types::schema::{
@@ -56,8 +56,8 @@ pub(crate) enum Key {
     Provider(AccountId),
     /// `accounts.<id>.state`.
     State(AccountId),
-    /// `accounts.<id>.sync.files` and `.sync.photos`.
-    Sync(AccountId, SyncClass),
+    /// `accounts.<id>.sync.files`.
+    Sync(AccountId),
     /// `accounts.<id>.storage.files`: "Show in Files".
     Files(AccountId),
     /// `accounts.<id>.storage.keep`: "Keep Everything Downloaded".
@@ -101,13 +101,8 @@ pub(crate) fn parse(path: &str, snapshot: &Snapshot) -> Option<Key> {
             "remove" => Some(Key::Remove(id)),
             "storage.files" => Some(Key::Files(id)),
             "storage.keep" => Some(Key::KeepAll(id)),
-            _ => {
-                let what = tail.strip_prefix("sync.")?;
-                SyncClass::ALL
-                    .into_iter()
-                    .find(|c| c.slug() == what)
-                    .map(|c| Key::Sync(id, c))
-            }
+            "sync.files" => Some(Key::Sync(id)),
+            _ => None,
         }
     })
 }
@@ -120,7 +115,7 @@ pub(crate) fn path(key: &Key) -> String {
         Key::Label(id) => format!("accounts.{id}.label"),
         Key::Provider(id) => format!("accounts.{id}.provider"),
         Key::State(id) => format!("accounts.{id}.state"),
-        Key::Sync(id, class) => format!("accounts.{id}.sync.{}", class.slug()),
+        Key::Sync(id) => format!("accounts.{id}.sync.files"),
         Key::Files(id) => format!("accounts.{id}.storage.files"),
         Key::KeepAll(id) => format!("accounts.{id}.storage.keep"),
         Key::Remove(id) => format!("accounts.{id}.remove"),
@@ -178,32 +173,11 @@ fn off() -> toml::Value {
     toml::Value::Boolean(false)
 }
 
-/// What a switch says about a class, in plain words.
-fn sync_words(account: &Account, class: SyncClass) -> (&'static str, &'static str) {
-    match class {
-        SyncClass::Files => (
-            "Keep this account's files on this computer",
-            "Lets the sync service keep a copy of this account's app folder here.",
-        ),
-        // Google Photos is not a backup of a library: it is an upload folder, and what the
-        // person picks in Google's own window. The row says so.
-        SyncClass::Photos
-            if account
-                .endpoints
-                .iter()
-                .any(|e| e.family == Family::GooglePhotosUpload) =>
-        {
-            (
-                "Upload new photos from a folder on this computer to Google Photos",
-                "Sends each new photo you put in this account's upload folder, a folder on this computer, to an album made for it in Google Photos. It never reads or deletes anything else in your Google Photos.",
-            )
-        }
-        SyncClass::Photos => (
-            "Back up photos",
-            "Lets the sync service keep this account's photos here and back them up.",
-        ),
-    }
-}
+/// What the app folder's switch says, in plain words.
+const SYNC_WORDS: (&str, &str) = (
+    "Keep this account's files on this computer",
+    "Lets the sync service keep a copy of this account's app folder here.",
+);
 
 /// "Show in Files": its label and help line.
 const FILES_WORDS: (&str, &str) = (
@@ -277,13 +251,10 @@ fn account_keys(account: &Account, provider_label: Option<&str>, files: FilesRow
             base_ids::word::word(&account.state),
         ),
     ];
-    for class in sync_offers(account) {
-        if class == SyncClass::Files && !files.offers_app_folder() {
-            continue;
-        }
-        let (label, help) = sync_words(account, class);
+    if offers_sync(account) && files.offers_app_folder() {
+        let (label, help) = SYNC_WORDS;
         keys.push(spec(
-            &Key::Sync(id.clone(), class),
+            &Key::Sync(id.clone()),
             section,
             label,
             help,
@@ -315,7 +286,7 @@ fn account_keys(account: &Account, provider_label: Option<&str>, files: FilesRow
             toml::Value::Boolean(false),
         );
         row.note = files.short_of_room.then(|| {
-            Note(sync_storage::words::reason(drive_fs::SkipError::NoRoomForAll).to_owned())
+            Note(sync_storage::words::reason(drive_core::SkipError::NoRoomForAll).to_owned())
         });
         keys.push(row);
     }
@@ -460,7 +431,7 @@ impl<T: GrantsLink + AccountsLink, C: Callers> LiveModule for SyncSettings<T, C>
                 not_on: not_on.contains(&account.id),
                 shown: drive_allowed(&snapshot.grants, &account.id),
                 short_of_room: self.keep.short_of_room(&account.id),
-                app_folder: sync_allowed(&snapshot.grants, &account.id, SyncClass::Files),
+                app_folder: sync_allowed(&snapshot.grants, &account.id),
             };
             rows.insert(account.id.clone(), row);
         }
@@ -487,13 +458,9 @@ impl<T: GrantsLink + AccountsLink, C: Callers> LiveModule for SyncSettings<T, C>
             Key::Label(id) => text(&account(&id)?.label.0),
             Key::Provider(id) => text(account(&id)?.provider.as_str()),
             Key::State(id) => text(base_ids::word::word(&account(&id)?.state)),
-            Key::Sync(id, class) => {
+            Key::Sync(id) => {
                 account(&id)?;
-                Ok(toml::Value::Boolean(sync_allowed(
-                    &snapshot.grants,
-                    &id,
-                    class,
-                )))
+                Ok(toml::Value::Boolean(sync_allowed(&snapshot.grants, &id)))
             }
             Key::Files(id) => {
                 account(&id)?;
@@ -537,22 +504,21 @@ impl<T: GrantsLink + AccountsLink, C: Callers> LiveModule for SyncSettings<T, C>
                     }
                 });
             }
-            Key::Sync(id, class) => {
+            Key::Sync(id) => {
                 let toggle = toggle_of(&value)
                     .ok_or_else(|| LiveError::BadValue("a sync row is `true` or `false`".into()))?;
                 // The app folder's switch, hidden once the drive is shown in Files, is not
                 // turned on again.
-                if class == SyncClass::Files
-                    && toggle
+                if toggle
                     && drive_allowed(&snapshot.grants, &id)
-                    && !sync_allowed(&snapshot.grants, &id, class)
+                    && !sync_allowed(&snapshot.grants, &id)
                 {
                     return Err(LiveError::NotPermitted(
                         "this account's files are in Files".into(),
                     ));
                 }
                 self.keep
-                    .set_sync(&id, class, toggle)
+                    .set_sync(&id, toggle)
                     .await
                     .map_err(|why| {
                         eprintln!("syncd: a Settings change was refused: {why}");
@@ -728,6 +694,7 @@ pub async fn serve_settings<T: GrantsLink + AccountsLink, C: Callers>(
 mod tests {
     use super::*;
     use account_client::ListedAccount;
+    use account_core::Family;
 
     #[test]
     fn a_key_parses_back_from_its_path_and_the_add_row_is_not_an_account() {
@@ -743,8 +710,7 @@ mod tests {
             Key::Label(id.clone()),
             Key::Provider(id.clone()),
             Key::State(id.clone()),
-            Key::Sync(id.clone(), SyncClass::Files),
-            Key::Sync(id.clone(), SyncClass::Photos),
+            Key::Sync(id.clone()),
             Key::Files(id.clone()),
             Key::KeepAll(id.clone()),
             Key::Remove(id),
@@ -810,7 +776,7 @@ mod tests {
             accounts: vec![ListedAccount::new(account, None)],
             grants: Vec::new(),
         };
-        let app_folder = path(&Key::Sync(id, SyncClass::Files));
+        let app_folder = path(&Key::Sync(id));
         let offered = |files: FilesRow| {
             schema(&snapshot, |_| files)
                 .key
