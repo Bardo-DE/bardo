@@ -110,10 +110,11 @@ impl SessionRecord {
         self.breaker = Breaker::new();
     }
 
-    /// The permission requests the person said yes to, each good for one matching call.
+    /// The first permission request the person said yes to that `covers` accepts; each yes is
+    /// good for one matching call.
     #[must_use]
-    pub fn approved_calls(&self) -> &[CallFacts] {
-        &self.approvals
+    pub fn approval_covering(&self, covers: impl Fn(&CallFacts) -> bool) -> Option<&CallFacts> {
+        self.approvals.iter().find(|held| covers(held))
     }
 
     /// Holds the person's yes to the call `facts` describe, good once.

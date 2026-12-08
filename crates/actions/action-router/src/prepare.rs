@@ -295,13 +295,9 @@ impl<S: Seams> Router<S> {
             Limited::Free => action_gate::limits::rule_limit(&ruling),
             held => held,
         };
+        let approval = record.approval_covering(|held| ctx.covers(held)).cloned();
         let (pending, standing) = match limited {
-            Limited::Free => ctx.lifted(
-                &self.seams.grants().standing(),
-                record.approved_calls(),
-                &decl,
-                gated,
-            ),
+            Limited::Free => ctx.lifted(&self.seams.grants().standing(), approval, &decl, gated),
             limit => (gated, ctx.limited(limit)),
         };
         Ok(Prepared {

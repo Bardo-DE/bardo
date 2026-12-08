@@ -85,13 +85,19 @@ impl StandingCtx {
         }
     }
 
+    /// Whether a permission request the person said yes to covers this call.
+    #[must_use]
+    pub fn covers(&self, approval: &CallFacts) -> bool {
+        covers_approval(approval, &self.facts)
+    }
+
     /// The pending step after standing grants: an ask that a held grant may replace runs;
     /// everything else is untouched.
     #[must_use]
     pub fn lifted(
         mut self,
         grants: &[StandingGrant],
-        approved: &[CallFacts],
+        approved: Option<CallFacts>,
         decl: &ActionDecl,
         pending: Pending,
     ) -> (Pending, Self) {
@@ -109,9 +115,9 @@ impl StandingCtx {
         // once, unless the breaker says no (a yes is not a way round either). It is the person's
         // own answer to this call, so the call runs as it would on the sheet's yes.
         let open = !self.breaker_tripped;
-        match approved.iter().find(|a| covers_approval(a, &self.facts)) {
+        match approved {
             Some(approval) if open => {
-                self.approved = Some(approval.clone());
+                self.approved = Some(approval);
                 (Pending::Run, self)
             }
             _ => (pending, self),
