@@ -10,7 +10,7 @@ use account_callers::Caller;
 use account_core::ProviderHint;
 use account_core::ProviderId;
 use account_families::set::ProviderNames;
-use account_sheets::{AppNames, RequestObjects};
+use crate::sheet_host::{AppNames, RequestObjects};
 use account_wire::{ParentWindow, Refusal};
 use base_time::{Clock, Monotonic};
 use caller_role_types::CallerRole;
@@ -116,19 +116,19 @@ pub(crate) struct Core<H, C> {
     pub(crate) settings: OnceLock<settings_dbus::Served>,
     /// The sheets open now, one per app and kind (rel-11).
     pub(crate) open_sheets: crate::open_sheets::OpenSheets,
-    /// The Request objects of the sheet methods (account-sheets), at `Accounts1`'s root.
+    /// The Request objects of the sheet methods (`sheet_host`), at `Accounts1`'s root.
     pub(crate) requests: RequestObjects,
     /// The desktop-wide Spaces (`org.bardo.Spaces1`).
-    pub(crate) spaces: tokio::sync::Mutex<account_spaces::SpaceBook>,
+    pub(crate) spaces: tokio::sync::Mutex<crate::spaces::SpaceBook>,
     /// How Tailscale is followed (`org.bardo.Tailnet1`); none lists no computers.
     pub(crate) tailnet: Option<crate::tailnet::TailnetWatch>,
     /// The identity picker and the passwords it may hand over (`org.bardo.Identities1`); none
     /// refuses `Offer` and `TakePassword` as unavailable.
-    pub(crate) identity_desk: Option<Arc<dyn account_identities::IdentityDesk>>,
+    pub(crate) identity_desk: Option<Arc<dyn crate::identities::IdentityDesk>>,
     /// The apps that use each identity (`Identities1.RegisterUse`).
-    pub(crate) uses: tokio::sync::Mutex<account_identities::UseBook>,
+    pub(crate) uses: tokio::sync::Mutex<crate::identities::UseBook>,
     /// What each connection just picked in `Identities1.Offer`.
-    pub(crate) picks: account_identities::Picks,
+    pub(crate) picks: crate::identities::Picks,
     /// Where the host's commits go to be told to the clients, in order (`publish`); a request
     /// to wait until they were told goes down it too.
     pub(crate) news: mpsc::UnboundedSender<crate::publish::Item>,

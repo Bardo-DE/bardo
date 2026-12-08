@@ -4,7 +4,8 @@
 //! no reply, signal or audit line carries it.
 
 use account_core::RelayPlan;
-use account_proxy::{RelayEnd, RelayFault, RustlsConnect, TokioStream, relay};
+use account_proxy::{RelayEnd, RelayFault, relay};
+use account_proxy_io::{RustlsConnect, TokioStream};
 use account_service_core::audit::ProxyOutcome;
 use std::io;
 use std::os::fd::OwnedFd;

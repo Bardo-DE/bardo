@@ -15,7 +15,7 @@
 #             Input and the Secret Service), so it can see
 #
 # What the scan cannot see (reported, not hidden): (1) the legs of a relay that are TLS to a server (bardo-accountd to the IMAP,
-# SMTP, POP3, Graph or LLM API fake): encrypted on the wire, and the rig's own record of what it received lives outside
+# SMTP, Graph or LLM API fake): encrypted on the wire, and the rig's own record of what it received lives outside
 # the jail's views of bardo-accountd; (2) a secret in a process's memory or in a core dump; (3) text drawn on a sheet (a
 # password is dots; a capture is a picture, not scanned); (4) anything an app sends the fake over a socket it opened
 # itself; (5) IssueToken's access token is allowed to reach the app by design and is scanned for only elsewhere.

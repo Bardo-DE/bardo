@@ -8,10 +8,7 @@ use account_core::{Credential, EndpointProtocol, Reach, RelayAuth, RelayPlan, Se
 #[must_use]
 pub fn incoming(endpoints: &[ServiceEndpoint]) -> Option<&ServiceEndpoint> {
     endpoints.iter().find(|e| {
-        matches!(
-            e.protocol(),
-            Some(EndpointProtocol::Imap | EndpointProtocol::Pop3)
-        )
+        matches!(e.protocol(), Some(EndpointProtocol::Imap))
     })
 }
 
@@ -25,7 +22,7 @@ pub fn plan(credential: &Credential, endpoints: &[ServiceEndpoint]) -> Option<Re
 
 /// The relay plan that tries `credential` at `endpoint`, a mail server.
 ///
-/// The server speaks IMAP, POP3 or SMTP: the relay says `EHLO` or `CAPABILITY` and authenticates
+/// The server speaks IMAP or SMTP: the relay says `EHLO` or `CAPABILITY` and authenticates
 /// before its first write. `None` when there is nothing to try (a token).
 #[must_use]
 pub fn plan_at(credential: &Credential, endpoint: &ServiceEndpoint) -> Option<RelayPlan> {
@@ -59,7 +56,6 @@ mod tests {
         let endpoints = [
             endpoint(Family::Smtp, "smtps://smtp.example.test:465", Tls::Implicit),
             endpoint(Family::Imap, "imaps://imap.example.test:993", Tls::Implicit),
-            endpoint(Family::Pop3, "pop3s://pop.example.test:995", Tls::Implicit),
         ];
         let planned = plan(&Credential::Password(SecretText::new("pw")), &endpoints).unwrap();
         assert_eq!(planned.endpoint.family, Family::Imap);

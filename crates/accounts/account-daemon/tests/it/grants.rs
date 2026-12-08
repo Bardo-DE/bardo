@@ -20,7 +20,7 @@ use account_dbus::accounts::{
 use account_fake::cloud_provider;
 use account_fake_servers::{DavHandle, FakeDav, Running};
 use account_match::{Need, StorageNeed};
-use account_proxy::RustlsConnect;
+use account_proxy_io::RustlsConnect;
 use account_service_core::audit::{AuditEvent, ProxyOutcome};
 use account_sheet::SheetInput;
 use account_wire::AccountsReply;

@@ -14,7 +14,6 @@ fn levers(google: Option<account_fake_servers::GoogleHandle>) -> Levers {
         google,
         imap: None,
         smtp: None,
-        pop3: None,
         rig: Arc::new(Mutex::new(String::new())),
         stop: Arc::new(Notify::new()),
     }

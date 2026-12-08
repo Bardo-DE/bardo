@@ -283,7 +283,7 @@ fn a_store_that_fails_fails_the_edit() {
 fn another_protocol_is_not_an_edit_of_this_account() {
     let mut sent = answers("mail.example.test");
     sent.retain(|a| a.kind != FieldKind::Protocol);
-    sent.push(plain(FieldKind::Protocol, "pop3"));
+    sent.push(plain(FieldKind::Protocol, "jmap"));
     let (sheet, effects) = submit(edit(None), sent);
     let Stage::Asking { problem, .. } = &sheet.stage else {
         panic!("still asking: {:?}", sheet.stage);

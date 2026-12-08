@@ -48,9 +48,6 @@ forbid-src = ['\bstd::fs\b', '\bstd::net\b', '\bstd::process\b', '\bstd::thread\
 # crates that hold our unsafe code (UNSAFE.md), the only ones that opt out of `unsafe_code`.
 
 # accounts
-[crate.account-calendar]
-kind = "unclassified"
-lints = "baseline"
 [crate.account-callers]
 kind = "unclassified"
 [crate.account-capability]
@@ -65,8 +62,6 @@ kind = "unclassified"
 kind = "unclassified"
 [crate.account-daemon]
 kind = "unclassified"
-[crate.account-daemon-support]
-kind = "unclassified"
 [crate.account-dav-proto]
 kind = "unclassified"
 [crate.account-dbus]
@@ -74,6 +69,8 @@ kind = "unclassified"
 lints = "baseline"
 [crate.account-discover]
 kind = "unclassified"
+[crate.account-discover-dns]
+kind = "io"
 [crate.account-fake]
 kind = "unclassified"
 [crate.account-fake-secret-service]
@@ -92,8 +89,6 @@ kind = "unclassified"
 kind = "unclassified"
 [crate.account-generic-proto]
 kind = "unclassified"
-[crate.account-identities]
-kind = "unclassified"
 [crate.account-keyring-chunked]
 kind = "unclassified"
 [crate.account-match]
@@ -102,12 +97,16 @@ kind = "unclassified"
 kind = "unclassified"
 [crate.account-oauth]
 kind = "unclassified"
+[crate.account-oauth-io]
+kind = "io"
 [crate.account-oauth-probe-proto]
 kind = "unclassified"
 [crate.account-provider]
 kind = "unclassified"
 [crate.account-proxy]
 kind = "unclassified"
+[crate.account-proxy-io]
+kind = "io"
 [crate.account-rig]
 kind = "unclassified"
 [crate.account-secrets]
@@ -124,12 +123,6 @@ kind = "unclassified"
 [crate.account-settings]
 kind = "unclassified"
 [crate.account-sheet]
-kind = "unclassified"
-[crate.account-sheets]
-kind = "unclassified"
-[crate.account-spaces]
-kind = "unclassified"
-[crate.account-store]
 kind = "unclassified"
 [crate.account-wire]
 kind = "unclassified"
@@ -796,23 +789,8 @@ forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyri
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, settings)"
 
 [[reach]]
-crate = "account-identities"
-forbid = ["zbus", "zvariant", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings"]
-why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, settings)"
-
-[[reach]]
-crate = "account-spaces"
-forbid = ["zbus", "zvariant", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings"]
-why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, settings)"
-
-[[reach]]
 crate = "account-settings"
 forbid = ["reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator"]
-why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, settings)"
-
-[[reach]]
-crate = "account-store"
-forbid = ["zbus", "zvariant", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings"]
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, settings)"
 
 [[reach]]
@@ -829,11 +807,6 @@ why = "crate stays free of what its table row forbids (bus, runtime, HTTP client
 crate = "account-client-inproc"
 forbid = ["zbus", "zvariant", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus"]
 why = "an accounts-only client reaches no bus, runtime, HTTP client, keyring or settings"
-
-[[reach]]
-crate = "account-sheets"
-forbid = ["reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings"]
-why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, settings)"
 
 [[reach]]
 crate = "account-fake"
@@ -867,11 +840,6 @@ why = "crate stays free of what its table row forbids (bus, runtime, HTTP client
 
 [[reach]]
 crate = "account-discover"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings"]
-why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, settings)"
-
-[[reach]]
-crate = "account-daemon-support"
 forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings"]
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, settings)"
 
@@ -1026,7 +994,7 @@ why = "the set family feature reaches only what it really uses"
 [[edges]]
 crate = "account-families"
 features = ["set"]
-exactly = ["account-capability", "account-core", "account-discover", "account-family-generic", "account-family-kit", "account-family-nextcloud", "account-family-oauth", "account-provider", "account-sheet", "tailscale-types", "base-time", "base-url", "http-core", "http-reqwest", "base-clock", "tailscale-io"]
+exactly = ["account-capability", "account-core", "account-discover", "account-discover-dns", "account-family-generic", "account-family-kit", "account-family-nextcloud", "account-family-oauth", "account-provider", "account-sheet", "tailscale-types", "base-time", "base-url", "http-core", "http-reqwest", "base-clock", "tailscale-io"]
 why = "the set family feature's direct workspace dependencies are exactly these"
 
 [[source]]
@@ -1058,11 +1026,6 @@ why = "this file parses what an edge read and never reads it itself"
 path = "crates/base/base-time/src/clock.rs"
 pattern = 'std::(fs|io|env|process|net|os)\b|\b(File|Command|TcpStream|UnixStream)::'
 why = "this file parses what an edge read and never reads it itself"
-
-[[source]]
-path = "crates/accounts/account-daemon-support/src"
-pattern = 'env::(var|var_os|vars|vars_os|args|args_os|current_dir|home_dir)\b'
-why = "account-daemon-support reads no environment variable; what a daemon knows is passed in"
 
 [[source]]
 path = "crates/accounts"
@@ -1159,12 +1122,6 @@ exactly = ["account-capability", "account-core", "account-wire", "base-ids", "ba
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
-crate = "account-daemon-support"
-features = "all"
-exactly = []
-why = "the table of allowed direct edges between workspace crates"
-
-[[edges]]
 crate = "base-fs"
 features = "all"
 exactly = ["base-time"]
@@ -1185,7 +1142,7 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "account-secrets"
 features = "all"
-exactly = ["account-capability", "account-core", "account-keyring-chunked", "base-fs", "base-time"]
+exactly = ["account-capability", "account-core", "account-keyring-chunked", "base-time"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -1213,24 +1170,6 @@ exactly = ["account-capability", "account-core", "account-match", "account-provi
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
-crate = "account-store"
-features = "all"
-exactly = ["account-core", "account-capability", "base-fs"]
-why = "the table of allowed direct edges between workspace crates"
-
-[[edges]]
-crate = "account-identities"
-features = "all"
-exactly = ["account-core", "account-secrets", "account-service-core", "account-sheet", "account-wire", "base-fs", "base-time"]
-why = "the table of allowed direct edges between workspace crates"
-
-[[edges]]
-crate = "account-spaces"
-features = "all"
-exactly = ["account-core", "base-fs", "base-time"]
-why = "the table of allowed direct edges between workspace crates"
-
-[[edges]]
 crate = "account-settings"
 features = "all"
 exactly = ["account-capability", "account-core", "account-provider", "account-service-core", "account-sheet", "base-ids", "base-time", "settings-dbus", "settings-proto", "settings-types"]
@@ -1249,12 +1188,6 @@ exactly = ["account-core", "tailscale-types", "account-wire", "base-ids", "base-
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
-crate = "account-sheets"
-features = "all"
-exactly = ["account-callers", "account-capability", "account-core", "account-dbus", "account-provider", "account-sheet", "account-wire", "caller-role-types", "dbus-kit"]
-why = "the table of allowed direct edges between workspace crates"
-
-[[edges]]
 crate = "account-client"
 features = "all"
 exactly = ["account-capability", "account-core", "account-match", "account-sheet", "account-wire", "base-ids", "base-stream"]
@@ -1269,7 +1202,7 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "account-client-inproc"
 features = "all"
-exactly = ["account-capability", "account-client", "account-core", "account-match", "account-provider", "account-proxy", "account-secrets", "account-service", "account-service-accounts", "account-service-core", "account-service-grants", "account-sheet", "account-wire", "base-time", "base-clock", "base-stream"]
+exactly = ["account-capability", "account-client", "account-core", "account-match", "account-provider", "account-proxy", "account-proxy-io", "account-secrets", "account-service", "account-service-accounts", "account-service-core", "account-service-grants", "account-sheet", "account-wire", "base-time", "base-clock", "base-stream"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -1323,7 +1256,13 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "account-proxy"
 features = "all"
-exactly = ["account-capability", "account-core", "base-url", "base-stream"]
+exactly = ["account-core", "base-url", "base-stream"]
+why = "the table of allowed direct edges between workspace crates"
+
+[[edges]]
+crate = "account-proxy-io"
+features = "all"
+exactly = ["account-core", "account-proxy", "base-stream", "base-url"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -1333,9 +1272,21 @@ exactly = ["account-core", "account-provider", "base-time", "http-core"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
+crate = "account-oauth-io"
+features = "all"
+exactly = ["account-oauth"]
+why = "the table of allowed direct edges between workspace crates"
+
+[[edges]]
 crate = "account-discover"
 features = "all"
 exactly = ["account-capability", "account-core", "account-provider", "base-url", "http-core"]
+why = "the table of allowed direct edges between workspace crates"
+
+[[edges]]
+crate = "account-discover-dns"
+features = "all"
+exactly = ["account-discover", "account-provider"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -1377,7 +1328,7 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "account-families"
 features = "all"
-exactly = ["account-capability", "account-core", "account-discover", "account-family-generic", "account-family-kit", "account-family-nextcloud", "account-family-oauth", "account-provider", "account-sheet", "tailscale-types", "base-time", "base-url", "http-core", "http-reqwest", "base-clock", "tailscale-io"]
+exactly = ["account-capability", "account-core", "account-discover", "account-discover-dns", "account-family-generic", "account-family-kit", "account-family-nextcloud", "account-family-oauth", "account-provider", "account-sheet", "tailscale-types", "base-time", "base-url", "http-core", "http-reqwest", "base-clock", "tailscale-io"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -1395,19 +1346,19 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "account-family-generic"
 features = "all"
-exactly = ["account-family-kit", "account-generic-proto", "account-core", "account-capability", "account-sheet", "account-provider", "http-core", "account-discover", "account-proxy", "base-clock", "base-stream"]
+exactly = ["account-family-kit", "account-generic-proto", "account-core", "account-capability", "account-sheet", "account-provider", "http-core", "account-discover", "account-proxy", "account-proxy-io", "base-clock", "base-stream"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-family-oauth"
 features = "all"
-exactly = ["account-capability", "account-core", "account-family-kit", "account-oauth", "account-oauth-probe-proto", "account-provider", "account-sheet", "base-ids", "base-random", "base-time", "base-url", "http-core", "http-reqwest"]
+exactly = ["account-capability", "account-core", "account-family-kit", "account-oauth", "account-oauth-io", "account-oauth-probe-proto", "account-provider", "account-sheet", "base-ids", "base-random", "base-time", "base-url", "http-core", "http-reqwest"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-daemon"
 features = "all"
-exactly = ["account-callers", "account-capability", "account-core", "account-daemon-support", "account-dbus", "account-families", "account-family-oauth", "account-identities", "account-match", "account-provider", "account-proxy", "account-secrets", "account-service", "account-service-accounts", "account-service-core", "account-settings", "account-sheet", "account-sheets", "account-spaces", "account-store", "tailscale-types", "account-wire", "base-fs", "base-ids", "base-time", "base-xdg", "caller-role-types", "dbus-kit", "settings-dbus", "settings-proto", "settings-types", "base-clock", "tailscale-io"]
+exactly = ["account-callers", "account-capability", "account-core", "account-dbus", "account-families", "account-family-oauth", "account-match", "account-provider", "account-proxy", "account-proxy-io", "account-secrets", "account-service", "account-service-accounts", "account-service-core", "account-settings", "account-sheet", "tailscale-types", "account-wire", "base-fs", "base-ids", "base-time", "base-xdg", "caller-role-types", "dbus-kit", "settings-dbus", "settings-proto", "settings-types", "base-clock", "tailscale-io"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -1435,7 +1386,7 @@ why = "a hand-written XOAUTH2 format string is deleted; use account_core::token"
 [[source]]
 path = "crates/accounts"
 pattern = 'account_dbus::(accounts|\{[^}]*accounts)'
-except = ["crates/accounts/account-daemon", "crates/accounts/account-sheets", "crates/accounts/account-client-dbus", "crates/accounts/account-dbus"]
+except = ["crates/accounts/account-daemon", "crates/accounts/account-client-dbus", "crates/accounts/account-dbus"]
 comments = true
 tests = true
 why = "the accounts bus interface is named only where the daemons serve it and the client's bus transport calls it"
@@ -1464,26 +1415,26 @@ why = "only http-reqwest names reqwest; every other crate that sends over a dire
 
 [[direct]]
 crate = "http-relay"
-forbid = ["reqwest", "account-rig", "account-dbus", "account-callers", "account-service-core", "account-service-accounts", "account-service-grants", "account-service", "account-identities", "account-spaces", "account-settings", "account-store", "account-sheets", "sync-*", "replica-*", "drive-*"]
+forbid = ["reqwest", "account-rig", "account-dbus", "account-callers", "account-service-core", "account-service-accounts", "account-service-grants", "account-service", "account-settings", "sync-*", "replica-*", "drive-*"]
 why = "http-relay is one of this domain's crates: it follows the same name rules as the account-* crates"
 
 [[direct]]
 crates = "account-*"
-except = ["account-daemon", "account-client-dbus", "account-sheets", "account-dbus"]
+except = ["account-daemon", "account-client-dbus", "account-dbus"]
 forbid = ["account-dbus"]
-why = "account-dbus is named only by account-daemon, account-client-dbus, account-sheets"
+why = "account-dbus is named only by account-daemon, account-client-dbus"
 
 [[direct]]
 crates = "account-*"
-except = ["account-daemon", "account-rig", "account-sheets", "account-callers"]
+except = ["account-daemon", "account-rig", "account-callers"]
 forbid = ["account-callers"]
-why = "account-callers is named only by account-daemon, account-rig, account-sheets"
+why = "account-callers is named only by account-daemon, account-rig"
 
 [[direct]]
 crates = "account-*"
-except = ["account-daemon", "account-client-inproc", "account-fake", "account-identities", "account-service", "account-service-accounts", "account-service-grants", "account-settings", "account-sheets", "account-service-core"]
+except = ["account-daemon", "account-client-inproc", "account-fake", "account-service", "account-service-accounts", "account-service-grants", "account-settings", "account-service-core"]
 forbid = ["account-service-core"]
-why = "account-service-core is named only by account-daemon, account-client-inproc, account-fake, account-identities, account-service, account-service-accounts, account-service-grants, account-settings, account-sheets"
+why = "account-service-core is named only by account-daemon, account-client-inproc, account-fake, account-service, account-service-accounts, account-service-grants, account-settings"
 
 [[direct]]
 crates = "account-*"
@@ -1505,33 +1456,9 @@ why = "account-service is named only by account-daemon, account-client-inproc, a
 
 [[direct]]
 crates = "account-*"
-except = ["account-daemon", "account-identities"]
-forbid = ["account-identities"]
-why = "account-identities is named only by account-daemon"
-
-[[direct]]
-crates = "account-*"
-except = ["account-daemon", "account-spaces"]
-forbid = ["account-spaces"]
-why = "account-spaces is named only by account-daemon"
-
-[[direct]]
-crates = "account-*"
 except = ["account-daemon", "account-settings"]
 forbid = ["account-settings"]
 why = "account-settings is named only by account-daemon"
-
-[[direct]]
-crates = "account-*"
-except = ["account-daemon", "account-store"]
-forbid = ["account-store"]
-why = "account-store is named only by account-daemon"
-
-[[direct]]
-crates = "account-*"
-except = ["account-daemon", "account-sheets"]
-forbid = ["account-sheets"]
-why = "account-sheets is named only by account-daemon"
 
 [[reach]]
 crate = "account-core"
@@ -1587,20 +1514,6 @@ build = false
 forbid = []
 forbid-features = ["account-daemon/test-system-callers"]
 why = "the daemon's test-only system caller table is never on in its normal dependency tree"
-
-[[reach]]
-crate = "account-daemon"
-build = false
-forbid = []
-forbid-features = ["account-daemon/test-keys", "account-secrets/test-keys"]
-why = "the plain-text file key store is never on in the daemon's normal dependency tree"
-
-[[reach]]
-crate = "account-secrets"
-build = false
-forbid = []
-forbid-features = ["account-daemon/test-keys", "account-secrets/test-keys"]
-why = "the plain-text file key store is never on in this crate's default build"
 
 [[reach]]
 crate = "account-daemon"
@@ -3508,52 +3421,52 @@ why = "crate stays free of what its table row forbids (bus, runtime, HTTP client
 
 [[reach]]
 crate = "sync-core"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-store", "account-sheets", "account-client", "account-client-dbus", "account-client-inproc"]
+forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-client", "account-client-dbus", "account-client-inproc"]
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, accounts service internals)"
 
 [[reach]]
 crate = "sync-engine"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-store", "account-sheets", "account-client", "account-client-dbus", "account-client-inproc", "rusqlite"]
+forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-client", "account-client-dbus", "account-client-inproc", "rusqlite"]
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, accounts service internals)"
 
 [[reach]]
 crate = "sync-journal-sqlite"
-forbid = ["zbus", "zvariant", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-store", "account-sheets", "account-client", "account-client-dbus", "account-client-inproc"]
+forbid = ["zbus", "zvariant", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-client", "account-client-dbus", "account-client-inproc"]
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, accounts service internals)"
 
 [[reach]]
 crate = "replica-webdav"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-store", "account-sheets", "account-client", "account-client-dbus", "account-client-inproc"]
+forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-client", "account-client-dbus", "account-client-inproc"]
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, accounts service internals)"
 
 [[reach]]
 crate = "replica-graph"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-store", "account-sheets", "account-client", "account-client-dbus", "account-client-inproc"]
+forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-client", "account-client-dbus", "account-client-inproc"]
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, accounts service internals)"
 
 [[reach]]
 crate = "replica-http"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-store", "account-sheets", "account-client", "account-client-dbus", "account-client-inproc"]
+forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-client", "account-client-dbus", "account-client-inproc"]
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, accounts service internals)"
 
 [[reach]]
 crate = "replica-http"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[reach]]
 crate = "replica-gdrive"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-store", "account-sheets", "account-client", "account-client-dbus", "account-client-inproc"]
+forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-client", "account-client-dbus", "account-client-inproc"]
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, accounts service internals)"
 
 [[reach]]
 crate = "drive-fs"
-forbid = ["zbus", "zvariant", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-store", "account-sheets", "account-client", "account-client-dbus", "account-client-inproc"]
+forbid = ["zbus", "zvariant", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-client", "account-client-dbus", "account-client-inproc"]
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, accounts service internals)"
 
 [[reach]]
 crate = "drive-fuse"
-forbid = ["zbus", "zvariant", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-store", "account-sheets", "account-client", "account-client-dbus", "account-client-inproc"]
+forbid = ["zbus", "zvariant", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-client", "account-client-dbus", "account-client-inproc"]
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, accounts service internals)"
 
 [[reach]]
@@ -3568,107 +3481,107 @@ why = "crate stays free of what its table row forbids (bus, runtime, HTTP client
 
 [[reach]]
 crate = "drive-fs"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[reach]]
 crate = "drive-fuse"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[reach]]
 crate = "drive-mount-daemon"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[reach]]
 crate = "quickxorhash"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[reach]]
 crate = "replica-gdrive"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[reach]]
 crate = "replica-graph"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[reach]]
 crate = "replica-webdav"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[reach]]
 crate = "sync-bus"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[reach]]
 crate = "sync-core"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[reach]]
 crate = "sync-daemon"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[reach]]
 crate = "sync-driver"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[reach]]
 crate = "sync-engine"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[reach]]
 crate = "sync-journal-sqlite"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[reach]]
 crate = "sync-photos"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[reach]]
 crate = "sync-pim-feed"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[reach]]
 crate = "sync-pim-mirror"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[reach]]
 crate = "sync-relay"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[reach]]
 crate = "sync-storage"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[reach]]
 crate = "sync-vdir"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[reach]]
 crate = "sync-xdg"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[reach]]
 crate = "windows-zones"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
 [[source]]

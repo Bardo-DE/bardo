@@ -18,7 +18,7 @@
 //! | `POST /google/task?list=L&id=I` (body: Task JSON), `POST /google/task-remove?list=L&id=I` | a remote edit or delete of a task |
 //! | `POST /google/expire-sync` | every Calendar and People sync token handed out is stale (`410`, `EXPIRED_SYNC_TOKEN`) |
 //! | `GET /google/hits` | `{"hits":[{"method","target","status","bearer"}]}` (never the token) |
-//! | `GET /imap/attempts`, `/smtp/attempts`, `/pop3/attempts` | `{"attempts":[{"user","outcome"}]}`, oldest first, `outcome` is `accepted` or `refused`; never the password or token |
+//! | `GET /imap/attempts`, `/smtp/attempts` | `{"attempts":[{"user","outcome"}]}`, oldest first, `outcome` is `accepted` or `refused`; never the password or token |
 //! | `POST /stop` | ends the rig as SIGTERM does |
 
 use crate::planted::OAUTH_REFRESH_TOKEN;
@@ -43,8 +43,6 @@ pub struct Levers {
     pub imap: Option<MailHandle>,
     /// The SMTP server, when it runs.
     pub smtp: Option<MailHandle>,
-    /// The POP3 server, when it runs.
-    pub pop3: Option<MailHandle>,
     /// The text `GET /rig` answers.
     pub rig: Arc<std::sync::Mutex<String>>,
     /// Rung by `POST /stop`.
@@ -133,7 +131,6 @@ impl Levers {
             }
             ("GET", "/imap/attempts") => attempts(self.imap.as_ref(), "the IMAP server"),
             ("GET", "/smtp/attempts") => attempts(self.smtp.as_ref(), "the SMTP server"),
-            ("GET", "/pop3/attempts") => attempts(self.pop3.as_ref(), "the POP3 server"),
             ("POST", "/stop") => {
                 self.stop.notify_one();
                 ok(&json!({}))

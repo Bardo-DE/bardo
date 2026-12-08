@@ -1,4 +1,4 @@
-//! The DNS seam (hickory behind it in the daemon, a fake in tests).
+//! The DNS seam (`account-discover-dns` behind it in the daemon, a fake in tests).
 
 use crate::found::Cause;
 use account_provider::DomainName;

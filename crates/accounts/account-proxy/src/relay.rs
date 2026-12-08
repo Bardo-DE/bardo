@@ -4,8 +4,6 @@ use crate::connect::Connect;
 use crate::fault::RelayFault;
 use crate::http1::HttpRelay;
 use crate::imap::ImapRelay;
-use crate::pop3::Pop3Relay;
-use crate::sieve::SieveRelay;
 use crate::smtp::SmtpRelay;
 use crate::step::{Effect, Input, RelayEnd, Relaying, Side};
 use account_core::{EndpointProtocol, RelayPlan};
@@ -41,8 +39,6 @@ pub async fn relay<A: ByteStream, C: Connect>(plan: RelayPlan, app: A, connect: 
         Some(EndpointProtocol::Imap) => run(ImapRelay::new(plan), ends, connect).await,
         Some(EndpointProtocol::Smtp) => run(SmtpRelay::new(plan), ends, connect).await,
         Some(EndpointProtocol::Http) => run(HttpRelay::new(plan), ends, connect).await,
-        Some(EndpointProtocol::Sieve) => run(SieveRelay::new(plan), ends, connect).await,
-        Some(EndpointProtocol::Pop3) => run(Pop3Relay::new(plan), ends, connect).await,
         None => RelayEnd::Failed(RelayFault::Protocol),
     }
 }

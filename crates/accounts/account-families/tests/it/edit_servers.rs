@@ -47,7 +47,7 @@ async fn world() -> World {
             SharedHttp::new(Fakes::loopback()),
             FakeDns::new().unreachable(),
         )
-        .with_connect(account_proxy::RustlsConnect::trusting([])),
+        .with_connect(account_proxy_io::RustlsConnect::trusting([])),
     }
 }
 
@@ -241,7 +241,7 @@ async fn an_edit_never_sends_a_bearer_token_to_a_typed_host() {
 async fn another_protocol_than_the_accounts_is_not_this_edit() {
     let world = world().await;
     let current = current(&world, smtp_port(&world));
-    let other = vec![plain(FieldKind::Protocol, "pop3")];
+    let other = vec![plain(FieldKind::Protocol, "jmap")];
     let step = edit(
         &world,
         mode(current.clone(), Some(STORED)),

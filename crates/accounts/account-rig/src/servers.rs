@@ -14,7 +14,7 @@ use account_fake_servers::imap::mailbox;
 use account_fake_servers::mail::Accounts;
 use account_fake_servers::net::Bind;
 use account_fake_servers::{
-    DavHandle, FakeDav, FakeImap, FakeIssuer, FakeLlmApi, FakeNextcloud, FakePop3, FakeSmtp,
+    DavHandle, FakeDav, FakeImap, FakeIssuer, FakeLlmApi, FakeNextcloud, FakeSmtp,
     Google, IssuerHandle, LlmApiHandle, MailHandle, NextcloudHandle, Running, llm_api::Auth, tls,
 };
 use std::io;
@@ -33,8 +33,6 @@ pub struct Options {
     pub imap: bool,
     /// An SMTP server.
     pub smtp: bool,
-    /// A POP3 server.
-    pub pop3: bool,
     /// A plain DAV server.
     pub dav: bool,
     /// A Nextcloud.
@@ -97,7 +95,6 @@ fn mail_at(handle: &MailHandle, tls: Tls) -> MailAt {
 pub struct Rig {
     imap: Option<Running<MailHandle>>,
     smtp: Option<Running<MailHandle>>,
-    pop3: Option<Running<MailHandle>>,
     dav: Option<Running<DavHandle>>,
     nextcloud: Option<Running<NextcloudHandle>>,
     issuer: Option<Running<IssuerHandle>>,
@@ -126,10 +123,6 @@ impl Rig {
         }
         if options.smtp {
             rig.smtp = Some(FakeSmtp::start(&Bind::Port(0), options.tls, accounts()).await?);
-        }
-        if options.pop3 {
-            rig.pop3 =
-                Some(FakePop3::start(&Bind::Port(0), options.tls, accounts(), mailbox(3)).await?);
         }
         if options.dav {
             rig.dav = Some(FakeDav::start(DAV_USER, DAV_PASSWORD).await?);
@@ -181,12 +174,6 @@ impl Rig {
         self.smtp.as_ref().map(|running| (**running).clone())
     }
 
-    /// The POP3 server's handle, when it runs.
-    #[must_use]
-    pub fn pop3(&self) -> Option<MailHandle> {
-        self.pop3.as_ref().map(|running| (**running).clone())
-    }
-
     /// The fake Google's issuer and APIs, when they run.
     #[must_use]
     pub fn google(&self) -> Option<&Google> {
@@ -209,7 +196,6 @@ impl Rig {
                 .collect(),
             imap: self.imap.as_ref().map(|r| mail_at(r, tls)),
             smtp: self.smtp.as_ref().map(|r| mail_at(r, tls)),
-            pop3: self.pop3.as_ref().map(|r| mail_at(r, tls)),
             dav: self
                 .dav
                 .as_ref()

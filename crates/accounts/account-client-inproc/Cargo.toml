@@ -25,7 +25,8 @@ account-service-grants = {path = "../account-service-grants"}
 account-sheet = {path = "../account-sheet"}
 account-wire = {path = "../account-wire"}
 # `relays`: `AccountRelays`, the relay host that runs `account_proxy::relay` over rustls.
-account-proxy = {path = "../account-proxy", optional = true, features = ["io", "tls"]}
+account-proxy = {path = "../account-proxy", optional = true}
+account-proxy-io = {path = "../account-proxy-io", optional = true}
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros", "net", "io-util", "process"], optional = true}
 
 [dev-dependencies]
@@ -41,9 +42,9 @@ tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macro
 # No feature is on by default: a consumer names the ones it uses.
 default = []
 # `AccountRelays`: a `RelayHost` that runs the authenticated relays of an app or daemon hosting its
-# own `AccountService`, on its tokio runtime, over rustls. Off by default: it brings account-proxy
-# with TLS and a runtime.
-relays = ["dep:account-proxy", "dep:tokio"]
+# own `AccountService`, on its tokio runtime, over rustls. Off by default: it brings the relay
+# with TLS (account-proxy-io) and a runtime.
+relays = ["dep:account-proxy", "dep:account-proxy-io", "dep:tokio"]
 
 [lints]
 workspace = true

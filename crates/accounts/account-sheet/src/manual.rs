@@ -1,5 +1,5 @@
 //! The form for a mail server the person types by hand, asked when the lookup of an address
-//! found none: how it speaks (IMAP, POP3 or JMAP), the server, its port and security, the
+//! found none: how it speaks (IMAP or JMAP), the server, its port and security, the
 //! outgoing server, the login name when it is not the address, and for JMAP the session URL and,
 //! instead of the password typed before, an API token.
 //!
@@ -31,14 +31,12 @@ use serde::{Deserialize, Serialize};
 pub enum Protocol {
     /// IMAP, with SMTP to send.
     Imap,
-    /// POP3, with SMTP to send.
-    Pop3,
     /// JMAP: one session URL, sending included.
     Jmap,
 }
 
 /// The protocols a host may offer, as the answer's text.
-pub const PROTOCOL_CHOICES: &[&str] = &["imap", "pop3", "jmap"];
+pub const PROTOCOL_CHOICES: &[&str] = &["imap", "jmap"];
 
 /// The securities a host may offer, as the answer's text.
 pub const SECURITY_CHOICES: &[&str] = &["tls", "starttls"];
@@ -61,7 +59,7 @@ pub struct Hop {
     pub security: Tls,
 }
 
-/// An IMAP or POP3 account's two servers.
+/// An IMAP account's two servers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MailServers {
     /// Where mail is read.
@@ -89,8 +87,6 @@ pub struct JmapServer {
 pub enum Manual {
     /// IMAP and SMTP.
     Imap(MailServers),
-    /// POP3 and SMTP.
-    Pop3(MailServers),
     /// JMAP.
     Jmap(JmapServer),
 }
@@ -101,7 +97,6 @@ impl Manual {
     pub fn protocol(&self) -> Protocol {
         match self {
             Manual::Imap(_) => Protocol::Imap,
-            Manual::Pop3(_) => Protocol::Pop3,
             Manual::Jmap(_) => Protocol::Jmap,
         }
     }
@@ -110,35 +105,23 @@ impl Manual {
     #[must_use]
     pub fn login(&self) -> Option<&str> {
         match self {
-            Manual::Imap(m) | Manual::Pop3(m) => m.login.as_deref(),
+            Manual::Imap(m) => m.login.as_deref(),
             Manual::Jmap(j) => j.login.as_deref(),
         }
     }
 }
 
 /// The port a server of this kind usually listens on for `security`.
-fn usual_port(protocol: Protocol, direction: Direction, security: Tls) -> u16 {
-    match (direction, protocol, security) {
-        (Direction::Outgoing, _, Tls::Implicit) => 465,
-        (Direction::Outgoing, _, _) => 587,
-        (Direction::Incoming, Protocol::Pop3, Tls::Implicit) => 995,
-        (Direction::Incoming, Protocol::Pop3, _) => 110,
-        (Direction::Incoming, _, Tls::Implicit) => 993,
-        (Direction::Incoming, _, _) => 143,
+fn usual_port(direction: Direction, security: Tls) -> u16 {
+    match (direction, security) {
+        (Direction::Outgoing, Tls::Implicit) => 465,
+        (Direction::Outgoing, _) => 587,
+        (Direction::Incoming, Tls::Implicit) => 993,
+        (Direction::Incoming, _) => 143,
     }
 }
 
-const USUAL_PORTS: [u16; 6] = [993, 995, 143, 110, 465, 587];
-
-/// The labels a guessed host starts with, which follow the protocol.
-const GUESS_LABELS: [&str; 3] = ["imap", "pop", "pop3"];
-
-fn guess_label(protocol: Protocol) -> &'static str {
-    match protocol {
-        Protocol::Pop3 => "pop",
-        _ => "imap",
-    }
-}
+const USUAL_PORTS: [u16; 4] = [993, 143, 465, 587];
 
 fn spec(kind: FieldKind, required: bool, prefill: Option<String>) -> FieldSpec {
     FieldSpec {
@@ -162,7 +145,7 @@ pub fn manual_form(protocol: Protocol, domain: Option<&str>) -> Vec<FieldSpec> {
         true,
         Some(word(&protocol).to_owned()),
     )];
-    let port = |direction| Some(usual_port(protocol, direction, Tls::Implicit).to_string());
+    let port = |direction| Some(usual_port(direction, Tls::Implicit).to_string());
     match protocol {
         Protocol::Jmap => fields.extend([
             spec(
@@ -174,7 +157,7 @@ pub fn manual_form(protocol: Protocol, domain: Option<&str>) -> Vec<FieldSpec> {
             spec(FieldKind::Token, false, None),
         ]),
         _ => fields.extend([
-            spec(FieldKind::Server, true, guess(guess_label(protocol))),
+            spec(FieldKind::Server, true, guess("imap")),
             spec(
                 FieldKind::Security,
                 true,
@@ -229,10 +212,10 @@ pub fn edit_form(auth: AuthKind, current: &Manual, name: Option<&str>) -> Vec<Fi
     }
     let hop_of = |kind: FieldKind| match (current, kind) {
         (
-            Manual::Imap(m) | Manual::Pop3(m),
+            Manual::Imap(m),
             FieldKind::Server | FieldKind::Security | FieldKind::Port,
         ) => Some(&m.incoming),
-        (Manual::Imap(m) | Manual::Pop3(m), _) => Some(&m.outgoing),
+        (Manual::Imap(m), _) => Some(&m.outgoing),
         (Manual::Jmap(_), _) => None,
     };
     fields.extend(
@@ -301,17 +284,6 @@ pub fn is_manual(fields: &[FieldSpec]) -> bool {
     fields.iter().any(|f| f.kind == FieldKind::Protocol)
 }
 
-/// A guessed host moved to the label of `protocol` (`imap.example.org` to `pop.example.org`);
-/// any other host as it is.
-fn retarget(host: &str, protocol: Protocol) -> String {
-    match host.split_once('.') {
-        Some((label, rest)) if GUESS_LABELS.contains(&label) && !rest.is_empty() => {
-            format!("{}.{rest}", guess_label(protocol))
-        }
-        _ => host.to_owned(),
-    }
-}
-
 /// The address's domain, read back from the guesses a form was made with, so a form reshaped for
 /// another protocol guesses from the same domain.
 fn domain_hint(fields: &[FieldSpec]) -> Option<String> {
@@ -332,7 +304,7 @@ fn domain_hint(fields: &[FieldSpec]) -> Option<String> {
         })
         .map(str::to_owned)
         .or_else(|| prefill(FieldKind::OutgoingServer).and_then(|h| after_label(h, &["smtp"])))
-        .or_else(|| prefill(FieldKind::Server).and_then(|h| after_label(h, &GUESS_LABELS)))
+        .or_else(|| prefill(FieldKind::Server).and_then(|h| after_label(h, &["imap"])))
 }
 
 /// The server form as `answers` shape it.
@@ -401,13 +373,13 @@ fn refit_in(fields: &[FieldSpec], answers: &[FieldAnswer], choices: &[&str]) -> 
                         Direction::Outgoing => FieldKind::OutgoingSecurity,
                         Direction::Incoming => FieldKind::Security,
                     };
-                    let usual = usual_port(protocol, direction, security(kind)).to_string();
+                    let usual = usual_port(direction, security(kind)).to_string();
                     let typed = text(answers, field.kind);
                     let own = typed
                         .filter(|t| t.parse::<u16>().map_or(true, |p| !USUAL_PORTS.contains(&p)));
                     Some(own.unwrap_or(usual))
                 }
-                FieldKind::Server => kept(field.kind, base).map(|host| retarget(&host, protocol)),
+                FieldKind::Server => kept(field.kind, base),
                 // A secret is never carried into the form that is shown again.
                 FieldKind::Token => None,
                 _ => kept(field.kind, base),
@@ -464,11 +436,7 @@ fn is_loopback(host: &str) -> bool {
             .is_ok_and(|ip| ip.is_loopback())
 }
 
-fn hop(
-    answers: &[FieldAnswer],
-    protocol: Protocol,
-    direction: Direction,
-) -> Result<Hop, FieldProblem> {
+fn hop(answers: &[FieldAnswer], direction: Direction) -> Result<Hop, FieldProblem> {
     let (host_kind, security_kind, port_kind) = match direction {
         Direction::Incoming => (FieldKind::Server, FieldKind::Security, FieldKind::Port),
         Direction::Outgoing => (
@@ -488,7 +456,7 @@ fn hop(
         return Err(invalid(security_kind));
     }
     let port = match text(answers, port_kind) {
-        None => usual_port(protocol, direction, security),
+        None => usual_port(direction, security),
         Some(t) => t
             .bytes()
             .all(|b| b.is_ascii_digit())
@@ -571,18 +539,15 @@ fn parse_in(answers: &[FieldAnswer], choices: &[&str]) -> Result<Manual, FieldPr
             token,
         }))
     } else {
-        let incoming = hop(answers, protocol, Direction::Incoming)?;
-        let outgoing = hop(answers, protocol, Direction::Outgoing)?;
+        let incoming = hop(answers, Direction::Incoming)?;
+        let outgoing = hop(answers, Direction::Outgoing)?;
         let login = login(answers)?;
         let servers = MailServers {
             incoming,
             outgoing,
             login,
         };
-        Ok(match protocol {
-            Protocol::Pop3 => Manual::Pop3(servers),
-            _ => Manual::Imap(servers),
-        })
+        Ok(Manual::Imap(servers))
     }
 }
 

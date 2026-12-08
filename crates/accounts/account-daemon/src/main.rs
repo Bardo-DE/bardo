@@ -5,8 +5,7 @@
 //! builds and runs the daemon, all in the library (`account_daemon::daemon`): it resolves its paths,
 //! loads the caller tables, the provider files and the registry (refusing to start over a
 //! registry it cannot read), builds the service over its seams (the Secret Service through oo7 in
-//! the `bardo.accountd` namespace, or in a `test-keys` build the key file `BARDO_ACCOUNTD_KEYS` names,
-//! the sheet host over `org.bardo.AccountsSheet1`, the families, the file store and audit) and
+//! the `bardo.accountd` namespace, the sheet host over `org.bardo.AccountsSheet1`, the families, the file store and audit) and
 //! serves `org.bardo.Accounts1`.
 
 // The daemon's future holds the service's, whose domain traits each wrap their async bodies.

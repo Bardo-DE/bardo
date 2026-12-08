@@ -378,29 +378,6 @@ async fn typed_servers_become_endpoints_by_their_security() {
             ],
             None,
         ),
-        // POP3 with STARTTLS defaults to port 110, and may be plain on this computer.
-        (
-            &[
-                (Protocol, "pop3"),
-                (Server, "pop.fake.test"),
-                (Security, "starttls"),
-                (Port, ""),
-                (OutgoingServer, "pop.fake.test"),
-                (OutgoingSecurity, "starttls"),
-            ],
-            Some(&[(Family::Pop3, "pop3://pop.fake.test:110", Tls::StartTls)]),
-        ),
-        (
-            &[
-                (Protocol, "pop3"),
-                (Server, "127.0.0.1"),
-                (Security, "plain"),
-                (Port, "31110"),
-                (OutgoingServer, "127.0.0.1"),
-                (OutgoingSecurity, "plain"),
-            ],
-            Some(&[(Family::Pop3, "pop3://127.0.0.1:31110", Tls::Plain)]),
-        ),
     ];
     for (form, made) in ROWS {
         let mail = nothing_published().await;
@@ -610,47 +587,6 @@ async fn typed_jmap_with_an_api_token_presents_a_bearer_and_stores_the_token() {
     assert_eq!(
         steps.last(),
         Some(&SignInStep::Failed(SignInFault::Refused))
-    );
-}
-
-#[tokio::test]
-async fn typed_pop3_builds_pop3_and_smtp_endpoints_with_the_login_name() {
-    let mail = mail_as("ada.login", FakeDns::new()).await;
-    let mut signin = mail.provider.sign_in(add()).expect("sign-in");
-    let typed = vec![
-        plain(FieldKind::Protocol, "pop3"),
-        plain(FieldKind::Server, "pop.fake.test"),
-        plain(FieldKind::Security, "tls"),
-        plain(FieldKind::OutgoingServer, "smtp.fake.test"),
-        plain(FieldKind::OutgoingSecurity, "starttls"),
-        plain(FieldKind::Username, "ada.login"),
-    ];
-    let steps = drive(&mut signin, manual_person(typed)).await;
-    let signed = done(&steps);
-    assert_eq!(
-        shown(signed),
-        vec![
-            (
-                Family::Pop3,
-                "pop3s://pop.fake.test:995".into(),
-                Tls::Implicit,
-                "ada.login".into()
-            ),
-            (
-                Family::Smtp,
-                "smtp://smtp.fake.test:587".into(),
-                Tls::StartTls,
-                "ada.login".into()
-            ),
-        ]
-    );
-    assert!(signed.endpoints.iter().all(|e| e.check().is_ok()));
-    assert_eq!(
-        signed.credentials,
-        vec![(
-            SecretPurpose::Password,
-            Credential::Password(SecretText::new("s3cret"))
-        )]
     );
 }
 
@@ -1063,7 +999,7 @@ async fn a_fixed_file_signs_in_to_the_servers_it_names_and_the_password_logs_in(
         Running::spawn(smtp, smtp_handle.clone()),
     );
 
-    let provider = fixed_provider(file, account_proxy::RustlsConnect::trusting([]));
+    let provider = fixed_provider(file, account_proxy_io::RustlsConnect::trusting([]));
     let mut signin = provider.sign_in(add()).expect("sign-in");
     let steps = drive(&mut signin, fixed_person("ada@fastmail.com", "app-pw")).await;
     let asked: Vec<FieldKind> = match &steps[0] {
@@ -1141,7 +1077,7 @@ async fn the_providers_that_take_only_an_app_password_ask_for_one() {
         ("yahoo", FieldKind::AppPassword),
         ("gmx", FieldKind::Password),
     ] {
-        let provider = fixed_provider(brand(file), account_proxy::RustlsConnect::trusting([]));
+        let provider = fixed_provider(brand(file), account_proxy_io::RustlsConnect::trusting([]));
         let mut signin = provider.sign_in(add()).expect("sign-in");
         let SignInStep::AskFields(form) =
             account_provider::SignIn::next(&mut signin, SignInInput::Start).await
@@ -1299,45 +1235,6 @@ async fn the_mail_servers_are_tried_with_the_password_before_the_review() {
 }
 
 #[tokio::test]
-async fn a_wrong_pop3_password_is_refused_and_a_right_one_goes_on() {
-    let mail = nothing_published().await;
-    let typed = |(): ()| {
-        vec![
-            plain(FieldKind::Protocol, "pop3"),
-            plain(FieldKind::Server, "pop.fake.test"),
-            plain(FieldKind::Security, "starttls"),
-            plain(FieldKind::OutgoingServer, "smtp.fake.test"),
-            plain(FieldKind::OutgoingSecurity, "starttls"),
-        ]
-    };
-    let person = |password: &'static str| {
-        let mut asked = manual_person(typed(()));
-        move |step: &SignInStep| match step {
-            SignInStep::AskFields(fields)
-                if fields.iter().any(|f| f.kind == FieldKind::Address) =>
-            {
-                SignInInput::Fields(vec![
-                    plain(FieldKind::Address, "ada@fake.test"),
-                    secret(FieldKind::Password, password),
-                ])
-            }
-            other => asked(other),
-        }
-    };
-    let mut signin = mail.provider.sign_in(add()).expect("sign-in");
-    let steps = drive(&mut signin, person("wrong")).await;
-    assert_eq!(
-        steps.last(),
-        Some(&SignInStep::Failed(SignInFault::Refused)),
-        "{steps:?}"
-    );
-    assert!(!has_review(&steps), "{steps:?}");
-    let mut signin = mail.provider.sign_in(add()).expect("sign-in");
-    let steps = drive(&mut signin, person(PASSWORD)).await;
-    assert!(has_review(&steps), "{steps:?}");
-}
-
-#[tokio::test]
 async fn signing_in_again_with_a_wrong_mail_password_is_refused() {
     let mail = published().await;
     let start = SignInStart::new(SignInMode::Reauthenticate {
@@ -1392,22 +1289,22 @@ impl Counted {
 }
 
 impl account_proxy::Connect for Counted {
-    type Stream = account_proxy::NetStream;
+    type Stream = account_proxy_io::NetStream;
 
     async fn dial(
         &self,
         origin: &base_url::Origin,
         tls: Tls,
-    ) -> Result<account_proxy::NetStream, account_proxy::RelayFault> {
+    ) -> Result<account_proxy_io::NetStream, account_proxy::RelayFault> {
         self.dials.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         self.wire.dial(origin, tls).await
     }
 
     async fn upgrade(
         &self,
-        stream: account_proxy::NetStream,
+        stream: account_proxy_io::NetStream,
         host: &str,
-    ) -> Result<account_proxy::NetStream, account_proxy::RelayFault> {
+    ) -> Result<account_proxy_io::NetStream, account_proxy::RelayFault> {
         self.wire.upgrade(stream, host).await
     }
 }

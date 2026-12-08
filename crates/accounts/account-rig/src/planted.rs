@@ -4,7 +4,7 @@
 //! app's memory dump shows up as one of these). Every one is also listed in `rig.json` under
 //! `secrets`.
 
-/// The IMAP, SMTP and POP3 fakes' password.
+/// The IMAP and SMTP fakes' password.
 pub const MAIL_PASSWORD: &str = "RIG-SECRET-MAIL-PASSWORD-9d41c7";
 /// The DAV fake's password.
 pub const DAV_PASSWORD: &str = "RIG-SECRET-DAV-PASSWORD-2b8e05";

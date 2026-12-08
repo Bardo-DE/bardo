@@ -35,7 +35,8 @@ pub use account_relays::AccountRelays;
 mod account_relays {
     use super::RelayHost;
     use account_core::RelayPlan;
-    use account_proxy::{RustlsConnect, relay};
+    use account_proxy::relay;
+    use account_proxy_io::RustlsConnect;
     use base_stream::DuplexEnd;
     use std::sync::Arc;
     use tokio::sync::OnceCell;

@@ -19,7 +19,7 @@ use account_fake::{
     FakeProvider, MemoryStore, RecordingAudit, cloud_provider, llm_account, llm_provider,
     mail_provider,
 };
-use account_identities::SheetsDesk;
+use account_daemon::identities::SheetsDesk;
 use account_secrets::{MemorySecrets, Secrets, SecretsError};
 use account_service::AccountService;
 use account_service_core::registry::Registry;

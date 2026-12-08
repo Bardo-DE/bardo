@@ -195,7 +195,7 @@ fn a_document_stored_at_vocabulary_seven_is_read_unchanged_and_its_scopes_still_
 // Each text is a registry as the build at that version wrote it, spelled out here and never
 // regenerated from this build: a change to how a name is spelled must break the version that used
 // the old spelling. What each adds over the one before is what that version's bump introduced:
-// 4 the `sieve` family, 5 the agent account (`agent_login`, `needs_login`), 6 the `tasks` kind
+// 5 the agent account (`agent_login`, `needs_login`), 6 the `tasks` kind
 // and class, 7 the seven-day sign-in with its date, 8 the `session` grant scope. 9 and 10 changed
 // the sheet's wire only, so their documents are the 8 one with the number moved.
 
@@ -215,7 +215,7 @@ const AT_FOUR: &str = r#"{
   "vocab": 4,
   "accounts": [
     {"id": "cloud", "provider": "nextcloud", "label": "ada@example.org", "state": "ok", "auth": "login_flow_v2", "capabilities": [{"subject": {"kind": "account"}, "offer": {"kind": "absent", "v": {"kind": "notes", "reason": "not_on_server"}}, "provenance": "probed"}], "restriction": {"verification": {"kind": "not_needed"}, "token_lifetime": "standard", "consent": "user", "limits": []}, "endpoints": [{"family": "webdav", "url": "https://cloud.example.org/remote.php/dav/", "tls": "implicit", "login": "ada"}]},
-    {"id": "mail", "provider": "generic-imap", "label": "ada@example.org", "state": "ok", "auth": "password", "capabilities": [], "restriction": {"verification": {"kind": "not_needed"}, "token_lifetime": "standard", "consent": "user", "limits": []}, "endpoints": [{"family": "imap", "url": "imaps://imap.example.org:993", "tls": "implicit", "login": "ada"}, {"family": "sieve", "url": "sieve://imap.example.org:4190", "tls": "start_tls", "login": "ada"}]}
+    {"id": "mail", "provider": "generic-imap", "label": "ada@example.org", "state": "ok", "auth": "password", "capabilities": [], "restriction": {"verification": {"kind": "not_needed"}, "token_lifetime": "standard", "consent": "user", "limits": []}, "endpoints": [{"family": "imap", "url": "imaps://imap.example.org:993", "tls": "implicit", "login": "ada"}]}
   ],
   "grants": [
     {"id": "g-once", "key": {"app": {"name": "org.bardo.Photos", "isolation": "flatpak"}, "account": "cloud", "kind": "storage", "class": "photos", "usage": "interactive", "space": {"kind": "any"}}, "decision": "allow", "scope": "once", "at": 1790000000}
@@ -388,8 +388,6 @@ fn a_document_frozen_at_each_vocabulary_since_the_first_stored_one_reads() {
 #[test]
 fn what_a_version_added_reads_as_what_it_was() {
     let four = Persisted::from_json(AT_FOUR).expect("four");
-    assert_eq!(four.accounts[1].endpoints[1].family, Family::Sieve);
-    assert_eq!(four.accounts[1].endpoints[1].tls, Tls::StartTls);
     let five = Persisted::from_json(AT_FIVE).expect("five");
     assert_eq!(five.accounts[1].auth, AuthKind::AgentLogin);
     assert_eq!(five.accounts[1].state, AccountState::NeedsLogin);

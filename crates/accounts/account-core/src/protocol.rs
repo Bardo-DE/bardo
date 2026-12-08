@@ -14,11 +14,6 @@ pub enum EndpointProtocol {
     Smtp,
     /// HTTP/1.1 (`WebDAV`, `CalDAV`, `CardDAV`, OCS, JMAP): the relay adds `Authorization`.
     Http,
-    /// `ManageSieve` (RFC 5804): the relay does STARTTLS and AUTHENTICATE.
-    Sieve,
-    /// POP3 (RFC 1939): the relay does `STLS` and `USER`/`PASS` (or `AUTH`); the app sees a
-    /// session that is already in the transaction state.
-    Pop3,
 }
 
 impl EndpointProtocol {
@@ -29,8 +24,7 @@ impl EndpointProtocol {
             UrlScheme::Http | UrlScheme::Https => Some(EndpointProtocol::Http),
             UrlScheme::Imap | UrlScheme::Imaps => Some(EndpointProtocol::Imap),
             UrlScheme::Smtp | UrlScheme::Smtps => Some(EndpointProtocol::Smtp),
-            UrlScheme::Sieve | UrlScheme::Sieves => Some(EndpointProtocol::Sieve),
-            UrlScheme::Pop3 | UrlScheme::Pop3s => Some(EndpointProtocol::Pop3),
+            UrlScheme::Sieve | UrlScheme::Sieves | UrlScheme::Pop3 | UrlScheme::Pop3s => None,
         }
     }
 }

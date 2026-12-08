@@ -18,24 +18,20 @@ account-sheet = {path = "../account-sheet"}
 account-wire = {path = "../account-wire"}
 base-ids = { path = "../../base/base-ids" }
 base-time = { path = "../../base/base-time" }
-account-daemon-support = {path = "../account-daemon-support"}
-base-fs = {path = "../../base/base-fs"}
+base-fs = {path = "../../base/base-fs", features = ["book"]}
 base-clock = { path = "../../base/base-clock" }
 account-callers = {path = "../account-callers", features = ["file"]}
 account-dbus = {path = "../account-dbus"}
 account-families = {path = "../account-families", features = ["set"]}
 account-family-oauth = {path = "../account-family-oauth"}
 account-provider = {path = "../account-provider"}
-account-proxy = {path = "../account-proxy", features = ["tls"]}
+account-proxy = {path = "../account-proxy"}
+account-proxy-io = {path = "../account-proxy-io"}
 account-secrets = {path = "../account-secrets", features = ["oo7"]}
 account-service = {path = "../account-service"}
 account-service-accounts = {path = "../account-service-accounts"}
 account-service-core = {path = "../account-service-core"}
-account-identities = {path = "../account-identities"}
-account-spaces = {path = "../account-spaces"}
 account-settings = {path = "../account-settings"}
-account-sheets = {path = "../account-sheets"}
-account-store = {path = "../account-store"}
 tailscale-types = {path = "../../network/tailscale-types"}
 tailscale-io = {path = "../../network/tailscale-io"}
 settings-dbus = { path = "../../settings/settings-dbus", features = ["tokio"] }
@@ -57,7 +53,7 @@ account-client-dbus = {path = "../account-client-dbus"}
 base-testkit = {path = "../../base/base-testkit", features = ["dbus", "tokio"]}
 settings-dbus = { path = "../../settings/settings-dbus", features = ["tokio", "testing"] }
 account-fake = {path = "../account-fake"}
-account-daemon = {path = ".", features = ["test-system-callers", "test-keys", "test-proc-root"]}
+account-daemon = {path = ".", features = ["test-system-callers", "test-proc-root"]}
 account-fake-servers = {path = "../account-fake-servers"}
 http-reqwest = {path = "../../network/http-reqwest"}
 account-oauth = {path = "../account-oauth"}
@@ -76,11 +72,6 @@ test-proc-root = ["account-callers/test-proc-root", "test-system-callers"]
 # system caller table, so no test reads this computer's `/etc/bardo`. A release build ignores the variable and says so once.
 # The crate's own tests turn it on (the dev-dependency on itself); `test-proc-root` implies it.
 test-system-callers = []
-# Test builds only, never default and never in dist: `BARDO_ACCOUNTD_KEYS=file:<absolute path>` keeps
-# credentials in one 0600 plain-text JSON file (account-secrets' `FileSecrets`) instead of the
-# Secret Service, for private-bus and scratch runs with no keyring. A release build ignores the
-# variable and says so once. tests/dist.rs and `cargo xtask check layers` fail if this feature is default.
-test-keys = ["account-secrets/test-keys"]
 
 [lints]
 workspace = true

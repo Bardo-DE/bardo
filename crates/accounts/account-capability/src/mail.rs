@@ -46,8 +46,6 @@ pub enum MailTransport {
     Graph,
     /// The Gmail REST API.
     GmailApi,
-    /// POP3 (with SMTP for sending).
-    Pop3,
 }
 
 /// Whether a message lives in one folder or carries several labels.

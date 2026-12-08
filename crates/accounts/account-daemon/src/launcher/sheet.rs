@@ -1,5 +1,5 @@
 //! `RequestAgentKey`: the consent sheet for an agent program's key, as a Request object
-//! (`account_sheets::RequestObjects`, rooted at `ServiceRoot::Accounts`).
+//! (`sheet_host::RequestObjects`, rooted at `ServiceRoot::Accounts`).
 //!
 //! The permit is held by the app `org.bardo.Agent.<program>`, for the Llm kind (there is no
 //! `kind` argument: it was always `llm`) and interactive use. `session` is empty, or a session

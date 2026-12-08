@@ -12,7 +12,7 @@
 //! assert_eq!(SheetError::Closed.to_string(), "sheet closed");
 //! ```
 //!
-//! This crate depends on no executor, so the file store lives in `account-store`.
+//! This crate depends on no executor, so the file store lives in `account-daemon`.
 #![expect(
     missing_docs,
     reason = "lints baseline: this crate documents its public items when its domain is refactored (plan phases 3-7)"

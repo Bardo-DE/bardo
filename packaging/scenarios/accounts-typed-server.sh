@@ -2,7 +2,7 @@
 # Scenario `accounts-typed-server` (the accounts service's manual-server form, accounts PLAN §8): when the lookup of an address finds no
 # server, bardo-accountd asks for one by hand (protocol, host, security, port, outgoing server, login name) and the account added
 # from it logs in through the relay. bardo-shell draws the form (its dd048640 maps the new fields) and the scenario fills it in with
-# clicks and keys; the server is the rig's fake POP3 with STARTTLS on its own port, the outgoing one its fake SMTP with
+# clicks and keys; the server is the rig's fake IMAP with STARTTLS on its own port, the outgoing one its fake SMTP with
 # STARTTLS. Real bardo-accountd, bardo-shell on bardo-compositor, the rig's fake Secret Service. Since the accounts service's accounts split (Phase B) bardo-accountd
 # no longer relays an app to the mail server (the app signs in itself, with the password Identities1 hands it), so the typed
 # port is checked where bardo-accountd keeps it: the account's endpoints in its registry.
@@ -15,12 +15,12 @@
 # After a pop-up's value is chosen the sheet takes no keys until it is clicked again (Tab and typed text are lost), so each
 # field is focused with a click (positions are the sheet's, the output being 1920x1080).
 #
-#   boot      bardo-compositor, recorded bus, the fakes (POP3 and SMTP, STARTTLS), Secret Service, bardo-accountd, bardo-shell
+#   boot      bardo-compositor, recorded bus, the fakes (IMAP and SMTP, STARTTLS), Secret Service, bardo-accountd, bardo-shell
 #   form      AddAccount for generic-imap: the address and password form (capture); submitting a claimed address brings
 #             the typed-server form (capture): the protocol pop-up reads IMAP and the server is guessed imap.fastmail.com
-#   typed     POP3 chosen (the server guess becomes pop.fastmail.com), the host, STARTTLS, the fake's port, the outgoing
+#   typed     IMAP kept (the pop-up already reads it), the host, STARTTLS, the fake's port, the outgoing
 #             host, STARTTLS and port, the login name; Continue; the review step shows Mail (capture); Done: `added`
-#   stored    the registry holds the account with the typed POP3 port and the typed SMTP port (a default port would mean a
+#   stored    the registry holds the account with the typed IMAP port and the typed SMTP port (a default port would mean a
 #             typed field was lost), an app continues as the identity (Identities1 offer, Return) and says it uses it
 #   scan      the secret scan
 #
@@ -45,7 +45,7 @@ grep -q 'Protocol,' "$SCEN_SIB/accounts/account-sheet/src/fields.rs" || {
   echo "SKIP accounts-typed-server: the accounts service has no typed mail server form (FieldKind::Protocol)" >&2; exit 2; }
 
 # Where the form's controls are (sheet coordinates): pop-ups, their items below them, text fields, Continue.
-PROTOCOL="907 362"; SERVER="1025 410"; SECURITY="922 458"; PORT="1025 506"
+SERVER="1025 410"; SECURITY="922 458"; PORT="1025 506"
 OUT_SERVER="1025 596"; OUT_SECURITY="922 644"; OUT_PORT="1025 692"; USER="1025 783"; CONTINUE="1177 859"
 # shellcheck disable=SC2086
 click() { sheet_click $1; }
@@ -57,7 +57,7 @@ step_boot() {
   scratch_new; acc_dirs
   build || return 1
   scan_begin
-  rig_start --pop3 --smtp --tls starttls || return 1
+  rig_start --imap --smtp --tls starttls || return 1
   secrets_start || return 1
   acc_config
   accountd_start || return 1
@@ -68,21 +68,21 @@ step_form() {
   acc_add_start org.bardo.Mail generic-imap
   sheet_await || return 1; sheet_settled; sleep 1
   sheet_shot 1-address-and-password
-  sheet_type ada@fastmail.com; sheet_key Tab; sheet_type "$(rigj pop3.password)"; sheet_key Enter; sleep 3
+  sheet_type ada@fastmail.com; sheet_key Tab; sheet_type "$(rigj imap.password)"; sheet_key Enter; sleep 3
   sheet_shot 2-typed-form
   [ "$(opaque_pixels "$OUT_DIR/2-typed-form.png")" -gt 1000 ] || return 1
 }
 
 step_typed() {
-  click "$PROTOCOL"; sheet_key ArrowDown; sheet_key Enter; sleep 1; sheet_shot 3-pop3
+  sheet_shot 3-imap
   replace "$SERVER" 127.0.0.1
   # The Security pop-up redraws the form below it: a field typed before that settles is lost (seen under a loaded gate).
   click "$SECURITY"; sheet_key ArrowDown; sheet_key Enter; sleep 1.5
-  replace "$PORT" "$(rigj pop3.port)"
+  replace "$PORT" "$(rigj imap.port)"
   replace "$OUT_SERVER" 127.0.0.1
   click "$OUT_SECURITY"; sheet_key ArrowDown; sheet_key Enter; sleep 1.5
   replace "$OUT_PORT" "$(rigj smtp.port)"
-  replace "$USER" "$(rigj pop3.user)"
+  replace "$USER" "$(rigj imap.user)"
   sheet_shot 4-filled
   click "$CONTINUE"; sleep 3; sheet_shot 5-review
   sheet_key Enter
@@ -95,7 +95,7 @@ step_typed() {
 
 step_stored() {
   # The account must carry the ports typed in step_typed: a default port here means a typed field was lost.
-  grep -q "127.0.0.1:$(rigj pop3.port)" "$STATE/accounts/registry.json" || { echo "the account's POP3 endpoint is not the typed port $(rigj pop3.port) (step_typed lost a field; capture 4 shows the form): $(cat "$STATE/accounts/registry.json")" >&2; return 1; }
+  grep -q "127.0.0.1:$(rigj imap.port)" "$STATE/accounts/registry.json" || { echo "the account's IMAP endpoint is not the typed port $(rigj imap.port) (step_typed lost a field; capture 4 shows the form): $(cat "$STATE/accounts/registry.json")" >&2; return 1; }
   grep -q "127.0.0.1:$(rigj smtp.port)" "$STATE/accounts/registry.json" || { echo "the account's SMTP endpoint is not the typed port $(rigj smtp.port): $(cat "$STATE/accounts/registry.json")" >&2; return 1; }
   rigc_bg "$OUT_DIR/offer.log" org.bardo.Mail identities offer
   sheet_await || { cat "$OUT_DIR/offer.log" >&2; return 1; }

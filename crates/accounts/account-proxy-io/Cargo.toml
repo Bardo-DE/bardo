@@ -1,0 +1,30 @@
+[package]
+name = "account-proxy-io"
+description = "The IO of the authenticated relay: the connector over TCP and rustls (ring) with the platform's roots, and a tokio stream as a ByteStream. The machines and the relay itself are account-proxy's."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+account-core = {path = "../account-core"}
+account-proxy = {path = "../account-proxy"}
+base-stream = { path = "../../base/base-stream" }
+base-url = { path = "../../base/base-url" }
+rustls-native-certs = { workspace = true }
+rustls-pki-types = { workspace = true }
+tokio = {workspace = true, features = ["io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"]}
+tokio-rustls = { workspace = true, features = ["ring", "tls12", "logging"] }
+webpki-roots = { workspace = true }
+
+[dev-dependencies]
+account-capability = {path = "../account-capability"}
+account-fake = {path = "../account-fake"}
+account-fake-servers = {path = "../account-fake-servers"}
+base-testkit = {path = "../../base/base-testkit"}
+tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros", "net", "io-util", "process"]}
+
+[lints]
+workspace = true

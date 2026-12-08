@@ -1,6 +1,6 @@
 [package]
 name = "account-oauth"
-description = "OAuth for the accounts service's families: PKCE, the loopback redirect rules, the client registry, renewal, and the token, refresh and revoke exchanges over the `Http` seam; the loopback listener is behind the `io` feature."
+description = "OAuth for the accounts service's families: PKCE, the loopback redirect rules, the client registry, renewal, and the token, refresh and revoke exchanges over the `Http` seam; the loopback listener is `account-oauth-io`."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -22,17 +22,10 @@ sha2 = { workspace = true }
 subtle = { workspace = true }
 thiserror = { workspace = true }
 toml = { workspace = true }
-tokio = {workspace = true, features = ["io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"], optional = true}
 
 [dev-dependencies]
 base-testkit = {path = "../../base/base-testkit"}
-account-fake-servers = {path = "../account-fake-servers"}
 tokio = {workspace = true, features = ["io-util", "macros", "net", "process", "rt", "rt-multi-thread", "sync", "time"]}
-
-[features]
-# `LoopbackServer`, the 127.0.0.1 listener. Pulls in the runtime, so it is off by default: the
-# rules, the registry and the exchanges reach none.
-io = ["dep:tokio"]
 
 [lints]
 workspace = true

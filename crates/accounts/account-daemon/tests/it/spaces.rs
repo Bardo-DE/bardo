@@ -8,7 +8,7 @@ use account_core::DesktopSpace;
 use account_daemon::Options;
 use account_dbus::accounts::{SpaceChangedStream, SpacesProxy};
 use account_service_core::audit::AuditEvent;
-use account_spaces::CREATES_PER_WINDOW;
+use account_daemon::spaces::CREATES_PER_WINDOW;
 use base_testkit::Scratch;
 use caller_role_types::CallerRole;
 use common::*;
@@ -303,7 +303,7 @@ async fn the_creation_window_runs_on_the_injected_monotonic_clock() {
         app.create(&format!("Space {n}"), "").await.expect("create");
     }
     app.create("One more", "").await.expect_err("held back");
-    clock.advance(account_spaces::CREATE_WINDOW);
+    clock.advance(account_daemon::spaces::CREATE_WINDOW);
     app.create("After the window", "")
         .await
         .expect("allowed again");

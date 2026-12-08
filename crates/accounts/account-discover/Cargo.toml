@@ -18,16 +18,10 @@ roxmltree = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
-hickory-resolver = { workspace = true, optional = true }
 
 [dev-dependencies]
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros", "net", "io-util", "process"]}
 toml = { workspace = true }
-
-[features]
-# `HickoryDns`, the `Dns` seam over the system resolver. Pulls in the runtime, so it is off by
-# default: the parsers and the search reach none.
-io = ["dep:hickory-resolver"]
 
 [lints]
 workspace = true

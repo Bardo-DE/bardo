@@ -1,0 +1,17 @@
+[package]
+name = "account-discover-dns"
+description = "The `Dns` seam of account-discover over the system resolver (hickory): the one place discovery asks the network for SRV and MX records."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+account-discover = {path = "../account-discover"}
+account-provider = {path = "../account-provider"}
+hickory-resolver = { workspace = true }
+
+[lints]
+workspace = true

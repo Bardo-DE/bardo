@@ -170,7 +170,7 @@ fn generic_service(sheets: ScriptedSheets) -> GenericService {
         SharedHttp::new(Fakes::loopback()),
         FakeDns::new().unreachable(),
     )
-    .with_connect(account_proxy::RustlsConnect::trusting([]));
+    .with_connect(account_proxy_io::RustlsConnect::trusting([]));
     AccountService::new(
         vec![DynProvider::boxed(provider)],
         Registry::default(),

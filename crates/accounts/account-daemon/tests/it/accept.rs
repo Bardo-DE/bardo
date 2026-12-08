@@ -3,5 +3,4 @@
 
 mod accountd;
 mod binary;
-mod file_keys;
 mod install;

@@ -10,7 +10,7 @@ use crate::state::Core;
 use account_dbus::accounts::{GrantsServed, IdentitiesServed, LauncherServed};
 use account_dbus::accounts::{ManagerServed, SpacesServed, TailnetServed};
 use account_families::set::ProviderNames;
-use account_sheets::{AppNames, RequestObjects};
+use crate::sheet_host::{AppNames, RequestObjects};
 use account_wire::names::{ACCOUNTS_BUS, ACCOUNTS_PATH};
 use base_clock::{SystemClock, SystemMonotonic};
 use base_time::{Clock, Monotonic};
@@ -45,7 +45,7 @@ pub struct Options {
     pub uses: Option<std::path::PathBuf>,
     /// The picker and the passwords behind `org.bardo.Identities1`'s `Offer` and `TakePassword`;
     /// none refuses both as unavailable (`List`, `RegisterUse` and `Uses` need no desk).
-    pub identities: Option<Arc<dyn account_identities::IdentityDesk>>,
+    pub identities: Option<Arc<dyn crate::identities::IdentityDesk>>,
     /// The roster of agent launchers, with the clock, the bound and the audit of a request to
     /// one ([`Launchers::new`](crate::launcher::Launchers::new)); the default is one on the
     /// system clock, ten minutes, one second, and nothing recorded. A host that keeps a handle
@@ -102,11 +102,11 @@ pub async fn serve_with<H: Host, C: Callers>(
     callers: C,
     options: Options,
 ) -> zbus::Result<()> {
-    let (spaces, said) = account_spaces::SpaceBook::open(options.spaces.as_deref()).await;
+    let (spaces, said) = crate::spaces::SpaceBook::open(options.spaces.as_deref()).await;
     if let Some(said) = said {
         eprintln!("accountd: {said}");
     }
-    let (uses, said) = account_identities::UseBook::open(options.uses.as_deref()).await;
+    let (uses, said) = crate::identities::UseBook::open(options.uses.as_deref()).await;
     if let Some(said) = said {
         eprintln!("accountd: {said}");
     }
@@ -142,7 +142,7 @@ pub async fn serve_with<H: Host, C: Callers>(
         tailnet: options.tailnet,
         identity_desk: options.identities,
         uses: tokio::sync::Mutex::new(uses),
-        picks: account_identities::Picks::default(),
+        picks: crate::identities::Picks::default(),
         news,
         launchers,
         relays: options.relays.unwrap_or_default(),

@@ -29,7 +29,6 @@ async fn the_rig_starts_lists_what_it_planted_serves_its_levers_and_ends_on_sigt
             "--oauth",
             "--imap",
             "--smtp",
-            "--pop3",
             "--dav",
             "--nextcloud",
             "--llm-api",
@@ -47,7 +46,7 @@ async fn the_rig_starts_lists_what_it_planted_serves_its_levers_and_ends_on_sigt
     }
     let oauth = file.oauth.clone().expect("--oauth starts the issuer");
     let mut ports = vec![oauth.port];
-    for mail in [&file.imap, &file.smtp, &file.pop3] {
+    for mail in [&file.imap, &file.smtp] {
         let mail = mail.as_ref().expect("mail fake");
         assert_eq!(
             (mail.host.as_str(), mail.tls.as_str()),
@@ -222,7 +221,6 @@ async fn the_rig_lists_login_attempts_without_secrets_and_issues_short_tokens() 
             "--oauth",
             "--imap",
             "--smtp",
-            "--pop3",
             "--tls",
             "plain",
             "--token-lifetime-s",
@@ -291,7 +289,7 @@ async fn the_rig_lists_login_attempts_without_secrets_and_issues_short_tokens() 
     for secret in [planted::MAIL_PASSWORD, "wrong-password"] {
         assert!(!seen.text().contains(secret), "{}", seen.text());
     }
-    for other in ["smtp", "pop3"] {
+    for other in ["smtp"] {
         let none = attempts(other).await;
         assert_eq!(none.status, 200, "{other}");
         assert_eq!(json(&none.text())["attempts"], serde_json::json!([]));

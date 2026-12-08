@@ -1,0 +1,24 @@
+[package]
+name = "account-oauth-io"
+description = "The loopback listener of an OAuth sign-in: a 127.0.0.1 server over tokio that takes the browser's redirect and hands the code to account-oauth's rules."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+account-oauth = {path = "../account-oauth"}
+tokio = {workspace = true, features = ["io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"]}
+
+[dev-dependencies]
+account-core = {path = "../account-core"}
+account-provider = {path = "../account-provider"}
+account-fake-servers = {path = "../account-fake-servers"}
+base-time = { path = "../../base/base-time" }
+http-core = {path = "../../network/http-core"}
+tokio = {workspace = true, features = ["io-util", "macros", "net", "process", "rt", "rt-multi-thread", "sync", "time"]}
+
+[lints]
+workspace = true

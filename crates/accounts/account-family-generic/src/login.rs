@@ -3,14 +3,15 @@
 //! the first mail fetch says otherwise.
 //!
 //! The login is the relay's own: [`account_proxy::relay`] dials the endpoint, upgrades it and
-//! authenticates (IMAP `LOGIN`/`AUTHENTICATE PLAIN`, POP3 `USER`/`PASS`), and only then writes to
+//! authenticates (IMAP `LOGIN`/`AUTHENTICATE PLAIN`), and only then writes to
 //! the app. Here the "app" is a stream that notes that first write and refuses it, which ends the
 //! relay at once: a session that logged in, and nothing else, is what the check needs.
 //!
 //! DAV does not come through here: `dav::discover` already sends a PROPFIND with the password.
 
 use account_core::{Credential, RelayPlan, ServiceEndpoint};
-use account_proxy::{Connect, RelayEnd, RelayFault, RustlsConnect, relay};
+use account_proxy::{Connect, RelayEnd, RelayFault, relay};
+use account_proxy_io::RustlsConnect;
 use account_sheet::SignInFault;
 use base_stream::ByteStream;
 use std::io;
@@ -65,7 +66,7 @@ impl SharedLogin {
         }
     }
 
-    /// Tries `credential` at `endpoint`, a mail server (IMAP, POP3 or SMTP). Nothing to try (a
+    /// Tries `credential` at `endpoint`, a mail server (IMAP or SMTP). Nothing to try (a
     /// token) passes.
     pub(super) async fn check_at(
         &self,

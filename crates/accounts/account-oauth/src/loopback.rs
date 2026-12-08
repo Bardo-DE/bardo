@@ -16,7 +16,7 @@ pub const MAX_REDIRECT_BYTES: usize = 8 * 1024;
 /// How long the listener waits for the person, in seconds.
 pub const REDIRECT_WAIT_SECONDS: u64 = 300;
 /// The most requests that are not the answer (wrong `state`, probes, malformed) that
-/// `LoopbackServer::wait_until` tolerates before it ends.
+/// `account_oauth_io::LoopbackServer::wait_until` tolerates before it ends.
 pub const MAX_STRAY_REQUESTS: usize = 8;
 /// How long `wait_until` lets one connection take to send its request line and headers.
 pub const STRAY_READ_SECONDS: u64 = 5;
@@ -56,8 +56,11 @@ const MAX_HEADERS: usize = 64;
 
 /// Whether `buf` holds a whole request head (through the blank line): `Ok(false)` while more is
 /// to come, a fault when what has arrived cannot be an HTTP request head.
-#[cfg(feature = "io")]
-pub(crate) fn head_complete(buf: &[u8]) -> Result<bool, LoopbackError> {
+///
+/// # Errors
+///
+/// [`LoopbackError::Malformed`] when what has arrived cannot be an HTTP request head.
+pub fn head_complete(buf: &[u8]) -> Result<bool, LoopbackError> {
     let mut headers = [httparse::EMPTY_HEADER; MAX_HEADERS];
     match httparse::Request::new(&mut headers).parse(buf) {
         Ok(httparse::Status::Complete(_)) => Ok(true),

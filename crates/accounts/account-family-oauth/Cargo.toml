@@ -21,7 +21,8 @@ base-url = { path = "../../base/base-url" }
 account-provider = {path = "../account-provider"}
 http-core = {path = "../../network/http-core"}
 http-reqwest = {path = "../../network/http-reqwest"}
-account-oauth = {path = "../account-oauth", features = ["io"]}
+account-oauth = {path = "../account-oauth"}
+account-oauth-io = {path = "../account-oauth-io"}
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 tokio = {workspace = true, features = ["io-util", "macros", "net", "process", "rt", "rt-multi-thread", "sync", "time"]}

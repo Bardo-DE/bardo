@@ -42,7 +42,7 @@ impl RefusedError {
         }
     }
 
-    /// Something the bus refused while a Request object was being made (account-sheets), under
+    /// Something the bus refused while a Request object was being made (`sheet_host`), under
     /// the bus's own name.
     #[expect(
         clippy::needless_pass_by_value,

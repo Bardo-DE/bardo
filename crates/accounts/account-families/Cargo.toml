@@ -23,6 +23,7 @@ account-provider = {path = "../account-provider"}
 http-core = {path = "../../network/http-core"}
 http-reqwest = {path = "../../network/http-reqwest", optional = true}
 account-discover = {path = "../account-discover", optional = true}
+account-discover-dns = {path = "../account-discover-dns", optional = true}
 tailscale-types = {path = "../../network/tailscale-types", optional = true}
 tailscale-io = {path = "../../network/tailscale-io", optional = true}
 thiserror = { workspace = true, optional = true }
@@ -40,8 +41,9 @@ account-service-accounts = {path = "../account-service-accounts"}
 account-wire = {path = "../account-wire"}
 account-match = {path = "../account-match"}
 account-discover = {path = "../account-discover"}
-account-oauth = {path = "../account-oauth", features = ["io"]}
-account-proxy = {path = "../account-proxy", features = ["tls"]}
+account-oauth = {path = "../account-oauth"}
+account-proxy = {path = "../account-proxy"}
+account-proxy-io = {path = "../account-proxy-io"}
 serde_json = { workspace = true }
 base64 = { workspace = true }
 base-ids = { path = "../../base/base-ids" }
@@ -51,7 +53,7 @@ base-clock = { path = "../../base/base-clock" }
 # `set`: which provider files a daemon serves and the family of each (`set::load_specs`,
 # `family_of`, `served`, `FamilyIo`), over every family it maps: nextcloud, generic, oauth,
 # api_key, agent_login and tailnet, with the system resolver.
-set = ["nextcloud", "generic", "oauth", "api_key", "agent_login", "tailnet", "dep:thiserror", "dep:account-discover", "account-discover/io", "dep:http-reqwest", "dep:base-clock"]
+set = ["nextcloud", "generic", "oauth", "api_key", "agent_login", "tailnet", "dep:thiserror", "dep:account-discover", "dep:account-discover-dns", "dep:http-reqwest", "dep:base-clock"]
 # Nextcloud (account-family-nextcloud): Login Flow v2, OCS discovery, WebDAV, CalDAV, CardDAV, Notes.
 nextcloud = ["dep:account-family-nextcloud"]
 # Generic IMAP/SMTP and DAV with a password or app password, found by autoconfig

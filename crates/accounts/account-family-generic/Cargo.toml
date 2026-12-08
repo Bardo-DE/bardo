@@ -19,7 +19,8 @@ account-sheet = {path = "../account-sheet"}
 account-provider = {path = "../account-provider"}
 http-core = {path = "../../network/http-core"}
 account-discover = {path = "../account-discover"}
-account-proxy = {path = "../account-proxy", features = ["tls"]}
+account-proxy = {path = "../account-proxy"}
+account-proxy-io = {path = "../account-proxy-io"}
 tokio = {workspace = true, features = ["io-util", "macros", "net", "process", "rt", "rt-multi-thread", "sync", "time"]}
 
 [lints]

@@ -41,7 +41,7 @@ fn servers(incoming: Hop, outgoing: Hop, login: Option<&str>) -> MailServers {
 }
 
 fn shown(servers: &MailServers, address: &str) -> Vec<(Family, String, Tls, String)> {
-    let (endpoints, claims) = typed(Family::Imap, servers, address, &spec()).expect("endpoints");
+    let (endpoints, claims) = typed(servers, address, &spec()).expect("endpoints");
     assert_eq!(claims.len(), 1, "the file's one mail row");
     endpoints
         .iter()
@@ -129,28 +129,7 @@ fn plain_is_for_loopback_only() {
         None,
     );
     assert!(matches!(
-        typed(Family::Imap, &elsewhere, "ada@example.org", &spec()).err(),
+        typed(&elsewhere, "ada@example.org", &spec()).err(),
         Some(Error::Unreadable)
     ));
-}
-
-#[test]
-fn a_pop3_account_claims_a_pop3_mailbox_and_an_imap_one_keeps_the_files_claim() {
-    let same = servers(
-        hop("pop.example.org", 995, Tls::Implicit),
-        hop("smtp.example.org", 465, Tls::Implicit),
-        None,
-    );
-    let transport = |family| {
-        let (_, claims) = typed(family, &same, "ada@example.org", &spec()).expect("typed");
-        claims
-            .iter()
-            .find_map(|c| match &c.offer {
-                Offer::Present(Capability::Mail(mail)) => Some(mail.transport),
-                _ => None,
-            })
-            .expect("a mail claim")
-    };
-    assert_eq!(transport(Family::Pop3), MailTransport::Pop3);
-    assert_eq!(transport(Family::Imap), MailTransport::Imap);
 }

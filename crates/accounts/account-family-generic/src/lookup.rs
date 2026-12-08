@@ -6,7 +6,7 @@ use super::mail::{self, Looked};
 use super::sign_in::{Located, Lookup, Outcome, Seams};
 use super::{dav, jmap};
 use account_capability::Claim;
-use account_core::{Credential, EndpointUrl, Family, LoginName, SecretText, ServiceEndpoint};
+use account_core::{Credential, EndpointUrl, LoginName, SecretText, ServiceEndpoint};
 use account_family_kit::password::{password_for, plain, text_of, typed_password};
 use account_generic_proto::mail as proto_mail;
 use account_provider::{ProviderSpec, SignInMode, SignInStep};
@@ -169,10 +169,7 @@ impl Lookup for MailLookup {
         let mut credential = Credential::Password(mid.password.clone());
         let built = match &manual {
             Manual::Imap(servers) => {
-                proto_mail::typed(Family::Imap, servers, &mid.login, seams.spec).map_err(fault)
-            }
-            Manual::Pop3(servers) => {
-                proto_mail::typed(Family::Pop3, servers, &mid.login, seams.spec).map_err(fault)
+                proto_mail::typed(servers, &mid.login, seams.spec).map_err(fault)
             }
             Manual::Jmap(server) => {
                 if let Some(token) = &server.token {

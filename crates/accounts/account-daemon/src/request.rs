@@ -1,9 +1,9 @@
-//! The sheet methods (`AddAccount`, `Reauthenticate`) over account-sheets' Request objects.
+//! The sheet methods (`AddAccount`, `Reauthenticate`) over `sheet_host`'s Request objects.
 //!
 //! A sheet method returns the path of a Request object at once and runs the service call in a
 //! task; the answer is the object's `Response` signal, sent to the caller alone, and the object
 //! goes when it has been sent. The objects themselves (portal-shaped: `Close`, `Response`, the
-//! `handle_token` option, the caller leaving the bus) are `account_sheets::RequestObjects`, which
+//! `handle_token` option, the caller leaving the bus) are `sheet_host::RequestObjects`, which
 //! syncd serves the same way under its own root; what stays here is accountd's
 //! own rule, that an app has one sheet of each kind open at a time ([`OpenSheets`](crate::open_sheets::OpenSheets)), and which
 //! service call each method runs.

@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 /// The file's name in the scratch directory.
 pub const FILE: &str = "rig.json";
 
-/// A mail server (IMAP, SMTP or POP3).
+/// A mail server (IMAP or SMTP).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MailAt {
     /// Always `127.0.0.1`.
@@ -124,9 +124,6 @@ pub struct RigFile {
     /// SMTP.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub smtp: Option<MailAt>,
-    /// POP3.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pop3: Option<MailAt>,
     /// A plain DAV server.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dav: Option<HttpAt>,

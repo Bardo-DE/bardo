@@ -168,12 +168,6 @@ fn endpoints() -> Vec<ServiceEndpoint> {
             tls: Tls::Implicit,
             login: LoginName("ada".into()),
         },
-        ServiceEndpoint {
-            family: Family::Sieve,
-            url: url("sieve://imap.example.org:4190"),
-            tls: Tls::StartTls,
-            login: LoginName("ada@example.org".into()),
-        },
     ]
 }
 

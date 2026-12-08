@@ -1,6 +1,6 @@
 //! OAuth for the families (the accounts service PLAN §2.6), from mailo's `oauth`, `signin`, `renewal` and
-//! `loopback`: PKCE values (`pkce`), what a loopback redirect may be (`loopback`, with the
-//! listener behind feature `io`), which client id this build presents (`registry`), when a
+//! `loopback`: PKCE values (`pkce`), what a loopback redirect may be (`loopback`; the listener
+//! is `account-oauth-io`), which client id this build presents (`registry`), when a
 //! token is renewed (`renewal`), and the code exchange, refresh and revoke calls over the
 //! [`http_core::Http`] seam (`exchange`) and the authorize URLs (`authorize`). Randomness
 //! and the clock are arguments; nothing here reads the environment.
@@ -10,8 +10,6 @@ mod exchange;
 mod form;
 mod issuer;
 mod loopback;
-#[cfg(feature = "io")]
-mod loopback_io;
 mod pkce;
 mod registry;
 mod renewal;
@@ -27,10 +25,8 @@ pub use exchange::{
 pub use issuer::{IssuerSays, SAYS_MAX_CHARS};
 pub use loopback::{
     AuthCode, LoopbackError, MAX_REDIRECT_BYTES, MAX_STRAY_REQUESTS, REDIRECT_WAIT_SECONDS,
-    STRAY_READ_SECONDS, parse_redirect,
+    STRAY_READ_SECONDS, head_complete, parse_redirect,
 };
-#[cfg(feature = "io")]
-pub use loopback_io::{LoopbackServer, RedirectPath};
 pub use pkce::{OAuthState, Pkce};
 pub use registry::{ClientRegistry, ClientTraits, RegistryError, endpoints_of, from_mailo};
 pub use renewal::{RENEW_MARGIN_SECONDS, RenewOutcome, is_due, renew};

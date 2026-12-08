@@ -1,6 +1,6 @@
 # Nothing ambient below the daemons. The clock, the filesystem and the
 # monotonic clock are passed in (`account_ids::clock::{Clock, Monotonic}`, `base-fs`); only
-# accountd, account-daemon-support and base-fs read them. A crate with this file reads none of them.
+# accountd and base-fs read them. A crate with this file reads none of them.
 disallowed-methods = [
     { path = "std::time::SystemTime::now", reason = "pass a `account_ids::clock::Clock`" },
     { path = "std::time::Instant::now", reason = "pass a `account_ids::clock::Monotonic`" },

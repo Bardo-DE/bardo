@@ -235,48 +235,6 @@ fn an_endpoint_must_be_coherent() {
             Tls::Plain,
             Ok(()),
         ),
-        (
-            "pop3s",
-            Family::Pop3,
-            "pop3s://pop.example.org",
-            Tls::Implicit,
-            Ok(()),
-        ),
-        (
-            "pop3 stls",
-            Family::Pop3,
-            "pop3://pop.example.org",
-            Tls::StartTls,
-            Ok(()),
-        ),
-        (
-            "pop3s claims starttls",
-            Family::Pop3,
-            "pop3s://pop.example.org",
-            Tls::StartTls,
-            Err(EndpointError::TlsMismatch),
-        ),
-        (
-            "pop3 family on an imap url",
-            Family::Pop3,
-            "imaps://mail.example.org",
-            Tls::Implicit,
-            Err(EndpointError::SchemeMismatch),
-        ),
-        (
-            "plain pop3 off this computer",
-            Family::Pop3,
-            "pop3://pop.example.org",
-            Tls::Plain,
-            Err(EndpointError::PlainOffLoopback),
-        ),
-        (
-            "plain pop3 on loopback",
-            Family::Pop3,
-            "pop3://127.0.0.1:1110",
-            Tls::Plain,
-            Ok(()),
-        ),
     ];
     for (name, family, text, tls, expected) in CASES {
         assert_eq!(endpoint(*family, text, *tls).check(), *expected, "{name}");

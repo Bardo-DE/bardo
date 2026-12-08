@@ -12,8 +12,11 @@
 //! accountd holds identities, Spaces and Tailscale, and the API keys and logins of the agents: all of its provider files are served, and its keyring namespace is
 //! [`NAMESPACE`]. Sync's sign-ins belong to syncd.
 
+use crate::identities::SheetsDesk;
 use crate::paths::{HONOURS_PROC_ROOT, HONOURS_SYSTEM_CALLERS, Paths};
 use crate::provider_files::read_provider_dirs;
+use crate::sheet_host::{AppNames, BusSheets};
+use crate::store::{FileStore, RegistryError, registry_words};
 use crate::{FileAudit, Options, serve_with};
 use account_callers::choose_proc_root;
 use account_callers::load_callers;
@@ -21,13 +24,9 @@ use account_callers::{CallerFileError, ProcCallers};
 use account_core::store::RegistryStore;
 use account_families::DynProvider;
 use account_families::set::{FamilyIo, ProviderNames, load_specs, served};
-use account_identities::SheetsDesk;
-use account_secrets::Namespace;
-use account_secrets::keysel::{Chosen, KeysError, Selection, select};
+use account_secrets::{Namespace, Oo7Secrets};
 use account_service::AccountService;
 use account_service_core::registry::Registry;
-use account_sheets::{AppNames, BusSheets};
-use account_store::FileStore;
 use base_clock::SystemClock;
 use base_time::Clock;
 use base_xdg::PathError;
@@ -40,9 +39,6 @@ use zbus::Connection;
 /// The variable that names a directory to read callers from in place of `/proc` (a test build
 /// only).
 pub const PROC_ROOT_VAR: &str = "BARDO_ACCOUNTD_PROC_ROOT";
-
-/// The variable that names the key file in a `test-keys` build (`file:<absolute path>`).
-pub const KEYS_VAR: &str = "BARDO_ACCOUNTD_KEYS";
 
 /// accountd's keyring namespace: the `service` its items are filed under.
 pub const NAMESPACE: &str = "bardo.accountd";
@@ -57,8 +53,6 @@ fn namespace() -> Namespace {
 pub struct Config {
     /// Where accountd reads and writes.
     pub paths: Paths,
-    /// Which secret store holds the credentials.
-    pub keys: Selection,
     /// A directory to read callers from in place of `/proc`; `Some` only in a test build.
     pub proc_root: Option<PathBuf>,
     /// The bus to serve on.
@@ -66,22 +60,14 @@ pub struct Config {
 }
 
 impl Config {
-    /// A configuration over `paths` on `bus`: the Secret Service, callers read from `/proc`.
+    /// A configuration over `paths` on `bus`: callers read from `/proc`.
     #[must_use]
     pub fn new(paths: Paths, bus: BusTarget) -> Self {
         Self {
             paths,
-            keys: Selection::SecretService,
             proc_root: None,
             bus,
         }
-    }
-
-    /// With this secret store.
-    #[must_use]
-    pub fn with_keys(mut self, keys: Selection) -> Self {
-        self.keys = keys;
-        self
     }
 
     /// With callers read from this directory in place of `/proc`.
@@ -94,10 +80,10 @@ impl Config {
     /// The configuration the process's environment gives, with `provider_dirs` (the command
     /// line's `--providers`) laid over the system's and the person's provider directories. The
     /// one place accountd reads the environment: `HOME` and the XDG directories,
-    /// `BARDO_ACCOUNTD_TAILSCALE_SOCKET`, `BARDO_ACCOUNTD_KEYS` and `BARDO_ACCOUNTD_PROC_ROOT`.
+    /// `BARDO_ACCOUNTD_TAILSCALE_SOCKET` and `BARDO_ACCOUNTD_PROC_ROOT`.
     ///
     /// # Errors
-    /// There is no home to keep state in, or the secret store the environment asks for is refused.
+    /// There is no home to keep state in.
     pub fn from_env(provider_dirs: &[PathBuf]) -> Result<Self, StartError> {
         let mut paths = Paths::resolve(|name| std::env::var(name).ok(), provider_dirs)?;
         // A test build may read another system caller table (a jail cannot write /etc).
@@ -108,15 +94,12 @@ impl Config {
             eprintln!("{line}");
         }
         system.path().clone_into(&mut paths.callers_system);
-        let keys_var = std::env::var(KEYS_VAR).ok();
-        let keys = select(keys_var.as_deref())?;
         let proc = choose_proc_root(HONOURS_PROC_ROOT, PROC_ROOT_VAR, |name| {
             std::env::var_os(name)
         })
         .into_honoured();
         Ok(Self {
             paths,
-            keys,
             proc_root: proc,
             bus: BusTarget::Session,
         })
@@ -166,17 +149,14 @@ pub enum StartError {
     /// There is no home to keep state in.
     #[error("{0}")]
     Paths(#[from] PathError),
-    /// The secret store asked for is refused.
-    #[error("{0}")]
-    Keys(#[from] KeysError),
     /// A caller table cannot be read.
     #[error("{0}")]
     Callers(#[from] CallerFileError),
     /// The registry file was refused. The words name both files and say nothing
     /// was changed. The daemon stops with [`account_daemon::EXIT_REGISTRY_REFUSED`](crate::EXIT_REGISTRY_REFUSED),
     /// the status `bardo-accountd.service` does not restart on.
-    #[error("{}", account_daemon_support::registry_words(.0.file(), .0.backup(), .0.cause(), "accounts service"))]
-    RegistryRefused(account_store::RegistryError),
+    #[error("{}", registry_words(.0.file(), .0.backup(), .0.cause(), "accounts service"))]
+    RegistryRefused(RegistryError),
     /// The bus cannot be reached.
     #[error("no session bus: {0}")]
     Bus(#[source] zbus::Error),
@@ -211,14 +191,10 @@ impl Daemon {
     pub async fn build(config: Config) -> Result<Self, StartError> {
         let Config {
             paths,
-            keys,
             proc_root,
             bus,
         } = config;
-        // Which secret store, before anything reads or files a credential: refused here, not later.
-        let chosen = Chosen::open(keys, namespace(), "accountd")?;
-        eprintln!("{}", chosen.said);
-        let secrets = chosen.keys;
+        let secrets = Oo7Secrets::in_namespace(namespace());
         let table = load_callers(&paths.callers_system, &paths.callers_user)?;
         // The one clock this daemon reads: the families, the service, the desk and the objects
         // all date by it.

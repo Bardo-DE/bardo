@@ -1,4 +1,4 @@
-//! Line framing shared by the line-based machines (IMAP, SMTP, ManageSieve): what a machine
+//! Line framing shared by the line-based machines (IMAP, SMTP): what a machine
 //! holds until a whole line has arrived, and the effects every machine builds the same way.
 
 use crate::fault::RelayFault;

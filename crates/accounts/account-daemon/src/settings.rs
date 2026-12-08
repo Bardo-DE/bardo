@@ -28,7 +28,7 @@ use account_settings::accounts::{Directory, Key, UsedBy, listed, parse, read, sc
 use account_settings::clients::{RowEdit, RowRefused, edited};
 use account_settings::{Acts, At, Boxed, REAUTH, SIGN_OUT};
 use account_sheet::ProviderGroup;
-use account_sheets::AppNames;
+use crate::sheet_host::AppNames;
 use account_wire::AccountsReply;
 use account_wire::ParentWindow;
 use account_wire::names::ACCOUNTS_SETTINGS_PATH;

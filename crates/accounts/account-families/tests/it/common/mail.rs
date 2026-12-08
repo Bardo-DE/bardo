@@ -1,4 +1,4 @@
-//! The mail servers a generic sign-in tries its password at: a fake IMAP and a fake POP3 server
+//! The mail servers a generic sign-in tries its password at: a fake IMAP server
 //! per connection security, one planted login, and a connector that sends whatever the account
 //! names (`imap.fake.test:993`, `mail.fake.test:1143`) to the fake of the same protocol and
 //! security on this computer.
@@ -7,10 +7,11 @@
     reason = "each test file uses a part of the shared helpers, so some are unused in each"
 )]
 
-use account_core::{EndpointProtocol, Tls};
+use account_core::Tls;
 use account_fake_servers::net::{Bind, port_of};
-use account_fake_servers::{Accounts, FakeImap, FakePop3, MailHandle, Running, mailbox, tls};
-use account_proxy::{Connect, NetStream, RelayFault, RustlsConnect};
+use account_fake_servers::{Accounts, FakeImap, MailHandle, Running, mailbox, tls};
+use account_proxy::{Connect, RelayFault};
+use account_proxy_io::{NetStream, RustlsConnect};
 use base_url::Origin;
 
 /// The fakes, kept running for as long as this is held.
@@ -42,37 +43,29 @@ impl Ports {
 pub struct Wire {
     inner: RustlsConnect,
     imap: Ports,
-    pop3: Ports,
 }
 
 impl MailWorld {
-    /// An IMAP and a POP3 fake per security, each letting `user` in with `password`.
+    /// An IMAP fake per security, each letting `user` in with `password`.
     pub async fn start(user: &str, password: &str) -> Self {
         let accounts = Accounts::password(user, password);
         let mut servers = Vec::new();
         let mut ports = Vec::new();
-        for imap in [true, false] {
-            for tls in [Tls::Implicit, Tls::StartTls, Tls::Plain] {
-                let running = if imap {
-                    FakeImap::start(&Bind::Port(0), tls, accounts.clone(), mailbox(1)).await
-                } else {
-                    FakePop3::start(&Bind::Port(0), tls, accounts.clone(), mailbox(1)).await
-                }
+        for tls in [Tls::Implicit, Tls::StartTls, Tls::Plain] {
+            let running = FakeImap::start(&Bind::Port(0), tls, accounts.clone(), mailbox(1))
+                .await
                 .expect("fake mail server");
-                ports.push(port_of(running.address()));
-                servers.push(running);
-            }
+            ports.push(port_of(running.address()));
+            servers.push(running);
         }
-        let of = |at: usize| Ports {
-            implicit: ports[at],
-            starttls: ports[at + 1],
-            plain: ports[at + 2],
-        };
         Self {
             wire: Wire {
                 inner: RustlsConnect::trusting([tls::ca_der()]),
-                imap: of(0),
-                pop3: of(3),
+                imap: Ports {
+                    implicit: ports[0],
+                    starttls: ports[1],
+                    plain: ports[2],
+                },
             },
             _servers: servers,
         }
@@ -99,19 +92,14 @@ impl Wire {
         Self {
             inner: RustlsConnect::trusting([tls::ca_der()]),
             imap: ports,
-            pop3: ports,
         }
     }
 
     fn here(&self, origin: &Origin, tls: Tls) -> Origin {
-        let ports = match EndpointProtocol::of_scheme(origin.scheme) {
-            Some(EndpointProtocol::Pop3) => self.pop3,
-            _ => self.imap,
-        };
         Origin {
             scheme: origin.scheme,
             host: "127.0.0.1".to_owned(),
-            port: ports.of(tls),
+            port: self.imap.of(tls),
         }
     }
 }

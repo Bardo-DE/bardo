@@ -1,4 +1,4 @@
-//! `account-rig-servers --dir <scratch> [--imap] [--smtp] [--pop3] [--dav] [--nextcloud]
+//! `account-rig-servers --dir <scratch> [--imap] [--smtp] [--dav] [--nextcloud]
 //! [--oauth] [--google] [--token-lifetime-s N] [--llm-api]
 //! [--tls tls|starttls|plain]`
 //!
@@ -38,9 +38,6 @@ struct Args {
     /// An SMTP server.
     #[arg(long)]
     smtp: bool,
-    /// A POP3 server.
-    #[arg(long)]
-    pop3: bool,
     /// A plain DAV server.
     #[arg(long)]
     dav: bool,
@@ -78,7 +75,6 @@ async fn main() -> ExitCode {
         dir: args.dir.clone(),
         imap: args.imap,
         smtp: args.smtp,
-        pop3: args.pop3,
         dav: args.dav,
         nextcloud: args.nextcloud,
         oauth: args.oauth,
@@ -100,7 +96,6 @@ async fn main() -> ExitCode {
         google: rig.google().map(|google| (*google.api).clone()),
         imap: rig.imap(),
         smtp: rig.smtp(),
-        pop3: rig.pop3(),
         rig: Arc::new(Mutex::new(String::new())),
         stop: Arc::clone(&stop),
     };

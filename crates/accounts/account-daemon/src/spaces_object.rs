@@ -21,7 +21,7 @@ use account_core::{DesktopSpace, SpaceChange, SpaceLook, SpaceName};
 use account_dbus::Details;
 use account_dbus::accounts::{SpacesServed, SpacesServer};
 use account_service_core::audit::AuditEvent;
-use account_spaces::{CREATES_PER_WINDOW, SpaceError};
+use crate::spaces::{CREATES_PER_WINDOW, SpaceError};
 use account_wire::names::SPACES_PATH;
 use base_ids::word::word as word_of;
 use base_time::Clock;

@@ -46,7 +46,7 @@ async fn an_app_lists_creates_and_hears_of_new_spaces() {
 async fn too_many_new_spaces_and_a_stranger_are_told_apart() {
     let daemon = Daemon::start([]).await;
     let app = Bus::over(daemon.client().await).spaces();
-    for n in 0..account_spaces::CREATES_PER_WINDOW {
+    for n in 0..account_daemon::spaces::CREATES_PER_WINDOW {
         app.create(&name(&format!("Space {n}")), &SpaceLook::default())
             .await
             .expect("create");

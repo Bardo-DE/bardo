@@ -1,6 +1,6 @@
 use super::*;
 
-const ALL: &[&str] = &["imap", "pop3", "jmap"];
+const ALL: &[&str] = &["imap", "jmap"];
 
 fn plain(kind: FieldKind, text: &str) -> FieldAnswer {
     FieldAnswer {
@@ -53,7 +53,6 @@ fn each_protocol_asks_its_own_fields_in_order() {
         Username,
     ];
     assert_eq!(kinds(&manual_form(super::Protocol::Imap, None)), mail);
-    assert_eq!(kinds(&manual_form(super::Protocol::Pop3, None)), mail);
     assert_eq!(
         kinds(&manual_form(super::Protocol::Jmap, None)),
         [Protocol, SessionUrl, Token, Username],
@@ -77,12 +76,6 @@ fn ports_and_hosts_prefill_from_protocol_and_the_domain() {
         prefill(&imap, FieldKind::OutgoingPort).as_deref(),
         Some("465")
     );
-    let pop = manual_form(Protocol::Pop3, Some("example.org"));
-    assert_eq!(
-        prefill(&pop, FieldKind::Server).as_deref(),
-        Some("pop.example.org")
-    );
-    assert_eq!(prefill(&pop, FieldKind::Port).as_deref(), Some("995"));
     let jmap = manual_form(Protocol::Jmap, Some("example.org"));
     assert_eq!(
         prefill(&jmap, FieldKind::SessionUrl).as_deref(),
@@ -108,8 +101,6 @@ fn ports_follow_protocol_and_security_until_the_person_types_their_own() {
             "a usual port follows the security",
         ),
         ("imap", "tls", "1993", "1993", "an unusual port is kept"),
-        ("pop3", "tls", "", "995", "pop3 tls"),
-        ("pop3", "starttls", "995", "110", "pop3 starttls"),
     ];
     let form = manual_form(Protocol::Imap, Some("example.org"));
     for (protocol, security, typed, want, name) in CASES {
@@ -162,37 +153,15 @@ fn a_form_is_reshaped_by_its_protocol_and_keeps_what_was_typed() {
         Some("jmap")
     );
 
-    // A guessed host follows the protocol; one the person wrote does not.
-    let pop = with(
-        vec![plain(FieldKind::Protocol, "pop3")],
-        FieldKind::Server,
-        "imap.example.org",
-    );
-    assert_eq!(
-        prefill(&refit_in(&form, &pop, ALL), FieldKind::Server).as_deref(),
-        Some("pop.example.org")
-    );
-    let own = with(
-        vec![plain(FieldKind::Protocol, "pop3")],
-        FieldKind::Server,
-        "mail.example.org",
-    );
-    assert_eq!(
-        prefill(&refit_in(&form, &own, ALL), FieldKind::Server).as_deref(),
-        Some("mail.example.org")
-    );
     // Only the protocols a host is offered shape a form.
+    let jmap = vec![plain(FieldKind::Protocol, "jmap")];
     assert_eq!(
-        prefill(
-            &refit_in(&form, &pop, &["imap", "jmap"]),
-            FieldKind::Protocol
-        )
-        .as_deref(),
+        prefill(&refit_in(&form, &jmap, &["imap"]), FieldKind::Protocol).as_deref(),
         Some("imap")
     );
     assert_eq!(
-        prefill(&refit(&form, &pop), FieldKind::Protocol).as_deref(),
-        Some("pop3")
+        prefill(&refit(&form, &jmap), FieldKind::Protocol).as_deref(),
+        Some("jmap")
     );
 }
 
@@ -204,13 +173,13 @@ fn a_reshaped_form_guesses_from_the_same_domain() {
         prefill(&jmap, FieldKind::SessionUrl).as_deref(),
         Some("https://example.org/.well-known/jmap")
     );
-    let pop = refit(&jmap, &[plain(FieldKind::Protocol, "pop3")]);
+    let back = refit(&jmap, &[plain(FieldKind::Protocol, "imap")]);
     assert_eq!(
-        prefill(&pop, FieldKind::Server).as_deref(),
-        Some("pop.example.org")
+        prefill(&back, FieldKind::Server).as_deref(),
+        Some("imap.example.org")
     );
     assert_eq!(
-        prefill(&pop, FieldKind::OutgoingServer).as_deref(),
+        prefill(&back, FieldKind::OutgoingServer).as_deref(),
         Some("smtp.example.org")
     );
     // No domain, no guess.
@@ -263,12 +232,6 @@ fn each_protocol_parses_to_its_servers() {
     };
     assert_eq!((m.incoming.port, m.incoming.security), (143, Tls::StartTls));
     assert_eq!((m.outgoing.port, m.outgoing.security), (587, Tls::StartTls));
-
-    let pop = with(imap_answers(), FieldKind::Protocol, "pop3");
-    let Manual::Pop3(m) = parse_in(&pop, ALL).expect("pop3") else {
-        panic!()
-    };
-    assert_eq!(m.incoming.port, 995);
 
     let jmap = vec![
         plain(FieldKind::Protocol, "jmap"),
@@ -437,7 +400,7 @@ fn the_form_problem_is_the_first_missing_field_then_the_first_invalid_answer() {
 
 #[test]
 fn choices_are_the_values_a_host_offers() {
-    assert_eq!(FieldKind::Protocol.choices(), ["imap", "pop3", "jmap"]);
+    assert_eq!(FieldKind::Protocol.choices(), ["imap", "jmap"]);
     assert_eq!(FieldKind::Security.choices(), ["tls", "starttls"]);
     assert_eq!(FieldKind::OutgoingSecurity.choices(), ["tls", "starttls"]);
     assert!(FieldKind::Server.choices().is_empty());

@@ -16,7 +16,7 @@
 //!   error name (a client reports that as `TransportError::Denied`).
 //! - A refusal is the error `org.bardo.Accounts1.Error.<Refusal>` (`errors`), as the in-process
 //!   carrier's `AccountsReply::Refused`.
-//! - The two sheet methods return a Request object at once (`request`, over account-sheets'
+//! - The two sheet methods return a Request object at once (`request`, over `sheet_host`'s
 //!   `RequestObjects`): the answer is its `Response` signal, sent to the caller alone, and the
 //!   object goes when it has been sent. A `Close` from the caller, or the caller leaving the
 //!   bus, ends the sheet and no `Response` follows.
@@ -30,7 +30,7 @@
 //! - Roles: an `Agent` is refused `AddAccount` and `Reauthenticate` (`Refusal::Denied`); the
 //!   agent launcher may call `Launcher` and nothing else.
 //! - `BusSheets` is the sheet link to the host over `org.bardo.AccountsSheet1`
-//!   (account-sheets).
+//!   (`sheet_host`).
 //!
 //! - `org.bardo.Grants1` at `/org/bardo/Grants1`: `Candidates`, `Availability` and `Grants` for the
 //!   caller's own grants, `RequestGrant` (a Request object; the sheet is drawn each time, and the
@@ -51,12 +51,12 @@
 //!
 //! - `org.bardo.Spaces1` at `/org/bardo/Spaces1`: the registry of desktop-wide Spaces, kept in
 //!   `spaces.json` (`spaces`, `spaces_object`). Any identified app lists and creates (at most
-//!   `account_spaces::CREATES_PER_WINDOW` a minute each); Settings and the shell rename, restyle and remove.
+//!   `spaces::CREATES_PER_WINDOW` a minute each); Settings and the shell rename, restyle and remove.
 //!
 //! - `org.bardo.Identities1` at `/org/bardo/Identities1`: the identities signed in on this
 //!   machine, which are the registry's accounts of a sign-in kind (OAuth, a password, an app
 //!   password; `identities_object`). Any app lists them, `Offer`s "Continue as" (the picker is the
-//!   sheet `Choose` draws, `AskPurpose::ContinueAs`, through a `account_identities::IdentityDesk`; the answer is the
+//!   sheet `Choose` draws, `AskPurpose::ContinueAs`, through a `identities::IdentityDesk`; the answer is the
 //!   pick, never a token) and says it signed in with one (`RegisterUse`, kept in
 //!   `identity-uses.json` beside `registry.json`: `identities`); Settings and the shell read
 //!   `Uses`. `TakePassword` hands a `password` identity's password on a sealed descriptor, once, to
@@ -78,6 +78,7 @@ mod errors;
 mod grants_object;
 mod host;
 mod hub;
+pub mod identities;
 mod identities_object;
 pub mod launcher;
 mod manager;
@@ -89,9 +90,11 @@ mod relay;
 mod request;
 mod roster;
 mod settings;
+mod sheet_host;
+pub mod spaces;
 mod spaces_object;
 mod state;
-mod store;
+pub mod store;
 mod tailnet;
 mod tailnet_follow;
 mod tailnet_object;
@@ -99,7 +102,7 @@ mod tailnet_object;
 #[doc(inline)]
 pub use account_families::set::ProviderNames;
 #[doc(inline)]
-pub use account_sheets::{AppNames, BusLink, BusSheets};
+pub use sheet_host::{AppNames, BusLink, BusSheets};
 pub use audit::FileAudit;
 pub use callers::{Callers, TableCallers};
 pub use core::{Options, serve, serve_with};

@@ -27,18 +27,14 @@
 //! assert_eq!(attributes_in(&Namespace::ACCOUNTS, &key), filed);
 //! ```
 //!
-//! The namespace is the `service` attribute (and the keyring-core service). `Oo7Secrets`,
-//! `KeyringSecrets` and `FileSecrets` file under `Namespace::ACCOUNTS`; `Oo7Secrets::in_namespace`,
-//! `KeyringSecrets::in_namespace` and `FileSecrets::open_in` take another.
+//! The namespace is the `service` attribute (and the keyring-core service). `Oo7Secrets` and
+//! `KeyringSecrets` file under `Namespace::ACCOUNTS`; `Oo7Secrets::in_namespace` and
+//! `KeyringSecrets::in_namespace` take another.
 
 mod attributes;
 mod error;
-#[cfg(all(feature = "test-keys", unix))]
-mod file;
 #[cfg(feature = "keyring")]
 mod keyring;
-#[cfg(feature = "oo7")]
-pub mod keysel;
 #[cfg(feature = "testing")]
 mod memory;
 mod namespace;
@@ -50,8 +46,6 @@ mod secrets;
 
 pub use attributes::{SERVICE, SecretAttributes, attributes, attributes_in};
 pub use error::SecretsError;
-#[cfg(all(feature = "test-keys", unix))]
-pub use file::{FileSecrets, FileSecretsError};
 #[cfg(feature = "keyring")]
 pub use keyring::{KeyringNamedSecrets, KeyringSecrets, StoreSecrets};
 #[cfg(feature = "testing")]

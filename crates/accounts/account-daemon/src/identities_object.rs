@@ -33,7 +33,7 @@ use account_core::{AccountLabel, DataClass, Identity, IdentityId, IdentityKind};
 use account_dbus::Details;
 use account_dbus::accounts::sheet::SheetKind;
 use account_dbus::accounts::{IdentitiesServed, IdentitiesServer, identity_to_dbus};
-use account_identities::UnsavedError;
+use crate::identities::UnsavedError;
 use account_secrets::sealed_key;
 use account_service_core::registry::Registry;
 use account_wire::Refusal;

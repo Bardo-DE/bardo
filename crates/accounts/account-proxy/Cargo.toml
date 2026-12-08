@@ -1,6 +1,6 @@
 [package]
 name = "account-proxy"
-description = "The authenticated relay (OpenAuthenticated): per protocol a sans-io state machine (IMAP, SMTP, HTTP/1.1) and a relay over generic async I/O with a TLS connector passed in, so an app speaks its protocol and never holds the password."
+description = "The authenticated relay (OpenAuthenticated): per protocol a sans-io state machine (IMAP, SMTP, HTTP/1.1) and a relay over generic async streams with the connector passed in (account-proxy-io has the TLS one), so an app speaks its protocol and never holds the password."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -13,35 +13,10 @@ base64 = { workspace = true }
 httparse = { workspace = true }
 account-core = {path = "../account-core"}
 base-stream = { path = "../../base/base-stream" }
-account-capability = {path = "../account-capability"}
 base-url = { path = "../../base/base-url" }
-rustls-native-certs = { workspace = true, optional = true }
-rustls-pki-types = { workspace = true, optional = true }
-tokio = {workspace = true, features = ["io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"], optional = true}
-tokio-rustls = { workspace = true, features = ["ring", "tls12", "logging"], optional = true }
-webpki-roots = { workspace = true, optional = true }
 
 [dev-dependencies]
-base-testkit = {path = "../../base/base-testkit"}
-account-fake-servers = {path = "../account-fake-servers"}
-account-proxy = {path = ".", features = ["tls"]}
-account-fake = {path = "../account-fake"}
-tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros", "net", "io-util", "process"]}
-tokio-rustls = { workspace = true, features = ["ring", "tls12", "logging"] }
-
-[features]
-# `TokioStream`, `ByteStream` over a tokio stream. Pulls in the runtime, so it is off by
-# default: the machines and the relay reach none.
-io = ["dep:tokio"]
-# `RustlsConnect`, the `Connect` over TCP and rustls (ring) with the platform's roots and
-# webpki-roots as the fallback. Certificate checks are always on.
-tls = [
-  "io",
-  "dep:tokio-rustls",
-  "dep:rustls-pki-types",
-  "dep:rustls-native-certs",
-  "dep:webpki-roots",
-]
+account-capability = {path = "../account-capability"}
 
 [lints]
 workspace = true

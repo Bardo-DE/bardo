@@ -25,7 +25,7 @@ pub enum Bind {
     Socket(PathBuf),
 }
 
-/// How a phase of a mail session begins (IMAP, POP3 and SMTP fakes alike).
+/// How a phase of a mail session begins (IMAP and SMTP fakes alike).
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum Entry {
     /// A new connection: send the greeting. `secure` says it is TLS from the first byte.

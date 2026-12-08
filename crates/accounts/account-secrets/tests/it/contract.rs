@@ -190,47 +190,6 @@ async fn memory_keeps_the_contract() {
     contract(Memory(MemorySecrets::default())).await;
 }
 
-#[cfg(all(unix, feature = "test-keys"))]
-mod file_store {
-    use super::*;
-    use account_secrets::FileSecrets;
-
-    struct File(FileSecrets);
-
-    #[expect(
-        clippy::unused_async_trait_impl,
-        reason = "the trait is async; reading the key file is synchronous"
-    )]
-    impl Fixture for File {
-        type Store = FileSecrets;
-        fn store(&self) -> &FileSecrets {
-            &self.0
-        }
-        async fn filed(&self, account: &str, purpose: &str) -> Option<bool> {
-            let text = std::fs::read_to_string(self.0.path()).expect("the key file");
-            let document: serde_json::Value = serde_json::from_str(&text).expect("json");
-            Some(
-                document["items"]
-                    .as_array()
-                    .expect("items")
-                    .iter()
-                    .any(|item| {
-                        item["service"] == "bardo"
-                            && item["account"] == account
-                            && item["purpose"] == purpose
-                    }),
-            )
-        }
-    }
-
-    #[tokio::test]
-    async fn the_test_key_file_keeps_the_contract() {
-        let dir = base_testkit::Scratch::new("contract-file");
-        let store = FileSecrets::open(dir.join("keys.json")).expect("opens");
-        contract(File(store)).await;
-    }
-}
-
 /// The keyring store over a mock, cutting values at 256 UTF-16 units as Windows would.
 struct Mock {
     store: StoreSecrets,

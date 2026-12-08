@@ -47,5 +47,5 @@ why = "uses your running login: the systemd user session, a real sandbox, zsh an
 [[suite.session.prebuild]]
 package = "account-daemon"
 bin = "bardo-accountd"
-features = ["test-proc-root", "test-keys"]
+features = ["test-proc-root"]
 

@@ -845,7 +845,6 @@ wide-directory crates/accounts/account-daemon/tests/it/
 wide-directory crates/accounts/account-dbus/src/accounts/
 wide-directory crates/accounts/account-discover/src/
 wide-directory crates/accounts/account-fake-servers/src/
-wide-directory crates/accounts/account-proxy/src/
 wide-directory crates/accounts/account-service-accounts/src/
 wide-directory crates/accounts/account-sheet/src/
 wide-directory crates/actions/
