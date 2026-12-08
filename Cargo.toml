@@ -126,7 +126,6 @@ members = [
     "crates/sync/sync-vdir",
     "crates/sync/sync-xdg",
     "crates/sync/sync-fakes",
-    "crates/sync/windows-zones",
     "crates/files/files",
     "crates/files/files-core",
     "crates/files/files-desktop",
@@ -726,6 +725,7 @@ wgpu = "30"
 wgpu_context = "0.11"
 widestring = "1"
 windows-native-keyring-store = "1"
+windows-zones = "0.2"
 x11rb = "0.14"
 xkbcommon = "0.9"
 xkeysym = "0.2"

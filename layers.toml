@@ -616,8 +616,6 @@ kind = "unclassified"
 kind = "unclassified"
 [crate.sync-xdg]
 kind = "unclassified"
-[crate.windows-zones]
-kind = "unclassified"
 
 # ui
 [crate.consumer]
@@ -3417,11 +3415,6 @@ forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyri
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, accounts service internals)"
 
 [[reach]]
-crate = "windows-zones"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings"]
-why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, accounts service internals)"
-
-[[reach]]
 crate = "sync-core"
 forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-client", "account-client-dbus", "account-client-inproc"]
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, accounts service internals)"
@@ -3596,11 +3589,6 @@ crate = "sync-xdg"
 forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
-[[reach]]
-crate = "windows-zones"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-settings"]
-why = "accounts are reached only through account-client, never through the accounts service's own stack"
-
 [[source]]
 path = "crates/sync"
 pattern = '(?i)fn percent_(en|de)code\b'
@@ -3631,12 +3619,6 @@ why = "a hand-written scratch directory type is deleted; use test_kit::Scratch"
 
 [[edges]]
 crate = "quickxorhash"
-features = "all"
-exactly = []
-why = "the table of allowed direct edges between workspace crates"
-
-[[edges]]
-crate = "windows-zones"
 features = "all"
 exactly = []
 why = "the table of allowed direct edges between workspace crates"
@@ -3770,7 +3752,7 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "sync-pim-feed"
 features = "all"
-exactly = ["account-capability", "account-client", "account-core", "account-dav-proto", "base-ids", "base-time", "base-url", "http-core", "http-relay", "replica-http", "replica-webdav", "sync-core", "sync-engine", "sync-relay", "windows-zones"]
+exactly = ["account-capability", "account-client", "account-core", "account-dav-proto", "base-ids", "base-time", "base-url", "http-core", "http-relay", "replica-http", "replica-webdav", "sync-core", "sync-engine", "sync-relay"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -3802,10 +3784,9 @@ why = "the table of allowed direct edges between workspace crates"
 [[source]]
 path = "crates/sync"
 pattern = '(?i)Pacific Standard Time", *"America/Los_Angeles'
-except = ["crates/sync/windows-zones"]
 comments = true
 tests = true
-why = "a second Windows-to-IANA zone table is deleted; use windows_zones::iana"
+why = "the Windows-to-IANA zone table is the windows-zones crate's (crates.io); use windows_zones::iana"
 
 [[direct]]
 crates = "sync-*"
