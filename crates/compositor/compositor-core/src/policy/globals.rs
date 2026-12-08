@@ -13,8 +13,6 @@ pub enum ConnectionRole {
     Public,
     /// A connection handed to the shell (the shell, layer-shell-host) through `org.bardo.Compositor1`.
     Shell,
-    /// A connection handed to the agent tier (the computer-use daemon).
-    Agent,
     /// A connection handed to the desktop portal (the portal) for its screenshots and recordings:
     /// it sees what the public socket sees and is trusted for the screen and the windows
     /// (`trusted_powers`), nothing more.
@@ -135,7 +133,7 @@ pub enum GlobalKind {
     /// client sees it, a sandbox does not).
     ToplevelCapture,
     /// `bardo_desktop_manager_v1`: the desktop model of apps, windows and Spaces (P2-Z; the
-    /// shell manages through it, an agent reads it).
+    /// shell manages through it).
     BardoDesktop,
     /// `bardo_shell_v1`: the shell's surface roles and system events (P2-Z; the shell only).
     BardoShell,
@@ -158,8 +156,6 @@ impl GlobalKind {
 pub(super) enum Tier {
     /// Every kind of connection.
     Everyone,
-    /// The shell and the agent tier (never the public socket).
-    ShellAndAgent,
     /// The shell only.
     ShellOnly,
 }
@@ -307,7 +303,7 @@ const GLOBALS: &[Global] = &[
         false,
         Some(Power::Screen),
     ),
-    row(GlobalKind::BardoDesktop, Tier::ShellAndAgent, false, None),
+    row(GlobalKind::BardoDesktop, Tier::ShellOnly, false, None),
     row(GlobalKind::BardoShell, Tier::ShellOnly, false, None),
 ];
 
@@ -326,8 +322,8 @@ const _: () = {
 /// managers, the toplevel list, the input-method and virtual-keyboard managers, the
 /// security-context manager, layer shell, the session lock, output and window management,
 /// workspaces, capture and the desktop and shell protocols. The shell connection sees
-/// everything. The agent connection sees everything but `bardo_shell_v1`; the public socket
-/// sees neither `bardo_desktop_manager_v1` nor `bardo_shell_v1` (P2-Z).
+/// everything. The public socket sees neither `bardo_desktop_manager_v1` nor `bardo_shell_v1`
+/// (P2-Z).
 ///
 /// The table `GLOBALS` has one row per global: a new global fails to compile until it has a
 /// row that decides whether a sandbox sees it, its tier and its power (I7).
@@ -341,8 +337,8 @@ pub fn advertised(global: GlobalKind, role: &ConnectionRole) -> bool {
 ///
 /// A public client is not
 /// shown a global of a refused power, so a tool says "not supported" instead of waiting for an
-/// answer that will not come. Every other connection ignores `hidden`: the shell and the agent
-/// are trusted, and a sandbox already sees only what its table says.
+/// answer that will not come. Every other connection ignores `hidden`: the shell is
+/// trusted, and a sandbox already sees only what its table says.
 ///
 /// A global that needs consent but was not refused is advertised and gated where it is used
 /// (I7: there is no ungated privileged global).
@@ -358,12 +354,8 @@ pub fn advertised_to(global: GlobalKind, role: &ConnectionRole, hidden: &PowerSe
 fn by_role(global: GlobalKind, role: &ConnectionRole) -> bool {
     match role {
         ConnectionRole::Shell => true,
-        ConnectionRole::Agent => match global.entry().tier {
-            Tier::ShellOnly => false,
-            Tier::ShellAndAgent | Tier::Everyone => true,
-        },
         ConnectionRole::Public | ConnectionRole::Portal => match global.entry().tier {
-            Tier::ShellOnly | Tier::ShellAndAgent => false,
+            Tier::ShellOnly => false,
             Tier::Everyone => true,
         },
         ConnectionRole::Sandboxed(_) => global.entry().sandboxed,

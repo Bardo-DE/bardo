@@ -23,12 +23,11 @@
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   </copyright>
 
-  <description summary="surfaces and regions kept from agents and capture">
-    Any client may mark a surface, or regions of it, as sensitive. An `agent_hidden` region is
-    masked in every frame an agent lease captures; a `capture_hidden` region is masked in every
-    capture the compositor serves (screenshots, screencasts and agent leases alike), including the
-    ones made for trusted clients such as the desktop's portal and the shell: no capture path is
-    unmasked. The person still sees it on screen.
+  <description summary="surfaces and regions kept from capture">
+    Any client may mark a surface, or regions of it, as sensitive. A `capture_hidden` region is
+    masked in every capture the compositor serves (screenshots and screencasts alike), including
+    the ones made for trusted clients such as the desktop's portal and the shell: no capture path
+    is unmasked. The person still sees it on screen.
 
     Not served yet: compositor does not advertise this global on any connection today, so a client
     that looks for it finds nothing and its regions are not masked. The masking above applies from
@@ -78,8 +77,7 @@
     <enum name="sensitivity_level">
       <description summary="who may not see the content"/>
       <entry name="normal" value="0" summary="visible to every permitted capture"/>
-      <entry name="agent_hidden" value="1" summary="masked in agent captures"/>
-      <entry name="capture_hidden" value="2" summary="masked in every capture"/>
+      <entry name="capture_hidden" value="1" summary="masked in every capture"/>
     </enum>
 
     <request name="set_whole">

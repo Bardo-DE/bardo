@@ -1,4 +1,4 @@
-//! `org.bardo.Compositor1`: the way the shell, the agent tier and the portal get their
+//! `org.bardo.Compositor1`: the way the shell and the portal get their
 //! privileged Wayland connections and input sockets from compositor.
 //!
 //! The name, the object and the proxy are written here once; the compositor's server (in
@@ -26,7 +26,7 @@ pub const INTERFACE: &str = "org.bardo.Compositor1";
     default_path = "/org/bardo/Compositor1"
 )]
 pub trait Compositor1 {
-    /// A new Wayland connection with the role `role` (`"shell"`, `"agent"` or `"portal"`): the
+    /// A new Wayland connection with the role `role` (`"shell"` or `"portal"`): the
     /// client end of the socket, when the caller holds the role that stands for it.
     fn connect(&self, role: &str) -> zbus::Result<OwnedFd>;
 
@@ -37,15 +37,4 @@ pub trait Compositor1 {
     /// Ends every socket handed out for portal session `session`: its input stops and the
     /// compositor's end of each is closed. A session it does not know is not an error.
     fn end_eis(&self, session: u64) -> zbus::Result<()>;
-
-    /// Leases `window` (its toplevel identifier) for the `devices` bit set: the lease number and
-    /// the client end of an EIS socket whose input reaches that window and nothing else. Only the
-    /// agent tier may ask.
-    fn lease_window(&self, window: &str, devices: u32) -> zbus::Result<(u64, OwnedFd)>;
-
-    /// Makes the window `lease` holds the key window (the run is about to send keys).
-    fn focus_lease(&self, lease: u64) -> zbus::Result<()>;
-
-    /// Ends a lease and closes its socket; a lease it does not know is not an error.
-    fn end_lease(&self, lease: u64) -> zbus::Result<()>;
 }

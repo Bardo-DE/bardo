@@ -65,7 +65,7 @@ use std::collections::{BTreeMap, BTreeSet};
 /// What a connection is, as far as consent goes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Class {
-    /// The shell's or the agent tier's connection: handed out by the compositor, trusted.
+    /// The shell's connection: handed out by the compositor, trusted.
     Trusted,
     /// A sandbox's connection: it is not shown the privileged globals at all.
     Sandboxed,
@@ -78,7 +78,7 @@ impl Class {
     /// unproven until [`Event::ClientStanding`](crate::Event) says more.
     pub(crate) fn of(role: &ConnectionRole) -> Class {
         match role {
-            ConnectionRole::Shell | ConnectionRole::Agent => Class::Trusted,
+            ConnectionRole::Shell => Class::Trusted,
             ConnectionRole::Sandboxed(_) => Class::Sandboxed,
             ConnectionRole::Public => Class::Public(ClientStanding::unproven()),
             // The bus proved it is the portal, at `Full`: the standing a Full portal has on
@@ -166,8 +166,8 @@ impl Privilege {
     }
 
     /// What the compositor established about the program behind public client `client`, when it
-    /// has: the shell's and the agent tier's connections are handed out by the compositor and a
-    /// sandbox's has no program of its own, so none of them has a standing.
+    /// has: the shell's connection is handed out by the compositor and a
+    /// sandbox's has no program of its own, so neither has a standing.
     #[must_use]
     pub fn standing_of(&self, client: ClientKey) -> Option<&ClientStanding> {
         match &self.clients.get(&client)?.class {
@@ -195,10 +195,9 @@ impl Privilege {
                     .filter(|power| self.decision_for(&class, *power) == Decision::Closed)
                     .collect()
             }
-            ConnectionRole::Shell
-            | ConnectionRole::Agent
-            | ConnectionRole::Portal
-            | ConnectionRole::Sandboxed(_) => PowerSet::default(),
+            ConnectionRole::Shell | ConnectionRole::Portal | ConnectionRole::Sandboxed(_) => {
+                PowerSet::default()
+            }
         }
     }
 

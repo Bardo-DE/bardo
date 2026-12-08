@@ -46,7 +46,7 @@ pub const VERSION: u32 = 2;
 /// screensaver or a video player.
 pub const UNTRUSTED_MIN_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// The shortest timeout `role` and `peer` get: the shell and the agent tier any, and every other
+/// The shortest timeout `role` and `peer` get: the shell any, and every other
 /// peer [`UNTRUSTED_MIN_TIMEOUT`] (NEW-CAS-7).
 ///
 /// A native peer proven only by the name of a launcher's scope is no exception: any program of the
@@ -55,7 +55,7 @@ pub const UNTRUSTED_MIN_TIMEOUT: Duration = Duration::from_secs(5);
 pub fn timeout_floor(role: &ConnectionRole, peer: &PeerIdentity) -> Duration {
     let _ = peer;
     match role {
-        ConnectionRole::Shell | ConnectionRole::Agent => Duration::ZERO,
+        ConnectionRole::Shell => Duration::ZERO,
         ConnectionRole::Sandboxed(_) | ConnectionRole::Public | ConnectionRole::Portal => {
             UNTRUSTED_MIN_TIMEOUT
         }
@@ -344,12 +344,6 @@ mod tests {
             (
                 "the shell",
                 ConnectionRole::Shell,
-                PeerIdentity::Unproven,
-                false,
-            ),
-            (
-                "the agent tier",
-                ConnectionRole::Agent,
                 PeerIdentity::Unproven,
                 false,
             ),

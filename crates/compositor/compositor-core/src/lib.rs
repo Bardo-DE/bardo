@@ -59,13 +59,12 @@ pub use event::{
     Event, MappedToplevel, ResizeEdges, ToplevelMeta, ToplevelRequest, WindowHintChange,
 };
 pub use ids::{
-    ClientKey, DeviceId, IdMint, InputSerial, LayerKey, LeaseId, OutputKey, OutputName, Pid,
-    PopupKey, WindowId,
+    ClientKey, DeviceId, IdMint, InputSerial, LayerKey, OutputKey, OutputName, Pid, PopupKey,
+    WindowId,
 };
 pub use invariants::InvariantBreak;
 pub use model::privilege;
 pub use model::{
-    Leasable, LeaseFocusRefusal, MAX_DESKTOPS_PER_OUTPUT, Model, OpeningRoom, OutputBook,
-    OutputState, OverviewPick, SpaceStrip,
+    MAX_DESKTOPS_PER_OUTPUT, Model, OpeningRoom, OutputBook, OutputState, OverviewPick, SpaceStrip,
 };
 pub use ui_behaviour::space_swipe::PageMilli;

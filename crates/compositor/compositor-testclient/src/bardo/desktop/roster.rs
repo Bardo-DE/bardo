@@ -1,7 +1,6 @@
 //! What a desktop manager announced, as a client reads it (P2-Q1): the objects with their
 //! proxies, the views built from their events, and the `Dispatch` impls that fill them.
 
-use desktop_protocols::client::bardo_agent_v1::bardo_agent_lease_v1::GlowState;
 use desktop_protocols::client::bardo_desktop_v1::bardo_desktop_app_v1::{
     self as app, BardoDesktopAppV1,
 };
@@ -106,8 +105,6 @@ pub struct WindowView {
     pub emphasis: Option<Emphasis>,
     /// Its sensitivity.
     pub sensitivity: Option<SensitivityLevel>,
-    /// An agent's hold on it.
-    pub lease: Option<(window::LeaseState, GlowState)>,
     /// Whether its client answers.
     pub responsiveness: Option<window::Responsiveness>,
     /// Where it is placed.
@@ -382,9 +379,6 @@ impl Dispatch<BardoDesktopWindowV1, ()> for Roster {
             window::Event::Parent { parent } => seen.parent = parent,
             window::Event::Emphasis { emphasis } => seen.view.emphasis = known(emphasis),
             window::Event::Sensitivity { level } => seen.view.sensitivity = known(level),
-            window::Event::Lease { state, glow } => {
-                seen.view.lease = known(state).zip(known(glow));
-            }
             window::Event::Responsiveness { state } => {
                 seen.view.responsiveness = known(state);
             }

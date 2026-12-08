@@ -1,5 +1,5 @@
 //! `compositor-probe`: one-shot probes against `$WAYLAND_DISPLAY` for dev scripts, JSON lines on
-//! stdout: `globals`, `toplevel`, `layer`, `transcript`, `workspaces`; `capture` (P1) and `lease` (P5) say
+//! stdout: `globals`, `toplevel`, `layer`, `transcript`, `workspaces`; `capture` (P1) says
 //! they are not there yet; an unknown flag is a usage error. Runs only inside the jail: it refuses (exit 2, "could not run
 //! safely") when a live session's sockets or `/dev/input` are visible.
 //!
@@ -48,7 +48,6 @@ fn main() -> ExitCode {
         Some("session") => session::run(),
         Some("workspaces") => workspaces::run(),
         Some("capture") => Err(Failure::Unavailable("capture arrives with P1")),
-        Some("lease") => Err(Failure::Unavailable("lease arrives with P5")),
         _ => Err(Failure::Usage),
     };
     match outcome {
@@ -70,7 +69,7 @@ fn usage(command: Option<&str>, rest: &[String]) -> Result<(), Failure> {
     match command {
         Some("toplevel") => shell::TOPLEVEL_FLAGS.check(rest),
         Some("layer") => shell::LAYER_FLAGS.check(rest),
-        Some("globals" | "transcript" | "session" | "workspaces" | "capture" | "lease") => Ok(()),
+        Some("globals" | "transcript" | "session" | "workspaces" | "capture") => Ok(()),
         _ => Err(Failure::Usage),
     }
 }
@@ -78,7 +77,7 @@ fn usage(command: Option<&str>, rest: &[String]) -> Result<(), Failure> {
 /// The usage line, and the usage exit code.
 fn usage_exit() -> ExitCode {
     eprintln!(
-        "usage: compositor-probe globals | transcript | workspaces | session [shell verbs: see probe/command.rs] | toplevel [--title T] [--app-id A] [--size WxH] [--hold] [--maximised] | layer [--layer L] [--namespace N] [--size WxH] [--hold] | capture | lease"
+        "usage: compositor-probe globals | transcript | workspaces | session [shell verbs: see probe/command.rs] | toplevel [--title T] [--app-id A] [--size WxH] [--hold] [--maximised] | layer [--layer L] [--namespace N] [--size WxH] [--hold] | capture"
     );
     ExitCode::from(64)
 }

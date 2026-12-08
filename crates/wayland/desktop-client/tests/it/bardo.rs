@@ -4,9 +4,8 @@
 use std::collections::BTreeSet;
 
 use desktop_client::bardo::{
-    AppChange, AppEvent, DisplayTrial, Lease, Linker, MenuSource, PermissionAsk, RevealOutput,
-    ShellEvent, SpaceChange, SpaceEvent, SpacePlace, WindowChange, WindowEvent, WindowGeometry,
-    WindowObject,
+    AppChange, AppEvent, DisplayTrial, Linker, MenuSource, PermissionAsk, RevealOutput, ShellEvent,
+    SpaceChange, SpaceEvent, SpacePlace, WindowChange, WindowEvent, WindowGeometry, WindowObject,
 };
 use desktop_client::toplevel::{Announcement, ToplevelChange, ToplevelEvent, ToplevelFlag};
 use desktop_client::workspace::{WorkspaceChange, WorkspaceEvent, WorkspaceFlag};
@@ -16,9 +15,9 @@ use desktop_client::{
 };
 use desktop_protocols::vocab::{
     ActorKind, AppLifeKind, AppVisibility, AskId, Attention, Corner, DragOutcome, Emphasis,
-    GlowCode, HeldMods, KeyGesture, LeaseState, Memory, MenuSourceKind, Modality, OverviewMode,
-    OverviewState, PlacementMark, Power, ProofKind, Responsiveness, ScreenEdge, SensitivityLevel,
-    Shown, SpaceActivity, SpaceKind, SplitSide, SubjectKind, TrialId, WindowEntries, WindowRole,
+    HeldMods, KeyGesture, Memory, MenuSourceKind, Modality, OverviewMode, OverviewState,
+    PlacementMark, Power, ProofKind, Responsiveness, ScreenEdge, SensitivityLevel, Shown,
+    SpaceActivity, SpaceKind, SplitSide, SubjectKind, TrialId, WindowEntries, WindowRole,
     WindowStateKind,
 };
 
@@ -230,11 +229,6 @@ fn window_rows() -> Vec<Row> {
             |w| w.sensitivity == SensitivityLevel::CaptureHidden,
         ),
         row(
-            "lease",
-            WindowChange::Lease(Lease::new(LeaseState::Granted, GlowCode::Acting)),
-            |w| w.lease == Lease::new(LeaseState::Granted, GlowCode::Acting),
-        ),
-        row(
             "responsiveness",
             WindowChange::Responsiveness(Responsiveness::NotResponding),
             |w| w.responsiveness == Responsiveness::NotResponding,
@@ -274,7 +268,6 @@ fn a_new_window_has_quiet_defaults() {
     assert_eq!(w.state, WindowStateKind::Floating);
     assert_eq!(w.emphasis, Emphasis::Inactive);
     assert_eq!(w.place, SpacePlace::Unknown);
-    assert_eq!(w.lease, Lease::free());
     assert_eq!(w.announcement, Announcement::Announced);
 }
 
@@ -850,7 +843,6 @@ fn moments_change_no_state() {
         ShellEvent::PermissionWithdraw(AskId::new(1)),
         ShellEvent::DisplaysTrial(DisplayTrial::new(TrialId::new(1), 15)),
         ShellEvent::DisplaysTrialEnd(TrialId::new(1)),
-        ShellEvent::Killed,
     ];
     for moment in moments {
         let before = DesktopState::default();

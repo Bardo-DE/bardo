@@ -12,7 +12,6 @@ use super::commit::Phase;
 use crate::convert::size_to;
 use crate::serial::{PressKind, PressRecord};
 use compositor_core::geometry::{LogicalPoint, LogicalSize};
-use compositor_core::input::Origin;
 use compositor_core::{
     ClientKey, Event, InputSerial, OpeningRoom, OutputKey, ResizeEdges, ToplevelRequest, WindowId,
 };
@@ -26,15 +25,10 @@ use smithay::wayland::shell::xdg::ToplevelSurface;
 /// `false` for an interactive move, resize or window menu (a pointer button, a touch or a pen tip),
 /// `true` for a popup grab or a placement request (any press, a key included, and a button
 /// release).
-///
-/// An agent lease's press is never proof of a drag: an interactive move or resize is the
-/// compositor's own interaction, which the agent never drives (a popup grab inside its window is
-/// still allowed: a menu it opened).
 #[must_use]
 pub fn grab_proven(record: Option<&PressRecord>, any_press: bool) -> bool {
-    match (record.map(|press| (press.kind, press.origin)), any_press) {
-        (None, _)
-        | (Some((_, Origin::Agent(_)) | (PressKind::Key | PressKind::Release, _)), false) => false,
+    match (record.map(|press| press.kind), any_press) {
+        (None, _) | (Some(PressKind::Key | PressKind::Release), false) => false,
         (Some(_), _) => true,
     }
 }
@@ -188,7 +182,7 @@ pub fn on_pong(part: &mut XdgShellPart, client: ClientKey) -> Vec<Event> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use compositor_core::input::DeviceClass;
+    use compositor_core::input::{DeviceClass, Origin};
     use compositor_core::time::Mono;
 
     fn press(kind: PressKind) -> PressRecord {
@@ -199,18 +193,6 @@ mod tests {
             origin: Origin::Physical(DeviceClass::Pointer),
             button: None,
         }
-    }
-
-    /// An agent lease's button press opens a menu in its window but never starts a move or a
-    /// resize.
-    #[test]
-    fn an_agent_press_is_no_proof_of_a_drag() {
-        let agent = PressRecord {
-            origin: Origin::Agent(compositor_core::LeaseId(3)),
-            ..press(PressKind::Button)
-        };
-        assert!(!grab_proven(Some(&agent), false));
-        assert!(grab_proven(Some(&agent), true));
     }
 
     /// A press proves a drag unless it was a key; no press proves nothing.

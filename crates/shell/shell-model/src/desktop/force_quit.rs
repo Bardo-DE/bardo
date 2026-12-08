@@ -73,8 +73,8 @@ pub fn hung_first(rows: &[ForceQuitRow]) -> Option<&str> {
 #[cfg(test)]
 mod tests {
     use desktop_protocols::vocab::{
-        AppLifeKind, AppVisibility, Attention, Emphasis, LeaseState, Modality, PlacementMark,
-        ProofKind, Responsiveness, SensitivityLevel, WindowRole, WindowStateKind,
+        AppLifeKind, AppVisibility, Attention, Emphasis, Modality, PlacementMark, ProofKind,
+        Responsiveness, SensitivityLevel, WindowRole, WindowStateKind,
     };
 
     use super::{ForceQuitRow, Standing, force_quit_rows, hung_first};
@@ -105,7 +105,6 @@ mod tests {
             modality: Modality::None,
             geometry: None,
             responsiveness,
-            lease: LeaseState::Free,
             sensitivity: SensitivityLevel::Normal,
         }
     }

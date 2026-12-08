@@ -33,9 +33,9 @@ members = [
     "crates/sandbox/sandbox-enter",
     "crates/sandbox/sandbox-fake",
     "crates/compositor/compositor-app",
-    "crates/compositor/compositor-agent",
     "crates/compositor/compositor-backend",
     "crates/compositor/compositor-chrome",
+    "crates/compositor/compositor-connect",
     "crates/compositor/compositor-core",
     "crates/compositor/compositor-egl",
     "crates/compositor/compositor-icons",
@@ -456,7 +456,7 @@ strip = "debuginfo"
 [profile.release.package.compositor-app]
 overflow-checks = true
 
-[profile.release.package.compositor-agent]
+[profile.release.package.compositor-connect]
 overflow-checks = true
 
 [profile.release.package.compositor-backend]

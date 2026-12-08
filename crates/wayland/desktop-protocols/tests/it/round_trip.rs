@@ -5,12 +5,11 @@ use std::fmt::Debug;
 
 use desktop_protocols::vocab::{
     ActorKind, Answer, AppLifeKind, AppVisibility, Assign, Attention, CodeError, Corner,
-    DragOutcome, Edited, Emphasis, FrameMode, GlowCode, HeldMods, KeyGesture, LeaseState,
-    MaskReason, Memory, MenuSourceKind, Modality, OverviewMode, OverviewState, PlaceKind,
-    PlaceTarget, PlacementMark, Power, PressEdge, ProofKind, Responsiveness, RevokeReason, RunMode,
-    ScreenEdge, SensitivityLevel, ShellRole, Shown, SpaceActivity, SpaceKind, SplitSide,
-    SubjectKind, Suspend, TileZone, Toggle, Transform, TrialAnswer, TrustedAnchor, TrustedKind,
-    WindowEntry, WindowRole, WindowStateKind, WireCode, Withdrawn,
+    DragOutcome, Edited, Emphasis, FrameMode, HeldMods, KeyGesture, Memory, MenuSourceKind,
+    Modality, OverviewMode, OverviewState, PlaceKind, PlaceTarget, PlacementMark, Power, PressEdge,
+    ProofKind, Responsiveness, ScreenEdge, SensitivityLevel, ShellRole, Shown, SpaceActivity,
+    SpaceKind, SplitSide, SubjectKind, TileZone, Toggle, Transform, TrialAnswer, WindowEntry,
+    WindowRole, WindowStateKind, WireCode,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -79,30 +78,16 @@ fn every_vocab_enum_round_trips() {
     every_value_round_trips::<TrialAnswer>("TrialAnswer");
     every_value_round_trips::<OverviewMode>("OverviewMode");
     every_value_round_trips::<OverviewState>("OverviewState");
-    every_value_round_trips::<RunMode>("RunMode");
-    every_value_round_trips::<RevokeReason>("RevokeReason");
-    every_value_round_trips::<Suspend>("Suspend");
-    every_value_round_trips::<GlowCode>("GlowCode");
-    every_value_round_trips::<MaskReason>("MaskReason");
-    every_value_round_trips::<LeaseState>("LeaseState");
     every_value_round_trips::<PressEdge>("PressEdge");
     every_value_round_trips::<SensitivityLevel>("SensitivityLevel");
-    every_value_round_trips::<TrustedKind>("TrustedKind");
-    every_value_round_trips::<TrustedAnchor>("TrustedAnchor");
-    every_value_round_trips::<Withdrawn>("Withdrawn");
     every_value_round_trips::<ActorKind>("ActorKind");
     every_value_round_trips::<Transform>("Transform");
 }
 
 #[test]
 fn consumers_stored_forms_are_unchanged() {
-    // The actions service stores RunMode and prov stores ActorKind in these forms today.
-    assert_eq!(
-        round_trips(&RunMode::AgentWorkspace),
-        r#""agent_workspace""#
-    );
+    // Provenance stores ActorKind in this form today.
     assert_eq!(round_trips(&ActorKind::ThirdParty), r#""third_party""#);
-    assert_eq!(round_trips(&MaskReason::A11ySecret), r#""a11y_secret""#);
     // The compositor's privacy book stores the power and the answer in these forms.
     assert_eq!(round_trips(&Power::TypingHelp), r#""typing_help""#);
     assert_eq!(round_trips(&Answer::Deny), r#""deny""#);

@@ -34,18 +34,12 @@ where
 /// One table for both sides: `$side` is `client` or `server`, `$wayland` its wayland crate.
 macro_rules! check_side {
     ($side:ident, $wayland:ident) => {{
-        use $side::bardo_agent_v1::{
-            bardo_agent_lease_v1 as lease, bardo_agent_manager_v1 as agent,
-        };
         use $side::bardo_desktop_v1::{
             bardo_desktop_app_v1 as app, bardo_desktop_manager_v1 as desktop,
             bardo_desktop_space_v1 as space, bardo_desktop_window_v1 as window,
         };
         use $side::bardo_sensitive_v1::bardo_sensitive_surface_v1 as sensitive;
         use $side::bardo_shell_v1::bardo_shell_v1 as shell;
-        use $side::bardo_trusted_surface_v1::{
-            bardo_trusted_manager_v1 as trusted, bardo_trusted_surface_v1 as trusted_surface,
-        };
         use $side::bardo_window_v1::bardo_window_v1 as bardo_window;
         use $wayland::protocol::wl_output;
 
@@ -59,7 +53,6 @@ macro_rules! check_side {
         same_codes::<vocab::WindowStateKind, window::WindowStateKind>();
         same_codes::<vocab::PlaceKind, window::PlaceKind>();
         same_codes::<vocab::Responsiveness, window::Responsiveness>();
-        same_codes::<vocab::LeaseState, window::LeaseState>();
         same_codes::<vocab::Toggle, window::Toggle>();
         same_codes::<vocab::Assign, window::Assign>();
         same_codes::<vocab::SpaceKind, space::SpaceKind>();
@@ -89,14 +82,6 @@ macro_rules! check_side {
         same_codes::<vocab::FrameMode, bardo_window::FrameMode>();
         same_codes::<vocab::Edited, bardo_window::Edited>();
         same_codes::<vocab::SensitivityLevel, sensitive::SensitivityLevel>();
-        same_codes::<vocab::RunMode, agent::LeaseMode>();
-        same_codes::<vocab::RevokeReason, lease::RevokeReason>();
-        same_codes::<vocab::Suspend, lease::SuspendReason>();
-        same_codes::<vocab::GlowCode, lease::GlowState>();
-        same_codes::<vocab::MaskReason, lease::MaskReason>();
-        same_codes::<vocab::TrustedKind, trusted::TrustedKind>();
-        same_codes::<vocab::TrustedAnchor, trusted::TrustedAnchor>();
-        same_codes::<vocab::Withdrawn, trusted_surface::Withdrawn>();
 
         // `wl_output.transform` is wayland's, not ours; the variant names differ (`_90`).
         for code in PROBE.chain([u32::MAX]) {
@@ -142,18 +127,15 @@ fn server_enums_have_the_vocab_codes_and_names() {
 fn cross_protocol_enum_arguments_use_the_owning_protocols_type() {
     use client::bardo_desktop_v1::bardo_desktop_window_v1::Event;
     use wayland_client::WEnum;
-    // The desktop window's lease glow is the agent lease's GlowState, not a copy of it.
-    let glow: WEnum<client::bardo_agent_v1::bardo_agent_lease_v1::GlowState> =
-        WEnum::Value(client::bardo_agent_v1::bardo_agent_lease_v1::GlowState::Acting);
-    let event = Event::Lease {
-        state: WEnum::Value(client::bardo_desktop_v1::bardo_desktop_window_v1::LeaseState::Granted),
-        glow,
-    };
-    let Event::Lease { glow, .. } = event else {
-        unreachable!("built as Lease")
+    // The desktop window's emphasis is the window protocol's Emphasis, not a copy of it.
+    let emphasis: WEnum<client::bardo_window_v1::bardo_window_v1::Emphasis> =
+        WEnum::Value(client::bardo_window_v1::bardo_window_v1::Emphasis::Key);
+    let event = Event::Emphasis { emphasis };
+    let Event::Emphasis { emphasis } = event else {
+        unreachable!("built as Emphasis")
     };
     assert_eq!(
-        glow.into_result().ok().map(u32::from),
-        Some(vocab::GlowCode::Acting.code())
+        emphasis.into_result().ok().map(u32::from),
+        Some(vocab::Emphasis::Key.code())
     );
 }

@@ -29,7 +29,7 @@ pub use desktop_protocols::client::bardo_desktop_v1::bardo_desktop_space_v1::{
     SpaceActivity, SpaceKind,
 };
 pub use desktop_protocols::client::bardo_desktop_v1::bardo_desktop_window_v1::{
-    Assign, LeaseState, Modality, PlaceKind, Responsiveness, Toggle, WindowStateKind,
+    Assign, Modality, PlaceKind, Responsiveness, Toggle, WindowStateKind,
 };
 pub use desktop_protocols::client::bardo_window_v1::bardo_window_v1::{
     Emphasis, PlaceTarget, PlacementMark, WindowRole,

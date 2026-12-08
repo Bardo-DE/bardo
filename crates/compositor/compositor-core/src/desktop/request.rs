@@ -1,6 +1,6 @@
 //! The requests of `bardo_desktop_manager_v1`, as the model takes them. A shell makes them for
-//! the person at the keyboard; an agent connection is refused them at the wire
-//! (`not_permitted`), so every request that reaches the model is the person's.
+//! the person at the keyboard, and only the shell's connection sees the manager, so every
+//! request that reaches the model is the person's.
 
 use crate::app::AppKey;
 use crate::ids::{OutputKey, WindowId};

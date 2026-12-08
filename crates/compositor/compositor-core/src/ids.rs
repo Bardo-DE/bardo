@@ -1,4 +1,4 @@
-//! Identifiers: windows, clients, layers, popups, leases, devices, serials, processes and
+//! Identifiers: windows, clients, layers, popups, devices, serials, processes and
 //! outputs. Each is a newtype so an argument-order mistake is a compile error.
 
 use crate::error::CoreError;
@@ -25,11 +25,6 @@ pub struct LayerKey(pub u64);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct PopupKey(pub u64);
-
-/// One agent lease (`bardo_agent_lease_v1`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct LeaseId(pub u64);
 
 /// One input device, as the backend numbered it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -147,7 +142,7 @@ fn key_text(text: &str) -> String {
         })
 }
 
-/// Mints window, layer and lease ids in order, from one counter shared by all three so no two
+/// Mints window and layer ids in order, from one counter shared by both so no two
 /// ids of a session share a number.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct IdMint {
@@ -173,13 +168,6 @@ impl IdMint {
     pub fn layer(self) -> (IdMint, LayerKey) {
         let (mint, n) = self.take();
         (mint, LayerKey(n))
-    }
-
-    /// The next lease id, and the mint after it.
-    #[must_use]
-    pub fn lease(self) -> (IdMint, LeaseId) {
-        let (mint, n) = self.take();
-        (mint, LeaseId(n))
     }
 
     fn take(self) -> (IdMint, u64) {

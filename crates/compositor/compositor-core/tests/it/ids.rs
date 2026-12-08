@@ -2,7 +2,7 @@
 //! counts.
 
 use compositor_core::output::{EdidFacts, EdidSerial};
-use compositor_core::{IdMint, LayerKey, LeaseId, OutputName, WindowId};
+use compositor_core::{IdMint, LayerKey, OutputName, WindowId};
 
 #[test]
 fn output_names_parse_once() {
@@ -102,12 +102,8 @@ fn separators_inside_edid_text_are_encoded_so_distinct_displays_keep_distinct_ke
 fn the_mint_never_repeats_across_kinds() {
     let (mint, w) = IdMint::start().window();
     let (mint, l) = mint.layer();
-    let (mint, e) = mint.lease();
     let (_, w2) = mint.window();
-    assert_eq!(
-        (w, l, e, w2),
-        (WindowId(1), LayerKey(2), LeaseId(3), WindowId(4))
-    );
+    assert_eq!((w, l, w2), (WindowId(1), LayerKey(2), WindowId(3)));
 }
 
 #[test]

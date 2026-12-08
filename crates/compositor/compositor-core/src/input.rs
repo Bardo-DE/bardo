@@ -6,7 +6,6 @@ mod chord;
 mod event;
 pub mod gesture_route;
 mod key;
-mod lease;
 pub mod lift;
 mod maker;
 mod origin;
@@ -21,10 +20,9 @@ pub use event::{
     TouchStep,
 };
 pub use key::{ButtonCode, KeyCode};
-pub use lease::Leases;
 pub use maker::Maker;
 pub use origin::{BUS_VIRTUAL, DeviceClass, KernelIds, Origin, PortalSessionId};
-pub use reach::{InputTarget, InputUse, ReachFacts, Refusal, reach};
+pub use reach::{InputTarget, InputUse, Refusal, reach};
 
 #[cfg(test)]
 mod tests;

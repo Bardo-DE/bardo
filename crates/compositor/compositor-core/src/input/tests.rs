@@ -3,9 +3,9 @@
 
 use super::{
     Binding, BindingAction, Bindings, Chord, DesktopCommand, DeviceClass, InputTarget, InputUse,
-    Leases, Origin, PortalSessionId, ReachFacts, Refusal, reach, resolve,
+    Origin, PortalSessionId, Refusal, reach, resolve,
 };
-use crate::ids::{ClientKey, LayerKey, LeaseId, WindowId};
+use crate::ids::{ClientKey, LayerKey, WindowId};
 use crate::lock::{LockHolder, LockState, LockSurfaces};
 use crate::time::Mono;
 use desktop_protocols::vocab::HeldMods;
@@ -29,7 +29,6 @@ fn origin() -> impl Strategy<Value = Origin> {
         device_class().prop_map(Origin::Physical),
         device_class().prop_map(Origin::Virtual),
         Just(Origin::Feed),
-        any::<u64>().prop_map(|n| Origin::Agent(LeaseId(n))),
         any::<u64>().prop_map(|n| Origin::Remote(PortalSessionId(n))),
         Just(Origin::Test),
     ]
@@ -41,7 +40,6 @@ fn target() -> impl Strategy<Value = InputTarget> {
         any::<u64>().prop_map(|n| InputTarget::Popup(WindowId(n))),
         any::<u64>().prop_map(|n| InputTarget::Layer(LayerKey(n))),
         Just(InputTarget::LockSurface),
-        Just(InputTarget::Trusted),
         Just(InputTarget::Nothing),
     ]
 }
@@ -84,43 +82,10 @@ fn is_locked(lock: &LockState) -> bool {
 
 proptest! {
     #[test]
-    fn an_agent_event_with_no_lease_reaches_nothing(
-        lease in any::<u64>(), target in target(), use_ in use_(), lock in lock(),
-    ) {
-        let got = reach(&Origin::Agent(LeaseId(lease)), &target, use_, &ReachFacts { lock: &lock, leases: &Leases::none() });
-        prop_assert!(got.is_err());
-    }
-
-    #[test]
-    fn a_lease_reaches_only_its_window_and_its_popups_and_never_while_locked(
-        lease in any::<u64>(), held in any::<u64>(), target in target(), use_ in use_(), lock in lock(),
-    ) {
-        let leases = Leases::none().granted(LeaseId(lease), WindowId(held));
-        let facts = ReachFacts { lock: &lock, leases: &leases };
-        let got = reach(&Origin::Agent(LeaseId(lease)), &target, use_, &facts);
-        let its_own = matches!(
-            target,
-            InputTarget::Window(WindowId(w)) | InputTarget::Popup(WindowId(w)) if w == held
-        );
-        prop_assert_eq!(got.is_ok(), its_own && !is_locked(&lock));
-        // Another lease's events reach nothing of this one's window.
-        let other = Origin::Agent(LeaseId(lease.wrapping_add(1)));
-        prop_assert!(reach(&other, &target, use_, &facts).is_err());
-    }
-
-    #[test]
-    fn a_trusted_surface_only_hears_physical_input(
-        origin in origin(), use_ in use_(), lock in lock(),
-    ) {
-        let got = reach(&origin, &InputTarget::Trusted, use_, &ReachFacts { lock: &lock, leases: &Leases::none() });
-        prop_assert!(got.is_err() || (origin.is_physical() && !is_locked(&lock)));
-    }
-
-    #[test]
     fn a_locked_session_lets_only_physical_input_reach_the_lock_surface(
         origin in origin(), target in target(), use_ in use_(), lock in lock(),
     ) {
-        let got = reach(&origin, &target, use_, &ReachFacts { lock: &lock, leases: &Leases::none() });
+        let got = reach(&origin, &target, use_, &lock);
         if is_locked(&lock) && got.is_ok() {
             prop_assert!(origin.is_physical());
             prop_assert_eq!(target, InputTarget::LockSurface);
@@ -135,7 +100,7 @@ proptest! {
         target in target(), use_ in use_(), lock in lock(),
     ) {
         let feed = Origin::Feed;
-        let got = reach(&feed, &target, use_, &ReachFacts { lock: &lock, leases: &Leases::none() });
+        let got = reach(&feed, &target, use_, &lock);
         if got.is_ok() {
             prop_assert!(matches!(use_, InputUse::Scroll | InputUse::SystemGesture));
         }
@@ -145,7 +110,7 @@ proptest! {
     fn an_unlocked_physical_event_reaches_every_target(
         class in device_class(), target in target(), use_ in use_(),
     ) {
-        let got = reach(&Origin::Physical(class), &target, use_, &ReachFacts { lock: &LockState::Unlocked, leases: &Leases::none() });
+        let got = reach(&Origin::Physical(class), &target, use_, &LockState::Unlocked);
         prop_assert_eq!(got, Ok(()));
     }
 

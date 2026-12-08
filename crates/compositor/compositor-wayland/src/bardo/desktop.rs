@@ -1,11 +1,11 @@
 //! `bardo_desktop_manager_v1` and the objects it makes (`bardo_desktop_app_v1`,
 //! `bardo_desktop_window_v1`, `bardo_desktop_space_v1`).
 //!
-//! The compositor's model of apps, windows and Spaces, published to the shell (which also manages
-//! through it) and to the agent tier (which only reads it). Frozen at P2-Z; filled by P2-Q1.
+//! The compositor's model of apps, windows and Spaces, published to the shell, which also manages
+//! through it. Frozen at P2-Z; filled by P2-Q1.
 //!
 //! The wire glue (the part, the handler trait, the global's and the four objects' dispatch,
-//! the refusal of management on an agent connection, the makers that create the objects an
+//! the makers that create the objects an
 //! event announces) was frozen at P2-Z. What each request means (`on_*`) and the publishing of
 //! the model's changes (`apply_note`, the bind burst) are P2-Q1's: `facts` is what an object
 //! tells a manager, as values that compare, and `bound` is one manager's objects and what each
@@ -16,7 +16,6 @@ mod facts;
 
 use self::bound::{Asked, Told};
 use super::code_of;
-use crate::client::ClientState;
 use crate::foreign_toplevel_list::window_of_identifier;
 use crate::handler::EventSink;
 use crate::states::{GlobalFilter, WaylandError};
@@ -26,7 +25,7 @@ use compositor_core::desktop::{
     AppAsk, DesktopNote, DesktopRef, DesktopRequest, SpaceAsk, WindowAsk,
 };
 use compositor_core::geometry::LogicalRect;
-use compositor_core::policy::{ConnectionRole, GlobalKind};
+use compositor_core::policy::GlobalKind;
 use compositor_core::space::SpaceIndex;
 use compositor_core::{Event, Model, OutputKey, WindowId};
 use desktop_protocols::server::bardo_desktop_v1::{
@@ -61,8 +60,6 @@ const OBJECT_VERSION: u32 = 1;
 pub struct Bound {
     /// The manager.
     pub manager: BardoDesktopManagerV1,
-    /// Whether its connection may manage the model (the shell), not only read it.
-    pub manages: bool,
     /// Its app objects.
     pub apps: BTreeMap<AppKey, BardoDesktopAppV1>,
     /// Its window objects.
@@ -240,22 +237,15 @@ pub struct DesktopGlobal {
     filter: GlobalFilter,
 }
 
-/// A bound manager's data.
+/// A bound manager's data: none, a manager is only ever the shell's.
 #[derive(Debug, Clone, Copy)]
-pub struct ManagerData {
-    /// Whether its connection may manage the model (the shell), not only read it.
-    pub manages: bool,
-}
+pub struct ManagerData;
 
 /// An app object's data.
 #[derive(Debug, Clone)]
 pub struct AppData {
     /// The app.
     pub app: AppKey,
-    /// What the connection may do.
-    pub manages: bool,
-    /// The manager it came from, which a refused request is raised on.
-    pub manager: BardoDesktopManagerV1,
 }
 
 /// A window object's data.
@@ -263,10 +253,6 @@ pub struct AppData {
 pub struct WindowData {
     /// The window, when the toplevel handle named a live one.
     pub window: Option<WindowId>,
-    /// What the connection may do.
-    pub manages: bool,
-    /// The manager it came from, which a refused request is raised on.
-    pub manager: BardoDesktopManagerV1,
 }
 
 /// A Space object's data.
@@ -274,10 +260,6 @@ pub struct WindowData {
 pub struct SpaceData {
     /// The Space.
     pub space: SpaceId,
-    /// What the connection may do.
-    pub manages: bool,
-    /// The manager it came from, which a refused request is raised on.
-    pub manager: BardoDesktopManagerV1,
 }
 
 impl<D> GlobalDispatch2<BardoDesktopManagerV1, D> for DesktopGlobal
@@ -288,22 +270,13 @@ where
         &self,
         state: &mut D,
         _handle: &DisplayHandle,
-        client: &Client,
+        _client: &Client,
         resource: New<BardoDesktopManagerV1>,
         data_init: &mut DataInit<'_, D>,
     ) {
-        let role = ClientState::of(client).map_or(ConnectionRole::Public, |data| data.role.clone());
-        // The shell manages the model; everything else reads it (every management request is
-        // `not_permitted`).
-        let may_manage = matches!(role, ConnectionRole::Shell);
-        let manager = data_init.init(
-            resource,
-            ManagerData {
-                manages: may_manage,
-            },
-        );
+        let manager = data_init.init(resource, ManagerData);
         let DesktopParts { part, view } = state.bardo_desktop_parts();
-        if let Err(fault) = on_bind(part, &view, manager, may_manage) {
+        if let Err(fault) = on_bind(part, &view, manager) {
             tracing::warn!(%fault, "a desktop manager could not be given its state");
         }
     }
@@ -311,20 +284,6 @@ where
     fn can_view(&self, client: &Client) -> bool {
         self.filter.sees(GlobalKind::BardoDesktop, client)
     }
-}
-
-/// Posts the manager's `not_permitted` (an agent connection made a management request) and
-/// says whether the request was refused. The error is the manager's, so it goes on the
-/// manager, whichever of its objects asked.
-fn refused(may_manage: bool, manager: &BardoDesktopManagerV1) -> bool {
-    if may_manage {
-        return false;
-    }
-    manager.post_error(
-        bardo_desktop_manager_v1::Error::NotPermitted,
-        "management requests are not permitted on this connection",
-    );
-    true
 }
 
 impl<D> Dispatch2<BardoDesktopManagerV1, D> for ManagerData
@@ -344,14 +303,7 @@ where
             bardo_desktop_manager_v1::Request::GetWindowFor { id, toplevel } => {
                 let window = ForeignToplevelHandle::from_resource(&toplevel)
                     .and_then(|handle| window_of_identifier(&handle.identifier()));
-                let object = data_init.init(
-                    id,
-                    WindowData {
-                        window,
-                        manages: self.manages,
-                        manager: resource.clone(),
-                    },
-                );
+                let object = data_init.init(id, WindowData { window });
                 let Some(window) = window else {
                     return;
                 };
@@ -361,9 +313,6 @@ where
                 }
             }
             bardo_desktop_manager_v1::Request::CreateSpace { output } => {
-                if refused(self.manages, resource) {
-                    return;
-                }
                 let DesktopParts { part, view } = state.bardo_desktop_parts();
                 let key = Output::from_resource(&output).and_then(|asked| {
                     view.outputs
@@ -418,9 +367,6 @@ where
             bardo_desktop_app_v1::Request::Reopen => AppAsk::Reopen,
             _ => return,
         };
-        if refused(self.manages, &self.manager) {
-            return;
-        }
         let events = on_app(state.bardo_desktop_parts().part, &self.app, ask);
         state.feed(events);
     }
@@ -442,7 +388,7 @@ where
         let ask = match request {
             // The input serial is not checked: the connection that may manage is the shell's,
             // and the shell's activation is the person's hand (a dock or switcher click), so a
-            // serial of 0 from it is accepted; an agent connection is refused below.
+            // serial of 0 from it is accepted.
             bardo_desktop_window_v1::Request::Activate { .. } => Some(WindowAsk::Activate),
             bardo_desktop_window_v1::Request::Close => Some(WindowAsk::Close),
             bardo_desktop_window_v1::Request::Minimise => Some(WindowAsk::Minimise),
@@ -464,9 +410,6 @@ where
         let (Some(ask), Some(window)) = (ask, self.window) else {
             return;
         };
-        if refused(self.manages, &self.manager) {
-            return;
-        }
         let events = on_window(state.bardo_desktop_parts().part, window, ask);
         state.feed(events);
     }
@@ -493,9 +436,6 @@ where
             }
             _ => return,
         };
-        if refused(self.manages, &self.manager) {
-            return;
-        }
         let events = on_space(state.bardo_desktop_parts().part, &self.space, ask);
         state.feed(events);
     }
@@ -514,10 +454,9 @@ pub fn on_bind(
     part: &mut BardoDesktopPart,
     view: &DesktopView<'_>,
     manager: BardoDesktopManagerV1,
-    may_manage: bool,
 ) -> Result<(), WaylandError> {
     let BardoDesktopPart { bound, makers, .. } = part;
-    let mut fresh = Bound::new(manager, may_manage);
+    let mut fresh = Bound::new(manager);
     for space in view.model.spaces().iter() {
         fresh.space(makers, view, &space.id);
     }

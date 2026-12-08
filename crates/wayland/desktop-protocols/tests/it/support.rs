@@ -1,5 +1,5 @@
 //! The XML files as data, for the introspection tests: a reader over the subset of the
-//! Wayland protocol schema the six files use.
+//! Wayland protocol schema the four files use.
 
 pub mod frozen;
 
@@ -8,14 +8,12 @@ use std::path::PathBuf;
 use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
 
-/// The six protocol files, by file name.
+/// The four protocol files, by file name.
 pub const FILES: &[&str] = &[
     "bardo-desktop-v1.xml",
     "bardo-shell-v1.xml",
     "bardo-window-v1.xml",
     "bardo-sensitive-v1.xml",
-    "bardo-agent-v1.xml",
-    "bardo-trusted-surface-v1.xml",
 ];
 
 /// One `<protocol>`.

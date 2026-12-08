@@ -10,7 +10,7 @@ use super::callers::{CallerCheck, WhoFuture};
 use caller_identity_dbus::caller_identity_core::{
     AppKey, Pin as Pinning, Proof, RoleName, Standing,
 };
-use caller_roles::{AGENT_TIER, PORTAL, SHELL};
+use caller_roles::{PORTAL, SHELL};
 use std::sync::Arc;
 use zbus::Connection;
 use zbus::fdo::DBusProxy;
@@ -64,7 +64,7 @@ impl PeerUnitTable {
     /// ```
     /// use compositor_ipc::dbus::{PeerMatch, PeerUnitTable};
     ///
-    /// let table = PeerUnitTable::parse("bardo-shell=bardo-shell.service,4242=bardo-computer-use.service").unwrap();
+    /// let table = PeerUnitTable::parse("bardo-shell=bardo-shell.service,4242=bardo-portal.service").unwrap();
     /// assert_eq!(table.rules().len(), 2);
     /// assert_eq!(table.rules()[0].who, PeerMatch::Exe("bardo-shell".to_owned()));
     /// assert_eq!(table.rules()[1].who, PeerMatch::Pid(4242));
@@ -145,7 +145,6 @@ impl ProcComm {
 fn role_of_unit(unit: &str) -> Option<RoleName> {
     match unit {
         "bardo-shell.service" => Some(SHELL),
-        "bardo-computer-use.service" => Some(AGENT_TIER),
         "bardo-portal.service" => Some(PORTAL),
         _ => None,
     }
@@ -216,10 +215,9 @@ mod tests {
 
     #[test]
     fn the_table_parses_names_and_pids_and_refuses_the_rest() {
-        let ok = PeerUnitTable::parse(
-            " bardo-shell = bardo-shell.service , 7=bardo-computer-use.service,, ",
-        )
-        .expect("ok");
+        let ok =
+            PeerUnitTable::parse(" bardo-shell = bardo-shell.service , 7=bardo-portal.service,, ")
+                .expect("ok");
         assert_eq!(
             ok.rules(),
             [
@@ -229,7 +227,7 @@ mod tests {
                 },
                 PeerUnitRule {
                     who: PeerMatch::Pid(7),
-                    unit: "bardo-computer-use.service".to_owned()
+                    unit: "bardo-portal.service".to_owned()
                 },
             ]
         );
@@ -267,12 +265,11 @@ mod tests {
 
     #[test]
     fn a_rule_matches_by_pid_or_name_first_match_wins_and_the_comm_is_cut() {
-        let table =
-            PeerUnitTable::parse("2=bardo-computer-use.service,bardo-shell=bardo-shell.service")
-                .expect("a table");
+        let table = PeerUnitTable::parse("2=bardo-portal.service,bardo-shell=bardo-shell.service")
+            .expect("a table");
         assert_eq!(
             table.unit_of(2, Some("bardo-shell")),
-            Some("bardo-computer-use.service")
+            Some("bardo-portal.service")
         );
         assert_eq!(
             table.unit_of(1, Some("bardo-shell")),
@@ -287,7 +284,6 @@ mod tests {
     fn a_test_unit_stands_as_the_role_of_the_desktops_own_unit_and_no_other() {
         for (unit, role) in [
             ("bardo-shell.service", SHELL),
-            ("bardo-computer-use.service", AGENT_TIER),
             ("bardo-portal.service", PORTAL),
         ] {
             assert!(

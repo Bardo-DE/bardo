@@ -199,7 +199,7 @@ mod tests {
             picture: OutputPicture::Failed,
         };
         apply_note(&link, &capture, failed("DP-1"));
-        apply_note(&link, &capture, ShellNote::Killed);
+        apply_note(&link, &capture, ShellNote::Bell("Mail".to_owned()));
         assert!(sent.try_recv().is_err(), "one screen is still to come");
         apply_note(&link, &capture, failed("eDP-1"));
         assert_eq!(

@@ -1,5 +1,5 @@
 use desktop_protocols::vocab::{
-    Emphasis, LeaseState, Modality, PlacementMark, Responsiveness, SensitivityLevel, WindowRole,
+    Emphasis, Modality, PlacementMark, Responsiveness, SensitivityLevel, WindowRole,
     WindowStateKind,
 };
 
@@ -20,7 +20,6 @@ fn window(id: &str, title: &str) -> WindowView {
         modality: Modality::None,
         geometry: None,
         responsiveness: Responsiveness::Responding,
-        lease: LeaseState::Free,
         sensitivity: SensitivityLevel::Normal,
     }
 }

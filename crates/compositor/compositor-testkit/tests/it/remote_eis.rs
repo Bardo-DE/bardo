@@ -35,7 +35,7 @@ fn only_the_portal_is_handed_a_remote_socket() {
         ),
         (
             "another desktop program",
-            callers::companion(),
+            callers::other(),
             ConnectRefusal::RoleNotAllowed,
         ),
     ];

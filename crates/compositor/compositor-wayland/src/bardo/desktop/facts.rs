@@ -9,7 +9,6 @@ use compositor_core::app::{AppKey, AppVisibility as Held, MenuSource};
 use compositor_core::space::SpaceContent;
 use compositor_core::window::SpacePlace;
 use compositor_core::{OutputKey, WindowId};
-use desktop_protocols::server::bardo_agent_v1::bardo_agent_lease_v1::GlowState;
 use desktop_protocols::server::bardo_desktop_v1::bardo_desktop_app_v1::{
     self as app, BardoDesktopAppV1,
 };
@@ -374,10 +373,6 @@ impl WindowFacts {
         }
         if was.is_none_or(|was| was.sensitivity != self.sensitivity) {
             object.sensitivity(self.sensitivity);
-            sent += 1;
-        }
-        if was.is_none() {
-            object.lease(window::LeaseState::Free, GlowState::Off);
             sent += 1;
         }
         if was.is_none_or(|was| was.responsiveness != self.responsiveness) {

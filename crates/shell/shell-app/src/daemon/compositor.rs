@@ -258,8 +258,6 @@ pub fn apply(shell: &Shell, note: ShellNote) {
     match note {
         ShellNote::HotCorner(corner) => hot_corner(shell, corner),
         ShellNote::Gesture(gesture) => key_gesture(shell, gesture),
-        // The kill chord halts agents in the compositor; the shell has no runs of its own to pause.
-        ShellNote::Killed => {}
         ShellNote::Modifiers(mods) => {
             // The hot corners pick their binding by these.
             shell.held_mods.send_replace(mods);

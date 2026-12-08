@@ -33,10 +33,9 @@ impl Requester {
     pub fn of(role: &ConnectionRole) -> Requester {
         match role {
             ConnectionRole::Shell => Requester::Shell,
-            ConnectionRole::Agent
-            | ConnectionRole::Public
-            | ConnectionRole::Portal
-            | ConnectionRole::Sandboxed(_) => Requester::Program,
+            ConnectionRole::Public | ConnectionRole::Portal | ConnectionRole::Sandboxed(_) => {
+                Requester::Program
+            }
         }
     }
 }

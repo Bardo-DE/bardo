@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use base_testkit::{PrivateBus, Scratch};
 use desktop_protocols::vocab::{
-    Emphasis, LeaseState, Modality, PlacementMark, Responsiveness, SensitivityLevel, WindowRole,
+    Emphasis, Modality, PlacementMark, Responsiveness, SensitivityLevel, WindowRole,
     WindowStateKind,
 };
 use shell_dbus::Shell1Proxy;
@@ -73,7 +73,6 @@ fn desktop_with_notes() -> DesktopView {
         modality: Modality::None,
         geometry: None,
         responsiveness: Responsiveness::Responding,
-        lease: LeaseState::Free,
         sensitivity: SensitivityLevel::Normal,
     };
     DesktopView {

@@ -39,21 +39,19 @@ fn sees(fixture: &mut Fixture, id: ClientId, interface: &str) -> bool {
         .with_list(|list| list.iter().any(|global| global.interface == interface))
 }
 
-/// Only the shell's connection is offered `bardo_shell_v1` (I7): not the agent tier, not the
-/// public socket, not a sandbox.
+/// Only the shell's connection is offered `bardo_shell_v1` (I7): not the public socket, not a
+/// sandbox.
 #[test]
 fn only_the_shell_sees_bardo_shell() {
     let mut fixture = Fixture::start(FixtureSpec::desktop()).expect("fixture");
     let public = fixture.connect(ConnectionRole::Public);
     let shell = fixture.connect(ConnectionRole::Shell);
-    let agent = fixture.connect(ConnectionRole::Agent);
     let sandboxed = fixture.connect(ConnectionRole::Sandboxed(SandboxFacts::Flatpak {
         app: "org.example.App".to_owned(),
         instance: "1".to_owned(),
     }));
     fixture.pump();
     assert!(sees(&mut fixture, shell, INTERFACE), "the shell");
-    assert!(!sees(&mut fixture, agent, INTERFACE), "the agent tier");
     assert!(!sees(&mut fixture, public, INTERFACE), "the public socket");
     assert!(!sees(&mut fixture, sandboxed, INTERFACE), "a sandbox");
 }
@@ -95,8 +93,8 @@ pub(super) fn shell_client(fixture: &mut Fixture) -> (ClientId, ShellHandle) {
 }
 
 /// A program is given the connection its role may have (`Connect`, with the caller as the bus
-/// thread proved it): the shell gets `bardo_shell_v1`, the agent tier and the portal do not
-/// (nor does the portal see `bardo_desktop_manager_v1`, which is the shell's and the agent's),
+/// thread proved it): the shell gets `bardo_shell_v1`, the portal does not
+/// (nor does the portal see `bardo_desktop_manager_v1`, which is the shell's),
 /// and anything else is refused with the reason the D-Bus caller is told (NEW-FA-2).
 #[test]
 fn the_proven_role_decides_which_connection_a_program_is_handed() {
@@ -104,14 +102,10 @@ fn the_proven_role_decides_which_connection_a_program_is_handed() {
     let shell = fixture
         .connect_through_handout(&callers::shell(), ConnectionRole::Shell)
         .expect("shell gets the shell");
-    let agent = fixture
-        .connect_through_handout(&callers::agent_tier(), ConnectionRole::Agent)
-        .expect("computer_use_daemon gets the agent tier");
     assert!(sees(&mut fixture, shell, INTERFACE), "the shell");
     let portal = fixture
         .connect_through_handout(&callers::portal(), ConnectionRole::Portal)
         .expect("portal gets the portal connection");
-    assert!(!sees(&mut fixture, agent, INTERFACE), "the agent tier");
     assert!(!sees(&mut fixture, portal, INTERFACE), "the portal");
     assert!(
         !sees(&mut fixture, portal, "bardo_desktop_manager_v1"),
@@ -123,12 +117,6 @@ fn the_proven_role_decides_which_connection_a_program_is_handed() {
     );
     // (case, the caller, the role asked, what comes back)
     let refused = [
-        (
-            "shell asks for the agent tier",
-            callers::shell(),
-            ConnectionRole::Agent,
-            ConnectRefusal::RoleNotAllowed,
-        ),
         (
             "the portal asks for the shell",
             callers::portal(),
@@ -143,7 +131,7 @@ fn the_proven_role_decides_which_connection_a_program_is_handed() {
         ),
         (
             "another desktop program asks for the shell",
-            callers::companion(),
+            callers::other(),
             ConnectionRole::Shell,
             ConnectRefusal::UnknownUnit,
         ),

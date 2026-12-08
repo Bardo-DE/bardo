@@ -108,7 +108,6 @@ pub fn note_of(event: &ShellEvent) -> Option<ShellNote> {
             seconds: trial.seconds,
         }),
         ShellEvent::DisplaysTrialEnd(trial) => ShellNote::DisplaysTrialEnd(*trial),
-        ShellEvent::Killed => ShellNote::Killed,
         // Slots are collected into the overview's layout until `OverviewDone`.
         _ => return None,
     })

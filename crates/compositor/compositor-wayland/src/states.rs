@@ -134,7 +134,7 @@ pub struct WaylandStates<D: SeatHandler + 'static> {
     pub capture_source: capture_source::ToplevelCapturePart,
     /// `zwlr_screencopy_manager_v1`: the older output capture (`grim`).
     pub screencopy: crate::screencopy::ScreencopyPart,
-    /// `bardo_desktop_manager_v1` (declared at P2-Z, advertised by P2-Q1; shell and agent
+    /// `bardo_desktop_manager_v1` (declared at P2-Z, advertised by P2-Q1; shell
     /// connections only).
     #[cfg(feature = "shell-protocols")]
     pub bardo_desktop: bardo::desktop::BardoDesktopPart,

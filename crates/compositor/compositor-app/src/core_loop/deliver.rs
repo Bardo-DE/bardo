@@ -7,8 +7,6 @@
 //! remembered (`seat.taken`), so their releases are not delivered either. Keys wait at the
 //! text-input gate while an input method is about to grab the keyboard.
 
-use super::agent_gate;
-use super::agent_wait;
 use super::divider;
 use super::frames;
 use super::grab;
@@ -26,9 +24,7 @@ use compositor_core::lock::LockState;
 use compositor_core::shell::ShellNote;
 use compositor_core::time::{Due, Mono, TimerKey};
 use compositor_core::{Effect, InputSerial, KeyboardTarget, Model};
-use compositor_wayland::seat::{
-    self, GestureDelivery, KeyDelivery, PointerDelivery, Pressed, SurfaceAt,
-};
+use compositor_wayland::seat::{self, GestureDelivery, KeyDelivery, PointerDelivery, SurfaceAt};
 use compositor_wayland::serial::{PressKind, PressRecord};
 use compositor_wayland::shortcuts_inhibit;
 use compositor_wayland::{ClientState, text_input};
@@ -47,19 +43,7 @@ const ESCAPE: u32 = 0xff1b;
 /// Delivers one event. A refused or unhandled event is dropped (a delivery that fails is
 /// logged: the loop degrades, it does not stop).
 pub(super) fn deliver(state: &mut State, event: &InputEvent) {
-    match event.origin {
-        // An agent lease's event meets the gate first, and may wait there (`agent_wait`).
-        Origin::Agent(lease) => agent_wait::arrive(state, lease, event),
-        _ => through(state, event),
-    }
-}
-
-/// An event past the agent gate (or one that never meets it): the rest of delivery.
-pub(super) fn through(state: &mut State, event: &InputEvent) {
     let seat = state.wl.seat.seat.clone();
-    if let Origin::Agent(lease) = event.origin {
-        agent_gate::note(state, lease, &event.kind);
-    }
     // Mission Control keeps scrolls, gestures and touches from the windows.
     let others = matches!(
         event.kind,
@@ -139,57 +123,20 @@ fn sub_of(at: (f64, f64)) -> SubPoint {
     clippy::cast_possible_truncation,
     reason = "a pointer position or scroll step in logical pixels is far inside the i32 range, and the cast saturates"
 )]
-pub(super) fn pointer_at(seat: &Seat<State>) -> Option<(i32, i32)> {
+fn pointer_at(seat: &Seat<State>) -> Option<(i32, i32)> {
     let pointer: PointerHandle<State> = seat.get_pointer()?;
     let at = pointer.current_location();
     Some((at.x.floor() as i32, at.y.floor() as i32))
 }
 
 /// Whether the reach table refuses `event` on `target` for `use_`.
-fn refused(
-    state: &State,
-    event: &InputEvent,
-    target: &InputTarget,
-    use_: InputUse,
-    at: Option<LogicalPoint>,
-) -> bool {
-    match state.core.model.reach(&event.origin, target, use_) {
-        Ok(()) => false,
-        Err(why) => {
-            if let Origin::Agent(lease) = event.origin {
-                // At info, with what was hit at `at` (none for a key) and what the lease holds: a refused agent
-                // click is otherwise silent, and the two keys are what tell why. `cursor` is
-                // where the person's pointer was last drawn, which a refused move never changes.
-                tracing::info!(
-                    lease = lease.0,
-                    ?why,
-                    ?use_,
-                    ?target,
-                    held = ?state.core.model.leases().window_of(lease),
-                    ?at,
-                    cursor = ?state.render.chrome.cursor_at,
-                    "agent input refused by the reach table"
-                );
-            }
-            true
-        }
-    }
+fn refused(state: &State, event: &InputEvent, target: &InputTarget, use_: InputUse) -> bool {
+    state.core.model.reach(&event.origin, target, use_).is_err()
 }
 
-/// A press of `button` that no client gets: its release is not delivered either. An agent
-/// lease's press is taken off the lease's (`agent_gate::held_back`), never put in the person's.
-fn take_button(state: &mut State, event: &InputEvent, button: compositor_core::input::ButtonCode) {
-    if !agent_gate::held_back(state, event.origin, Pressed::Button(button)) {
-        state.wl.seat.taken = std::mem::take(&mut state.wl.seat.taken).take_button(button);
-    }
-}
-
-/// Whether `event` is an agent lease's release. It is delivered wherever the seat sends it, past
-/// the reach table: the gate let it through only because its press was delivered
-/// (`agent_gate::note`), and a release held back would leave the key or button down in the
-/// client and the seat after the lease ended or its window closed.
-fn ends_agent_press(event: &InputEvent, edge: PressEdge) -> bool {
-    edge == PressEdge::Release && matches!(event.origin, Origin::Agent(_))
+/// A press of `button` that no client gets: its release is not delivered either.
+fn take_button(state: &mut State, button: compositor_core::input::ButtonCode) {
+    state.wl.seat.taken = std::mem::take(&mut state.wl.seat.taken).take_button(button);
 }
 
 /// What a hit lands on, as the reach table names it.
@@ -272,17 +219,13 @@ fn keyboard_target(model: &Model) -> InputTarget {
 /// (the first key after a field is enabled must reach the method, not the document); the keys
 /// the gate lets go are then delivered ([`deliver_keys`]).
 fn key(state: &mut State, seat: &Seat<State>, event: &InputEvent, code: KeyCode, edge: PressEdge) {
-    if !ends_agent_press(event, edge)
-        && refused(
-            state,
-            event,
-            &keyboard_target(&state.core.model),
-            InputUse::Key,
-            None,
-        )
-    {
+    if refused(
+        state,
+        event,
+        &keyboard_target(&state.core.model),
+        InputUse::Key,
+    ) {
         match edge {
-            PressEdge::Press if agent_gate::held_back(state, event.origin, Pressed::Key(code)) => {}
             PressEdge::Press => {
                 state.wl.seat.taken = std::mem::take(&mut state.wl.seat.taken).take_key(code);
             }
@@ -342,14 +285,8 @@ fn deliver_key(state: &mut State, seat: &Seat<State>, key: KeyDelivery) {
         }
         return;
     }
-    // A lease's keys are never the person's taken ones (`agent_gate`): its release delivers.
-    let fate = if let Origin::Agent(_) = key.origin {
-        false
-    } else {
-        let (taken, fate) = std::mem::take(&mut state.wl.seat.taken).release_key(key.code);
-        state.wl.seat.taken = taken;
-        fate
-    };
+    let (taken, fate) = std::mem::take(&mut state.wl.seat.taken).release_key(key.code);
+    state.wl.seat.taken = taken;
     let live = matches!(state.core.model.lock(), LockState::Unlocked)
         && !shortcuts_inhibit::bindings_suspended(seat)
         && key.edge == PressEdge::Press;
@@ -564,7 +501,7 @@ fn motion(
         Some(over) => InputTarget::Window(over.window),
         None => target_of(under.as_ref().map(|(hit, _)| hit)),
     };
-    if refused(state, event, &target, InputUse::Motion, Some(logical(at))) {
+    if refused(state, event, &target, InputUse::Motion) {
         return;
     }
     frames::hover(state, over);
@@ -587,13 +524,7 @@ fn mission_control_motion(
     at: (f64, f64),
     delta: SubPoint,
 ) {
-    if refused(
-        state,
-        event,
-        &InputTarget::Nothing,
-        InputUse::Motion,
-        Some(logical(at)),
-    ) {
+    if refused(state, event, &InputTarget::Nothing, InputUse::Motion) {
         return;
     }
     overview::hover(state, logical(at));
@@ -618,7 +549,6 @@ fn pressed(
     edge: PressEdge,
 ) {
     let ends_grab = edge == PressEdge::Release
-        && !ends_agent_press(event, edge)
         && (grab::ends_with(state, button) || divider::ends_with(state, button));
     press_edge(state, seat, event, button, edge);
     if ends_grab {
@@ -640,9 +570,9 @@ fn press_on_divider(
     let Some(found) = divider::under_pointer(state, &stacked, at) else {
         return false;
     };
-    take_button(state, event, button);
+    take_button(state, button);
     let target = InputTarget::Window(found.leading);
-    if !refused(state, event, &target, InputUse::Press, Some(at)) {
+    if !refused(state, event, &target, InputUse::Press) {
         divider::begin(state, found, button);
     }
     true
@@ -655,15 +585,10 @@ fn press_edge(
     button: compositor_core::input::ButtonCode,
     edge: PressEdge,
 ) {
-    if edge == PressEdge::Release && !ends_agent_press(event, edge) {
-        // An agent lease never starts the compositor's own interactions (`agent_gate`), so its
-        // release ends none of the person's.
+    if edge == PressEdge::Release {
         overview::released(state);
         grab::end(state, button);
         divider::end(state, button);
-    }
-    if edge == PressEdge::Release && !ends_agent_press(event, edge) {
-        // A lease's release is never the end of a press the person's frame took.
         let (taken, fate) = std::mem::take(&mut state.wl.seat.taken).release_button(button);
         state.wl.seat.taken = taken;
         if fate {
@@ -680,14 +605,8 @@ fn press_edge(
     };
     if edge == PressEdge::Press && overview::takes_input(state) {
         // Mission Control takes the press (a pick or a leave); no client sees it or its release.
-        take_button(state, event, button);
-        if !refused(
-            state,
-            event,
-            &InputTarget::Nothing,
-            InputUse::Press,
-            Some(at),
-        ) {
+        take_button(state, button);
+        if !refused(state, event, &InputTarget::Nothing, InputUse::Press) {
             overview::press(state, event, at);
         }
         return;
@@ -698,17 +617,16 @@ fn press_edge(
     let (over, under) = frames::pick(state, at);
     if let (Some(over), PressEdge::Press) = (over, edge) {
         // A frame's press never reaches a client; its release is swallowed with it.
-        take_button(state, event, button);
+        take_button(state, button);
         let target = InputTarget::Window(over.window);
-        if !refused(state, event, &target, InputUse::Press, Some(at)) {
+        if !refused(state, event, &target, InputUse::Press) {
             frames::press(state, seat, event, button, over);
         }
         return;
     }
     let target = target_of(under.as_ref().map(|(hit, _)| hit));
     let surface = under.as_ref().map(|(_, at)| at.surface.clone());
-    let delivered = (ends_agent_press(event, edge)
-        || !refused(state, event, &target, InputUse::Press, Some(at)))
+    let delivered = !refused(state, event, &target, InputUse::Press)
         && match (&under, edge) {
             (Some((Hit::Window(window), _)), PressEdge::Press) => {
                 deliver_press(state, seat, event, *window)
@@ -721,10 +639,8 @@ fn press_edge(
             _ => true,
         };
     if !delivered {
-        if edge == PressEdge::Press
-            && !agent_gate::held_back(state, event.origin, Pressed::Button(button))
-        {
-            take_button(state, event, button);
+        if edge == PressEdge::Press {
+            take_button(state, button);
         }
         return;
     }
@@ -814,13 +730,7 @@ fn deliver_press(
 /// One scroll frame to the client under the pointer.
 fn scroll(state: &mut State, seat: &Seat<State>, event: &InputEvent, frame: AxisFrame) {
     if let Some(under) = under_pointer(state, seat)
-        && !refused(
-            state,
-            event,
-            &target_of(Some(&under.0)),
-            InputUse::Scroll,
-            seat_point(seat),
-        )
+        && !refused(state, event, &target_of(Some(&under.0)), InputUse::Scroll)
     {
         log(seat::apply_axis(seat, state, frame, event.at));
     }
@@ -834,7 +744,6 @@ fn gesture(state: &mut State, seat: &Seat<State>, event: &InputEvent, step: Gest
             event,
             &target_of(Some(&under.0)),
             InputUse::SystemGesture,
-            seat_point(seat),
         )
     {
         log(seat::apply_gesture(
@@ -869,7 +778,7 @@ fn touch(state: &mut State, seat: &Seat<State>, event: &InputEvent, step: TouchS
         TouchStep::Down { .. } | TouchStep::Up { .. } => InputUse::Press,
         _ => InputUse::Motion,
     };
-    if refused(state, event, &target, use_, down_at) {
+    if refused(state, event, &target, use_) {
         return;
     }
     let serial = next_serial();

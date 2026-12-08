@@ -49,8 +49,8 @@ pub struct State {
     pub backend: BackendKind,
     /// What the renderer keeps between frames.
     pub render: RenderState,
-    /// The agent edge (fields from P2-Z and P4-Z).
-    pub agent: AgentState,
+    /// The privileged connections handed out and the remote input sockets open.
+    pub connections: ConnectState,
     /// The D-Bus servers.
     pub ipc: IpcState,
     /// The session clock (the only clock, `time/`).
@@ -93,7 +93,7 @@ pub struct CoreState {
     pub motion: MotionBook,
     /// Layout's tunables, from the settings.
     pub knobs: LayoutKnobs,
-    /// Window, layer and lease ids, minted by the edge that sees them (not in the sketch:
+    /// Window and layer ids, minted by the edge that sees them (not in the sketch:
     /// FINDINGS).
     pub mint: IdMint,
 }
@@ -150,20 +150,17 @@ pub struct RenderState {
     pub icons: crate::icons::IconBook,
 }
 
-/// The agent edge's state (P2-Z: who was handed a privileged connection; P4-Z adds the seat,
-/// the leases and the kill chord).
+/// The privileged edge's state: who was handed a privileged connection, and the remote input
+/// sockets that are open.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct AgentState {
+pub struct ConnectState {
     /// The app each privileged client was handed its connection as (`connect::answer`; the
-    /// caller proved it on the bus), so a later phase can say who holds the shell's and the agent
-    /// tier's connections.
-    pub handed: BTreeMap<compositor_core::ClientKey, compositor_agent::AppKey>,
+    /// caller proved it on the bus), so a later phase can say who holds the shell's and the
+    /// portal's connections.
+    pub handed: BTreeMap<compositor_core::ClientKey, compositor_connect::AppKey>,
     /// The remote EIS connections that are open, one device slot each (`connect::answer_remote`),
     /// so `EndEis` can end a portal session's sockets.
     pub remote: crate::remote_sessions::RemoteSessions,
-    /// The agent keys waiting for the keyboard to come back to their leased window
-    /// (`core_loop::agent_wait`).
-    pub waiting: crate::core_loop::agent_wait::Waiting,
 }
 
 /// The D-Bus servers' handles (owned by `compositor-ipc`, so their lanes change them there).
@@ -397,7 +394,7 @@ impl State {
             wl,
             backend,
             render,
-            agent: AgentState::default(),
+            connections: ConnectState::default(),
             ipc: IpcState {
                 handles: compositor_ipc::IpcHandles::none(),
                 board: None,

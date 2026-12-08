@@ -46,12 +46,9 @@ impl Model {
             | TimerKey::Reveal(output, _) => Some(exists(self.outputs.0.get(output).map(|_| ()))),
             TimerKey::KeyRepeat(_)
             | TimerKey::ImeHold
-            | TimerKey::AgentHold
             | TimerKey::IdleNotify(..)
             | TimerKey::SwitcherDelay
-            | TimerKey::LightDwell
-            | TimerKey::TrustedArm(_)
-            | TimerKey::LeaseYield(_) => None,
+            | TimerKey::LightDwell => None,
             TimerKey::LockWait
             | TimerKey::OverviewSettle
             | TimerKey::AskDeadline

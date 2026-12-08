@@ -1,7 +1,6 @@
-//! `bardo_desktop` (P2-Q1): the desktop model of apps, windows and Spaces, read by the shell and
-//! the agent tier, managed by the shell alone. The shell sees the whole desktop on bind, its
-//! requests reach the model and come back as events, an agent connection
-//! reads but is refused every request that changes something, and what goes away is followed.
+//! `bardo_desktop` (P2-Q1): the desktop model of apps, windows and Spaces, read and managed by the
+//! shell alone. The shell sees the whole desktop on bind, its requests reach the model and come
+//! back as events, and what goes away is followed.
 
 use crate::protocol::xdg_shell::{boot, map_named, windows};
 use account_core::{SandboxFacts, SpaceId};
@@ -11,9 +10,8 @@ use compositor_core::privilege::{ClientStanding, Engine, ProgramPath, SandboxApp
 use compositor_core::window::{SpacePlace, WindowState};
 use compositor_testclient::ClientError;
 use compositor_testclient::bardo::desktop::{
-    AppLifeKind, AppRequest, AppVisibility, Assign, DesktopWatch, ManagerError, PlaceKind,
-    PlaceTarget, PlacementMark, ProofKind, SpaceKind, SpaceRequest, Toggle, WindowRequest,
-    WindowStateKind,
+    AppLifeKind, AppRequest, AppVisibility, Assign, DesktopWatch, PlaceKind, PlaceTarget,
+    PlacementMark, ProofKind, SpaceKind, SpaceRequest, Toggle, WindowRequest, WindowStateKind,
 };
 use compositor_testclient::bardo::window::WindowManager;
 use compositor_testclient::surface::toplevel::{Toplevel, WmBase};
@@ -49,15 +47,6 @@ fn settle(fixture: &mut Fixture, watch: &mut DesktopWatch) {
     }
 }
 
-/// Pumps both ends after a request the compositor answers with a protocol error: the error
-/// ends the client's connection, so the client's own pump is expected to fail.
-fn settle_refused(fixture: &mut Fixture, watch: &mut DesktopWatch) {
-    for _ in 0..3 {
-        fixture.pump();
-        let _ = watch.pump();
-    }
-}
-
 /// A client of `role` with a bound desktop manager, all read.
 fn watched(fixture: &mut Fixture, role: ConnectionRole) -> (ClientId, DesktopWatch) {
     let id = fixture.connect(role);
@@ -82,21 +71,18 @@ fn live_spaces(watch: &DesktopWatch) -> usize {
     watch.spaces().iter().filter(|space| !space.gone).count()
 }
 
-/// The shell and the agent tier are offered the manager; the public socket and a sandbox are not
-/// (I7).
+/// Only the shell is offered the manager; the public socket and a sandbox are not (I7).
 #[test]
-fn only_the_shell_and_the_agent_tier_see_the_manager() {
+fn only_the_shell_sees_the_manager() {
     let mut fixture = Fixture::start(FixtureSpec::desktop()).expect("fixture");
     let public = fixture.connect(ConnectionRole::Public);
     let shell = fixture.connect(ConnectionRole::Shell);
-    let agent = fixture.connect(ConnectionRole::Agent);
     let sandboxed = fixture.connect(ConnectionRole::Sandboxed(SandboxFacts::Flatpak {
         app: "org.example.App".to_owned(),
         instance: "1".to_owned(),
     }));
     fixture.pump();
     assert!(sees(&mut fixture, shell, INTERFACE), "the shell");
-    assert!(sees(&mut fixture, agent, INTERFACE), "the agent tier");
     assert!(!sees(&mut fixture, public, INTERFACE), "the public socket");
     assert!(!sees(&mut fixture, sandboxed, INTERFACE), "a sandbox");
 }
@@ -158,81 +144,6 @@ fn binding_sends_the_whole_desktop() {
         assert_eq!(watch.active().app.as_deref(), Some(apps[0].key.as_str()));
     }
     assert_eq!(watch.dones(), 1, "one burst closes the bind");
-}
-
-/// Every management request on an agent connection is `not_permitted`, the model is unchanged
-/// and the reads keep working; `get_window_for` is a read.
-#[test]
-fn an_agent_connection_is_refused_management() {
-    type Request = fn(&DesktopWatch) -> Result<(), ClientError>;
-    let requests: [(&str, Request); 19] = [
-        ("create_space", |w| w.create_space()),
-        ("app.activate", |w| w.app(0, AppRequest::Activate)),
-        ("app.hide", |w| w.app(0, AppRequest::Hide)),
-        ("app.unhide", |w| w.app(0, AppRequest::Unhide)),
-        ("app.hide_others", |w| w.app(0, AppRequest::HideOthers)),
-        ("app.quit", |w| w.app(0, AppRequest::Quit)),
-        ("app.force_quit", |w| w.app(0, AppRequest::ForceQuit)),
-        ("app.reopen", |w| w.app(0, AppRequest::Reopen)),
-        ("window.activate", |w| w.window(0, WindowRequest::Activate)),
-        ("window.close", |w| w.window(0, WindowRequest::Close)),
-        ("window.minimise", |w| w.window(0, WindowRequest::Minimise)),
-        ("window.unminimise", |w| {
-            w.window(0, WindowRequest::Unminimise)
-        }),
-        ("window.place", |w| {
-            w.window(0, WindowRequest::Place(PlaceTarget::Left))
-        }),
-        ("window.full_screen", |w| {
-            w.window(0, WindowRequest::FullScreen(Toggle::On))
-        }),
-        ("window.to_space", |w| {
-            w.window(0, WindowRequest::ToSpace(0))
-        }),
-        ("window.assign", |w| {
-            w.window(0, WindowRequest::Assign(Assign::AllSpaces))
-        }),
-        ("space.activate", |w| w.space(0, SpaceRequest::Activate)),
-        ("space.remove", |w| w.space(0, SpaceRequest::Remove)),
-        ("space.move_to", |w| w.space(0, SpaceRequest::MoveTo(1))),
-    ];
-    let (mut fixture, _public, tops) = mapped(1);
-    let (_reader, mut reader_watch) = watched(&mut fixture, ConnectionRole::Agent);
-    assert_eq!(reader_watch.apps().len(), 1, "an agent reads the apps");
-    assert_eq!(reader_watch.windows().len(), 1, "and the windows");
-    assert_eq!(reader_watch.spaces().len(), 1, "and the Spaces");
-    reader_watch.get_window_for(0).expect("a read");
-    settle(&mut fixture, &mut reader_watch);
-    assert_eq!(reader_watch.asked_windows().len(), 1);
-    let before = (
-        fixture.model().windows().clone(),
-        fixture.model().apps().clone(),
-        fixture.model().spaces().clone(),
-    );
-    for (name, request) in requests {
-        let (agent, mut watch) = watched(&mut fixture, ConnectionRole::Agent);
-        request(&watch).expect("the request is sent");
-        settle_refused(&mut fixture, &mut watch);
-        let error = fixture
-            .client(agent)
-            .protocol_error()
-            .unwrap_or_else(|| panic!("{name} is refused"));
-        assert_eq!(error.code, ManagerError::NotPermitted as u32, "{name}");
-    }
-    assert_eq!(
-        before,
-        (
-            fixture.model().windows().clone(),
-            fixture.model().apps().clone(),
-            fixture.model().spaces().clone(),
-        ),
-        "no refused request changed the model"
-    );
-    assert_eq!(
-        tops[0].log.with(|seen| seen.closes),
-        0,
-        "nor closed a window"
-    );
 }
 
 /// The shell's requests reach the model the way the window's own requests do, and every change

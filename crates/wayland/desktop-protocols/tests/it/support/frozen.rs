@@ -1,5 +1,5 @@
 //! The frozen interface, as tables: every message of every interface, every error enum, and
-//! the interfaces of other protocols the six name.
+//! the interfaces of other protocols the four name.
 
 /// Every interface: (protocol file, interface, requests in opcode order, events in opcode
 /// order).
@@ -72,7 +72,6 @@ pub const INTERFACES: &[(&str, &str, &[&str], &[&str])] = &[
             "parent(parent: bardo_desktop_window_v1?)",
             "emphasis(emphasis: uint<bardo_window_v1.emphasis>)",
             "sensitivity(level: uint<bardo_sensitive_surface_v1.sensitivity_level>)",
-            "lease(state: uint<lease_state>, glow: uint<bardo_agent_lease_v1.glow_state>)",
             "responsiveness(state: uint<responsiveness>)",
             "placement(mark: uint<bardo_window_v1.placement_mark>)",
             "menu_path(path: string)",
@@ -145,7 +144,6 @@ pub const INTERFACES: &[(&str, &str, &[&str], &[&str])] = &[
             "split_choose(first: string, side: uint<split_side>)",
             "split_candidate(toplevel: string)",
             "split_choice_end(first: string)",
-            "killed()",
             "overview_output(output: wl_output, shown: uint<shown>)",
             "drop_target(output: wl_output, space_id: string?)",
             "drop_target_new(output: wl_output, over: uint<shown>)",
@@ -204,62 +202,11 @@ pub const INTERFACES: &[(&str, &str, &[&str], &[&str])] = &[
         ],
         &[],
     ),
-    (
-        "bardo-agent-v1.xml",
-        "bardo_agent_manager_v1",
-        &[
-            "create_lease(id: new_id bardo_agent_lease_v1, toplevel: ext_foreign_toplevel_handle_v1, mode: uint<lease_mode>)",
-            "destroy() [destructor]",
-        ],
-        &[],
-    ),
-    (
-        "bardo-agent-v1.xml",
-        "bardo_agent_lease_v1",
-        &[
-            "get_capture_source(source: new_id ext_image_capture_source_v1)",
-            "set_mask_hints(hints: array)",
-            "set_glow(state: uint<glow_state>, x: int, y: int, width: uint, height: uint)",
-            "suspend(why: uint<suspend_reason>)",
-            "resume()",
-            "destroy() [destructor]",
-        ],
-        &[
-            "granted()",
-            "revoked(reason: uint<revoke_reason>)",
-            "ei_socket(fd: fd)",
-            "physical_input()",
-            "geometry(width: uint, height: uint, scale120: uint)",
-        ],
-    ),
-    (
-        "bardo-trusted-surface-v1.xml",
-        "bardo_trusted_manager_v1",
-        &[
-            "get_trusted(id: new_id bardo_trusted_surface_v1, surface: wl_surface, kind: uint<trusted_kind>, anchor: uint<trusted_anchor>, toplevel: string, arm_ms: uint)",
-            "destroy() [destructor]",
-        ],
-        &[],
-    ),
-    (
-        "bardo-trusted-surface-v1.xml",
-        "bardo_trusted_surface_v1",
-        &["destroy() [destructor]"],
-        &[
-            "presented()",
-            "armed()",
-            "answered_by_physical(serial: uint)",
-            "withdrawn(reason: uint<withdrawn>)",
-        ],
-    ),
 ];
 
 /// Every error enum: (interface, entries in code order).
 pub const ERRORS: &[(&str, &[&str])] = &[
-    (
-        "bardo_desktop_manager_v1",
-        &["not_permitted", "unknown_output"],
-    ),
+    ("bardo_desktop_manager_v1", &["unknown_output"]),
     (
         "bardo_shell_v1",
         &[
@@ -274,17 +221,9 @@ pub const ERRORS: &[(&str, &[&str])] = &[
     ("bardo_window_v1", &["defunct_toplevel", "bad_role"]),
     ("bardo_sensitive_manager_v1", &["already_constructed"]),
     ("bardo_sensitive_surface_v1", &["bad_level"]),
-    (
-        "bardo_agent_manager_v1",
-        &["not_permitted", "bad_mode", "lease_held"],
-    ),
-    (
-        "bardo_trusted_manager_v1",
-        &["role_taken", "unknown_toplevel"],
-    ),
 ];
 
-/// Interfaces of other protocols the six name.
+/// Interfaces of other protocols the four name.
 pub const EXTERNAL: &[&str] = &[
     "wl_output",
     "wl_region",

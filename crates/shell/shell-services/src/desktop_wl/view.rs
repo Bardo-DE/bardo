@@ -5,8 +5,8 @@ use desktop_client::toplevel::Toplevel as WireToplevel;
 use desktop_client::workspace::WorkspaceFlag;
 use desktop_client::{DesktopState, ToplevelKey};
 use desktop_protocols::vocab::{
-    AppLifeKind, AppVisibility, Attention, Emphasis, LeaseState, Modality, PlacementMark,
-    ProofKind, Responsiveness, SensitivityLevel, Shown, SpaceKind, WindowRole, WindowStateKind,
+    AppLifeKind, AppVisibility, Attention, Emphasis, Modality, PlacementMark, ProofKind,
+    Responsiveness, SensitivityLevel, Shown, SpaceKind, WindowRole, WindowStateKind,
 };
 use shell_model::desktop::{
     ActiveView, AppView, DesktopView, SpacePlaceView, SpaceView, WindowView,
@@ -57,7 +57,6 @@ fn window(toplevel: &Toplevel) -> WindowView {
         modality: Modality::None,
         geometry: None,
         responsiveness: Responsiveness::Responding,
-        lease: LeaseState::Free,
         sensitivity: SensitivityLevel::Normal,
     }
 }

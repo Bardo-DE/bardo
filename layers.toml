@@ -274,13 +274,13 @@ lints = "baseline"
 kind = "unclassified"
 
 # compositor
-[crate.compositor-agent]
-kind = "unclassified"
 [crate.compositor-app]
 kind = "unclassified"
 [crate.compositor-backend]
 kind = "unclassified"
 [crate.compositor-chrome]
+kind = "unclassified"
+[crate.compositor-connect]
 kind = "unclassified"
 [crate.compositor-core]
 kind = "unclassified"
@@ -2330,7 +2330,7 @@ forbid = ["ui-settings"]
 why = "B13 no compositor crate reaches ui-settings"
 
 [[reach]]
-crate = "compositor-agent"
+crate = "compositor-connect"
 build = false
 forbid = ["ui-settings"]
 why = "B13 no compositor crate reaches ui-settings"
@@ -2410,7 +2410,7 @@ why = "B13 no compositor crate reaches ui-settings"
 # B15 only compositor-chrome reaches the text stack (its one consumer is the compositor, which the test kit drives).
 
 [[reach]]
-crate = "compositor-agent"
+crate = "compositor-connect"
 build = false
 forbid = ["parley", "fontique", "vello_cpu"]
 why = "B15 only the chrome crate reaches the text stack"
@@ -2650,13 +2650,13 @@ pattern = '\b(Instant::now|SystemTime::now|Clock::now)\b|calloop::timer|\bClock:
 why = "B8 only compositor-app/src/time/ reads a clock or arms a real timer"
 tests = true
 
-# B14 only compositor-agent names reis, the role hand-out or EIS fds.
+# B14 only compositor-connect names reis, the role hand-out or EIS fds.
 
 [[source]]
 path = "crates/compositor/compositor-*"
-except = ["crates/compositor/compositor-agent"]
-pattern = '\breis::|ConnectionRole::(Shell|Agent)\b.*(hand_out|socket)|\bEisFd\b'
-why = "B14 only compositor-agent names reis, the role hand-out or EIS fds"
+except = ["crates/compositor/compositor-connect"]
+pattern = '\breis::|ConnectionRole::(Shell|Portal)\b.*(hand_out|socket)|\bEisFd\b'
+why = "B14 only compositor-connect names reis, the role hand-out or EIS fds"
 tests = true
 
 # B15 only compositor-chrome names the text stack.

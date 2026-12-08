@@ -7,7 +7,6 @@
 
 use super::connect_ask::{ConnectAsk, ConnectRefusal, Proven};
 use super::intake::Intake;
-use caller_roles::AGENT_TIER;
 use std::collections::BTreeMap;
 use std::future::poll_fn;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -26,23 +25,17 @@ const RETRY_AFTER: Duration = Duration::from_millis(250);
 /// How often to ask again before giving up.
 const RETRIES: u32 = 40;
 
-/// The connections that asked for remote sockets or leases, and who each had proven to be. The
-/// agent tier's connections are kept apart from the portal's, each table with its own room, so
-/// one cannot fill the other's.
+/// The connections that asked for remote sockets, and who each had proven to be.
 #[derive(Debug, Default)]
 pub struct PortalWatch {
-    portal: Mutex<BTreeMap<String, Proven>>,
-    agent: Mutex<BTreeMap<String, Proven>>,
+    watched: Mutex<BTreeMap<String, Proven>>,
 }
 
 impl PortalWatch {
     /// Starts watching the connection `owner`, which proved to be `caller`: false when there is
     /// no room to watch another.
     pub fn watch(&self, owner: &str, caller: &Proven) -> bool {
-        let mut watched = self
-            .table_of(caller)
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
+        let mut watched = self.watched.lock().unwrap_or_else(PoisonError::into_inner);
         if watched.contains_key(owner) {
             return true;
         }
@@ -56,20 +49,10 @@ impl PortalWatch {
 
     /// Stops watching `owner` because it left; who it had proven to be, if it was watched.
     pub fn left(&self, owner: &str) -> Option<Proven> {
-        [&self.portal, &self.agent].into_iter().find_map(|table| {
-            table
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .remove(owner)
-        })
-    }
-
-    fn table_of(&self, caller: &Proven) -> &Mutex<BTreeMap<String, Proven>> {
-        if caller.role == AGENT_TIER {
-            &self.agent
-        } else {
-            &self.portal
-        }
+        self.watched
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(owner)
     }
 }
 
@@ -123,22 +106,6 @@ mod tests {
     use super::*;
     use caller_identity_dbus::caller_identity_core::AppKey;
     use caller_roles::PORTAL;
-
-    /// The agent tier filling its table leaves the portal's room alone.
-    #[test]
-    fn the_agent_tier_cannot_fill_the_portals_table() {
-        let watch = PortalWatch::default();
-        let agent = Proven::new(
-            AppKey::new("org.bardo.ComputerUse").expect("an app"),
-            AGENT_TIER,
-        );
-        for n in 0..MAX_WATCHED {
-            assert!(watch.watch(&format!(":2.{n}"), &agent));
-        }
-        assert!(!watch.watch(":2.99", &agent));
-        assert!(watch.watch(":1.5", &portal()));
-        assert_eq!(watch.left(":2.0"), Some(agent));
-    }
 
     fn portal() -> Proven {
         Proven::new(AppKey::new("org.bardo.Portal").expect("an app"), PORTAL)

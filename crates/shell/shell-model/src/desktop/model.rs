@@ -3,8 +3,8 @@
 
 use account_core::SpaceId;
 use desktop_protocols::vocab::{
-    AppLifeKind, AppVisibility, Attention, Emphasis, LeaseState, Modality, PlacementMark,
-    ProofKind, Responsiveness, SensitivityLevel, Shown, SpaceKind, WindowRole, WindowStateKind,
+    AppLifeKind, AppVisibility, Attention, Emphasis, Modality, PlacementMark, ProofKind,
+    Responsiveness, SensitivityLevel, Shown, SpaceKind, WindowRole, WindowStateKind,
 };
 
 /// Everything the desktop shows about itself.
@@ -65,8 +65,6 @@ pub struct WindowView {
     pub geometry: Option<(i32, i32, u32, u32)>,
     /// Whether the app answers.
     pub responsiveness: Responsiveness,
-    /// Whether an agent holds the window.
-    pub lease: LeaseState,
     /// How sensitive its content is.
     pub sensitivity: SensitivityLevel,
 }

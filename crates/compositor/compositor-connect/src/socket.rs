@@ -1,6 +1,6 @@
 //! The hand-out of privileged connections (C20, I7): `org.bardo.Compositor1.Connect(role)`
 //! answers with a connected socket whose client is inserted with that role, after checking
-//! the role the caller proved. The only place a `Shell`, `Agent` or `Portal` connection is made
+//! the role the caller proved. The only place a `Shell` or `Portal` connection is made
 //! (B14).
 //!
 //! This crate decides and makes the socket pair; the composition root inserts the server end
@@ -9,7 +9,7 @@
 //! P2-Q2.
 
 use caller_identity_core::{Proof, Requirement, RoleName, Standing};
-use caller_roles::{AGENT_TIER, PORTAL, SHELL};
+use caller_roles::{PORTAL, SHELL};
 use compositor_core::policy::ConnectionRole;
 use std::os::fd::OwnedFd;
 use std::os::unix::net::UnixStream;
@@ -70,14 +70,13 @@ pub fn hand_out(wanted: &ConnectionRole, standing: &Standing) -> Result<Handed, 
 
 /// The connection role a proven caller's `standing` stands for.
 ///
-/// The shell the shell's, the agent tier the agent's, the portal the portal's, every other role
+/// The shell the shell's, the portal the portal's, every other role
 /// (and any standing that is not a service held in full) none. The role comes from the shipped
 /// caller table (the caller-identity library), never from a unit name.
 #[must_use]
 pub fn connection_role(standing: &Standing) -> Option<ConnectionRole> {
     [
         (SHELL, ConnectionRole::Shell),
-        (AGENT_TIER, ConnectionRole::Agent),
         (PORTAL, ConnectionRole::Portal),
     ]
     .into_iter()
@@ -124,14 +123,10 @@ mod tests {
     }
 
     #[test]
-    fn only_the_shell_the_agent_tier_and_the_portal_stand_for_privileged_roles() {
+    fn only_the_shell_and_the_portal_stand_for_privileged_roles() {
         assert_eq!(connection_role(&full(SHELL)), Some(ConnectionRole::Shell));
-        assert_eq!(
-            connection_role(&full(AGENT_TIER)),
-            Some(ConnectionRole::Agent)
-        );
         assert_eq!(connection_role(&full(PORTAL)), Some(ConnectionRole::Portal));
-        for other in ["settings", "compositor", "companion", "shell_helper"] {
+        for other in ["settings", "compositor", "agent_tier", "shell_helper"] {
             assert_eq!(connection_role(&full(role(other))), None, "{other}");
         }
     }
@@ -152,24 +147,6 @@ mod tests {
                 SHELL,
                 ConnectionRole::Shell,
                 None,
-            ),
-            (
-                "the agent tier asks for the agent tier",
-                AGENT_TIER,
-                ConnectionRole::Agent,
-                None,
-            ),
-            (
-                "the shell asks for the agent tier",
-                SHELL,
-                ConnectionRole::Agent,
-                Some(RefuseWhy::RoleNotAllowed),
-            ),
-            (
-                "the agent tier asks for the shell",
-                AGENT_TIER,
-                ConnectionRole::Shell,
-                Some(RefuseWhy::RoleNotAllowed),
             ),
             (
                 "the portal asks for the portal",

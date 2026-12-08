@@ -37,8 +37,7 @@
     State events that a person or an agent can cause carry the actor that caused them, so the
     shell can say who moved a window.
 
-    Advertised on Shell and Agent connections only. On an Agent connection every request that
-    changes something raises the manager's `not_permitted`.
+    Advertised on Shell connections only.
 
     This protocol is a draft. Until it is declared stable, version 1 may change in place with
     every client and the server updated together.
@@ -55,9 +54,7 @@
     </description>
 
     <enum name="error">
-      <entry name="not_permitted" value="0"
-             summary="a management request on an Agent connection"/>
-      <entry name="unknown_output" value="1" summary="the wl_output is not a live output"/>
+      <entry name="unknown_output" value="0" summary="the wl_output is not a live output"/>
     </enum>
 
     <enum name="actor_kind">
@@ -335,13 +332,6 @@
       <entry name="not_responding" value="1" summary="not answering pings"/>
     </enum>
 
-    <enum name="lease_state">
-      <description summary="whether an agent holds the window"/>
-      <entry name="free" value="0" summary="no lease"/>
-      <entry name="granted" value="1" summary="leased, input flowing"/>
-      <entry name="suspended" value="2" summary="leased, input stopped"/>
-    </enum>
-
     <enum name="toggle">
       <description summary="turn something on or off"/>
       <entry name="off" value="0" summary="off"/>
@@ -420,14 +410,6 @@
         The strongest level any of the window's surfaces declares.
       </description>
       <arg name="level" type="uint" enum="bardo_sensitive_surface_v1.sensitivity_level"/>
-    </event>
-
-    <event name="lease">
-      <description summary="an agent's hold on the window">
-        `glow` is the run's glow; `off` when the state is `free`.
-      </description>
-      <arg name="state" type="uint" enum="lease_state"/>
-      <arg name="glow" type="uint" enum="bardo_agent_lease_v1.glow_state"/>
     </event>
 
     <event name="responsiveness">

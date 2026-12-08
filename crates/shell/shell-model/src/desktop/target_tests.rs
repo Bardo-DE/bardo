@@ -1,7 +1,7 @@
 //! Which windows have a target, and the commands between two sets of targets.
 
 use desktop_protocols::vocab::{
-    Emphasis, LeaseState, Modality, PlacementMark, Responsiveness, SensitivityLevel, WindowRole,
+    Emphasis, Modality, PlacementMark, Responsiveness, SensitivityLevel, WindowRole,
     WindowStateKind,
 };
 
@@ -25,7 +25,6 @@ fn window(id: &str, app: &str, output: &str) -> WindowView {
         modality: Modality::None,
         geometry: None,
         responsiveness: Responsiveness::Responding,
-        lease: LeaseState::Free,
         sensitivity: SensitivityLevel::Normal,
     }
 }

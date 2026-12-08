@@ -51,12 +51,7 @@ fn a_refused_power_hides_its_globals_from_a_public_client_only() {
                 (_, seen) => seen,
             };
             assert_eq!(public, want, "{kind:?} without {power:?}");
-            for role in [
-                ConnectionRole::Shell,
-                ConnectionRole::Agent,
-                ConnectionRole::Portal,
-                sandbox(),
-            ] {
+            for role in [ConnectionRole::Shell, ConnectionRole::Portal, sandbox()] {
                 assert_eq!(
                     advertised_to(kind, &role, &hidden),
                     advertised(kind, &role),
@@ -68,9 +63,9 @@ fn a_refused_power_hides_its_globals_from_a_public_client_only() {
 }
 
 /// NEW-FA-2: the portal's own connection is shown what the public socket is shown and nothing the
-/// shell or the agent tier alone are: not `bardo_shell_v1`, not `bardo_desktop_manager_v1`.
+/// shell alone is: not `bardo_shell_v1`, not `bardo_desktop_manager_v1`.
 #[test]
-fn the_portal_is_shown_what_every_client_is_and_not_the_shell_or_agent_globals() {
+fn the_portal_is_shown_what_every_client_is_and_not_the_shell_globals() {
     for kind in GlobalKind::all() {
         assert_eq!(
             advertised(kind, &ConnectionRole::Portal),
@@ -101,13 +96,7 @@ fn the_shell_and_the_portal_are_trusted_and_nobody_else() {
         trusted_powers(&role("portal")),
         &[Power::Screen, Power::Windows]
     );
-    for other in [
-        "portal_frontend",
-        "agent_tier",
-        "updater_cli",
-        "compositor",
-        "x",
-    ] {
+    for other in ["portal_frontend", "updater_cli", "compositor", "x"] {
         assert!(trusted_powers(&role(other)).is_empty(), "{other}");
     }
 }

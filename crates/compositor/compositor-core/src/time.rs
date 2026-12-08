@@ -13,7 +13,7 @@ mod virtual_clock;
 
 pub use millihertz::Millihertz;
 pub use mono::Mono;
-pub use timers::{Due, IdleNotifierId, TimerBook, TimerKey, TrustedKey};
+pub use timers::{Due, IdleNotifierId, TimerBook, TimerKey};
 pub use vblank_clock::{VblankClock, VblankSeq};
 pub use virtual_clock::{Arrival, Stop, VirtualClock};
 

@@ -38,7 +38,7 @@ pub use shell::{
 pub use space::{BardoSpace, SpaceChange, SpaceEvent};
 pub use targets::check_targets;
 pub use trial::DisplayTrial;
-pub use window::{BardoWindow, Lease, SpacePlace, WindowChange, WindowEvent, WindowGeometry};
+pub use window::{BardoWindow, SpacePlace, WindowChange, WindowEvent, WindowGeometry};
 
 pub(crate) use project::project_toplevels;
 pub(crate) use reduce::{reduce_app, reduce_note, reduce_space, reduce_window, set_active};

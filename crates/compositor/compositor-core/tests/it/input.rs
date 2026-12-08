@@ -3,11 +3,11 @@
 use account_core::SandboxFacts;
 use compositor_core::input::{
     Binding, BindingAction, Bindings, Chord, DesktopCommand, DeviceClass, InputTarget, InputUse,
-    Leases, Origin, PortalSessionId, ReachFacts, Refusal, reach, resolve,
+    Origin, PortalSessionId, Refusal, reach, resolve,
 };
 use compositor_core::lock::{LockHolder, LockState, LockSurfaces};
 use compositor_core::policy::{ConnectionRole, GlobalKind, advertised};
-use compositor_core::{ClientKey, LayerKey, LeaseId, WindowId};
+use compositor_core::{ClientKey, LayerKey, WindowId};
 use desktop_protocols::vocab::HeldMods;
 use key_types::Keysym;
 
@@ -106,38 +106,6 @@ fn the_reach_table() {
             Ok(()),
         ),
         (
-            "virtual press on a trusted surface",
-            VIRTUAL,
-            InputTarget::Trusted,
-            InputUse::Press,
-            &unlocked,
-            Err(Refusal::NotPhysical),
-        ),
-        (
-            "remote press on a trusted surface",
-            Origin::Remote(PortalSessionId(1)),
-            InputTarget::Trusted,
-            InputUse::Press,
-            &unlocked,
-            Err(Refusal::NotPhysical),
-        ),
-        (
-            "physical press on a trusted surface",
-            POINTER,
-            InputTarget::Trusted,
-            InputUse::Press,
-            &unlocked,
-            Ok(()),
-        ),
-        (
-            "agent before leases exist",
-            Origin::Agent(LeaseId(1)),
-            WINDOW,
-            InputUse::Press,
-            &unlocked,
-            Err(Refusal::OutsideLease),
-        ),
-        (
             "physical key to the lock surface",
             KEYBOARD,
             InputTarget::LockSurface,
@@ -179,19 +147,7 @@ fn the_reach_table() {
         ),
     ];
     for (name, origin, target, use_, lock, want) in cases {
-        assert_eq!(
-            reach(
-                &origin,
-                &target,
-                use_,
-                &ReachFacts {
-                    lock,
-                    leases: &Leases::none()
-                }
-            ),
-            want,
-            "{name}"
-        );
+        assert_eq!(reach(&origin, &target, use_, lock), want, "{name}");
     }
 }
 
@@ -250,7 +206,7 @@ const PARSES: &[(&str, bool)] = &[
 ];
 
 #[test]
-fn agent_remote_and_feed_never_fire_a_binding() {
+fn remote_and_feed_never_fire_a_binding() {
     let hide = Chord {
         mods: HeldMods::COMMAND,
         key: Keysym(0x68),
@@ -275,7 +231,6 @@ fn agent_remote_and_feed_never_fire_a_binding() {
         ("virtual keyboard", VIRTUAL, hide, fires.clone()),
         ("test", Origin::Test, hide, fires),
         ("unbound chord", KEYBOARD, quit, None),
-        ("agent", Origin::Agent(LeaseId(1)), hide, None),
         ("remote", Origin::Remote(PortalSessionId(2)), hide, None),
         ("feed", FEED, hide, None),
     ];
@@ -321,11 +276,7 @@ fn the_i7_table() {
         GlobalKind::ToplevelCapture,
     ];
     for global in every {
-        for role in [
-            ConnectionRole::Public,
-            ConnectionRole::Shell,
-            ConnectionRole::Agent,
-        ] {
+        for role in [ConnectionRole::Public, ConnectionRole::Shell] {
             assert!(advertised(global, &role), "{global:?} on {role:?}");
         }
         let want = !HIDDEN_FROM_SANDBOXES.contains(&global);

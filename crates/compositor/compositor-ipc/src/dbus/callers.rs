@@ -9,7 +9,7 @@ use caller_identity_dbus::caller_identity_core::{
 };
 use caller_identity_dbus::caller_identity_linux::RealProc;
 use caller_identity_dbus::{BusPeers, ManagerLink, UnitSource, WhoError};
-use caller_roles::{AGENT_TIER, PORTAL, SHELL};
+use caller_roles::{PORTAL, SHELL};
 use compositor_core::policy::ConnectionRole;
 use std::fmt::Debug;
 use std::pin::Pin;
@@ -43,7 +43,7 @@ where
 pub type DesktopCallers = BusPeers<RealProc, ManagerLink<RealProc>>;
 
 /// The role a caller must hold to be handed a connection with `role`: the shell's for the
-/// shell, the agent tier's for the agent tier, the portal's for the portal, none for any other
+/// shell, the portal's for the portal, none for any other
 /// kind of connection.
 ///
 /// ```
@@ -59,7 +59,6 @@ pub type DesktopCallers = BusPeers<RealProc, ManagerLink<RealProc>>;
 pub fn role_for_connection(role: &ConnectionRole) -> Option<RoleName> {
     match role {
         ConnectionRole::Shell => Some(SHELL),
-        ConnectionRole::Agent => Some(AGENT_TIER),
         ConnectionRole::Portal => Some(PORTAL),
         _ => None,
     }
@@ -165,7 +164,7 @@ mod tests {
     #[test]
     fn a_developer_row_is_let_in_for_its_own_role_only() {
         admitted(&shell_at(Proof::Dev), &[SHELL]).unwrap();
-        admitted(&shell_at(Proof::Dev), &[AGENT_TIER, SHELL]).unwrap();
+        admitted(&shell_at(Proof::Dev), &[PORTAL, SHELL]).unwrap();
         assert!(admitted(&shell_at(Proof::Dev), &[PORTAL]).is_err());
         assert!(admitted(&shell_at(Proof::Exe), &[SHELL]).is_err());
         assert!(admitted(&shell_at(Proof::Cgroup), &[SHELL]).is_err());

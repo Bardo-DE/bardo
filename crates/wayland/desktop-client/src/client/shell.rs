@@ -159,7 +159,6 @@ fn translate_windows(wire: &Wire, event: bardo_shell_v1::Event) -> Option<ShellE
             ShellEvent::DisplaysTrial(DisplayTrial::new(TrialId::new(trial), seconds))
         }
         Event::DisplaysTrialEnd { trial } => ShellEvent::DisplaysTrialEnd(TrialId::new(trial)),
-        Event::Killed => ShellEvent::Killed,
         _ => return None,
     })
 }

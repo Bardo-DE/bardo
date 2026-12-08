@@ -12,11 +12,11 @@ use desktop_protocols::client::bardo_desktop_v1::{
     bardo_desktop_space_v1::{self, BardoDesktopSpaceV1},
     bardo_desktop_window_v1::{self, BardoDesktopWindowV1},
 };
-use desktop_protocols::vocab::{ActorKind, GlowCode, PlaceKind, ProofKind};
+use desktop_protocols::vocab::{ActorKind, PlaceKind, ProofKind};
 
 use super::wire::{Wire, number_of, vocab};
 use crate::bardo::{
-    AppChange, AppEvent, Lease, MenuSource, SpaceChange, SpaceEvent, SpacePlace, WindowChange,
+    AppChange, AppEvent, MenuSource, SpaceChange, SpaceEvent, SpacePlace, WindowChange,
     WindowGeometry, WindowObject,
 };
 use crate::event::DesktopEvent;
@@ -195,12 +195,6 @@ pub(super) fn on_window(
         }
         Event::Sensitivity { level } => {
             window_change(wire, object, vocab(level).map(WindowChange::Sensitivity))
-        }
-        Event::Lease { state, glow } => {
-            let change = vocab(state).map(|state| {
-                WindowChange::Lease(Lease::new(state, vocab(glow).unwrap_or(GlowCode::Off)))
-            });
-            window_change(wire, object, change)
         }
         Event::Responsiveness { state } => {
             window_change(wire, object, vocab(state).map(WindowChange::Responsiveness))

@@ -1,6 +1,6 @@
 //! One typed Wayland desktop client, portable to any wlroots-style compositor.
 //!
-//! It tracks five things the desktop shell and the agent tier both need:
+//! It tracks five things the desktop shell needs:
 //!
 //! - toplevels: identity from `ext-foreign-toplevel-list-v1`, state and actions from
 //!   `zwlr-foreign-toplevel-management-v1` ([`toplevel`]);

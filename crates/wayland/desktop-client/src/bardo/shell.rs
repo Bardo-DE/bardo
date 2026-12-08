@@ -1,6 +1,6 @@
 //! The shell's notes: `bardo_shell_v1` events.
 //!
-//! Most are moments (a hot corner, a bell, the kill chord) and change no state; the modifiers,
+//! Most are moments (a hot corner, a bell) and change no state; the modifiers,
 //! the switcher, the overview layout and the reveals are state the shell draws from.
 
 use std::collections::BTreeMap;
@@ -174,8 +174,6 @@ pub enum ShellEvent {
     /// The trial is over (answered, timed out, replaced; version 6; a moment): take the question
     /// down without answering.
     DisplaysTrialEnd(TrialId),
-    /// The kill chord was pressed; every agent lease has ended (a moment).
-    Killed,
 }
 
 /// The other half of a Split View is being chosen: the first window, its half and the windows
@@ -541,8 +539,7 @@ pub(super) fn reduce_shell(mut shell: Shell, event: ShellEvent) -> Shell {
         | ShellEvent::PermissionAsk(_)
         | ShellEvent::PermissionWithdraw(_)
         | ShellEvent::DisplaysTrial(_)
-        | ShellEvent::DisplaysTrialEnd(_)
-        | ShellEvent::Killed => {}
+        | ShellEvent::DisplaysTrialEnd(_) => {}
     }
     shell
 }

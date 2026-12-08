@@ -5,7 +5,7 @@
 //! A test says who is calling instead of building a process
 //! table; the proof itself (the process, its image, its unit) is `compositor-ipc`'s tests.
 
-use caller_roles::{AGENT_TIER, PORTAL, SHELL};
+use caller_roles::{PORTAL, SHELL};
 use compositor_ipc::dbus::Proven;
 use compositor_ipc::dbus::peer::{AppKey, RoleName};
 
@@ -32,19 +32,6 @@ pub fn shell() -> Proven {
     Proven::new(AppKey::new("org.bardo.Shell").expect("an app key"), SHELL)
 }
 
-/// The agent tier (the computer-use daemon).
-///
-/// # Panics
-///
-/// Never in practice: the app key and role it builds are fixed valid literals.
-#[must_use]
-pub fn agent_tier() -> Proven {
-    Proven::new(
-        AppKey::new("org.bardo.Agent").expect("an app key"),
-        AGENT_TIER,
-    )
-}
-
 /// The portal backend (the portal).
 ///
 /// # Panics
@@ -61,6 +48,6 @@ pub fn portal() -> Proven {
 ///
 /// Never in practice: the app key and role it builds are fixed valid literals.
 #[must_use]
-pub fn companion() -> Proven {
-    proven("org.bardo.Companion", "companion")
+pub fn other() -> Proven {
+    proven("org.bardo.Other", "other")
 }

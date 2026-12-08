@@ -5,7 +5,7 @@
 //! adopted as it comes: the window keeps an unknown root, the claim is queued with the pid
 //! The compositor holds the client by, and the bus is asked which process owns the name
 //! (`compositor_ipc::a11y`). Only when that process is the client's own does the window get the
-//! root. A client the compositor keeps no process for (the shell's and the agent tier's hand-outs, a
+//! root. A client the compositor keeps no process for (the shell's and the portal's hand-outs, a
 //! sandbox's) never verifies: its tree is not offered, the safe default.
 
 use crate::core_loop;

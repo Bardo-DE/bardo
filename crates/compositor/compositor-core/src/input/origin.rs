@@ -1,7 +1,6 @@
 //! Where an input event came from (C19): set where it enters, never changed downstream.
 
 use super::maker::Maker;
-use crate::ids::LeaseId;
 use serde::{Deserialize, Serialize};
 
 /// The source of an input event.
@@ -14,8 +13,6 @@ pub enum Origin {
     Virtual(DeviceClass),
     /// A trusted feed (the mouse gestures daemon's stream): scroll and system gestures only.
     Feed,
-    /// The agent seat of this lease.
-    Agent(LeaseId),
     /// A `RemoteDesktop` portal session.
     Remote(PortalSessionId),
     /// Headless tests only; never compiled into a release seat.
@@ -75,7 +72,7 @@ impl Origin {
 
     /// Whether a key chord from this origin may fire a binding: the keyboard the person
     /// types on, a virtual keyboard (an on-screen one, the key remap daemon's output) and the tests. Never
-    /// the agent seat, a remote session or a feed.
+    /// a remote session or a feed.
     #[must_use]
     pub fn fires_bindings(&self) -> bool {
         matches!(
@@ -86,7 +83,7 @@ impl Origin {
 
     /// Whether a key from this origin may switch the virtual terminal (CASW-13, decided
     /// 2026-10-16): only a kernel keyboard the compositor opened itself. A virtual keyboard, a remote
-    /// session, the agent seat and a feed never do, so no client can send the compositor to a
+    /// session and a feed never do, so no client can send the compositor to a
     /// text console, the lock included.
     #[must_use]
     pub fn switches_vt(&self) -> bool {

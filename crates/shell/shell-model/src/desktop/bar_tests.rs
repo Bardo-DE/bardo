@@ -3,8 +3,8 @@
 
 use account_core::SpaceId;
 use desktop_protocols::vocab::{
-    Emphasis, LeaseState, Modality, PlacementMark, Responsiveness, SensitivityLevel, Shown,
-    SpaceKind, WindowRole, WindowStateKind,
+    Emphasis, Modality, PlacementMark, Responsiveness, SensitivityLevel, Shown, SpaceKind,
+    WindowRole, WindowStateKind,
 };
 use ui_core::vocab::DropState;
 
@@ -139,7 +139,6 @@ fn window(name: &str, on: &str, x: i32) -> WindowView {
         modality: Modality::None,
         geometry: Some((x, 0, 400, 300)),
         responsiveness: Responsiveness::Responding,
-        lease: LeaseState::Free,
         sensitivity: SensitivityLevel::Normal,
     }
 }

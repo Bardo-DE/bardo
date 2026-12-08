@@ -3,7 +3,7 @@
 desktop-protocols holds the desktop's private Wayland protocols, `bardo_*_v1`: the XML, the pure
 wire vocabulary every tier shares, and the wayland-scanner bindings for clients and the
 compositor. It is a leaf: it depends on nothing of ours, so the compositor (the compositor), the shell
-(the shell, layer-shell-host), the agent tier (the actions service, the accounts service's `prov`), the portal (the portal) and
+(the shell, layer-shell-host), the outside-agent host (the actions service, the accounts service's `prov`), the portal (the portal) and
 Bardo's `ui-blitz` all depend on it without a cycle. `CONVENTIONS.md` holds the rules;
 `FINDINGS.md` the open items.
 
@@ -28,16 +28,14 @@ Allowed edges (rules in `layers.toml` at the bardo root, checked by `cargo xtask
 Consumers take the layer they need: pure crates (compositor-core, shell-model,
 action-core, prov) take default features; Wayland clients take `client`; the compositor takes `server`.
 
-## 2. The six protocols
+## 2. The four protocols
 
 | File | Interfaces | Advertised on | Server | Clients |
 | --- | --- | --- | --- | --- |
-| `protocols/bardo-desktop-v1.xml` | `bardo_desktop_manager_v1` (version 2), `bardo_desktop_app_v1` (version 2: `subject`, the program behind the app as the compositor established it), `bardo_desktop_window_v1`, `bardo_desktop_space_v1` | Shell and Agent connections (management requests are `not_permitted` on Agent) | compositor | shell (full), computer-use daemon (read-only) |
+| `protocols/bardo-desktop-v1.xml` | `bardo_desktop_manager_v1` (version 2), `bardo_desktop_app_v1` (version 2: `subject`, the program behind the app as the compositor established it), `bardo_desktop_window_v1`, `bardo_desktop_space_v1` | Shell connections | compositor | shell |
 | `protocols/bardo-shell-v1.xml` | `bardo_shell_v1` (version 5: `permission_ask`, `permission_withdraw`, `permission_answer`, the consent question; version 6: `displays_trial`, `displays_trial_end`, `displays_trial_answer`, the display trial, and the `answered_too_soon` error) | Shell connections | compositor | shell through layer-shell-host |
 | `protocols/bardo-window-v1.xml` | `bardo_window_manager_v1` (version 2: `quit`, the person asked the app to quit), `bardo_window_v1` | every connection | compositor | layer-shell-host, ui-blitz, any app |
 | `protocols/bardo-sensitive-v1.xml` | `bardo_sensitive_manager_v1`, `bardo_sensitive_surface_v1` | every connection, once served | not served yet | layer-shell-host, ui-blitz, any app |
-| `protocols/bardo-agent-v1.xml` | `bardo_agent_manager_v1`, `bardo_agent_lease_v1` | Agent connections, once served | not served yet | none (its only client, the computer-use daemon, is gone) |
-| `protocols/bardo-trusted-surface-v1.xml` | `bardo_trusted_manager_v1`, `bardo_trusted_surface_v1` | Shell connections, once served | not served yet | the shell |
 
 A protocol whose Server cell says "not served yet" has no server in the compositor: it is not
 advertised, a client finds no global, and nothing may rely on what its XML promises (PORTAL-14).
@@ -47,7 +45,7 @@ change turns the cell to `compositor` and deletes the sentence. The masking `bar
 promises applies to every capture the compositor makes, the portal's and the shell's included, from the
 day its server lands.
 
-Objects never cross connections, so the shell and trusted-surface protocols name windows by
+Objects never cross connections, so the shell protocol names windows by
 their ext-foreign-toplevel identifier string and apps by their app key string.
 
 An enum lives in one XML file, on the interface that owns the concept, and other protocols name
@@ -58,16 +56,14 @@ wayland-scanner turns that into the owning module's type, so one concept has one
 | --- | --- |
 | `bardo_window_v1` | `window_role`, `tile_zone`, `place_target`, `placement_mark`, `emphasis`, `frame_mode`, `edited` |
 | `bardo_sensitive_surface_v1` | `sensitivity_level` |
-| `bardo_agent_manager_v1`, `bardo_agent_lease_v1` | `lease_mode`; `revoke_reason`, `suspend_reason`, `glow_state`, `mask_reason` |
 | `bardo_desktop_manager_v1` | `actor_kind` |
 | `bardo_desktop_app_v1` | `proof_kind`, `app_life_kind`, `app_visibility`, `menu_source_kind`, `attention` |
-| `bardo_desktop_window_v1` | `modality`, `window_state_kind`, `place_kind`, `responsiveness`, `lease_state`, `toggle`, `assign` |
+| `bardo_desktop_window_v1` | `modality`, `window_state_kind`, `place_kind`, `responsiveness`, `toggle`, `assign` |
 | `bardo_desktop_space_v1` | `space_kind`, `space_activity` |
 | `bardo_shell_v1` | `shell_role`, `mac_mods` (bitfield), `key_gesture`, `overview_mode`, `overview_state`, `corner`, `screen_edge`, `shown`, `window_entry`, `split_side`, `drag_outcome`, `power`, `subject_kind`, `memory`, `answer`, `trial_answer` |
-| `bardo_trusted_manager_v1`, `bardo_trusted_surface_v1` | `trusted_kind`, `trusted_anchor`; `withdrawn` |
 
-The window, sensitive, agent and trusted-surface protocols name no other protocol of ours; the
-desktop protocol names window, sensitive and agent enums; the shell protocol names the desktop's
+The window and sensitive protocols name no other protocol of ours; the
+desktop protocol names window and sensitive enums; the shell protocol names the desktop's
 `toggle`.
 
 ## 3. One home
@@ -80,13 +76,11 @@ desktop protocol names window, sensitive and agent enums; the shell protocol nam
 | `wl_output.transform` | `vocab::Transform` (`src/vocab/output.rs`), used by the compositor, the desktop client and the shell |
 | A vocab value's generated twin | `WireCode::to_wire` (`src/vocab/code.rs`) |
 | A tile zone as a target or a mark | `PlaceTarget::zone`, `From<TileZone>` for `PlaceTarget` and `PlacementMark` (`src/vocab/window.rs`) |
-| `RunMode` (the actions service re-exports it) | `vocab::RunMode` (`src/vocab/agent.rs`) |
 | `ActorKind` (prov's wire projection) | `vocab::ActorKind` (`src/vocab/actor.rs`) |
 | Generated bindings | `client::<protocol>`, `server::<protocol>` (`src/client.rs`, `src/server.rs`) |
 
 Vocab files: `window.rs` (window and placement enums), `app.rs`, `space.rs`, `shell.rs`,
-`held_mods.rs`, `output.rs`, `agent.rs` (lease enums, `LeaseState`, `PressEdge`), `sensitive.rs`,
-`trusted.rs`, `actor.rs`, `privilege.rs` (the seven `Power`s with the words a
+`held_mods.rs`, `output.rs`, `press.rs` (`PressEdge`), `sensitive.rs`, `actor.rs`, `privilege.rs` (the seven `Power`s with the words a
 person reads for each, `SubjectKind`, `Memory`, `Answer`, `AskId`). A vocab enum whose concept carries data in
 compositor-core is named `…Kind` (`WindowStateKind`, `SpaceKind`, `AppLifeKind`).
 
@@ -165,8 +159,6 @@ holds the frozen interface as tables (every message with its arguments, every er
   `bardo_desktop_app_v1` (version 2: the `subject` event, sent only to a client that bound the
   manager at version 2; the app objects take the manager's version, which is why the manager
   grows with the app).
-- **`bardo-agent-v1.xml` came from the computer-use daemon byte for byte**; `tests/it/xml_introspection.rs` pins its
-  bytes. A change to it updates the pin in the same commit.
 - **Clean room:** the XML is written from our own design notes; every interface here is ours
   (`cargo xtask check layers`, `layers.toml`).
 - **Licence:** MIT OR Apache-2.0; every XML `<copyright>` carries the notice.

@@ -3332,20 +3332,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "compositor-agent"
-version = "0.1.0"
-dependencies = [
- "caller-identity-core",
- "caller-roles",
- "compositor-core",
- "desktop-protocols",
- "reis",
- "rustix 1.1.6",
- "smithay",
- "tracing",
-]
-
-[[package]]
 name = "compositor-app"
 version = "0.1.0"
 dependencies = [
@@ -3362,9 +3348,9 @@ dependencies = [
  "caller-identity-core",
  "caller-identity-dev",
  "calloop",
- "compositor-agent",
  "compositor-backend",
  "compositor-chrome",
+ "compositor-connect",
  "compositor-core",
  "compositor-icons",
  "compositor-ipc",
@@ -3425,6 +3411,20 @@ dependencies = [
  "ui-core",
  "ui-style",
  "vello_cpu 0.4.0",
+]
+
+[[package]]
+name = "compositor-connect"
+version = "0.1.0"
+dependencies = [
+ "caller-identity-core",
+ "caller-roles",
+ "compositor-core",
+ "desktop-protocols",
+ "reis",
+ "rustix 1.1.6",
+ "smithay",
+ "tracing",
 ]
 
 [[package]]

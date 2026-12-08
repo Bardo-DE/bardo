@@ -6,8 +6,8 @@ use crate::keys::{AppKey, SpaceKey, ToplevelKey};
 use crate::names::OutputName;
 use crate::toplevel::Announcement;
 use desktop_protocols::vocab::{
-    ActorKind, Emphasis, GlowCode, LeaseState, Modality, PlacementMark, Responsiveness,
-    SensitivityLevel, WindowRole, WindowStateKind,
+    ActorKind, Emphasis, Modality, PlacementMark, Responsiveness, SensitivityLevel, WindowRole,
+    WindowStateKind,
 };
 
 /// Which Spaces show a window.
@@ -39,29 +39,6 @@ impl WindowGeometry {
     }
 }
 
-/// An agent's hold on a window.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Lease {
-    /// Whether a lease is held and whether input flows.
-    pub state: LeaseState,
-    /// The run's glow; `Off` when `state` is `Free`.
-    pub glow: GlowCode,
-}
-
-impl Lease {
-    /// A lease state.
-    #[must_use]
-    pub const fn new(state: LeaseState, glow: GlowCode) -> Self {
-        Self { state, glow }
-    }
-
-    /// No lease.
-    #[must_use]
-    pub const fn free() -> Self {
-        Self::new(LeaseState::Free, GlowCode::Off)
-    }
-}
-
 /// What Bardo arm knows of one window; its title and app id are on the toplevel with the
 /// same key.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -90,8 +67,6 @@ pub struct BardoWindow {
     pub emphasis: Emphasis,
     /// The strongest sensitivity any of its surfaces declares.
     pub sensitivity: SensitivityLevel,
-    /// An agent's hold on it.
-    pub lease: Lease,
     /// Whether its client answers pings.
     pub responsiveness: Responsiveness,
     /// What its zoom control shows as current.
@@ -119,7 +94,6 @@ impl BardoWindow {
             parent: None,
             emphasis: Emphasis::Inactive,
             sensitivity: SensitivityLevel::Normal,
-            lease: Lease::free(),
             responsiveness: Responsiveness::Responding,
             placement: PlacementMark::Free,
             menu_path: None,
@@ -159,8 +133,6 @@ pub enum WindowChange {
     Emphasis(Emphasis),
     /// Its sensitivity.
     Sensitivity(SensitivityLevel),
-    /// An agent's hold.
-    Lease(Lease),
     /// Whether its client answers.
     Responsiveness(Responsiveness),
     /// Its placement mark.
@@ -197,7 +169,6 @@ impl Entity for BardoWindow {
             WindowChange::Parent(parent) => self.parent = parent,
             WindowChange::Emphasis(emphasis) => self.emphasis = emphasis,
             WindowChange::Sensitivity(level) => self.sensitivity = level,
-            WindowChange::Lease(lease) => self.lease = lease,
             WindowChange::Responsiveness(state) => self.responsiveness = state,
             WindowChange::Placement(mark) => self.placement = mark,
             WindowChange::MenuPath(path) => {

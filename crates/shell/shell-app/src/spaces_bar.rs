@@ -182,7 +182,7 @@ mod tests {
                 output: "DP-2".to_owned(),
                 window: "id-1".to_owned(),
             },
-            ShellNote::Killed,
+            ShellNote::Bell("Mail".to_owned()),
         ];
         for note in &notes {
             apply_note(&link, note);

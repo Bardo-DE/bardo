@@ -1,6 +1,5 @@
 //! The closed set of things the compositor draws. Each delta freeze adds variants (P3: shadow,
-//! rounded clip (built), dim, genie, thumbnail, tile preview, chrome bitmap; P4: glow, agent cursor,
-//! click ring, trust frame).
+//! rounded clip (built), dim, genie, thumbnail, tile preview, chrome bitmap; P4: click ring, trust frame).
 
 mod blur_v0;
 mod client_round;

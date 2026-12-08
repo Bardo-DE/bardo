@@ -50,8 +50,7 @@ pub(super) fn sync(state: &mut State, events: &[Event]) {
                 state.render.textures = book.with_layer(*layer, entry);
             }
             Event::LayerUnmapped { layer } => {
-                // At info, as its mapping is: how long a sheet stays over the output after the
-                // person's answer is what decides whether an agent's held input goes on.
+                // At info, as its mapping is.
                 tracing::info!(?layer, "layer unmapped");
                 // Whatever shell role the surface held is free again.
                 compositor_wayland::bardo::shell::on_layer_gone(&mut state.wl.bardo_shell, *layer);

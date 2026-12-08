@@ -7,9 +7,7 @@ wire_enum! {
     SensitivityLevel {
         /// Visible to every permitted capture.
         Normal = 0,
-        /// Masked in agent captures.
-        AgentHidden = 1,
         /// Masked in every capture.
-        CaptureHidden = 2,
+        CaptureHidden = 1,
     }
 }

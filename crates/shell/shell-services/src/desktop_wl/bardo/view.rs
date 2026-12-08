@@ -84,7 +84,6 @@ fn window(state: &DesktopState, window: &BardoWindow) -> Option<WindowView> {
             .geometry
             .map(|g| (g.rect.x, g.rect.y, g.rect.w, g.rect.h)),
         responsiveness: window.responsiveness,
-        lease: window.lease.state,
         sensitivity: window.sensitivity,
     })
 }

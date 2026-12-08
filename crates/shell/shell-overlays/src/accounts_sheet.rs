@@ -8,8 +8,8 @@
 //! Only accountd may open or drive it (`shell_services::accounts::sheet`); the typed values live in
 //! the service's draft, and a secret leaves it with the one reply that carries it.
 //!
-//! Like the polkit prompt and the confirmation sheet this is phase A: a layer surface on a stock
-//! compositor, not unforgeable. Phase B moves it to compositor-agent's trusted surface.
+//! Like the polkit prompt and the confirmation sheet this is a layer surface on a stock
+//! compositor, not unforgeable.
 
 mod continue_as;
 mod events;

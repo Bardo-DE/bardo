@@ -37,7 +37,7 @@ pub use standing::{client_standing, maker_of, peer_of};
 /// How well the program behind a connection is known when it arrives.
 #[derive(Debug, Clone)]
 pub enum Vetting {
-    /// Not judged: a connection handed out to the shell, the agent tier or the portal (trusted
+    /// Not judged: a connection handed out to the shell or the portal (trusted
     /// by how it was obtained), a sandbox's, or one nobody looked at.
     Unjudged,
     /// A program on the public socket, judged against the desktop's caller table.

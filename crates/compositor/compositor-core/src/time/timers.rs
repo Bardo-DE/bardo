@@ -3,17 +3,13 @@
 
 use super::Mono;
 use crate::app::AppKey;
-use crate::ids::{ClientKey, DeviceId, LeaseId, OutputKey};
+use crate::ids::{ClientKey, DeviceId, OutputKey};
 use crate::reveal::RevealEdge;
 use std::collections::BTreeMap;
 
 /// One `ext_idle_notification_v1` a client asked for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct IdleNotifierId(pub u64);
-
-/// One trusted surface (`bardo_trusted_surface_v1`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct TrustedKey(pub u64);
 
 /// What a timer is for. A key is armed at most once: arming it again moves it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -26,8 +22,6 @@ pub enum TimerKey {
     PingGap(ClientKey),
     /// The text-input gate has held a key for the input method's grab as long as it may.
     ImeHold,
-    /// An agent key has waited as long as it may for the keyboard to come back to its window.
-    AgentHold,
     /// A client's idle notification is due.
     IdleNotify(ClientKey, IdleNotifierId),
     /// An app asked to quit has had its grace period.
@@ -43,10 +37,6 @@ pub enum TimerKey {
     Reveal(OutputKey, RevealEdge),
     /// A Space change animation on this output finishes.
     SpaceFinish(OutputKey),
-    /// A trusted surface becomes able to take an answer.
-    TrustedArm(TrustedKey),
-    /// An agent lease's yield period ends.
-    LeaseYield(LeaseId),
     /// A session locker has had as long as it may to make its first lock surface.
     LockWait,
     /// Mission Control's windows have had their time to fly in or out.

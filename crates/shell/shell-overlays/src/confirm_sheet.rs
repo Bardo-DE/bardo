@@ -18,9 +18,8 @@
 //! question that appeared because of an "ask first" entry says so in a line with Undo
 //! ([`held`]), and is offered no "Always allow".
 //!
-//! This is phase A: a layer surface on a stock compositor, so it is not unforgeable and its
-//! receipt says `SheetFallback`, never `HardwareSeat`. Phase B places the same surface on the
-//! compositor's trusted surface.
+//! This is a layer surface on a stock compositor, so it is not unforgeable and its receipt says
+//! `SheetFallback`, never `HardwareSeat`.
 
 mod gate;
 mod held;

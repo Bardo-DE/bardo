@@ -3,6 +3,7 @@
 use crate::support;
 
 use base_ids::Fraction;
+use compositor_core::WindowId;
 use compositor_core::app::AppKey;
 use compositor_core::geometry::LogicalPoint;
 use compositor_core::input::{
@@ -11,7 +12,6 @@ use compositor_core::input::{
 };
 use compositor_core::output::{EdidFacts, EdidSerial, OutputConfig, SavedOutputs, ScalePolicy};
 use compositor_core::space::{Space, SpaceContent, SpaceIndex, SplitPair, TaskToken};
-use compositor_core::{LeaseId, WindowId};
 use desktop_protocols::vocab::Transform;
 use desktop_protocols::vocab::{HeldMods, PlaceTarget, SplitSide};
 use key_types::Keysym;
@@ -71,7 +71,6 @@ fn origins() {
         r#"{"kind":"virtual","v":"keyboard"}"#,
     );
     pinned(&Origin::Feed, r#"{"kind":"feed"}"#);
-    pinned(&Origin::Agent(LeaseId(4)), r#"{"kind":"agent","v":4}"#);
     pinned(
         &Origin::Remote(PortalSessionId(5)),
         r#"{"kind":"remote","v":5}"#,

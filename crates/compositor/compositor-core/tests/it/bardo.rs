@@ -29,17 +29,17 @@ fn sandbox() -> ConnectionRole {
     })
 }
 
-/// (global, public, shell, agent, sandboxed): the I7 rows P2-Z adds.
+/// (global, public, shell, sandboxed): the I7 rows P2-Z adds.
 #[test]
 fn the_p2_globals_are_seen_by_the_right_connections() {
     let (no, yes) = (false, true);
     let rows = [
-        (GlobalKind::BardoDesktop, no, yes, yes, no),
-        (GlobalKind::BardoShell, no, yes, no, no),
-        (GlobalKind::ToplevelCapture, yes, yes, yes, no),
+        (GlobalKind::BardoDesktop, no, yes, no),
+        (GlobalKind::BardoShell, no, yes, no),
+        (GlobalKind::ToplevelCapture, yes, yes, no),
     ];
     assert_eq!(rows.map(|row| row.0), GLOBALS);
-    for (global, public, shell, agent, sandboxed) in rows {
+    for (global, public, shell, sandboxed) in rows {
         assert_eq!(
             advertised(global, &ConnectionRole::Public),
             public,
@@ -49,11 +49,6 @@ fn the_p2_globals_are_seen_by_the_right_connections() {
             advertised(global, &ConnectionRole::Shell),
             shell,
             "{global:?} shell"
-        );
-        assert_eq!(
-            advertised(global, &ConnectionRole::Agent),
-            agent,
-            "{global:?} agent"
         );
         assert_eq!(
             advertised(global, &sandbox()),

@@ -1,6 +1,5 @@
 //! The XML files against the frozen interface: names, versions, every message with its
-//! arguments in opcode order, enum codes, cross-references, the vocab, the licence notice, and
-//! `bardo-agent-v1.xml`'s bytes.
+//! arguments in opcode order, enum codes, cross-references, the vocab, the licence notice.
 
 use crate::support;
 
@@ -8,12 +7,11 @@ use std::collections::BTreeSet;
 
 use desktop_protocols::vocab::{
     ActorKind, Answer, AppLifeKind, AppVisibility, Assign, Attention, Corner, DragOutcome, Edited,
-    Emphasis, FrameMode, FullScreenBar, GlowCode, HeldMods, KeyGesture, LeaseState, MaskReason,
-    Memory, MenuSourceKind, Modality, Motion, OverviewMode, OverviewState, PlaceKind, PlaceTarget,
-    PlacementMark, Power, ProofKind, Responsiveness, RevokeReason, RunMode, ScreenEdge,
-    SensitivityLevel, ShellRole, Shown, SpaceActivity, SpaceKind, SplitSide, SubjectKind, Suspend,
-    TileZone, Toggle, TrialAnswer, TrustedAnchor, TrustedKind, WindowEntry, WindowRole,
-    WindowStateKind, WireCode, Withdrawn,
+    Emphasis, FrameMode, FullScreenBar, HeldMods, KeyGesture, Memory, MenuSourceKind, Modality,
+    Motion, OverviewMode, OverviewState, PlaceKind, PlaceTarget, PlacementMark, Power, ProofKind,
+    Responsiveness, ScreenEdge, SensitivityLevel, ShellRole, Shown, SpaceActivity, SpaceKind,
+    SplitSide, SubjectKind, TileZone, Toggle, TrialAnswer, WindowEntry, WindowRole,
+    WindowStateKind, WireCode,
 };
 use support::frozen::{ERRORS, EXTERNAL, INTERFACES};
 use support::{Interface, Message, Protocol, protocols};
@@ -76,11 +74,6 @@ const VOCAB: &[(&str, &str, Entries)] = &[
         "responsiveness",
         entries::<Responsiveness>,
     ),
-    (
-        "bardo_desktop_window_v1",
-        "lease_state",
-        entries::<LeaseState>,
-    ),
     ("bardo_desktop_window_v1", "toggle", entries::<Toggle>),
     ("bardo_desktop_window_v1", "assign", entries::<Assign>),
     ("bardo_desktop_space_v1", "space_kind", entries::<SpaceKind>),
@@ -125,30 +118,6 @@ const VOCAB: &[(&str, &str, Entries)] = &[
         "bardo_sensitive_surface_v1",
         "sensitivity_level",
         entries::<SensitivityLevel>,
-    ),
-    ("bardo_agent_manager_v1", "lease_mode", entries::<RunMode>),
-    (
-        "bardo_agent_lease_v1",
-        "revoke_reason",
-        entries::<RevokeReason>,
-    ),
-    ("bardo_agent_lease_v1", "suspend_reason", entries::<Suspend>),
-    ("bardo_agent_lease_v1", "glow_state", entries::<GlowCode>),
-    ("bardo_agent_lease_v1", "mask_reason", entries::<MaskReason>),
-    (
-        "bardo_trusted_manager_v1",
-        "trusted_kind",
-        entries::<TrustedKind>,
-    ),
-    (
-        "bardo_trusted_manager_v1",
-        "trusted_anchor",
-        entries::<TrustedAnchor>,
-    ),
-    (
-        "bardo_trusted_surface_v1",
-        "withdrawn",
-        entries::<Withdrawn>,
     ),
 ];
 
@@ -626,7 +595,7 @@ fn every_protocol_says_it_is_a_draft() {
 }
 
 #[test]
-fn masking_applies_to_every_capture_trusted_ones_included() {
+fn masking_applies_to_every_capture_the_trusted_ones_included() {
     let text = std::fs::read_to_string(support::protocols_dir().join("bardo-sensitive-v1.xml"))
         .expect("the XML");
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -650,14 +619,9 @@ fn generated_interfaces_carry_the_xml_names_and_versions() {
         &client::bardo_window_v1::__interfaces::BARDO_WINDOW_V1_INTERFACE,
         &client::bardo_sensitive_v1::__interfaces::BARDO_SENSITIVE_MANAGER_V1_INTERFACE,
         &client::bardo_sensitive_v1::__interfaces::BARDO_SENSITIVE_SURFACE_V1_INTERFACE,
-        &client::bardo_agent_v1::__interfaces::BARDO_AGENT_MANAGER_V1_INTERFACE,
-        &client::bardo_agent_v1::__interfaces::BARDO_AGENT_LEASE_V1_INTERFACE,
-        &client::bardo_trusted_surface_v1::__interfaces::BARDO_TRUSTED_MANAGER_V1_INTERFACE,
-        &client::bardo_trusted_surface_v1::__interfaces::BARDO_TRUSTED_SURFACE_V1_INTERFACE,
         &server::bardo_desktop_v1::__interfaces::BARDO_DESKTOP_WINDOW_V1_INTERFACE,
         &server::bardo_shell_v1::__interfaces::BARDO_SHELL_V1_INTERFACE,
         &server::bardo_window_v1::__interfaces::BARDO_WINDOW_V1_INTERFACE,
-        &server::bardo_trusted_surface_v1::__interfaces::BARDO_TRUSTED_SURFACE_V1_INTERFACE,
     ];
     let protocols = protocols();
     for generated in generated {

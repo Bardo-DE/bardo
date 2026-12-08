@@ -80,12 +80,7 @@ pub(super) fn invariants<H: FuzzHost>(host: &H) -> Result<(), FuzzError> {
 }
 
 /// The privileged globals no `Public` or `Sandboxed` connection may be offered.
-const PRIVILEGED: [&str; 4] = [
-    "bardo_shell_v1",
-    "bardo_desktop_manager_v1",
-    "bardo_agent_manager_v1",
-    "bardo_trusted_manager_v1",
-];
+const PRIVILEGED: [&str; 2] = ["bardo_shell_v1", "bardo_desktop_manager_v1"];
 
 /// Oracle 5 for one client of `role`.
 pub(super) fn privilege<H: FuzzHost>(
@@ -101,7 +96,7 @@ pub(super) fn privilege<H: FuzzHost>(
         .into_iter()
         .map(|global| global.interface)
         .collect();
-    let privileged_role = matches!(role, ConnectionRole::Shell | ConnectionRole::Agent);
+    let privileged_role = matches!(role, ConnectionRole::Shell);
     for interface in &seen {
         if !privileged_role && PRIVILEGED.contains(&interface.as_str()) {
             return Err(FuzzError::PrivilegedOffered {
@@ -177,7 +172,7 @@ fn kind_of(interface: &str) -> Option<GlobalKind> {
         "ext_output_image_capture_source_manager_v1"
         | "ext_image_copy_capture_manager_v1"
         | "zwlr_screencopy_manager_v1" => GlobalKind::ImageCapture,
-        // P2-Z: the desktop and shell protocols (the shell and agent connections only) and
+        // P2-Z: the desktop and shell protocols (the shell connection only) and
         // the toplevel capture source (declared; P2-Q3 advertises it).
         "bardo_desktop_manager_v1" => GlobalKind::BardoDesktop,
         "bardo_shell_v1" => GlobalKind::BardoShell,

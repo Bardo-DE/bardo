@@ -103,7 +103,11 @@ mod tests {
     #[test]
     fn a_note_of_another_kind_leaves_the_offer_alone() {
         let link = SplitPickerLink::new();
-        apply(&link, &DesktopView::default(), ShellNote::Killed);
+        apply(
+            &link,
+            &DesktopView::default(),
+            ShellNote::Bell("Mail".to_owned()),
+        );
         assert_eq!(link.latest(), None);
     }
 

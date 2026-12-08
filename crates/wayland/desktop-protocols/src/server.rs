@@ -43,32 +43,11 @@ server_protocol!(
 );
 
 server_protocol!(
-    /// `bardo-sensitive-v1.xml`: surfaces and regions kept from agents and capture.
+    /// `bardo-sensitive-v1.xml`: surfaces and regions kept from capture.
     ///
     /// Draft: this protocol may change without notice.
     bardo_sensitive_v1,
     "protocols/bardo-sensitive-v1.xml",
-    []
-);
-
-server_protocol!(
-    /// `bardo-agent-v1.xml`: agent leases.
-    ///
-    /// Draft: this protocol may change without notice.
-    bardo_agent_v1,
-    "protocols/bardo-agent-v1.xml",
-    [
-        wayland_protocols::ext::foreign_toplevel_list::v1::server,
-        wayland_protocols::ext::image_capture_source::v1::server
-    ]
-);
-
-server_protocol!(
-    /// `bardo-trusted-surface-v1.xml`: surfaces only the person can answer.
-    ///
-    /// Draft: this protocol may change without notice.
-    bardo_trusted_surface_v1,
-    "protocols/bardo-trusted-surface-v1.xml",
     []
 );
 
@@ -81,8 +60,7 @@ server_protocol!(
     [
         wayland_protocols::ext::foreign_toplevel_list::v1::server,
         crate::server::bardo_window_v1,
-        crate::server::bardo_sensitive_v1,
-        crate::server::bardo_agent_v1
+        crate::server::bardo_sensitive_v1
     ]
 );
 

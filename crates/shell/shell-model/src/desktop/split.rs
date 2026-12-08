@@ -55,8 +55,8 @@ pub fn output_of(view: &DesktopView, first: &str) -> String {
 #[cfg(test)]
 mod tests {
     use desktop_protocols::vocab::{
-        Emphasis, LeaseState, Modality, PlacementMark, Responsiveness, SensitivityLevel,
-        WindowRole, WindowStateKind,
+        Emphasis, Modality, PlacementMark, Responsiveness, SensitivityLevel, WindowRole,
+        WindowStateKind,
     };
 
     use super::{SplitCard, cards_of, output_of};
@@ -76,7 +76,6 @@ mod tests {
             modality: Modality::None,
             geometry: None,
             responsiveness: Responsiveness::Responding,
-            lease: LeaseState::Free,
             sensitivity: SensitivityLevel::Normal,
         }
     }

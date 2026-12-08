@@ -65,8 +65,8 @@ pub enum InjectLine {
     Sleep(Duration),
 }
 
-/// The origins an injected line may carry (Agent input enters only through a lease's EIS
-/// socket; Feed only through the mouse gestures daemon's socket).
+/// The origins an injected line may carry (Feed enters only through the mouse gestures daemon's
+/// socket).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum InjectOrigin {
     /// As if from a kernel device.

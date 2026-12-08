@@ -9,7 +9,6 @@
 
 use crate::eis::RemoteInput;
 use compositor_core::DeviceId;
-use compositor_core::LeaseId;
 use compositor_core::input::{
     ButtonCode, DeviceClass, InputKind, KeyCode, Origin, PortalSessionId,
 };
@@ -28,30 +27,6 @@ pub const MAX_REMOTE_SLOTS: u32 = 1 << 28;
 /// A keyboard has fewer than 256 keys, so a peer that "holds" more is broken or hostile, and its
 /// presses are dropped instead of growing the set without end.
 pub const MAX_HELD: usize = 256;
-
-/// Whom a remote connection's input belongs to.
-///
-/// Either a `RemoteDesktop` portal session (it reaches windows like the person's hand, never the
-/// lock or a trusted surface) or an agent lease (it reaches only the window the lease holds).
-/// Fixed when the connection opens.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum RemoteFor {
-    /// A portal session (`ConnectEis`).
-    Portal(PortalSessionId),
-    /// An agent lease (`LeaseWindow`).
-    Agent(LeaseId),
-}
-
-impl RemoteFor {
-    /// The origin every event of the connection carries.
-    #[must_use]
-    pub fn origin(self) -> Origin {
-        match self {
-            RemoteFor::Portal(session) => Origin::Remote(session),
-            RemoteFor::Agent(lease) => Origin::Agent(lease),
-        }
-    }
-}
 
 /// The number of one remote connection among all the compositor has opened.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
@@ -170,37 +145,37 @@ pub fn device_id(slot: RemoteSlot, class: DeviceClass) -> DeviceId {
     DeviceId(0x8000_0000 | (slot.0 << 2) | kind)
 }
 
-/// An input event of `owner` on connection `slot`, tagged with its origin.
+/// An input event of portal session `owner` on connection `slot`, tagged with its origin.
 pub(crate) fn tagged(
-    owner: RemoteFor,
+    owner: PortalSessionId,
     slot: RemoteSlot,
     class: DeviceClass,
     kind: InputKind,
 ) -> RemoteInput {
     RemoteInput {
-        origin: owner.origin(),
+        origin: Origin::Remote(owner),
         device: device_id(slot, class),
         kind,
     }
 }
 
-/// The compositor's hold on one open remote connection: whom it is for, and enough to release
+/// The compositor's hold on one open remote connection: the portal session it is for, and enough to release
 /// what the app still holds down when it ends from outside.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RemoteHandle {
-    owner: RemoteFor,
+    owner: PortalSessionId,
     slot: RemoteSlot,
     held: Held,
 }
 
 impl RemoteHandle {
-    pub(crate) fn new(owner: RemoteFor, slot: RemoteSlot, held: Held) -> RemoteHandle {
+    pub(crate) fn new(owner: PortalSessionId, slot: RemoteSlot, held: Held) -> RemoteHandle {
         RemoteHandle { owner, slot, held }
     }
 
-    /// Whom the connection is for.
+    /// The portal session the connection is for.
     #[must_use]
-    pub fn owner(&self) -> RemoteFor {
+    pub fn owner(&self) -> PortalSessionId {
         self.owner
     }
 
@@ -219,7 +194,7 @@ impl RemoteHandle {
 }
 
 /// The releases of what `held` holds, which is forgotten.
-pub(crate) fn releases(owner: RemoteFor, slot: RemoteSlot, held: &Held) -> Vec<RemoteInput> {
+pub(crate) fn releases(owner: PortalSessionId, slot: RemoteSlot, held: &Held) -> Vec<RemoteInput> {
     let (keys, buttons) = held.take();
     keys.into_iter()
         .map(|code| {
@@ -318,11 +293,7 @@ mod tests {
         let held = Held::default();
         held.key(30, PressEdge::Press);
         held.button(0x110, PressEdge::Press);
-        let handle = RemoteHandle::new(
-            RemoteFor::Portal(PortalSessionId(4)),
-            RemoteSlot(2),
-            held.clone(),
-        );
+        let handle = RemoteHandle::new(PortalSessionId(4), RemoteSlot(2), held.clone());
         let kinds: Vec<InputKind> = handle
             .release()
             .into_iter()
@@ -345,6 +316,6 @@ mod tests {
             handle.release().is_empty(),
             "a second release finds nothing"
         );
-        assert!(releases(RemoteFor::Portal(PortalSessionId(4)), RemoteSlot(2), &held).is_empty());
+        assert!(releases(PortalSessionId(4), RemoteSlot(2), &held).is_empty());
     }
 }

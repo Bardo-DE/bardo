@@ -79,4 +79,4 @@ pub mod xwayland;
 
 pub use endpoint::Endpoint;
 pub use run::{RunConfig, RunError, run};
-pub use state::{AgentState, CoreState, IpcState, RenderState, StartError, State};
+pub use state::{ConnectState, CoreState, IpcState, RenderState, StartError, State};

@@ -18,8 +18,6 @@ mod display_trial;
 mod focus_feed;
 mod keyboard;
 mod layers;
-mod lease_focus;
-mod leases;
 mod lock;
 mod moved;
 mod night_light;
@@ -29,8 +27,6 @@ mod overview;
 mod picture;
 mod pip;
 pub mod privilege;
-pub use lease_focus::LeaseFocusRefusal;
-pub use leases::Leasable;
 mod published;
 mod query;
 mod requests;
@@ -56,7 +52,7 @@ use crate::effect::Effect;
 use crate::event::Event;
 use crate::focus::Focus;
 use crate::ids::{ClientKey, LayerKey, OutputKey, WindowId};
-use crate::input::{InputKind, Leases};
+use crate::input::InputKind;
 use crate::invariants::{self, InvariantBreak};
 use crate::layer::LayerBook;
 use crate::lock::LockState;
@@ -108,8 +104,6 @@ pub struct Model {
     /// The session lock, with who asked for it: a lock whose locker is gone is taken over only
     /// by the shell or by that client again.
     lock: LockState,
-    /// The agent's leases, each holding one window: what an agent event may reach.
-    leases: Leases,
     /// Mission Control's life (`model/overview.rs`).
     overview: Overview,
     focus: Focus,
@@ -167,7 +161,6 @@ impl Model {
             demand: None,
             split_choice: None,
             lock: LockState::Unlocked,
-            leases: Leases::none(),
             overview: Overview::Closed,
             focus: Focus::none(),
             swipe: swipe::SwipeState::default(),
@@ -215,10 +208,7 @@ impl Model {
             // rates (CASC-03); and consent, which changes nothing a window-list or desktop
             // client is shown.
             Event::TimerFired(
-                TimerKey::KeyRepeat(_)
-                | TimerKey::IdleNotify(..)
-                | TimerKey::ImeHold
-                | TimerKey::AgentHold,
+                TimerKey::KeyRepeat(_) | TimerKey::IdleNotify(..) | TimerKey::ImeHold,
             )
             | Event::NightLightTick(_)
             | Event::ClientStanding { .. }
@@ -285,9 +275,6 @@ impl Model {
             Event::ClientGone { client } => self.disconnect(client),
             Event::ToplevelMapped(mapped) => self.map(mapped),
             Event::ToplevelUnmapped { window } => self.unmap(window),
-            Event::LeaseGranted { lease, window } => self.grant_lease(lease, window),
-            Event::LeaseFocus { lease } => self.focus_leased(lease),
-            Event::LeaseEnded { lease } => self.end_lease(lease),
             Event::ToplevelCommitted { window, size } => self.commit(window, size),
             Event::ToplevelRequest { window, request } => {
                 self.unless_locked(|model| model.request(window, request))
@@ -381,12 +368,6 @@ impl Model {
     #[must_use]
     pub fn lock(&self) -> &LockState {
         &self.lock
-    }
-
-    /// The agent's leases.
-    #[must_use]
-    pub fn leases(&self) -> &Leases {
-        &self.leases
     }
 
     /// Focus.

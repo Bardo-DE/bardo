@@ -65,7 +65,7 @@ impl SpaceContent {
 #[serde(transparent)]
 pub struct SpaceIndex(pub u32);
 
-/// The task an agent Space serves (an opaque token from the agent tier).
+/// The task an agent Space serves (an opaque token).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct TaskToken(pub String);

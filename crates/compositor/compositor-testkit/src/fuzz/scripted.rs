@@ -134,8 +134,8 @@ impl Seat {
                         *version,
                     ));
                 }
-                let leaks = fault == Fault::LeaksPrivileged
-                    && !matches!(self.role, ConnectionRole::Shell | ConnectionRole::Agent);
+                let leaks =
+                    fault == Fault::LeaksPrivileged && !matches!(self.role, ConnectionRole::Shell);
                 if leaks {
                     reply.extend(global(self.registry, 99, "bardo_shell_v1", 1));
                 }

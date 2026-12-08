@@ -90,8 +90,6 @@ pub(super) fn is_documented(interface: &str, code: u32) -> Option<bool> {
         ("bardo_window_v1", desktop_protocols::client::bardo_window_v1::bardo_window_v1::Error),
         ("bardo_sensitive_manager_v1", desktop_protocols::client::bardo_sensitive_v1::bardo_sensitive_manager_v1::Error),
         ("bardo_sensitive_surface_v1", desktop_protocols::client::bardo_sensitive_v1::bardo_sensitive_surface_v1::Error),
-        ("bardo_agent_manager_v1", desktop_protocols::client::bardo_agent_v1::bardo_agent_manager_v1::Error),
-        ("bardo_trusted_manager_v1", desktop_protocols::client::bardo_trusted_surface_v1::bardo_trusted_manager_v1::Error),
         ("bardo_desktop_manager_v1", desktop_protocols::client::bardo_desktop_v1::bardo_desktop_manager_v1::Error),
         ("bardo_shell_v1", desktop_protocols::client::bardo_shell_v1::bardo_shell_v1::Error),
     ]

@@ -3,7 +3,7 @@
 
 use account_core::SpaceId;
 use desktop_protocols::vocab::{
-    Emphasis, LeaseState, Modality, OverviewMode, OverviewState, PlacementMark, Responsiveness,
+    Emphasis, Modality, OverviewMode, OverviewState, PlacementMark, Responsiveness,
     SensitivityLevel, Shown, SpaceKind, Toggle, WindowRole, WindowStateKind,
 };
 
@@ -41,7 +41,6 @@ fn window(app: &str, on: &str) -> WindowView {
         modality: Modality::None,
         geometry: None,
         responsiveness: Responsiveness::Responding,
-        lease: LeaseState::Free,
         sensitivity: SensitivityLevel::Normal,
     }
 }

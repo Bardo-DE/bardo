@@ -80,10 +80,9 @@ impl Outcome {
 
 impl Bound {
     /// A manager just bound: it has no objects and has been told nothing.
-    pub(super) fn new(manager: super::BardoDesktopManagerV1, may_manage: bool) -> Bound {
+    pub(super) fn new(manager: super::BardoDesktopManagerV1) -> Bound {
         Bound {
             manager,
-            manages: may_manage,
             apps: BTreeMap::new(),
             windows: BTreeMap::new(),
             spaces: BTreeMap::new(),
@@ -127,11 +126,7 @@ impl Bound {
             (true, _) => Outcome::Same,
             (false, true) => return Outcome::Same,
             (false, false) => {
-                let data = SpaceData {
-                    space: id.clone(),
-                    manages: self.manages,
-                    manager: self.manager.clone(),
-                };
+                let data = SpaceData { space: id.clone() };
                 let Some(object) = makers.make_space(&self.manager, data) else {
                     return Outcome::Same;
                 };
@@ -159,11 +154,7 @@ impl Bound {
             (true, _) => Outcome::Same,
             (false, true) => return Outcome::Same,
             (false, false) => {
-                let data = AppData {
-                    app: key.clone(),
-                    manages: self.manages,
-                    manager: self.manager.clone(),
-                };
+                let data = AppData { app: key.clone() };
                 let Some(object) = makers.make_app(&self.manager, data) else {
                     return Outcome::Same;
                 };
@@ -189,11 +180,7 @@ impl Bound {
         if self.windows.contains_key(&id) || self.stopped {
             return;
         }
-        let data = WindowData {
-            window: Some(id),
-            manages: self.manages,
-            manager: self.manager.clone(),
-        };
+        let data = WindowData { window: Some(id) };
         if let Some(object) = makers.make_window(&self.manager, data) {
             self.windows.insert(id, object);
         }

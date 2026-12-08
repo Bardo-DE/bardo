@@ -89,7 +89,7 @@ mod tests {
     #[test]
     fn a_note_of_another_kind_leaves_the_question_alone() {
         let link = DisplayTrialLink::new(SheetLink::new());
-        apply(&link, &ShellNote::Killed);
+        apply(&link, &ShellNote::Bell("Mail".to_owned()));
         assert_eq!(link.latest(), None);
     }
 

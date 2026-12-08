@@ -27,7 +27,7 @@
     The desktop shell tells the compositor which of its surfaces is the bar, the dock, the
     switcher and so on, and the compositor tells the shell about the events only it can see: the
     real modifier keys, modifier gestures, the app switcher, Mission Control's layout, hot
-    corners, edge reveals and the kill chord.
+    corners and edge reveals.
 
     Apps are named by their app key string and windows by their ext_foreign_toplevel_handle_v1
     identifier string, because the shell binds this global on a different connection from the
@@ -74,7 +74,7 @@
     <enum name="shell_role">
       <description summary="what a shell surface is">
         The compositor uses roles for minimise targets (dock), full-screen reveal (bar and
-        dock), and keeps every shell surface out of agent capture.
+        dock), and keeps every shell surface out of captures.
       </description>
       <entry name="bar" value="0" summary="the menu bar"/>
       <entry name="dock" value="1" summary="the dock"/>
@@ -472,12 +472,6 @@
         A pick, a cancel, or `first` left full screen or closed: the shell takes its offer away.
       </description>
       <arg name="first" type="string" summary="ext-foreign-toplevel identifier"/>
-    </event>
-
-    <event name="killed">
-      <description summary="the kill chord was pressed">
-        Every agent lease has ended.
-      </description>
     </event>
 
     <request name="get_space_capture_source" since="2">

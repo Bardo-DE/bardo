@@ -2,7 +2,7 @@
 //! of the named connections' sockets (their credentials, read by the kernel when the client
 //! connected), never a process found by name. Only connections that came through the public
 //! socket are signalled: a sandboxed client's credentials are in another process namespace,
-//! and the shell's and the agent tier's connections are not apps to kill. The one exception to
+//! and the shell's and the portal's connections are not apps to kill. The one exception to
 //! "never by name" is X11: xwayland-satellite's connection carries every X11 window and its
 //! pid is no app's, so for an app on that connection the X server is asked which processes own
 //! the windows whose class names the app (`xwayland::owners`).

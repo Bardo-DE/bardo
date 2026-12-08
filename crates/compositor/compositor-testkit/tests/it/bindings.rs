@@ -76,7 +76,7 @@ fn a_binding_spawns_a_program() {
     assert!(fixture.shell_calls().calls().is_empty());
 }
 
-/// An agent or remote origin never fires a binding.
+/// A remote origin never fires a binding.
 #[test]
 fn only_a_person_fires_a_binding() {
     let mut fixture = bound_to(BindingAction::Call(toggle_launcher()));

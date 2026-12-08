@@ -627,7 +627,6 @@ fn the_shell_protocols_events_become_notes_in_order() {
                 window: ToplevelIdentifier::new("id-2"),
                 outcome: DragOutcome::DroppedOnNew,
             },
-            ShellEvent::Killed,
         ],
     );
     assert_eq!(
@@ -705,7 +704,6 @@ fn the_shell_protocols_events_become_notes_in_order() {
                 window: "id-2".to_owned(),
                 outcome: DragOutcome::DroppedOnNew,
             },
-            ShellNote::Killed,
         ],
         "the layout's slot is state, not a note"
     );

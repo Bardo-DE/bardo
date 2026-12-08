@@ -1,6 +1,6 @@
 //! What the compositor's shell protocol tells the shell, in the shell's words: the modifiers
 //! held over its surfaces, the key gestures, the switcher, the overview, the hot corners, the
-//! edge reveals and the moments (a menu flash, a bell, a reopen, the kill chord).
+//! edge reveals and the moments (a menu flash, a bell, a reopen).
 //!
 //! Pure data. `shell-services` turns the wire's events into these and hands them to whatever
 //! draws or acts; the desktop's picture itself (Spaces, windows, the overview's layout) is the
@@ -145,8 +145,6 @@ pub enum ShellNote {
     /// The trial is over (answered, timed out and reverted, replaced): take its question down
     /// without answering.
     DisplaysTrialEnd(TrialId),
-    /// The kill chord was pressed.
-    Killed,
 }
 
 /// The switcher's part of the shell protocol.

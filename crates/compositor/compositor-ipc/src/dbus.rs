@@ -16,8 +16,8 @@ pub use callers::{CallerCheck, DesktopCallers, WhoFuture, require, role_for_conn
 pub use compositor_serve::{CallerSetup, serve_compositor_at};
 pub use compositor1::{Compositor1, parse_connect_role};
 pub use connect_ask::{
-    ConnectAsk, ConnectCall, ConnectRefusal, ConnectReply, EndAsk, EndLeaseAsk, FocusLeaseAsk,
-    GoneAsk, LeaseAsk, NOT_THE_CALLER, Proven, RemoteAsk,
+    ConnectAsk, ConnectCall, ConnectRefusal, ConnectReply, EndAsk, GoneAsk, NOT_THE_CALLER, Proven,
+    RemoteAsk,
 };
 pub use intake::{
     ANSWER_WAIT, CALLS_PER_WINDOW, CONNECT_QUEUE, Intake, RATE_WINDOW, RateLimit, TRACKED_CALLERS,

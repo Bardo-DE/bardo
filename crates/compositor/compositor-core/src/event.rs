@@ -4,7 +4,7 @@ use crate::app::{AppKey, MenuSource};
 use crate::desktop::DesktopRequest;
 use crate::focus::TokenCheck;
 use crate::geometry::{LogicalPoint, LogicalRect, LogicalSize};
-use crate::ids::{ClientKey, InputSerial, LayerKey, LeaseId, OutputKey, WindowId};
+use crate::ids::{ClientKey, InputSerial, LayerKey, OutputKey, WindowId};
 use crate::input::InputEvent;
 use crate::layer::LayerSpec;
 use crate::lock::LockEvent;
@@ -49,26 +49,6 @@ pub enum Event {
     ToplevelUnmapped {
         /// The window.
         window: WindowId,
-    },
-    /// The agent tier was granted `lease` on `window` (`org.bardo.Compositor1.LeaseWindow`):
-    /// input of that lease reaches the window and its popups, nothing else.
-    LeaseGranted {
-        /// The lease.
-        lease: LeaseId,
-        /// The window it holds.
-        window: WindowId,
-    },
-    /// The run holding `lease` is about to send keys: its window is raised and keyed (Space and
-    /// app brought back first). Refused while the screen is locked, for a lease that is not
-    /// open and for a window in the dock; see [`crate::Model::lease_focus`].
-    LeaseFocus {
-        /// The lease.
-        lease: LeaseId,
-    },
-    /// `lease` ended (`EndLease`, its socket closed, or the agent tier left the bus).
-    LeaseEnded {
-        /// The lease.
-        lease: LeaseId,
     },
     /// A toplevel committed a new size.
     ToplevelCommitted {
@@ -234,8 +214,8 @@ pub enum Event {
     /// The Spaces file was read at start: the model adopts the stored ids, so a Space is the
     /// same Space after a restart (P1-M2).
     SpacesLoaded(Box<SpaceFile>),
-    /// The shell managed the desktop (`bardo_desktop_manager_v1`; P2-Z). The wire layer has
-    /// refused these on an agent connection, so every one is the person's.
+    /// The shell managed the desktop (`bardo_desktop_manager_v1`; P2-Z). Only the
+    /// shell's connection sees the manager, so every one is the person's.
     Desktop(DesktopRequest),
     /// The shell told the compositor something (`bardo_shell_v1`; P2-Z).
     Shell(ShellRequest),

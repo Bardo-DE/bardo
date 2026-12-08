@@ -166,10 +166,9 @@ fn withdrawn(effects: &[Effect]) -> Vec<AskId> {
 }
 
 #[test]
-fn the_shell_and_the_agent_tier_are_trusted_and_a_sandbox_is_not() {
+fn the_shell_is_trusted_and_a_sandbox_is_not() {
     let mut desk = Desk::with_shell();
     desk.connect(1, ConnectionRole::Shell);
-    desk.connect(2, ConnectionRole::Agent);
     desk.connect(
         3,
         ConnectionRole::Sandboxed(account_core::SandboxFacts::Native),
@@ -177,10 +176,6 @@ fn the_shell_and_the_agent_tier_are_trusted_and_a_sandbox_is_not() {
     for &power in <Power as WireCode>::ALL {
         assert_eq!(
             outcome(&desk.uses(1, power), 1, power),
-            Some(PowerOutcome::Allowed)
-        );
-        assert_eq!(
-            outcome(&desk.uses(2, power), 2, power),
             Some(PowerOutcome::Allowed)
         );
         assert_eq!(

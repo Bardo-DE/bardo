@@ -11,7 +11,6 @@
 use crate::serial::PressRecord;
 use crate::states::GlobalFilter;
 use compositor_core::focus::TokenCheck;
-use compositor_core::input::Origin;
 use compositor_core::time::Mono;
 use compositor_core::{ClientKey, Event, ToplevelRequest, WindowId};
 use smithay::reexports::wayland_protocols::xdg::activation::v1::server::xdg_activation_v1::XdgActivationV1;
@@ -111,12 +110,9 @@ impl XdgActivationPart {
 /// Whether the press `record` (what the seat remembers of the serial the token carried, for the
 /// asking client) earns a token requested at `now`.
 ///
-/// An agent lease's press earns none: the agent drives one window, and a token would let that app
-/// bring another to the front.
 #[must_use]
 pub fn earned_by_press(record: Option<&PressRecord>, now: Mono) -> bool {
     match record {
-        Some(press) if matches!(press.origin, Origin::Agent(_)) => false,
         Some(press) if now.since(press.at) <= TOKEN_LIFETIME => true,
         Some(_) | None => false,
     }
@@ -211,7 +207,7 @@ pub fn on_activate(window: WindowId, check: TokenCheck) -> Vec<Event> {
 mod tests {
     use super::*;
     use crate::serial::PressKind;
-    use compositor_core::input::DeviceClass;
+    use compositor_core::input::{DeviceClass, Origin};
 
     fn at(ms: u64) -> Mono {
         Mono(Duration::from_millis(ms))
@@ -241,17 +237,6 @@ mod tests {
             launch: true,
             ..issued(ms, pressed)
         }
-    }
-
-    /// An agent lease's press earns no activation token, however fresh.
-    #[test]
-    fn an_agent_press_earns_no_token() {
-        let agent = PressRecord {
-            origin: Origin::Agent(compositor_core::LeaseId(3)),
-            ..press(1_000)
-        };
-        assert!(!earned_by_press(Some(&agent), at(1_001)));
-        assert!(earned_by_press(Some(&press(1_000)), at(1_001)));
     }
 
     /// The A7 rule on session time: a recent press earns the token, and the token is good for

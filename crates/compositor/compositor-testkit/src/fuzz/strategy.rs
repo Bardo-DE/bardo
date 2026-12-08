@@ -29,7 +29,6 @@ pub fn role() -> impl Strategy<Value = ConnectionRole> {
             instance: "1".to_owned(),
         })),
         1 => Just(ConnectionRole::Shell),
-        1 => Just(ConnectionRole::Agent),
     ]
 }
 

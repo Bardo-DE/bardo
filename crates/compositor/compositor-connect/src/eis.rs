@@ -11,17 +11,17 @@
 //!
 //! Only the portal may ask ([`portal_may_connect`], by the standing it proved); it holds no
 //! Wayland role.
-//! This is the only file that names `reis` (B14). The agent seat's EIS (P4) is not here.
+//! This is the only file that names `reis` (B14).
 
 use crate::eis_keymap::{KeymapFile, KeymapText};
-use crate::remote::{Fit, Held, RemoteFor, RemoteHandle, RemoteSlot, releases, tagged};
+use crate::remote::{Fit, Held, RemoteHandle, RemoteSlot, releases, tagged};
 use caller_identity_core::Standing;
-use caller_roles::{AGENT_TIER, PORTAL};
+use caller_roles::PORTAL;
 use compositor_core::DeviceId;
 use compositor_core::geometry::{LogicalPoint, LogicalRect, SubPoint, SubPx};
 use compositor_core::input::{
     AxisFrame, AxisSource, ButtonCode, DeviceClass, InputEvent, InputKind, KeyCode, Origin,
-    TouchStep,
+    PortalSessionId, TouchStep,
 };
 use compositor_core::time::Mono;
 use desktop_protocols::vocab::PressEdge;
@@ -43,15 +43,6 @@ use std::os::unix::net::UnixStream;
 #[must_use]
 pub fn portal_may_connect(standing: &Standing) -> bool {
     crate::socket::holds_role(standing, &PORTAL)
-}
-
-/// Whether `standing`, what the bus thread proved of the caller, holds the agent tier's role.
-///
-/// The agent tier is the one caller that may lease a window for its input (`LeaseWindow`). The
-/// bus thread proves the role; this is the second line.
-#[must_use]
-pub fn agent_may_lease(standing: &Standing) -> bool {
-    crate::socket::holds_role(standing, &AGENT_TIER)
 }
 
 /// A kind of device a remote session may offer.
@@ -98,7 +89,7 @@ impl RemoteKinds {
 /// One input event from a remote session, not yet stamped with a time.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RemoteInput {
-    /// `Origin::Remote` with the portal session's id, or `Origin::Agent` with the lease's.
+    /// `Origin::Remote` with the portal session's id.
     pub origin: Origin,
     /// The virtual device it came from.
     pub device: DeviceId,
@@ -139,7 +130,7 @@ pub struct RemoteGrant {
     pub handle: RemoteHandle,
 }
 
-/// Opens a remote EIS connection for `owner` (a portal session or an agent lease).
+/// Opens a remote EIS connection for the portal session `owner`.
 ///
 /// The connection is numbered `slot` (minted by the compositor, one per connection), offering
 /// `kinds`. Absolute pointer and touch positions are over `extent` (the union of the outputs
@@ -152,7 +143,7 @@ pub struct RemoteGrant {
 /// Returns the I/O error when the socket pair cannot be made or set non-blocking, or when the
 /// EIS context cannot be made over it.
 pub fn open(
-    owner: RemoteFor,
+    owner: PortalSessionId,
     slot: RemoteSlot,
     kinds: RemoteKinds,
     extent: LogicalRect,
@@ -258,7 +249,7 @@ enum Made {
 
 /// The protocol state of one connection: what was offered and what is held down.
 struct Link {
-    owner: RemoteFor,
+    owner: PortalSessionId,
     slot: RemoteSlot,
     kinds: RemoteKinds,
     extent: LogicalRect,
@@ -281,7 +272,7 @@ impl fmt::Debug for Link {
 
 impl Link {
     fn new(
-        owner: RemoteFor,
+        owner: PortalSessionId,
         slot: RemoteSlot,
         kinds: RemoteKinds,
         extent: LogicalRect,
@@ -672,7 +663,6 @@ mod tests {
     use caller_identity_core::{Pin, Proof};
     use caller_roles::{PORTAL_FRONTEND, SETTINGS, SHELL};
     use compositor_core::geometry::LogicalSize;
-    use compositor_core::input::PortalSessionId;
 
     fn keymap() -> KeymapText {
         KeymapText::new("xkb_keymap { };")
@@ -699,21 +689,9 @@ mod tests {
     fn only_the_portal_may_ask() {
         assert!(portal_may_connect(&standing(PORTAL, Proof::Full)));
         assert!(!portal_may_connect(&standing(PORTAL, Proof::Exe)));
-        for other in [SHELL, AGENT_TIER, PORTAL_FRONTEND, SETTINGS] {
+        for other in [SHELL, PORTAL_FRONTEND, SETTINGS] {
             assert!(
                 !portal_may_connect(&standing(other.clone(), Proof::Full)),
-                "{other}"
-            );
-        }
-    }
-
-    #[test]
-    fn only_the_agent_tier_may_lease() {
-        assert!(agent_may_lease(&standing(AGENT_TIER, Proof::Full)));
-        assert!(!agent_may_lease(&standing(AGENT_TIER, Proof::Exe)));
-        for other in [SHELL, PORTAL, PORTAL_FRONTEND, SETTINGS] {
-            assert!(
-                !agent_may_lease(&standing(other.clone(), Proof::Full)),
                 "{other}"
             );
         }
@@ -806,7 +784,7 @@ mod tests {
     fn every_event_of_a_session_is_remote_and_its_devices_are_apart() {
         let session = PortalSessionId(9);
         let link = Link::new(
-            RemoteFor::Portal(session),
+            session,
             RemoteSlot::default(),
             RemoteKinds::from_wire(7),
             extent(),
@@ -831,29 +809,10 @@ mod tests {
         assert!(ids[0] != ids[1] && ids[1] != ids[2] && ids[0] != ids[2]);
     }
 
-    /// An agent lease's connection tags every event with the lease, so the reach table limits it
-    /// to the leased window; it never fires a binding and is never the person's hand.
-    #[test]
-    fn every_event_of_a_lease_is_the_agents() {
-        let lease = compositor_core::LeaseId(4);
-        let link = Link::new(
-            RemoteFor::Agent(lease),
-            RemoteSlot::default(),
-            RemoteKinds::from_wire(7),
-            extent(),
-            keymap(),
-        );
-        let input = link.tag(DeviceClass::Keyboard, InputKind::Touch(TouchStep::Cancel));
-        assert_eq!(input.origin, Origin::Agent(lease));
-        assert!(!input.origin.fires_bindings());
-        assert!(!input.origin.is_physical());
-        assert!(!input.origin.switches_vt());
-    }
-
     #[test]
     fn ending_releases_what_was_held() {
         let mut link = Link::new(
-            RemoteFor::Portal(PortalSessionId(3)),
+            PortalSessionId(3),
             RemoteSlot::default(),
             RemoteKinds::from_wire(7),
             extent(),
@@ -893,7 +852,7 @@ mod tests {
     #[test]
     fn a_session_ended_from_outside_releases_once() {
         let grant = open(
-            RemoteFor::Portal(PortalSessionId(5)),
+            PortalSessionId(5),
             RemoteSlot::default(),
             RemoteKinds::from_wire(7),
             extent(),
@@ -915,7 +874,7 @@ mod tests {
     #[test]
     fn a_connection_opens_with_a_client_end() {
         let grant = open(
-            RemoteFor::Portal(PortalSessionId(1)),
+            PortalSessionId(1),
             RemoteSlot::default(),
             RemoteKinds::from_wire(3),
             extent(),

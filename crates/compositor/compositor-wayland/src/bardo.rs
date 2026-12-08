@@ -1,4 +1,4 @@
-//! The private `bardo_*` protocols served to the shell and the agent tier (P2-Z.
+//! The private `bardo_*` protocols served to the shell (P2-Z.
 //!
 //! Behind the crate's `shell-protocols` feature, A8): `bardo_desktop_manager_v1` (the desktop model of apps,
 //! windows and Spaces) and `bardo_shell_v1` (the shell's surface roles and the events only the
@@ -6,8 +6,7 @@
 //! protocols in [`crate::bardo_window`].
 //!
 //! Each `Part::new` creates its global. The I7 rows decide who sees it
-//! (`compositor_core::policy::advertised`): the shell sees both, the agent tier sees the
-//! desktop manager (and is refused its management requests), the public socket and
+//! (`compositor_core::policy::advertised`): the shell sees both, the public socket and
 //! sandboxes see neither.
 
 pub mod desktop;
