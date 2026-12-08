@@ -11,8 +11,6 @@ use std::path::{Path, PathBuf};
 const CONFIG_DIR: &str = "/etc/bardo/key-remap";
 /// A keymap file's name inside its directory, in the chord keymap's overrides line format.
 const KEYMAP_FILE: &str = "keymap";
-/// The largest keymap file anyone reads.
-pub(crate) const KEYMAP_MAX_BYTES: u64 = 32 * 1024;
 
 /// Where our desktop's keymap is the person's own: our desktop.
 const OURS: Platform = Platform::Linux {

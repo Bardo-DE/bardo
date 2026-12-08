@@ -57,9 +57,10 @@ const ABSENT_LIST: &str = "layers.toml";
 /// The file whose text is other people's license texts, copied word for word.
 const LICENSE_TEXTS: &str = "THIRD-PARTY-NOTICES.md";
 
-/// Words that are also plain English where they are not the product: a mouse wheel's `detent`.
+/// Words that are also plain English where they are not the product: a mouse wheel's `detent`,
+/// Unicode's `keycap` (the emoji 0️⃣ to 9️⃣, #️⃣ and *️⃣ are keycaps, and emoji search finds them by it).
 /// They are not checked inside the text of a file (a file name is still checked).
-const ENGLISH_IN_TEXT: [&str; 1] = ["detent"];
+const ENGLISH_IN_TEXT: [&str; 2] = ["detent", "keycap"];
 
 /// Retired names of the removed compositor stack and its maker (owner decision 2026-10-14). They are
 /// found anywhere inside a name, in any case: `libcosmic`, `System76` and `cctk` are not split into

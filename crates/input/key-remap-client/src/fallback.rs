@@ -1,9 +1,11 @@
 //! A keymap file read from disk: the person's own, and the machine's.
 
 use crate::bounded::{FileText, read_text};
-use crate::source::KEYMAP_MAX_BYTES;
 use keymap::Overrides;
 use std::path::Path;
+
+/// The largest keymap file anyone reads.
+const KEYMAP_MAX_BYTES: u64 = 32 * 1024;
 
 /// The overrides in `path` and what was wrong with them, in plain words. A missing file is no
 /// overrides; one that cannot be used is no overrides and one problem.
