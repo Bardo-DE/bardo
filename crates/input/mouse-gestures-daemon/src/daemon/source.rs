@@ -14,19 +14,10 @@ use std::path::Path;
 /// The most evdev events one read takes.
 pub const EVDEV_READ_EVENTS: usize = 64;
 
-/// Why the node is being opened.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Purpose {
-    /// The daemon: hidraw read-write, so multitouch can be enabled.
-    Run,
-    /// `mouse_gestures record`: read-only, nothing is sent to the mouse.
-    Record,
-}
-
 /// An opened node.
 pub struct Opened {
     pub fd: OwnedFd,
-    /// Which sensor the node needs, and what a recording of it says it came from.
+    /// Which sensor the node needs, and and what the reads of it are.
     pub source: RecordedSource,
     pub info: DeviceInfo,
 }
@@ -43,8 +34,8 @@ impl Opened {
 
 /// Finds and opens the mouse: its hidraw node, or its evdev node through the kernel's multitouch
 /// driver when the mouse gestures daemon does not decode its report. The error is the line to log.
-pub fn open(purpose: Purpose) -> Result<Opened, Error> {
-    match open_hidraw(purpose) {
+pub fn open() -> Result<Opened, Error> {
+    match open_hidraw() {
         Err(undecodable @ Error::UndecodableReport { .. }) => {
             eprintln!("bardo-mouse-gestures: {undecodable}; reading it through evdev instead");
             open_evdev()
@@ -53,7 +44,7 @@ pub fn open(purpose: Purpose) -> Result<Opened, Error> {
     }
 }
 
-fn open_hidraw(purpose: Purpose) -> Result<Opened, Error> {
+fn open_hidraw() -> Result<Opened, Error> {
     let found = discover::find(Path::new(SYS_HIDRAW)).ok_or(Error::NoMagicMouse)?;
     let d = found.device;
     if !d.model.decodable() {
@@ -69,21 +60,19 @@ fn open_hidraw(purpose: Purpose) -> Result<Opened, Error> {
         );
     }
     let (fd, writable) =
-        hidraw::open(&found.node, purpose).map_err(|source| Error::HidrawOpen {
+        hidraw::open(&found.node).map_err(|source| Error::HidrawOpen {
             node: found.node.clone(),
             source,
         })?;
-    match (purpose, writable) {
-        (Purpose::Run, true) => {
-            if let Err(e) = hidraw::enable_multitouch(&fd) {
-                eprintln!("bardo-mouse-gestures: enabling multitouch failed: {e}");
-            }
+    if writable {
+        if let Err(e) = hidraw::enable_multitouch(&fd) {
+            eprintln!("bardo-mouse-gestures: enabling multitouch failed: {e}");
         }
-        (Purpose::Run, false) => eprintln!(
+    } else {
+        eprintln!(
             "bardo-mouse-gestures: {} is read-only; multitouch left as the kernel set it",
             found.info.path
-        ),
-        (Purpose::Record, _) => {}
+        );
     }
     Ok(Opened {
         fd,

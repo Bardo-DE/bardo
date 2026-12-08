@@ -4,7 +4,6 @@ use wayland_client::protocol::wl_output::WlOutput;
 use wayland_client::{Proxy, QueueHandle, WEnum};
 
 use super::handles::Handles;
-use super::pairing::Book;
 use crate::bardo::Linker;
 use crate::config::DesktopConfig;
 use crate::event::DesktopEvent;
@@ -20,7 +19,6 @@ pub(super) struct Wire {
     pub(super) state: DesktopState,
     pub(super) events: Vec<DesktopEvent>,
     pub(super) handles: Handles,
-    pub(super) book: Book,
     /// Bardo window objects and the ext handles they belong to.
     pub(super) linker: Linker,
     pub(super) config: DesktopConfig,
@@ -35,7 +33,6 @@ impl Wire {
             state: DesktopState::default(),
             events: Vec::new(),
             handles: Handles::default(),
-            book: Book::default(),
             linker: Linker::default(),
             config,
             qh,

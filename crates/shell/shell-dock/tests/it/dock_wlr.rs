@@ -67,9 +67,7 @@ fn dots(html: &str) -> usize {
 #[test]
 fn windows_from_the_standard_protocols_draw_running_dots_and_closing_removes_them() {
     let mut desktop = FakeDesktop::new(
-        ProtocolSet::empty()
-            .with(Protocol::ExtForeignToplevelList)
-            .with(Protocol::WlrForeignToplevelManagement),
+        ProtocolSet::empty().with(Protocol::ExtForeignToplevelList),
     );
     script(
         &mut desktop,

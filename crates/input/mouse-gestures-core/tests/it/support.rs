@@ -1,4 +1,4 @@
-//! Shared by the integration tests: building strokes as reports, the fixture files, and
+//! Shared by the integration tests: building strokes as reports, the named scenarios, and
 //! reading outputs back.
 #![allow(
     dead_code,
@@ -11,13 +11,12 @@ pub mod scenarios;
 mod sessions;
 mod strokes;
 
-use mouse_gestures_core::recording::{self, Record};
+use mouse_gestures_core::recording::Record;
 use mouse_gestures_core::sensor::magic_mouse::encode::encode;
 use mouse_gestures_core::sensor::magic_mouse::report::{Buttons, Motion, Report, Stamp};
 use mouse_gestures_core::touch::{Point, RawTouch, TouchId, TouchState};
 use mouse_gestures_core::{Mono, Out};
 use mouse_gestures_proto::ToHost;
-use std::path::PathBuf;
 
 /// A firm, finger-sized contact at `(x, y)` in the kernel frame.
 pub fn finger(id: u8, x: i32, y: i32) -> RawTouch {
@@ -127,17 +126,12 @@ impl Script {
     }
 }
 
-/// `tests/fixtures/<name>.bin`.
-pub fn fixture_path(name: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures")
-        .join(format!("{name}.bin"))
-}
-
-/// A committed fixture, parsed.
+/// The scenario called `name`, from [`scenarios::all`].
 pub fn load(name: &str) -> Vec<Record> {
-    let bytes = std::fs::read(fixture_path(name)).unwrap_or_else(|e| panic!("fixture {name}: {e}"));
-    recording::parse(&bytes).unwrap_or_else(|e| panic!("fixture {name}: {e}"))
+    scenarios::all()
+        .into_iter()
+        .find_map(|(n, records)| (n == name).then_some(records))
+        .unwrap_or_else(|| panic!("no scenario named {name}"))
 }
 
 /// Host messages among the outputs.

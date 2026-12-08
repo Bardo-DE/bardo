@@ -125,51 +125,6 @@ fn closed_removes_and_clears_parent_links() {
 }
 
 #[test]
-fn merged_moves_the_identifier_onto_the_managed_record() {
-    let state = run([
-        top(ToplevelEvent::Opened(tk(1))),
-        top_change(
-            tk(1),
-            ToplevelChange::Identifier(ToplevelIdentifier::new("id-1")),
-        ),
-        top(ToplevelEvent::Opened(tk(2))),
-        top_change(tk(2), ToplevelChange::Title("managed".into())),
-        top(ToplevelEvent::Opened(tk(3))),
-        top_change(tk(3), ToplevelChange::Parent(Some(tk(1)))),
-        top(ToplevelEvent::Merged {
-            from: tk(1),
-            into: tk(2),
-        }),
-    ]);
-    assert!(state.toplevels.get(tk(1)).is_none());
-    let merged = state.toplevels.get(tk(2)).unwrap();
-    assert_eq!(merged.identifier, Some(ToplevelIdentifier::new("id-1")));
-    assert_eq!(merged.title, "managed");
-    assert_eq!(state.toplevels.get(tk(3)).unwrap().parent, Some(tk(2)));
-}
-
-#[test]
-fn merged_needs_both_records() {
-    let only_from = run([
-        top(ToplevelEvent::Opened(tk(1))),
-        top(ToplevelEvent::Merged {
-            from: tk(1),
-            into: tk(2),
-        }),
-    ]);
-    assert!(only_from.toplevels.get(tk(1)).is_some());
-
-    let only_into = run([
-        top(ToplevelEvent::Opened(tk(2))),
-        top(ToplevelEvent::Merged {
-            from: tk(1),
-            into: tk(2),
-        }),
-    ]);
-    assert!(only_into.toplevels.get(tk(2)).is_some());
-}
-
-#[test]
 fn announced_iterates_in_creation_order() {
     let mut events = announced(3);
     events.extend(announced(1));
@@ -177,33 +132,4 @@ fn announced_iterates_in_creation_order() {
     let state = run(events);
     let keys: Vec<_> = state.toplevels.announced().map(|t| t.key).collect();
     assert_eq!(keys, vec![tk(1), tk(2), tk(3)]);
-}
-
-#[test]
-fn flag_codes() {
-    let cases = [
-        (0u32, Some(ToplevelFlag::Maximized)),
-        (1, Some(ToplevelFlag::Minimized)),
-        (2, Some(ToplevelFlag::Activated)),
-        (3, Some(ToplevelFlag::Fullscreen)),
-        (4, None),
-    ];
-    for (code, expected) in cases {
-        assert_eq!(ToplevelFlag::from_code(code), expected, "code {code}");
-    }
-}
-
-#[test]
-fn flags_from_a_wire_array() {
-    let mut bytes = Vec::new();
-    for code in [2u32, 9, 0] {
-        bytes.extend_from_slice(&code.to_ne_bytes());
-    }
-    bytes.push(0xff); // a partial trailing word
-    let flags = ToplevelFlags::from_array(&bytes);
-    assert_eq!(
-        flags,
-        ToplevelFlags::of([ToplevelFlag::Activated, ToplevelFlag::Maximized])
-    );
-    assert_eq!(ToplevelFlags::from_array(&[]), ToplevelFlags::none());
 }

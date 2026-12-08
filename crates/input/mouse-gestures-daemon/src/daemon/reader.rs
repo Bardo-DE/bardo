@@ -6,7 +6,7 @@ use super::discover::Backoff;
 use super::dispatch::dispatch;
 use super::hidraw;
 use super::socket::SocketHandle;
-use super::source::{self, Opened, Purpose};
+use super::source::{self, Opened};
 use crate::config::Loaded;
 use mouse_gestures_core::config::layered;
 use mouse_gestures_core::recording::Record;
@@ -43,7 +43,7 @@ impl Reader {
         let mut backoff = Backoff::DEVICE;
         loop {
             self = self.housekeeping();
-            match source::open(Purpose::Run) {
+            match source::open() {
                 Err(e) => eprintln!("bardo-mouse-gestures: {e}"),
                 Ok(opened) => {
                     backoff = Backoff::DEVICE;

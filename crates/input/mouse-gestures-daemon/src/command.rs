@@ -1,9 +1,7 @@
-//! The `mouse_gestures` command line: the daemon and its record / replay / probe verbs. `run` is the
+//! The `mouse_gestures` command line: the daemon and its probe and schema verbs. `run` is the
 //! one way in, and the only place that reads the process environment.
 
 mod probe;
-mod record;
-mod replay;
 mod schema;
 
 #[cfg(test)]
@@ -13,18 +11,12 @@ use crate::daemon::uinput::Origin;
 use crate::daemon::{self, Env};
 use crate::error::Error;
 use mouse_gestures_core::config::{Config, to_toml};
-use mouse_gestures_core::replay::Timing;
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::time::Duration;
 
 const USAGE: &str = "usage:
   bardo-mouse-gestures [--direct-uinput]    run the daemon (--direct-uinput: make the virtual devices
                                             without the input service, for development)
-  bardo-mouse-gestures record FILE [SECONDS] record raw reads of the Magic Mouse
-                                            (stops after 20 s of no touch)
-  bardo-mouse-gestures replay FILE [--calibrated] [--latency]
-                                            print the outputs a recording produces
   bardo-mouse-gestures --check-uinput [--direct-uinput]
                                             can bardo-mouse-gestures make its virtual devices? (asks for a touchpad
                                             and lets it go)
@@ -32,32 +24,11 @@ const USAGE: &str = "usage:
   bardo-mouse-gestures --write-schema DIR   write mouse-gestures.settings.toml, the schema of gestures.toml,
                                             into DIR (for the Settings app)";
 
-/// A recording stops after this long when no length is given.
-const DEFAULT_RECORD: Duration = Duration::from_secs(600);
-
-/// What `mouse_gestures replay` prints.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum ReplayReport {
-    /// Every output, one per line.
-    Outputs,
-    /// Per-read latency percentiles.
-    Latency,
-}
-
 /// One invocation of the command.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Command {
     Daemon {
         origin: Origin,
-    },
-    Record {
-        file: PathBuf,
-        total: Duration,
-    },
-    Replay {
-        file: PathBuf,
-        report: ReplayReport,
-        timing: Timing,
     },
     CheckUinput {
         origin: Origin,
@@ -78,23 +49,6 @@ fn parse(args: &[&str]) -> Option<Command> {
         ["--direct-uinput"] => Some(Command::Daemon {
             origin: Origin::Direct,
         }),
-        ["record", file] => Some(Command::Record {
-            file: PathBuf::from(file),
-            total: DEFAULT_RECORD,
-        }),
-        ["record", file, secs] => secs.parse().ok().map(|s| Command::Record {
-            file: PathBuf::from(file),
-            total: Duration::from_secs(s),
-        }),
-        ["replay", file, flags @ ..] => replay_report(flags).map(|report| Command::Replay {
-            file: PathBuf::from(file),
-            report,
-            timing: if flags.contains(&"--calibrated") {
-                Timing::Calibrated
-            } else {
-                Timing::Arrival
-            },
-        }),
         ["--check-uinput"] => Some(Command::CheckUinput {
             origin: Origin::Service,
         }),
@@ -108,21 +62,6 @@ fn parse(args: &[&str]) -> Option<Command> {
         ["--version"] => Some(Command::Version),
         _ => None,
     }
-}
-
-/// `--latency` picks the latency report; a flag other than the two replay knows is a usage error.
-fn replay_report(flags: &[&str]) -> Option<ReplayReport> {
-    if !flags
-        .iter()
-        .all(|f| matches!(*f, "--calibrated" | "--latency"))
-    {
-        return None;
-    }
-    Some(if flags.contains(&"--latency") {
-        ReplayReport::Latency
-    } else {
-        ReplayReport::Outputs
-    })
 }
 
 /// Runs the command `args` (the program name first) name, with the process environment.
@@ -146,12 +85,6 @@ pub fn run(args: impl IntoIterator<Item = String>) -> ExitCode {
 fn execute(command: Command, env: &Env) -> Result<(), Error> {
     match command {
         Command::Daemon { origin } => daemon::run(env, origin),
-        Command::Record { file, total } => record::record(&file, total),
-        Command::Replay {
-            file,
-            report,
-            timing,
-        } => replay::replay(&file, report, timing, env),
         Command::CheckUinput { origin } => probe::check_uinput(origin),
         Command::PrintConfig => {
             print!("{}", to_toml(&Config::default()));

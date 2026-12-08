@@ -12,7 +12,7 @@ use desktop_protocols::vocab::ActorKind;
 /// One thing the compositor said, in the core's words.
 ///
 /// The last five are Bardo arm (`bardo_desktop_v1` and `bardo_shell_v1`); `Window` is a
-/// Bardo window, keyed by its ext handle's key, where `Toplevel` is the ext or wlr handle.
+/// Bardo window, keyed by its ext handle's key, where `Toplevel` is the ext handle.
 ///
 /// ```
 /// use desktop_client::bardo::{AppChange, AppEvent};

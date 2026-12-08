@@ -1,7 +1,6 @@
 //! Why a mouse gestures daemon command stopped: each variant's text is the line the command prints.
 
 use mouse_gestures_core::outputs::OutputError;
-use mouse_gestures_core::recording::RecordingError;
 use mouse_gestures_core::sensor::magic_mouse::Model;
 use std::io;
 use std::path::PathBuf;
@@ -37,21 +36,6 @@ pub enum Error {
     /// The socket thread did not start.
     #[error("socket thread: {0}")]
     SocketThread(#[source] io::Error),
-    /// A file could not be created or read.
-    #[error("{}: {source}", path.display())]
-    File { path: PathBuf, source: io::Error },
-    /// A recording could not be written to.
-    #[error("{0}")]
-    Write(#[from] io::Error),
-    /// Reading the sensor failed while recording.
-    #[error("{0}")]
-    Read(#[source] io::Error),
-    /// A file is not a readable recording.
-    #[error("{}: {source}", path.display())]
-    Recording {
-        path: PathBuf,
-        source: RecordingError,
-    },
     /// The schema could not be written.
     #[error("cannot write the schema into {}: {source}", dir.display())]
     Schema { dir: PathBuf, source: io::Error },

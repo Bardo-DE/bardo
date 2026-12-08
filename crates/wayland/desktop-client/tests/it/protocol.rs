@@ -2,9 +2,7 @@
 
 use desktop_client::capture::CaptureRequest;
 use desktop_client::output::OutputConfig;
-use desktop_client::{
-    AppKey, CommandRoute, DesktopBackend, Rect, SpaceKey, SpaceTarget, requires_on,
-};
+use desktop_client::{AppKey, CommandRoute, Rect, SpaceKey, SpaceTarget};
 use desktop_client::{
     DesktopCommand, GroupKey, OutputName, Protocol, ProtocolSet, SurfaceKey, ToplevelKey,
     WorkspaceKey, missing, requires, supports,
@@ -74,16 +72,18 @@ fn interfaces_round_trip_and_unknown_ones_are_ignored() {
 }
 
 #[test]
-fn toplevel_commands_need_the_wlr_manager_only() {
-    let wlr = ProtocolSet::empty().with(Protocol::WlrForeignToplevelManagement);
+fn toplevel_commands_need_the_window_model_and_the_list() {
+    let bardo = ProtocolSet::empty()
+        .with(Protocol::BardoDesktop)
+        .with(Protocol::ExtForeignToplevelList);
     let list_only = ProtocolSet::empty().with(Protocol::ExtForeignToplevelList);
     for command in toplevel_commands() {
-        assert!(supports(&wlr, &command), "{command:?}");
+        if command.route() == CommandRoute::MinimiseTarget {
+            continue;
+        }
+        assert!(supports(&bardo, &command), "{command:?}");
         assert!(!supports(&list_only, &command), "{command:?}");
-        assert_eq!(
-            missing(&list_only, &command),
-            Some(Protocol::WlrForeignToplevelManagement)
-        );
+        assert_eq!(missing(&list_only, &command), Some(Protocol::BardoDesktop));
     }
 }
 
@@ -290,20 +290,16 @@ fn bardo_commands_need_exactly_their_bardo_protocols() {
 }
 
 #[test]
-fn wlr_alone_cannot_do_what_only_bardo_can() {
-    let wlr = offering(&[
-        Protocol::WlrForeignToplevelManagement,
-        Protocol::ExtForeignToplevelList,
-    ]);
+fn the_list_alone_cannot_do_what_only_bardo_can() {
+    let list = offering(&[Protocol::ExtForeignToplevelList]);
     for (command, _) in bardo_only() {
-        assert!(!supports(&wlr, &command), "{command:?}");
+        assert!(!supports(&list, &command), "{command:?}");
     }
 }
 
 #[test]
-fn on_the_bardo_arm_the_window_commands_go_to_bardo_not_wlr() {
+fn the_window_commands_go_to_bardo() {
     let bardo = offering(&[Protocol::BardoDesktop, Protocol::ExtForeignToplevelList]);
-    let wlr_too = bardo.clone().with(Protocol::WlrForeignToplevelManagement);
     for command in toplevel_commands() {
         if command.route() == CommandRoute::MinimiseTarget {
             // The minimise target is the shell's: bardo_shell_v1.
@@ -314,30 +310,16 @@ fn on_the_bardo_arm_the_window_commands_go_to_bardo_not_wlr() {
             ));
         } else {
             assert!(supports(&bardo, &command), "{command:?}");
-            assert!(supports(&wlr_too, &command), "{command:?}");
         }
-        assert_eq!(
-            requires_on(Some(DesktopBackend::Wlr), &command),
-            &[Protocol::WlrForeignToplevelManagement],
-            "{command:?} on the wlr arm"
-        );
     }
 }
 
 #[test]
-fn bardo_without_the_ext_list_falls_back_to_wlr_for_the_window_commands() {
-    let offered = offering(&[
-        Protocol::BardoDesktop,
-        Protocol::WlrForeignToplevelManagement,
-    ]);
-    assert!(supports(
-        &offered,
-        &DesktopCommand::Close(ToplevelKey::new(1))
-    ));
+fn bardo_without_the_ext_list_cannot_do_the_window_commands() {
     let only_bardo = offering(&[Protocol::BardoDesktop]);
     assert_eq!(
         missing(&only_bardo, &DesktopCommand::Close(ToplevelKey::new(1))),
-        Some(Protocol::WlrForeignToplevelManagement)
+        Some(Protocol::ExtForeignToplevelList)
     );
 }
 

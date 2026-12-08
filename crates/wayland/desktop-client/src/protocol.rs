@@ -8,8 +8,6 @@ use std::fmt;
 pub enum Protocol {
     /// `ext_foreign_toplevel_list_v1`: toplevel identity.
     ExtForeignToplevelList,
-    /// `zwlr_foreign_toplevel_manager_v1`: toplevel state and actions.
-    WlrForeignToplevelManagement,
     /// `ext_workspace_manager_v1`.
     ExtWorkspace,
     /// `zwlr_output_manager_v1`.
@@ -31,9 +29,8 @@ pub enum Protocol {
 
 impl Protocol {
     /// Every protocol, in declaration order.
-    pub const ALL: [Protocol; 9] = [
+    pub const ALL: [Protocol; 8] = [
         Protocol::ExtForeignToplevelList,
-        Protocol::WlrForeignToplevelManagement,
         Protocol::ExtWorkspace,
         Protocol::WlrOutputManagement,
         Protocol::ExtImageCopyCapture,
@@ -48,7 +45,6 @@ impl Protocol {
     pub const fn interface(self) -> &'static str {
         match self {
             Self::ExtForeignToplevelList => "ext_foreign_toplevel_list_v1",
-            Self::WlrForeignToplevelManagement => "zwlr_foreign_toplevel_manager_v1",
             Self::ExtWorkspace => "ext_workspace_manager_v1",
             Self::WlrOutputManagement => "zwlr_output_manager_v1",
             Self::ExtImageCopyCapture => "ext_image_copy_capture_manager_v1",

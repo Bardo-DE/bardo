@@ -2,7 +2,7 @@
 //! `bardo_shell_v1`.
 //!
 //! A compositor that offers the private protocols (and the ext toplevel list, which names its
-//! windows) reports what wlr cannot: an app's identity and life, a window's role, place,
+//! windows) reports what the ext list cannot: an app's identity and life, a window's role, place,
 //! geometry, emphasis and placement, Spaces with their order, and the shell's modifiers,
 //! switcher and overview. The `App`, `Window`, `Space`, `Active` and `Shell` arms of
 //! [`crate::DesktopEvent`] carry all of it into the same pure [`crate::reduce`]; [`Bardo`] is the result, inside [`crate::DesktopState::bardo`].

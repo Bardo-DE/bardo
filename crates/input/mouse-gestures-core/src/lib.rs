@@ -5,7 +5,7 @@
 //! `touch`, `stamp`, the scroll `feel`, `gestures`, the `tracker` that holds the whole gesture
 //! state, `action`, the settings (`config`: sections, units, the layering of the machine's and the
 //! person's files, the schema), the `outputs` seam, and `socket`, the decisions the daemon's
-//! socket thread carries out. `recording` and `replay` feed recorded reads through it. No file is
+//! socket thread carries out. `recording` and `replay` feed reads through it. No file is
 //! read, no thread started, no clock read and no device opened here: the daemon owns the hidraw,
 //! evdev, uinput and socket I/O, and `command::run` there is the one way in to it. The socket
 //! messages are the `mouse-gestures-proto` crate.

@@ -23,7 +23,7 @@ the shell ── UserConfig (the person's file) ──┴► config::layered ─
 
 The `Sensor` seam mirrors `Emitter` on the output side: `MagicMouseHid` (the hidraw node,
 decoded by the mouse gestures daemon) or `EvdevMultitouch` (a mouse's evdev node through its kernel multitouch
-driver, replayed from recordings) turns reads into millimetre `Frame`s, and everything after it
+driver, fed from recorded reads) turns reads into millimetre `Frame`s, and everything after it
 is device-generic (see [Sensors](#sensors)).
 
 Two threads and no async runtime: the **reader** (poll on the sensor's fd, read, decode, step,
@@ -60,8 +60,8 @@ sensor's millimetres feel the same per millimetre.
 | `mouse-gestures-core` (crate) | every layer below `daemon` below, as pure values in and out, and the socket's decisions; the daemon crate holds only the effects |
 | `config` | `gestures.toml`, lenient per key (in the core); finding, reading and watching the file is the daemon's |
 | `outputs` | the `Emitter` seam, `RecordingEmitter`, the virtual touchpad session (`pad`: scroll pair and four-finger Spaces swipe, and the policy of what may be down), evdev event encoding |
-| `recording`, `replay` | the `mouse_gestures record` file (v1 hidraw, v2 any sensor) and the replay used by every acceptance test |
-| `daemon` | threads, socket, discovery and backoff, the sensor node (hidraw), devices, record, latency, the virtual-device emitter over the input service (and the direct fallback), `sys`: the evdev and uinput ioctls through `input-linux`'s safe handles, with the one hidraw ioctl in the `hidraw-ioctl` crate |
+| `recording`, `replay` | a read and which sensor it came from, and feeding reads through the core: the reader's own path and every acceptance test's |
+| `daemon` | threads, socket, discovery and backoff, the sensor node (hidraw), devices, the virtual-device emitter over the input service (and the direct fallback), `sys`: the evdev and uinput ioctls through `input-linux`'s safe handles, with the one hidraw ioctl in the `hidraw-ioctl` crate |
 
 ## Sensors
 
@@ -136,7 +136,6 @@ The mouse gestures daemon drives the user's only pointing device, so:
 - `mouse_gestures --check-uinput` asks the service for a touchpad and lets it go (it opens a session
   and makes a device; nothing else). `--direct-uinput` makes the devices without the service,
   for development on a machine that has none.
-- `mouse_gestures record` opens the hidraw node read-only and stops after 20 s without a touch.
 - The daemon never changes kernel module parameters, udev rules or `/etc/modprobe.d`; only
   `install.sh` does, as root, and says each step first (`--dry-run` prints them all). With
   `emulate_scroll_wheel=0` the mouse scrolls only while the mouse gestures daemon runs.
@@ -162,7 +161,7 @@ install ran the mouse gestures daemon as a service of the person; the script say
 
 - `dist/70-bardo-mouse-gestures.rules` to `/etc/udev/rules.d/`: the Magic Mouse 2's hidraw node belongs to the
   `input` group, which the service is in, and to no person (the raw node, and the feature report
-  written to it, are not reachable from the logged-in user's programs). `mouse_gestures record` therefore
+  written to it, are not reachable from the logged-in user's programs). Reading it
   needs root (or a person in `input`). There is no rule for `/dev/uinput`: the desktop installs the
   input service (the input broker), which owns that node and makes the mouse gestures daemon's devices. The mouse gestures daemon on its own,
   without the desktop, runs only with `--direct-uinput` and a `/dev/uinput` you have made writable
@@ -207,9 +206,6 @@ applied at the reader's next wake (at most 100 ms later).
 ## Tools
 
 ```bash
-The mouse gestures daemon record FILE [SECONDS]              # raw reads of the Magic Mouse + monotonic times
-The mouse gestures daemon replay FILE                        # the outputs a recording produces, one JSON line each
-The mouse gestures daemon replay FILE --latency              # decode-to-bytes latency percentiles
 The mouse gestures daemon --check-uinput                     # can the mouse gestures daemon get its virtual devices?
 The mouse gestures daemon --direct-uinput                    # run the daemon without the input service (development)
 ```
@@ -219,7 +215,7 @@ The mouse gestures daemon --direct-uinput                    # run the daemon wi
 Waiting for the user and the device (FINDINGS has the core's list: items 8, 9, 10 live,
 11 live, 12).
 
-- **Acceleration:** record real sessions (`mouse_gestures record`) and scroll with the curve; tune the
+- **Acceleration:** scroll with the curve on the real mouse; tune the
   constants in `feel/curve.rs` if slow scrolling is not precise or a flick runs away (the shell's
   feel only; apps scroll by libinput's).
 - **Suppression:** hovering a layer-shell-host surface stops the touchpad's scroll.
@@ -227,14 +223,10 @@ Waiting for the user and the device (FINDINGS has the core's list: items 8, 9, 1
 ## Tests
 
 `cargo test` runs the unit tables and the acceptance tests of 12.8 items 1-7 (and the replay
-half of 10), and `tests/evdev_parity.rs` (every fixture re-expressed as evdev events replays
-to the same outputs through `EvdevMultitouch`), against the fixtures in
-`crates/mouse_gestures/tests/fixtures/`, which are synthesised from the documented report format by
-`tests/support/scenarios.rs` and must match it byte for byte
-(`BARDO_MOUSE_GESTURES_REGEN_FIXTURES=1 cargo test --test fixtures_current` rewrites them).
+half of 10), and `tests/evdev_parity.rs` (every scenario re-expressed as evdev events replays
+to the same outputs through `EvdevMultitouch`), over the scenarios that
+`tests/support/scenarios.rs` synthesises in memory from the documented report format.
 
 The reference cases (`reference_cases.rs`) check the axis lock and the workspace swipe against
-the cases of the retired Python daemon. The decoder reads the recorded
-reports in `tests/fixtures/` into exact fields or errors.
-
-The latency measurement is `cargo test --release -p mouse-gestures-daemon --lib latency -- --ignored --nocapture`.
+the cases of the retired Python daemon. The decoder reads the synthesised
+reports into exact fields or errors.

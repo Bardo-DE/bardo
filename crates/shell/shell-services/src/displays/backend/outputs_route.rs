@@ -40,13 +40,11 @@ impl OutputsRoute {
             .ok()
             .and_then(|connection| DesktopClient::new(&connection).ok())
             .filter(|client| {
-                // The standard arm or the desktop's own: both list the wlr toplevel manager or the
-                // Bardo manager; the ext list alone is not enough.
+                // The desktop's own compositor lists the Bardo manager; the ext list alone is not
+                // enough.
                 matches!(
                     desktop_client::backend_for(&client.state().protocols),
-                    Some(
-                        desktop_client::DesktopBackend::Wlr | desktop_client::DesktopBackend::Bardo
-                    )
+                    Some(desktop_client::DesktopBackend::Bardo)
                 )
             });
         match client {

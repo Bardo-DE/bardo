@@ -1,11 +1,10 @@
 //! Whether this client may send a command: offered, and bound.
 
-use crate::backend::backend_for;
 use crate::command::DesktopCommand;
 use crate::config::{DesktopConfig, ShellBinding};
 use crate::error::CommandError;
 use crate::protocol::{Protocol, ProtocolSet};
-use crate::supports::{missing, requires_on};
+use crate::supports::{missing, requires};
 
 /// `Ok` when `command` can go on the wire of a client configured with `config` on a compositor
 /// that offers `offered`; otherwise why not.
@@ -43,7 +42,7 @@ pub fn admit(
             needs,
         });
     }
-    let needs_shell = requires_on(backend_for(offered), command).contains(&Protocol::BardoShell);
+    let needs_shell = requires(command).contains(&Protocol::BardoShell);
     if needs_shell && config.shell == ShellBinding::Skip {
         return Err(CommandError::NotBound {
             route: command.route(),
