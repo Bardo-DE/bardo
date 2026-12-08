@@ -26,12 +26,6 @@ fn a_live_schema_with_a_never_settable_key_marked_settable_is_rejected() {
     for path in [
         "accounts.a1.service.mail",
         "accounts.clients.google",
-        "ai.local_only",
-        "ai.models.default",
-        "computer_use.enabled",
-        "agent.budget",
-        "memory.on",
-        "companion.mood",
         "session.lock_grace_s",
         "idle.dim_after_s",
         "privacy.share_usage",

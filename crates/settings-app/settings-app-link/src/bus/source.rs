@@ -2,7 +2,7 @@
 
 use super::vouch::Vouch;
 
-/// Where the window looks for inferd and accountd. A test never names the session bus: it hands the address of
+/// Where the window looks for accountd. A test never names the session bus: it hands the address of
 /// a private one, or none.
 #[derive(Debug, Clone)]
 pub enum BusSource {
@@ -12,6 +12,6 @@ pub enum BusSource {
     /// A bus at this address, whose service owners `Vouch` judges (a test's private bus: it names
     /// its own check, since no caller table describes its stand-ins).
     Address(String, Vouch),
-    /// No bus: the model picker and the Accounts pane are shown as unavailable.
+    /// No bus: the Accounts pane is shown as unavailable.
     Absent,
 }

@@ -4,9 +4,7 @@ use crate::support::{World, peers_knowing};
 use caller_identity_core::Table;
 use caller_roles::{AGENT_TIER, SETTINGS, SHELL};
 use settings_app_intents::{APPLICATION_INTERFACE, APPLICATION_PATH, HandOverError, hand_over};
-use settings_app_model::{
-    ASSISTANT_MODEL_SLUG, ASSISTANT_SETUP_SLUG, AccountSegment, AccountTarget, Notice, PageSlug,
-};
+use settings_app_model::{AccountSegment, AccountTarget, Notice, PageSlug};
 use std::collections::HashMap;
 use zbus::zvariant::{ObjectPath, Value};
 
@@ -99,13 +97,8 @@ async fn open_target_tells_the_window_the_target_its_text_names() {
 #[tokio::test(flavor = "multi_thread")]
 async fn open_page_shows_the_page_its_slug_names_and_raises() {
     let world = World::start("app-open-page", &[]).await;
-    // Each slug is shown and the window raised: a plain page, then the slugs bardo-shell is told to send
-    // for the assistant's model page and its first-run step.
-    let slugs = [
-        "software-update",
-        ASSISTANT_MODEL_SLUG,
-        ASSISTANT_SETUP_SLUG,
-    ];
+    // Each slug is shown and the window raised.
+    let slugs = ["software-update", "dock"];
     let mut want = Vec::new();
     for slug in slugs {
         call(

@@ -7,7 +7,7 @@ use super::reauth_end::ReauthEnd;
 use super::sign_in_client::ClientText;
 use super::sign_out::SignOutEnd;
 use crate::Absence;
-use crate::picker::Described;
+use crate::described::Described;
 
 /// What happened to the pane.
 #[derive(Debug, Clone, PartialEq)]

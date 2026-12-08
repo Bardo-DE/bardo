@@ -4,7 +4,7 @@ use super::pane::{CellKind, PowerStanding, PrivacyPane, ProgramSubject};
 use super::power::PrivacyPower;
 use crate::Absence;
 use crate::Live;
-use crate::picker::Described;
+use crate::described::Described;
 use settings_types::schema::KeyPath;
 
 /// What the page knows.

@@ -2,7 +2,6 @@
 //! `PageModel`. Nothing else asks "is this the Wi-Fi page": it matches on the kind.
 
 use crate::accounts::ACCOUNTS_SETUP_SLUG;
-use crate::assistant_model::{ASSISTANT_MODEL_NAME, ASSISTANT_SETUP_SLUG};
 use crate::bluetooth::BLUETOOTH_SLUG;
 use crate::displays::DISPLAYS_SLUG;
 use crate::extensions::EXTENSIONS_SLUG;
@@ -12,8 +11,8 @@ use crate::wallpaper::WALLPAPER_SLUG;
 use crate::wifi::WIFI_SLUG;
 use settings_types::schema::Page;
 
-/// What a page is: one of the UI kit's fixed pages, one of the pages the catalogue declares itself, or
-/// a third-party program's.
+/// What a page is: one of the UI kit's fixed pages, or one of the pages the catalogue declares
+/// itself.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PageKind {
     Appearance,
@@ -25,24 +24,18 @@ pub enum PageKind {
     Accounts,
     Privacy,
     Power,
-    Apps,
-    Intelligence,
-    Viewer,
     SoftwareUpdate,
     Wallpaper,
-    AssistantModel,
     Wifi,
     Bluetooth,
     Displays,
     Extensions,
-    /// A third-party program's page, or one this build has never heard of.
-    Program,
 }
 
 impl PageKind {
     /// Every kind, for tests that walk them.
     #[cfg(test)]
-    pub(crate) const ALL: [PageKind; 20] = [
+    pub(crate) const ALL: [PageKind; 15] = [
         PageKind::Appearance,
         PageKind::Dock,
         PageKind::MouseAndGestures,
@@ -52,57 +45,42 @@ impl PageKind {
         PageKind::Accounts,
         PageKind::Privacy,
         PageKind::Power,
-        PageKind::Apps,
-        PageKind::Intelligence,
-        PageKind::Viewer,
         PageKind::SoftwareUpdate,
         PageKind::Wallpaper,
-        PageKind::AssistantModel,
         PageKind::Wifi,
         PageKind::Bluetooth,
         PageKind::Displays,
         PageKind::Extensions,
-        PageKind::Program,
     ];
 
-    /// The kind of `page`. The one place a page is told apart from the others.
+    /// The kind of `page`: the one place a page is told apart from the others. A page that is
+    /// not one of the app's own, such as one a schema names that no build has declared, has none.
     #[must_use]
-    pub fn of(page: &Page) -> PageKind {
+    pub fn of(page: &Page) -> Option<PageKind> {
         match page {
-            Page::Appearance => PageKind::Appearance,
-            Page::Dock => PageKind::Dock,
-            Page::MouseAndGestures => PageKind::MouseAndGestures,
-            Page::KeyboardAndShortcuts => PageKind::KeyboardAndShortcuts,
-            Page::Notifications => PageKind::Notifications,
-            Page::Spaces => PageKind::Spaces,
-            Page::Accounts => PageKind::Accounts,
-            Page::Privacy => PageKind::Privacy,
-            Page::Power => PageKind::Power,
-            Page::Apps => PageKind::Apps,
-            Page::Intelligence => PageKind::Intelligence,
-            Page::Viewer => PageKind::Viewer,
+            Page::Appearance => Some(PageKind::Appearance),
+            Page::Dock => Some(PageKind::Dock),
+            Page::MouseAndGestures => Some(PageKind::MouseAndGestures),
+            Page::KeyboardAndShortcuts => Some(PageKind::KeyboardAndShortcuts),
+            Page::Notifications => Some(PageKind::Notifications),
+            Page::Spaces => Some(PageKind::Spaces),
+            Page::Accounts => Some(PageKind::Accounts),
+            Page::Privacy => Some(PageKind::Privacy),
+            Page::Power => Some(PageKind::Power),
             Page::App(id) => PageKind::declared(id),
         }
     }
 
-    fn declared(id: &str) -> PageKind {
+    fn declared(id: &str) -> Option<PageKind> {
         match id {
-            SOFTWARE_UPDATE_NAME => PageKind::SoftwareUpdate,
-            ASSISTANT_MODEL_NAME => PageKind::AssistantModel,
-            WALLPAPER_SLUG => PageKind::Wallpaper,
-            WIFI_SLUG => PageKind::Wifi,
-            BLUETOOTH_SLUG => PageKind::Bluetooth,
-            DISPLAYS_SLUG => PageKind::Displays,
-            EXTENSIONS_SLUG => PageKind::Extensions,
-            _ => PageKind::Program,
+            SOFTWARE_UPDATE_NAME => Some(PageKind::SoftwareUpdate),
+            WALLPAPER_SLUG => Some(PageKind::Wallpaper),
+            WIFI_SLUG => Some(PageKind::Wifi),
+            BLUETOOTH_SLUG => Some(PageKind::Bluetooth),
+            DISPLAYS_SLUG => Some(PageKind::Displays),
+            EXTENSIONS_SLUG => Some(PageKind::Extensions),
+            _ => None,
         }
-    }
-
-    /// Whether `slug` names the first-run step "Choose an assistant model": a page of its own that
-    /// is reached by its slug and never listed.
-    #[must_use]
-    pub fn is_assistant_setup(slug: &PageSlug) -> bool {
-        slug.0 == ASSISTANT_SETUP_SLUG
     }
 
     /// Whether `slug` names the first-run step "Sign in to your accounts".
@@ -116,23 +94,18 @@ impl PageKind {
 mod tests {
     use super::PageKind;
     use crate::accounts::ModuleId;
+    use settings_types::schema::Page;
 
     #[test]
-    fn only_a_program_has_no_slug_of_its_own() {
-        assert_eq!(PageKind::Program.traits().slug, None);
-        assert_eq!(PageKind::Wifi.traits().slug, Some("wifi"));
-        assert_eq!(PageKind::Wallpaper.traits().slug, Some("wallpaper"));
+    fn a_page_no_build_declares_has_no_kind() {
+        assert_eq!(PageKind::of(&Page::App("zed".to_owned())), None);
+        assert_eq!(PageKind::of(&crate::wifi_page()), Some(PageKind::Wifi));
     }
 
     #[test]
     fn the_pages_that_read_a_daemon_name_it() {
         assert_eq!(PageKind::Accounts.traits().modules, ModuleId::ALL);
-        assert_eq!(PageKind::Intelligence.traits().modules, ModuleId::ALL);
         assert_eq!(PageKind::Spaces.traits().modules, [ModuleId::Accountd]);
-        assert_eq!(
-            PageKind::AssistantModel.traits().modules,
-            [ModuleId::Inferd]
-        );
     }
 
     #[test]
@@ -145,9 +118,6 @@ mod tests {
             PageKind::Notifications,
             PageKind::Privacy,
             PageKind::Power,
-            PageKind::Apps,
-            PageKind::Viewer,
-            PageKind::Program,
         ] {
             assert!(kind.traits().modules.is_empty(), "{kind:?}");
         }

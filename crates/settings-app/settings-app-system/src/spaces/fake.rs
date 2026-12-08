@@ -1,14 +1,13 @@
-//! The Spaces registry and memory from memory: the list, and each removal that was asked.
+//! The Spaces registry from memory: the list, and each removal that was asked.
 
 use crate::fake_kit::Kit;
-use memory_core::Removal;
 use settings_app_link::spaces::SpacesLink;
 use settings_app_model::{Absence, SpaceKey, SpaceRow, Work};
 use std::sync::Arc;
 
 /// Spaces that answer from what they were given.
 #[derive(Debug, Clone)]
-pub struct FakeSpaces(Arc<Kit<Vec<SpaceRow>, (SpaceKey, Removal)>>);
+pub struct FakeSpaces(Arc<Kit<Vec<SpaceRow>, SpaceKey>>);
 
 impl FakeSpaces {
     /// A registry holding these Spaces.
@@ -30,7 +29,7 @@ impl FakeSpaces {
 
     /// The removals that were asked, in order.
     #[must_use]
-    pub fn removals(&self) -> Vec<(SpaceKey, Removal)> {
+    pub fn removals(&self) -> Vec<SpaceKey> {
         self.0.asked()
     }
 }
@@ -40,8 +39,8 @@ impl SpacesLink for FakeSpaces {
         Box::pin(std::future::ready(self.0.standing()))
     }
 
-    fn remove(&self, space: SpaceKey, removal: Removal) -> Work<'_, Result<(), String>> {
-        self.0.record((space.clone(), removal));
+    fn remove(&self, space: SpaceKey) -> Work<'_, Result<(), String>> {
+        self.0.record(space.clone());
         let done = self.0.admit();
         if done.is_ok() {
             self.0.edit(|rows| rows.retain(|row| row.id != space));

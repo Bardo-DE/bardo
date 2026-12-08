@@ -39,9 +39,8 @@ pub fn landing<'a>(
 /// the desktop looks, else the first page listed.
 #[must_use]
 pub fn opening_page(catalogue: &Catalogue) -> Option<PageSlug> {
-    let appearance = PageSlug::of(&settings_types::schema::Page::Appearance);
-    catalogue
-        .page(&appearance)
+    PageSlug::of(&settings_types::schema::Page::Appearance)
+        .and_then(|appearance| catalogue.page(&appearance))
         .or_else(|| catalogue.pages.first())
         .map(|page| page.slug.clone())
 }

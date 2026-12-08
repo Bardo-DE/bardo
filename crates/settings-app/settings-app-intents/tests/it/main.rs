@@ -3,7 +3,6 @@
 
 mod accounts;
 mod application;
-mod intelligence;
 mod provider;
 mod screen_sharing;
 mod search;

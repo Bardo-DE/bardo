@@ -1,14 +1,13 @@
 //! The root: the environment, the frame with the page's title, and the window inside it.
 
 use crate::accounts::{AccountLink, AccountsSetup};
-use crate::assistant_model::AssistantSetup;
 use crate::env::Env;
 use crate::extensions::ExtensionLink;
 use crate::files::load_all;
 use crate::view::View;
 use crate::window::Window;
 use dioxus::prelude::*;
-use settings_app_model::{Arrival, Notice, PageKind, arrival, assistant_model_page, opening_page};
+use settings_app_model::{Arrival, Notice, PageKind, arrival, opening_page};
 use settings_store_fs::{ConfigRoot, Store};
 use settings_types::AppName;
 use std::sync::Arc;
@@ -46,7 +45,6 @@ pub fn App() -> Element {
                 match notice {
                     Notice::OpenPage(slug)
                         if catalogue.page(&slug).is_some()
-                            || PageKind::is_assistant_setup(&slug)
                             || PageKind::is_accounts_setup(&slug) =>
                     {
                         query.set(String::new());
@@ -84,11 +82,8 @@ pub fn App() -> Element {
     );
     let now = appearance();
     let view = View::of(&catalogue, &query(), &page());
-    let assistant_setup = PageKind::is_assistant_setup(&page());
     let accounts_setup = PageKind::is_accounts_setup(&page());
-    let title = if assistant_setup {
-        assistant_model_page().label().to_owned()
-    } else if accounts_setup {
+    let title = if accounts_setup {
         crate::copy::common::ACCOUNTS.to_owned()
     } else {
         view.current
@@ -104,9 +99,7 @@ pub fn App() -> Element {
             material: Material::Window,
             window: WindowFrame::titlebar(title, true),
             style { {crate::STYLE} }
-            if assistant_setup {
-                AssistantSetup {}
-            } else if accounts_setup {
+            if accounts_setup {
                 AccountsSetup {}
             } else {
                 Window { page, query, files, view }

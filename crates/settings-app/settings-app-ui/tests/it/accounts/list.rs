@@ -108,7 +108,7 @@ fn resting_the_pointer_on_an_app_names_the_services_it_uses() {
             .clone()
             .granting("g3", "Companion can use Language model")
             .granted_on("g3", "2026-10-08", "always")
-            .granting("g4", "Companion can use Speech");
+            .granting("g4", "Companion can use Contacts");
     };
     w.announce(
         ModuleId::Accountd,
@@ -123,7 +123,7 @@ fn resting_the_pointer_on_an_app_names_the_services_it_uses() {
     let at = w.harness.centre(row).expect("the row is laid out");
     w.harness.send(Input::pointer_move(at));
     settle_on_threads(&mut w.harness, "the card", |h| {
-        h.html().contains("Uses Language model, Speech")
+        h.html().contains("Uses Language model, Contacts")
     });
     assert!(
         w.harness

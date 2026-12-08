@@ -1,4 +1,4 @@
-//! AI keys: permits and switches (accountd's rows), and the month's spend (inferd's rows).
+//! A key's permits and switches (accountd's rows).
 
 use super::*;
 
@@ -23,7 +23,7 @@ fn an_ai_key_shows_its_permits_with_revoke_and_revoking_goes_to_accountd() {
             toml::Value::Boolean(true)
         )]
     );
-    assert!(w.syncd.sets().is_empty() && w.inferd.sets().is_empty());
+    assert!(w.syncd.sets().is_empty());
     settle_on_threads(&mut w.harness, "the permit to leave the page", |h| {
         !h.html().contains("Photos allowed: llm")
     });

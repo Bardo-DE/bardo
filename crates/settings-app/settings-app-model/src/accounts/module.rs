@@ -1,27 +1,24 @@
-//! The three modules the Accounts pane reads: which one a row came from, and what each has said.
+//! The two modules the Accounts pane reads: which one a row came from, and what each has said.
 
 use super::sign_in_client::standing_only;
 use crate::Absence;
 use crate::Live;
-use crate::picker::Described;
+use crate::described::Described;
 use settings_types::schema::KeyPath;
 
 /// A live settings module the pane reads. Each holds its own accounts, and a row's action goes
 /// back to the module the row came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ModuleId {
-    /// Identities, AI keys and assistant accounts (with the permits apps hold for them), and
-    /// Tailscale.
+    /// Identities and assistant accounts (with the permits apps hold for them), and Tailscale.
     Accountd,
-    /// The month's spend and cap of the AI accounts accountd lists; it lists no account itself.
-    Inferd,
     /// The accounts sync signed in for itself, with their sync switches.
     Syncd,
 }
 
 impl ModuleId {
     /// Every module, in the order the pane lists their accounts.
-    pub const ALL: [ModuleId; 3] = [ModuleId::Accountd, ModuleId::Inferd, ModuleId::Syncd];
+    pub const ALL: [ModuleId; 2] = [ModuleId::Accountd, ModuleId::Syncd];
 }
 
 /// A row of one module: the same path may be in two modules, so a row is named with its module.
@@ -44,11 +41,10 @@ impl ModuleRow {
 /// What one module has told the pane: nothing yet, why it is not there, or its rows as last read.
 pub type Source = Live<Described>;
 
-/// What the three modules have told the pane.
+/// What the two modules have told the pane.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Sources {
     accountd: Source,
-    inferd: Source,
     syncd: Source,
 }
 
@@ -56,7 +52,6 @@ impl Sources {
     fn slot(&mut self, module: ModuleId) -> &mut Source {
         match module {
             ModuleId::Accountd => &mut self.accountd,
-            ModuleId::Inferd => &mut self.inferd,
             ModuleId::Syncd => &mut self.syncd,
         }
     }
@@ -66,7 +61,6 @@ impl Sources {
     pub fn of(&self, module: ModuleId) -> &Source {
         match module {
             ModuleId::Accountd => &self.accountd,
-            ModuleId::Inferd => &self.inferd,
             ModuleId::Syncd => &self.syncd,
         }
     }

@@ -21,9 +21,6 @@ fn row(name: &str) -> KeySpec {
         section: Section("Account".to_owned()),
         exposure: Exposure::Basic,
         labels: WordLabels::default(),
-        unavailable: BTreeMap::default(),
-        groups: BTreeMap::default(),
-        places: BTreeMap::default(),
         note: None,
         agent: AgentSetting::HandsOff,
     }

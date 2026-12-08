@@ -6,7 +6,7 @@ mod programs;
 mod step;
 
 use super::*;
-use crate::picker::Described;
+use crate::described::Described;
 use settings_types::schema::{
     ActionLabel, ActionWeight, AgentSetting, Exposure, Help, KeyKind, KeyPath, KeySpec, Label,
     LiveAction, Note, Page, Section,
@@ -29,9 +29,6 @@ fn spec(path: &str, label: &str, kind: KeyKind) -> KeySpec {
         section: Section("Screen".to_owned()),
         exposure: Exposure::Basic,
         labels: settings_types::schema::WordLabels::default(),
-        unavailable: BTreeMap::default(),
-        groups: BTreeMap::default(),
-        places: BTreeMap::default(),
         note: None,
         agent: AgentSetting::HandsOff,
     }

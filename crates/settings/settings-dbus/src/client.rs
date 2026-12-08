@@ -153,7 +153,7 @@ impl LiveClient {
     /// # Errors
     ///
     /// Returns [`LiveError::NotPermitted`] when the caller is not the Settings role,
-    /// [`LiveError::UnknownKey`], [`LiveError::BadValue`] or [`LiveError::Unavailable`] when the
+    /// [`LiveError::UnknownKey`] or [`LiveError::BadValue`] when the
     /// module refuses the value, and another [`LiveError`] when the call fails.
     pub async fn set(&self, key: &KeyPath, value: &toml::Value) -> Result<(), LiveError> {
         let wire = to_wire(value)?;

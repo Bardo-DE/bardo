@@ -1,4 +1,4 @@
-//! Why a live pane (the model picker, the Accounts pane, the updates page, a system page) is not
+//! Why a live pane (the Accounts pane, the updates page, a system page) is not
 //! there. A fact only: each pane's copy says it in its own words.
 
 /// Why a live pane is not there.

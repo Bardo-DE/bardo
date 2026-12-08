@@ -92,11 +92,7 @@ fn foreign_tables_reach_the_file_spec_as_a_union_over_programs_sharing_it() {
     // Schemas that discovery admits each name a file in their own directory, so two programs
     // sharing a file is built by hand here: the grouping is what is under test.
     let programs = [
-        program(
-            "first",
-            "shared/settings.toml",
-            owned(&["engines", "probe"]),
-        ),
+        program("first", "shared/settings.toml", owned(&["extras", "probe"])),
         program(
             "second",
             "shared/settings.toml",
@@ -114,7 +110,7 @@ fn foreign_tables_reach_the_file_spec_as_a_union_over_programs_sharing_it() {
     };
     assert_eq!(
         foreign_of("shared/settings.toml"),
-        Some(owned(&["engines", "probe", "callers"]))
+        Some(owned(&["extras", "probe", "callers"]))
     );
     assert_eq!(foreign_of("alone/settings.toml"), Some(owned(&[])));
 }

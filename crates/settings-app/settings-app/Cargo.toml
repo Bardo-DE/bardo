@@ -26,7 +26,7 @@ tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macro
 
 [features]
 # `bardo-settings --dev-callers FILE`: the stand-ins a checkout built, named in the person's own rows file,
-# are let in as the desktop's services (accountd, inferd, syncd, the compositor, the shell) at a
+# are let in as the desktop's services (accountd, syncd, the compositor, the shell) at a
 # standing below every real proof. Off by default; the desktop's test jail builds with it, a
 # release build never does.
 dev-callers = ["dep:settings-app-callers", "settings-app-callers/dev-callers"]

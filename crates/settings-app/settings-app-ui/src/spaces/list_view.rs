@@ -63,7 +63,6 @@ fn Listed(ready: SpacesReady, drive: EventHandler<SpacesInput>) -> Element {
                 RemovalSheetView {
                     ask,
                     on: SheetHandlers {
-                        changed: EventHandler::new(move |change| drive.call(SpacesInput::Answer(change))),
                         confirm: EventHandler::new(move |()| drive.call(SpacesInput::Confirm)),
                         cancel: EventHandler::new(move |()| drive.call(SpacesInput::Cancel)),
                     },

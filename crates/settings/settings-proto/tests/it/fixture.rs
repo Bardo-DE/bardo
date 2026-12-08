@@ -1,7 +1,5 @@
 //! A small accounts-like schema the tests check.
 
-use std::collections::BTreeMap;
-
 use settings_proto::LiveSchema;
 use settings_types::schema::{
     ActionLabel, ActionWeight, AgentSetting, Exposure, Help, KeyKind, KeyPath, KeySpec, Label,
@@ -25,9 +23,6 @@ pub fn spec(path: &str, kind: KeyKind, default: toml::Value) -> KeySpec {
         exposure: Exposure::Basic,
         labels: settings_types::schema::WordLabels::default(),
         agent: AgentSetting::HandsOff,
-        unavailable: BTreeMap::default(),
-        groups: BTreeMap::default(),
-        places: BTreeMap::default(),
         note: None,
         control: None,
     }

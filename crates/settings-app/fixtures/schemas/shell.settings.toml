@@ -817,76 +817,6 @@ pattern = "[a-z0-9_-]{1,64}"
 kind = "keyboard_and_shortcuts"
 
 [[key]]
-path = "companion.summon"
-default = "double_tap_command"
-label = "Press ⌘ twice to ask"
-help = "Opens the assistant when you press ⌘ twice."
-section = "Opening"
-exposure = "basic"
-note = "Press the command key twice in a row."
-
-[key.kind]
-kind = "segmented"
-
-[key.kind.v]
-variants = ["double_tap_command", "off"]
-
-[key.page]
-kind = "intelligence"
-
-[[key]]
-path = "companion.in_field"
-default = "prompt"
-label = "In a text field"
-help = "Makes the field the prompt, or opens the launcher."
-section = "Opening"
-exposure = "basic"
-
-[key.kind]
-kind = "segmented"
-
-[key.kind.v]
-variants = ["prompt", "launcher"]
-
-[key.page]
-kind = "intelligence"
-
-[[key]]
-path = "companion.notify"
-default = "needs_you"
-label = "Notify when it needs you"
-help = "Posts a notification when a task is waiting for you."
-section = "Alerts"
-exposure = "basic"
-
-[key.kind]
-kind = "segmented"
-
-[key.kind.v]
-variants = ["needs_you", "never"]
-
-[key.page]
-kind = "intelligence"
-
-[[key]]
-path = "voice.hold_to_talk"
-default = "hold_command"
-label = "Hold ⌘ to talk"
-help = "Listens while ⌘ is held and asks the assistant what it heard."
-section = "Opening"
-exposure = "basic"
-note = "Nothing is heard until you allow the microphone."
-
-[key.kind]
-kind = "segmented"
-
-[key.kind.v]
-variants = ["hold_command", "off"]
-
-[key.page]
-kind = "intelligence"
-
-[[key]]
 path = "wallpaper.picture"
 default = ""
 label = "Picture"
@@ -943,10 +873,3 @@ text = "Dimming warns you before the display turns off. Any input cancels it."
 
 [footnote.page]
 kind = "power"
-
-[[footnote]]
-section = "Opening"
-text = "Press the command key twice to ask, or hold it to talk."
-
-[footnote.page]
-kind = "intelligence"

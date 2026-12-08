@@ -67,13 +67,13 @@ mod tests {
     #[test]
     fn a_foreign_table_is_left_alone_and_a_stray_key_beside_it_is_not() {
         let table: toml::Table = toml::from_str(
-            "version = 1\nstray = 1\n[engines.local]\ncmd = \"x\"\n[probe]\nms = 5\n",
+            "version = 1\nstray = 1\n[extras.local]\ncmd = \"x\"\n[probe]\nms = 5\n",
         )
         .expect("toml");
         let cases = [
-            (tables(&[]), vec!["engines", "probe", "stray"]),
-            (tables(&["engines", "probe"]), vec!["stray"]),
-            (tables(&["engines"]), vec!["probe", "stray"]),
+            (tables(&[]), vec!["extras", "probe", "stray"]),
+            (tables(&["extras", "probe"]), vec!["stray"]),
+            (tables(&["extras"]), vec!["probe", "stray"]),
         ];
         for (foreign, expected) in cases {
             let found = unknown_keys(&table, &[], &foreign);

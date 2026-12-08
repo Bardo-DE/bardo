@@ -1,7 +1,7 @@
 //! Where the schemas and the settings are, read from the environment once, here at the edge.
 
 use base_xdg::Xdg;
-use settings_app_files::{CacheHome, ConfigHome, DataHome, StateHome};
+use settings_app_files::{CacheHome, ConfigHome, DataHome};
 use settings_store_fs::data_dirs_list_from;
 use std::ffi::OsStr;
 use std::path::PathBuf;
@@ -29,19 +29,6 @@ fn config_home_from(xdg: Option<&OsStr>, home: Option<&OsStr>) -> Option<ConfigH
 pub fn config_home() -> Option<ConfigHome> {
     config_home_from(
         std::env::var_os("XDG_CONFIG_HOME").as_deref(),
-        std::env::var_os("HOME").as_deref(),
-    )
-}
-
-/// `$XDG_STATE_HOME`, else `$HOME/.local/state`.
-fn state_home_from(xdg: Option<&OsStr>, home: Option<&OsStr>) -> Option<StateHome> {
-    base_from(xdg, home, ".local/state").map(StateHome)
-}
-
-/// The person's state home, `None` when neither variable is usable.
-pub fn state_home() -> Option<StateHome> {
-    state_home_from(
-        std::env::var_os("XDG_STATE_HOME").as_deref(),
         std::env::var_os("HOME").as_deref(),
     )
 }
@@ -162,7 +149,7 @@ pub fn application_dirs() -> Vec<PathBuf> {
 mod tests {
     use super::{
         application_dirs_from, cache_home_from, config_home_from, data_home_from,
-        intent_dirs_beside, state_home_from, system_data_dirs_from, unique,
+        intent_dirs_beside, system_data_dirs_from, unique,
     };
     use settings_app_files::DataHome;
     use std::ffi::OsStr;
@@ -181,7 +168,6 @@ mod tests {
             Option<&'a str>,
         );
         let config: Home = |xdg, home| config_home_from(xdg, home).map(|h| h.0);
-        let state: Home = |xdg, home| state_home_from(xdg, home).map(|h| h.0);
         let data: Home = |xdg, home| data_home_from(xdg, home).map(|h| h.0);
         let cache: Home = |xdg, home| cache_home_from(xdg, home).map(|h| h.0);
         let cases: &[Case] = &[
@@ -200,21 +186,6 @@ mod tests {
                 Some("/home/ada/.config"),
             ),
             ("config", config, None, None, None),
-            (
-                "state",
-                state,
-                Some("/xdg"),
-                Some("/home/ada"),
-                Some("/xdg"),
-            ),
-            (
-                "state",
-                state,
-                None,
-                Some("/home/ada"),
-                Some("/home/ada/.local/state"),
-            ),
-            ("state", state, None, None, None),
             ("data", data, Some("/xdg"), Some("/home/ada"), Some("/xdg")),
             (
                 "data",
@@ -246,13 +217,6 @@ mod tests {
                 Some(""),
                 Some("/home/ada"),
                 Some("/home/ada/.config"),
-            ),
-            (
-                "state",
-                state,
-                Some("state"),
-                Some("/home/ada"),
-                Some("/home/ada/.local/state"),
             ),
             ("data", data, Some(""), None, None),
             ("config", config, None, Some(""), None),

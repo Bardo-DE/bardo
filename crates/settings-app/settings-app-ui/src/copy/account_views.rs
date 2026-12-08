@@ -31,15 +31,6 @@ pub(crate) const SERVICES: &str = "Services";
 /// The words "Whether apps may use each service of the account.".
 pub(crate) const SERVICES_HELP: &str = "Whether apps may use each service of the account.";
 
-/// The words "Spending".
-pub(crate) const SPENDING: &str = "Spending";
-
-/// The words "This month".
-pub(crate) const THIS_MONTH: &str = "This month";
-
-/// The words "Spent this month".
-pub(crate) const SPENT_THIS_MONTH: &str = "Spent this month";
-
 /// The words "Sync".
 pub(crate) const SYNC: &str = "Sync";
 

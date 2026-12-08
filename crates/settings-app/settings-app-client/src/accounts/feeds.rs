@@ -49,11 +49,10 @@ impl Feed {
     }
 }
 
-/// The three modules' feeds.
+/// The two modules' feeds.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Feeds {
     accountd: Feed,
-    inferd: Feed,
     syncd: Feed,
 }
 
@@ -62,7 +61,6 @@ impl Feeds {
     pub(crate) fn of(&self, module: ModuleId) -> &Feed {
         match module {
             ModuleId::Accountd => &self.accountd,
-            ModuleId::Inferd => &self.inferd,
             ModuleId::Syncd => &self.syncd,
         }
     }

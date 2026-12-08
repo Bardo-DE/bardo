@@ -7,8 +7,7 @@ use action_core::AppRefusal;
 use action_vocab::Value;
 use provenance::Integrity;
 use settings_app_model::{
-    Absence, Account, AccountKey, AccountService, AccountSpend, AccountStatus, AccountsPane,
-    ModuleId, Place,
+    Absence, Account, AccountKey, AccountService, AccountStatus, AccountsPane, ModuleId,
 };
 use settings_types::schema::KeyPath;
 
@@ -18,7 +17,6 @@ fn account(id: &str, label: &str, status: AccountStatus, kinds: &[&str]) -> Acco
         module: ModuleId::Accountd,
         label: label.to_owned(),
         status,
-        place: Place::Elsewhere,
         expires: None,
         sign_in: None,
         provider: None,
@@ -44,7 +42,6 @@ fn account(id: &str, label: &str, status: AccountStatus, kinds: &[&str]) -> Acco
             "Remove account".to_owned(),
         )),
         used_by: Vec::new(),
-        spend: AccountSpend::default(),
     }
 }
 

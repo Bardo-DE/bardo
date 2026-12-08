@@ -1,6 +1,5 @@
 //! What the Settings app asks of the computer, and no more: one `Link` trait per service (the
-//! bus, the portal, NetworkManager, BlueZ, the compositor, accountd, inferd, the actions service, memory and
-//! syncd), the facts they take and return (`settings-app-model`'s), the deadlines every call runs
+//! bus, the portal, NetworkManager, BlueZ, the compositor, accountd and syncd), the facts they take and return (`settings-app-model`'s), the deadlines every call runs
 //! under and the ticks that say "look again".
 //!
 //! The client holds links and never names how they are reached; `settings-app-system` is the real
@@ -11,21 +10,14 @@ pub mod accounts;
 pub mod bluetooth;
 pub mod bus;
 pub mod chooser;
-pub mod computers;
 mod deadline;
 #[cfg(test)]
 mod deadline_tests;
 pub mod displays;
-pub mod engine_install;
-pub mod engines;
 pub mod hot_corners;
-pub mod lending;
-pub mod memory_consent;
 pub mod modules;
 pub mod person;
-pub mod picker;
 pub mod privacy;
-pub mod running;
 pub mod screen_sharing;
 pub mod services;
 pub mod spaces;

@@ -5,7 +5,6 @@ use super::activate::start_one;
 use super::io::{because, confirmed, connect};
 use account_client::AccountClient;
 use account_client_dbus::Bus;
-use inference_client::DbusTransport;
 use settings_app_link::bus::BusSource;
 use settings_app_model::Absence;
 use settings_dbus::SenderName;
@@ -56,16 +55,6 @@ impl Pinned {
     pub fn accounts(&self) -> Result<AccountClient<Bus>, Absence> {
         Ok(AccountClient::over(self.bus()?))
     }
-
-    /// inferd's carrier with every call to inferd (the computers, the engines) sent to the owner
-    /// that was confirmed.
-    ///
-    /// # Errors
-    ///
-    /// As [`Self::bus`].
-    pub fn inference(&self) -> Result<DbusTransport, Absence> {
-        Ok(DbusTransport::over(self.connection.clone()).inference_at(self.unique()?))
-    }
 }
 
 /// The connection and the owner of the service `name`, only when it is already on the bus and
@@ -100,14 +89,4 @@ pub async fn pinned_starting(bus: &BusSource, name: &str) -> Result<Pinned, Abse
         other => other?,
     };
     Ok(Pinned { connection, owner })
-}
-
-/// inferd and its confirmed owner, only when it is already on the bus: asking would start it, and
-/// opening Settings must not. Every call goes to that owner.
-///
-/// # Errors
-///
-/// As [`pinned`].
-pub async fn inferd(bus: &BusSource) -> Result<Pinned, Absence> {
-    pinned(bus, account_wire::names::INFERENCE_BUS).await
 }

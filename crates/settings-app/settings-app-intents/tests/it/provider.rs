@@ -4,7 +4,7 @@ use crate::support::{World, entity, key, text};
 use action_core::{AppRefusal, Preview, UndoFault, Undoable};
 use action_vocab::Value;
 use provenance::Integrity;
-use settings_app_model::{ASSISTANT_MODEL_SLUG, Notice, PageSlug};
+use settings_app_model::{Notice, PageSlug};
 
 const MAGNIFICATION: &str = "dock.magnification";
 const TILE_SIZE: &str = "dock.tile_size_px";
@@ -32,15 +32,14 @@ type Case = (&'static str, Vec<(&'static str, Value)>, &'static str);
 
 #[tokio::test(flavor = "multi_thread")]
 async fn opening_a_page_tells_the_window() {
-    let cases: [Case; 4] = [
+    let cases: [Case; 3] = [
         ("settings.page.show", vec![("page", page("dock"))], "dock"),
         (
             "settings.page.show",
-            vec![("page", page(ASSISTANT_MODEL_SLUG))],
-            ASSISTANT_MODEL_SLUG,
+            vec![("page", page("software-update"))],
+            "software-update",
         ),
         ("settings.accounts.open", vec![], "accounts"),
-        ("settings.intelligence.open", vec![], "intelligence"),
     ];
     for (action, args, shown) in cases {
         let world = world(&format!("open-{shown}")).await;

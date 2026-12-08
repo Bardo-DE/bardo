@@ -278,9 +278,6 @@ mod tests {
                 exposure: Exposure::Basic,
                 labels: WordLabels::default(),
                 agent: AgentSetting::default(),
-                unavailable: std::collections::BTreeMap::default(),
-                groups: std::collections::BTreeMap::default(),
-                places: std::collections::BTreeMap::default(),
                 note: None,
                 control: None,
             }],
@@ -296,7 +293,7 @@ mod tests {
         ));
         let _ = std::fs::remove_dir_all(&dir);
         let mut schema = sample();
-        schema.key[0].path = KeyPath("computer_use.enabled".to_owned());
+        schema.key[0].path = KeyPath("privacy.share_usage".to_owned());
         schema.key[0].agent = AgentSetting::Settable;
         write_schema(&schema, &dir).unwrap();
         assert_eq!(discover(std::slice::from_ref(&dir)), Vec::new());

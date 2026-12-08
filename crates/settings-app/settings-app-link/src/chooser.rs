@@ -1,7 +1,7 @@
 //! A folder or a picture chosen by the person in the desktop's own chooser, never typed.
 //!
-//! The chooser is the file chooser portal: the one way a Strata they already have is pointed at,
-//! and the one way a wallpaper is added.
+//! The chooser is the file chooser portal: the way a Hot Corners item's file or folder and a
+//! wallpaper are chosen.
 
 use settings_app_model::Work;
 use std::fmt::Debug;

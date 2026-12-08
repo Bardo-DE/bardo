@@ -38,9 +38,6 @@ fn corner_key(path: &str) -> KeySpec {
         exposure: Exposure::Advanced,
         labels: settings_types::schema::WordLabels::default(),
         agent: settings_types::schema::AgentSetting::default(),
-        unavailable: std::collections::BTreeMap::default(),
-        groups: std::collections::BTreeMap::default(),
-        places: std::collections::BTreeMap::default(),
         note: None,
     }
 }

@@ -5,7 +5,7 @@
 //! reported in [`Loaded::invalid`]; a key no row names is reported in [`Loaded::unknown`].
 //!
 //! This is the lenient read of a file whose keys are a flat table of rules rather than a serde
-//! document (`agent.*`, `memory.*`, `computer_use.*`): the same [`Loaded`] comes out as for any other
+//! document: the same [`Loaded`] comes out as for any other
 //! settings file.
 
 use crate::lenient::{InvalidKey, Loaded, UnknownKey};
@@ -39,7 +39,7 @@ pub enum Rule<T> {
 /// One key of the table.
 #[derive(Debug)]
 pub struct RuleKey<T> {
-    /// The dotted key path (`agent.budget.spend_microusd`).
+    /// The dotted key path (`dock.tile_size_px`).
     pub path: &'static str,
     /// What the key takes.
     pub rule: Rule<T>,

@@ -5,7 +5,6 @@
 use crate::handover::HandsOver;
 use crate::spaces_fakes::{Fakes, serve, serve_unnamed};
 use base_testkit::PrivateBus;
-use memory_core::Removal;
 use settings_app_link::bus::{BusSource, Vouch};
 use settings_app_link::spaces::SpacesLink;
 use settings_app_model::SpaceKey;
@@ -29,7 +28,7 @@ struct World {
 
 async fn world(_name: &str) -> World {
     let bus = PrivateBus::start();
-    let original = serve(&bus, &[("space-1", "Trip")], true).await;
+    let original = serve(&bus, &[("space-1", "Trip")]).await;
     let successor = serve_unnamed(&bus, &[("space-9", "Imposter")]).await;
     let (check, armed) = HandsOver::new(
         ACCOUNTS,
@@ -97,7 +96,7 @@ async fn a_removal_goes_to_the_program_that_was_checked() {
     assert_eq!(first.len(), 1);
     w.armed.store(true, Ordering::SeqCst);
     w.link
-        .remove(SpaceKey("space-1".to_owned()), Removal::KEEP_ALL)
+        .remove(SpaceKey("space-1".to_owned()))
         .await
         .expect("removed");
     assert_eq!(
@@ -107,10 +106,7 @@ async fn a_removal_goes_to_the_program_that_was_checked() {
     );
     assert_eq!(
         w.original.asked(),
-        [
-            r#"memory space-1 {"memories":"move_to_apps","history":"keep"}"#.to_owned(),
-            "registry remove space-1".to_owned(),
-        ],
+        ["registry remove space-1".to_owned()],
         "the program checked was asked"
     );
     assert!(

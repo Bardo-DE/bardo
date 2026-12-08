@@ -22,7 +22,7 @@ pub enum LiveSchemaError {
     /// The text is not JSON of the live schema shape.
     #[error("the schema is not valid JSON of the live schema shape: {0}")]
     Parse(String),
-    /// Section 9.7: an `accounts.`, `ai.`, ... key can never be marked agent-settable.
+    /// Section 9.7: an `accounts.`, `privacy.`, ... key can never be marked agent-settable.
     #[error("key {} is under a never-agent-settable prefix but is marked agent = \"settable\"", .0.0)]
     NeverSettable(KeyPath),
     /// A key path is listed twice.

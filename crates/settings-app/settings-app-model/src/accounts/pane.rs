@@ -5,13 +5,12 @@ use super::day::CalendarDay;
 use super::grant::{AccountPermission, GrantFact, GrantScope, grant_path};
 use super::model::{
     Account, AccountExpiry, AccountKey, AccountProvider, AccountService, AccountStatus,
-    AccountSync, AccountsPane, Place, SyncAdd,
+    AccountSync, AccountsPane, SyncAdd,
 };
 use super::module::{ModuleId, ModuleRow};
-use super::rows::{CLIENTS, LLM, PREFIX, Row, SYNC_ADD, action_name, classify, sign_in_of};
+use super::rows::{CLIENTS, PREFIX, Row, SYNC_ADD, action_name, classify, sign_in_of};
 use super::sign_in_client::{SignInClient, wait_for_keys};
-use super::spend::{AccountSpend, Cents};
-use crate::picker::Described;
+use crate::described::Described;
 use account_core::SignInWay;
 use account_sheet::ProviderGroup;
 use settings_types::schema::{KeyKind, KeyPath};
@@ -29,31 +28,19 @@ impl Account {
             || self.remove.as_ref().is_some_and(|(p, _)| p == path)
     }
 
-    /// Whether this is a language-model runtime on this computer.
-    #[must_use]
-    pub fn is_local_runtime(&self) -> bool {
-        self.place == Place::ThisComputer && self.services.iter().any(|s| s.kind == LLM)
-    }
-
-    /// Drops the rows the account's state makes no sense for, whatever the module sent: a
-    /// program on this computer has nothing to sign in to, and an assistant that is not signed in
-    /// has nothing to sign out of.
+    /// Drops the rows the account's state makes no sense for, whatever the module sent: an
+    /// assistant that is not signed in has nothing to sign out of.
     fn keep_offered_rows(&mut self) {
-        if self.place == Place::ThisComputer {
-            self.reauth = None;
-        }
         if self.status == AccountStatus::NeedsLogin {
             self.sign_out = None;
         }
     }
 
     /// The group the account's own rows put it in, when the module sent no `group` row: the
-    /// assistants that sign themselves in, then what runs on this computer, then the rest.
+    /// assistants that sign themselves in, then the rest.
     fn fallback_group(&self) -> ProviderGroup {
         if self.sign_in == Some(SignInWay::Agent) {
             ProviderGroup::Agent
-        } else if self.place == Place::ThisComputer {
-            ProviderGroup::Intelligence
         } else {
             ProviderGroup::Internet
         }
@@ -66,27 +53,21 @@ fn group_of(word: &str) -> Option<ProviderGroup> {
 }
 
 /// The account with `key`, whichever module listed it: an account is its key alone. A key no
-/// module has listed yet starts an account of `module`, except for inferd, which only adds the
-/// month's spend to accounts accountd listed: its rows for any other key are left out, so a
-/// stray row never makes an account.
+/// module has listed yet starts an account of `module`.
 fn account_of<'a>(
     accounts: &'a mut Vec<Account>,
     module: ModuleId,
     key: &AccountKey,
-) -> Option<&'a mut Account> {
+) -> &'a mut Account {
     let at = accounts
         .iter()
         .position(|account| &account.key == key)
-        .or_else(|| {
-            if module == ModuleId::Inferd {
-                return None;
-            }
+        .unwrap_or_else(|| {
             accounts.push(Account {
                 key: key.clone(),
                 module,
                 label: key.id().to_owned(),
                 status: AccountStatus::Ok,
-                place: Place::default(),
                 expires: None,
                 sign_in: None,
                 provider: None,
@@ -99,11 +80,10 @@ fn account_of<'a>(
                 sign_out: None,
                 remove: None,
                 used_by: Vec::new(),
-                spend: AccountSpend::default(),
             });
-            Some(accounts.len() - 1)
-        })?;
-    accounts.get_mut(at)
+            accounts.len() - 1
+        });
+    &mut accounts[at]
 }
 
 impl AccountsPane {
@@ -114,8 +94,7 @@ impl AccountsPane {
     }
 
     /// The pane the modules' rows make together: each module's accounts in its own order,
-    /// accountd's first. Accountd's and inferd's rows with the same key are one account: inferd's
-    /// are read after accountd's, and only for the accounts accountd listed.
+    /// accountd's first. Rows with the same key in two modules are one account.
     pub fn of_modules<'a>(
         modules: impl IntoIterator<Item = (ModuleId, &'a Described)>,
     ) -> AccountsPane {
@@ -161,13 +140,10 @@ impl AccountsPane {
             let Some((key, row)) = classify(module, spec, described) else {
                 continue;
             };
-            let Some(account) = account_of(&mut pane.accounts, module, &key) else {
-                continue;
-            };
+            let account = account_of(&mut pane.accounts, module, &key);
             match row {
                 Row::Label(label) => label.clone_into(&mut account.label),
                 Row::State(word) => account.status = AccountStatus::of(word),
-                Row::Place(word) => account.place = Place::of(word),
                 Row::SignIn(word) => account.sign_in = sign_in_of(word),
                 Row::Provider(id) => {
                     account.provider = Some(AccountProvider {
@@ -231,8 +207,6 @@ impl AccountsPane {
                     scope: None,
                 }),
                 Row::UsedBy(app) => account.used_by.push(app.to_owned()),
-                Row::SpendMonth(word) => account.spend.spent = Cents::parse(word),
-                Row::SpendCap(word) => account.spend.cap = Cents::parse(word),
                 Row::Reauth => account.reauth = Some((spec.path.clone(), action_name(spec))),
                 Row::SignOut => account.sign_out = Some((spec.path.clone(), action_name(spec))),
                 Row::Remove => account.remove = Some((spec.path.clone(), action_name(spec))),
@@ -250,11 +224,6 @@ impl AccountsPane {
                 }
             }
         }
-    }
-
-    /// The language-model runtimes on this computer, in the module's order: running or not.
-    pub fn local_runtimes(&self) -> impl Iterator<Item = &Account> {
-        self.accounts.iter().filter(|a| a.is_local_runtime())
     }
 
     /// The accounts of `group`, in the module's order.

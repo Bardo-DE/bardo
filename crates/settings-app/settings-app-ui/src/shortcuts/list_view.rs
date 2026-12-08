@@ -3,7 +3,7 @@
 
 use super::pane::{Pane, use_pane};
 use super::row_view::ShortcutLine;
-use crate::copy::sharing::CANCEL;
+use crate::copy::common::CANCEL;
 use crate::copy::shortcuts::{REPLACE, group_title, problem_line, replace_words};
 use dioxus::prelude::*;
 use settings_app_model::{ShortcutSection, ShortcutsInput, replace_question};

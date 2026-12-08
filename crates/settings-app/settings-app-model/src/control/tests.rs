@@ -3,7 +3,6 @@ use settings_types::schema::{
     ActionLabel, ActionWeight, AgentSetting, Exposure, Help, KeyKind, KeyPath, KeySpec, Label,
     LiveAction, Page, Section, WordLabels,
 };
-use std::collections::BTreeMap;
 use toml::Value;
 
 fn spec(kind: KeyKind, default: Value) -> KeySpec {
@@ -20,9 +19,6 @@ fn spec(kind: KeyKind, default: Value) -> KeySpec {
         exposure: Exposure::Basic,
         labels: WordLabels::default(),
         agent: AgentSetting::default(),
-        unavailable: BTreeMap::default(),
-        groups: BTreeMap::default(),
-        places: BTreeMap::default(),
         note: None,
     }
 }

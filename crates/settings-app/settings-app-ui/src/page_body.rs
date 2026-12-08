@@ -3,17 +3,13 @@
 
 use crate::accounts::AccountsPane;
 use crate::advanced_view::AdvancedView;
-use crate::assistant_model::AssistantModelPane;
-use crate::assistants::Assistants;
 use crate::bluetooth::BluetoothPane;
 use crate::displays::DisplaysPane;
 use crate::dock_preview::DockPreview;
-use crate::env::Env;
 use crate::extensions::ExtensionsPane;
 use crate::files::{Edit, Files};
 use crate::hero_view::HeroView;
 use crate::hot_corners::HotCorners;
-use crate::picker::{LocalRuntimes, ModelPicker, show_reason};
 use crate::privacy::PrivacyPane;
 use crate::screen_sharing::ScreenSharingPane;
 use crate::section_view::SectionView;
@@ -36,7 +32,6 @@ pub(crate) fn PageBody(
     onedit: EventHandler<Edit>,
     on_open: EventHandler<String>,
 ) -> Element {
-    let env = use_context::<Env>();
     let advanced = advanced_sections(&page);
     rsx! {
         if page.kind.traits().hero {
@@ -47,7 +42,7 @@ pub(crate) fn PageBody(
                 Block::Section(section) => rsx! {
                     SectionView { key: "{section.title}", section, hits: hits.clone(), files, onedit }
                 },
-                Block::Pane(pane) => mount(pane, &page, &env, files),
+                Block::Pane(pane) => mount(pane, &page, files),
                 Block::StyleNotes => rsx! { StyleNotesLine {} },
                 Block::HotCorners(entries) => rsx! { HotCorners { entries, files, onedit } },
             }
@@ -65,7 +60,7 @@ pub(crate) fn PageBody(
 }
 
 /// The pane that fills `pane`'s rows; `page` is the page it is on.
-fn mount(pane: LivePane, model: &PageModel, env: &Env, files: Signal<Files>) -> Element {
+fn mount(pane: LivePane, model: &PageModel, files: Signal<Files>) -> Element {
     match pane {
         LivePane::Accounts => rsx! { AccountsPane {} },
         LivePane::Privacy => rsx! { PrivacyPane {} },
@@ -73,14 +68,10 @@ fn mount(pane: LivePane, model: &PageModel, env: &Env, files: Signal<Files>) -> 
         LivePane::Spaces => rsx! { SpacesPane {} },
         LivePane::Shortcuts => rsx! { ShortcutsPane {} },
         LivePane::SoftwareUpdate => rsx! { SoftwareUpdatePane {} },
-        LivePane::AssistantModel => rsx! { AssistantModelPane {} },
         LivePane::Wifi => rsx! { WifiPane {} },
         LivePane::Bluetooth => rsx! { BluetoothPane {} },
         LivePane::Displays => rsx! { DisplaysPane {} },
         LivePane::Extensions => rsx! { ExtensionsPane {} },
-        LivePane::Assistants => rsx! { Assistants {} },
-        LivePane::LocalRuntimes => rsx! { LocalRuntimes {} },
         LivePane::DockPreview => rsx! { DockPreview { page: model.clone(), files } },
-        LivePane::ModelPicker => rsx! { ModelPicker { reasons: show_reason(env, &files()) } },
     }
 }

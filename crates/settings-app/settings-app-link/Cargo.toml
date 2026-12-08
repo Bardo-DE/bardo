@@ -9,11 +9,8 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-tailscale-types = {path = "../../network/tailscale-types"}
 account-wire = {path = "../../accounts/account-wire"}
 compositor-dbus = { path = "../../compositor/compositor-dbus" }
-inference-dbus = {path = "../../inference/inference-dbus"}
-memory-core = {path = "../../memory/memory-core"}
 settings-app-model = {path = "../settings-app-model"}
 settings-dbus = { path = "../../settings/settings-dbus", features = ["tokio"] }
 settings-proto = { path = "../../settings/settings-proto" }

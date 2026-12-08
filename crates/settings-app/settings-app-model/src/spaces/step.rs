@@ -1,10 +1,7 @@
-//! The Spaces list's one transition: `(state, input) -> (state, effects)`. Remove asks first; what
-//! the answer sends goes to memory before the registry is asked to remove the Space.
+//! The Spaces list's one transition: `(state, input) -> (state, effects)`. Remove asks first.
 
-use super::removal::{RemovalAsk, RemovalInput};
 use crate::Absence;
 use crate::Live;
-use memory_core::Removal;
 
 /// A desktop-wide Space's id, as the registry names it.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -17,6 +14,23 @@ pub struct SpaceRow {
     pub id: SpaceKey,
     /// What the person called it.
     pub name: String,
+}
+
+/// What is asked of the person about a Space's removal.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RemovalAsk {
+    /// The Space.
+    pub space: SpaceKey,
+    /// Its name, as the person called it.
+    pub name: String,
+}
+
+impl RemovalAsk {
+    /// The question for `space`.
+    #[must_use]
+    pub fn of(space: SpaceKey, name: String) -> RemovalAsk {
+        RemovalAsk { space, name }
+    }
 }
 
 /// A list that is there.
@@ -59,8 +73,6 @@ pub enum SpacesInput {
     Found(Result<Vec<SpaceRow>, Absence>),
     /// The person pressed Remove on a Space.
     AskRemove(SpaceKey),
-    /// The person answered the question.
-    Answer(RemovalInput),
     /// The person confirmed the removal.
     Confirm,
     /// The person called the removal off.
@@ -72,13 +84,10 @@ pub enum SpacesInput {
 /// What the caller must do.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SpacesEffect {
-    /// Tell memory what becomes of the Space's memories and history, then ask the registry to
-    /// remove the Space, in that order.
+    /// Ask the registry to remove the Space.
     Remove {
         /// The Space.
         space: SpaceKey,
-        /// The person's choice.
-        removal: Removal,
     },
     /// Read the registry again.
     Reload,
@@ -125,18 +134,11 @@ fn ready_step(mut ready: SpacesReady, input: SpacesInput) -> (SpacesReady, Vec<S
                     RemovalStage::Asking(RemovalAsk::of(row.id.clone(), row.name.clone()))
                 });
         }
-        SpacesInput::Answer(change) => {
-            ready.stage = match ready.stage {
-                RemovalStage::Asking(ask) => RemovalStage::Asking(ask.after(change)),
-                other => other,
-            };
-        }
         SpacesInput::Confirm => {
             ready.stage = match ready.stage {
                 RemovalStage::Asking(ask) => {
                     effects.push(SpacesEffect::Remove {
                         space: ask.space.clone(),
-                        removal: ask.removal(),
                     });
                     RemovalStage::Removing(ask.space)
                 }

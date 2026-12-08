@@ -7,7 +7,6 @@ use settings_types::schema::{
     AgentSetting, Exposure, FilePath, ForeignTables, Help, KeyKind, KeyPath, KeySpec, Label, Page,
     Section, WordLabels,
 };
-use std::collections::BTreeMap;
 use toml::Value;
 
 const TMP: &str = env!("CARGO_TARGET_TMPDIR");
@@ -26,9 +25,6 @@ pub(crate) fn key(path: &str, kind: KeyKind, default: Value) -> KeySpec {
         exposure: Exposure::Basic,
         labels: WordLabels::default(),
         agent: AgentSetting::default(),
-        unavailable: BTreeMap::default(),
-        groups: BTreeMap::default(),
-        places: BTreeMap::default(),
         note: None,
     }
 }

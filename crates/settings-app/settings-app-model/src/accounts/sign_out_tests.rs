@@ -2,7 +2,7 @@
 
 use super::tests::{action, apply, fixed, path, row, state_of};
 use super::*;
-use crate::picker::Described;
+use crate::described::Described;
 use settings_types::schema::ActionWeight;
 use std::collections::BTreeMap;
 

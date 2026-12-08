@@ -7,7 +7,7 @@ use crate::copy::accounts::{removal, secret_standing};
 use dioxus::prelude::*;
 use settings_app_model::{ClientValue, HoldCounts, RemovalQuestion, SyncHold};
 use settings_types::schema::ActionWeight;
-use ui_components::components::controls::button_model::{Answers, Bezel, ImagePosition};
+use ui_components::components::controls::button_model::{Answers, ImagePosition};
 use ui_components::components::overlays::alert_model::{AlertButton, AlertRole, AlertStyle};
 use ui_components::prelude::*;
 use ui_components::style::tokens::control_size::ControlSize;
@@ -52,22 +52,7 @@ pub(super) fn ActionButton(
     }
 }
 
-/// The quiet button on an account's row that opens the account, named by it ("Manage Home
-/// cloud").
-#[component]
-pub(crate) fn OpenButton(label: String, subject: String, onpress: EventHandler<()>) -> Element {
-    rsx! {
-        Button {
-            common: spoken(&label, &subject),
-            label,
-            bezel: Bezel::Inline,
-            size: ControlSize::Small,
-            onclick: move |_| onpress.call(()),
-        }
-    }
-}
-
-/// The question before an account is removed or an assistant signed out: a critical alert whose
+/// The question before an account is removed: a critical alert whose
 /// destructive button is never the default, so Return keeps the account signed in.
 #[component]
 pub(super) fn RemoveAlert(

@@ -13,7 +13,6 @@ updater-dbus = { path = "../../updater/updater-dbus" }
 sync-bus = { path = "../../sync/sync-bus" }
 shell-dbus = { path = "../../shell/shell-dbus" }
 portal-dbus = { path = "../../portal/portal-dbus" }
-memory-dbus = { path = "../../memory/memory-dbus" }
 compositor-dbus = { path = "../../compositor/compositor-dbus" }
 account-wire = { path = "../../accounts/account-wire" }
 # `OwnerCheck`, `SenderName` and `Verdict`: the check this crate answers.

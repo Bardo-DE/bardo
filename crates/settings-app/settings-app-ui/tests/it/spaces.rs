@@ -1,7 +1,5 @@
 //! The Spaces page's list over a registry that answers from memory: Remove asks on the sheet
-//! first, the choice reaches the registry as the person made it, and Cancel sends nothing. The
-//! real link's order (memory is told before the registry is asked, and a delete choice with no
-//! memory running goes no further) is tested over a private bus in settings-app-system.
+//! first, and only Remove on the sheet reaches the registry.
 
 use crate::support::Sandbox;
 use crate::support::drive::click;
@@ -54,13 +52,9 @@ fn world(name: &str) -> World {
     World { fake, harness }
 }
 
-/// What the registry was asked to remove, as `space <choice>` in order.
+/// What the registry was asked to remove, in order.
 fn asked(w: &World) -> Vec<String> {
-    w.fake
-        .removals()
-        .into_iter()
-        .map(|(space, removal)| format!("{} {removal:?}", space.0))
-        .collect()
+    w.fake.removals().into_iter().map(|space| space.0).collect()
 }
 
 fn open_sheet(w: &mut World) {
@@ -69,44 +63,29 @@ fn open_sheet(w: &mut World) {
 }
 
 #[test]
-fn the_sheet_opens_on_the_keeping_choices_and_says_its_words() {
+fn the_sheet_opens_and_says_its_words() {
     let mut w = world("spaces-sheet");
     assert!(asked(&w).is_empty());
     open_sheet(&mut w);
     let html = w.harness.html();
     for text in [
         "Remove \u{201c}Trip\u{201d}?",
-        "Its memories move to the apps that saved them.",
-        "Keep its history",
-        "Delete its history",
-        "History is what happened in this Space, like files you saved and messages you sent.",
-        "Delete its memories instead",
+        "This Space will be removed from the desktop.",
     ] {
         assert!(html.contains(text), "{text}");
     }
     assert_eq!(
-        w.harness
-            .attr(".space-sheet [role=\"radio\"]", "aria-checked")
-            .as_deref(),
-        Some("true"),
-        "the first choice is selected"
-    );
-    assert_eq!(
         w.harness.attr(REMOVE, "data-role").as_deref(),
-        Some("normal"),
-        "nothing is lost, so Remove is not destructive"
+        Some("destructive")
     );
 }
 
 #[test]
-fn remove_asks_for_the_keeping_choices_and_the_row_goes() {
+fn remove_asks_the_registry_and_the_row_goes() {
     let mut w = world("spaces-remove");
     open_sheet(&mut w);
     click(&mut w.harness, REMOVE);
     settle(&mut w.harness, "the row to go", |h| h.count(TRIP) == 0);
-    assert_eq!(
-        asked(&w),
-        ["space-1 Removal { memories: MoveToApps, history: Keep }".to_owned()]
-    );
+    assert_eq!(asked(&w), ["space-1".to_owned()]);
     assert_eq!(w.harness.count("[aria-label=\"Remove Work\"]"), 1);
 }

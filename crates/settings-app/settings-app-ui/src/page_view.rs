@@ -4,10 +4,9 @@
 use crate::advanced_view::{AdvancedPage, Level, level_title};
 use crate::env::Env;
 use crate::files::{Edit, Files};
-use crate::memory_consent::MemoryConsent;
 use crate::page_body::PageBody;
 use dioxus::prelude::*;
-use settings_app_model::{Offers, PageModel, PageSlug, holds_memory_settings};
+use settings_app_model::{Offers, PageModel, PageSlug};
 use settings_types::schema::KeyPath;
 use ui_components::prelude::PageHeader;
 
@@ -33,19 +32,6 @@ pub fn PageView(
         move || {
             let client = client.clone();
             async move { client.start(started).await }
-        }
-    });
-    // What waits for the person's word is read each time a page that holds memory settings is
-    // shown, since the file may have been edited by hand since.
-    let consent = use_context::<MemoryConsent>();
-    let holds_memory = env.catalogue.page(&slug).is_some_and(holds_memory_settings);
-    use_future(move || {
-        let consent = consent.clone();
-        async move {
-            if holds_memory {
-                consent.refresh().await;
-                consent.look_at_confinement().await;
-            }
         }
     });
     // The choices of the installed Extensions are read once, when a page that has a key choosing

@@ -1,36 +1,25 @@
 //! The sheet before a Space is removed.
 
-use crate::copy::spaces::{
-    HISTORY_CHOICES, HISTORY_NOTE, flip_label, history_label, removal_body, removal_title,
-};
+use crate::copy::spaces::{REMOVAL_BODY, removal_title};
 use dioxus::prelude::*;
-use settings_app_model::external::HistoryFate;
-use settings_app_model::{RemovalAsk, RemovalInput};
+use settings_app_model::RemovalAsk;
 use ui_components::components::content::label::{LabelRole, LabelStyle};
-use ui_components::components::controls::button_model::{Answers, Bezel};
+use ui_components::components::controls::button_model::Answers;
 use ui_components::components::overlays::sheet_width::SheetWidth;
 use ui_components::prelude::*;
 
 /// What the sheet reports.
 #[derive(Clone, Copy, PartialEq)]
 pub(super) struct SheetHandlers {
-    /// A choice changed.
-    pub changed: EventHandler<RemovalInput>,
     /// Remove was pressed.
     pub confirm: EventHandler<()>,
     /// Cancel was pressed, or Escape.
     pub cancel: EventHandler<()>,
 }
 
-/// The sheet over `ask`: the title, what becomes of the memories, what becomes of the history,
-/// and Remove and Cancel.
+/// The sheet over `ask`: the title and the question, and Remove and Cancel.
 #[component]
 pub(super) fn RemovalSheetView(ask: RemovalAsk, on: SheetHandlers) -> Element {
-    let destructive = ask.destroys();
-    let choices: Vec<Choice<HistoryFate>> = HISTORY_CHOICES
-        .iter()
-        .map(|fate| Choice::new(*fate, history_label(*fate)))
-        .collect();
     rsx! {
         Sheet {
             label: removal_title(&ask.name),
@@ -40,19 +29,7 @@ pub(super) fn RemovalSheetView(ask: RemovalAsk, on: SheetHandlers) -> Element {
             common: Common { id: Some("remove-space".to_owned()), ..Common::default() },
             div { class: "space-sheet", "data-space-sheet": "remove",
                 Label { text: removal_title(&ask.name), role: LabelRole::Primary, style: LabelStyle::Headline }
-                Label { text: removal_body(ask.memories), role: LabelRole::Secondary }
-                Button {
-                    label: flip_label(ask.memories),
-                    bezel: Bezel::Inline,
-                    onclick: move |_| on.changed.call(RemovalInput::FlipMemories),
-                }
-                RadioGroup::<HistoryFate> {
-                    label: crate::copy::spaces::HISTORY,
-                    choices,
-                    value: ask.history,
-                    onchange: move |fate| on.changed.call(RemovalInput::History(fate)),
-                }
-                Label { text: HISTORY_NOTE, role: LabelRole::Tertiary, style: LabelStyle::Footnote }
+                Label { text: REMOVAL_BODY, role: LabelRole::Secondary }
                 div { class: "space-sheet-buttons",
                     Button {
                         label: crate::copy::common::CANCEL,
@@ -61,7 +38,7 @@ pub(super) fn RemovalSheetView(ask: RemovalAsk, on: SheetHandlers) -> Element {
                     }
                     Button {
                         label: crate::copy::common::REMOVE,
-                        destructive,
+                        destructive: true,
                         answers: Answers::Return,
                         onclick: move |_| on.confirm.call(()),
                     }

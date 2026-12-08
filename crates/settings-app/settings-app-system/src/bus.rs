@@ -13,6 +13,6 @@ pub use activate::start;
 pub use attach::{attach, attach_listening, open_once, read_once};
 pub use io::{ToAbsence, absence_of, connect, next_change, next_owner, open, owner_changes};
 pub(crate) use io::{because, said};
-pub use pinned::{Pinned, inferd, pinned, pinned_starting};
+pub use pinned::{Pinned, pinned, pinned_starting};
 pub use system::{is_running, system_connection};
-pub use watch::{every, inferd_owners, next, relay, watch_on, watch_service};
+pub use watch::{every, next, relay, watch_on, watch_service};

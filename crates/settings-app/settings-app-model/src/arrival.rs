@@ -31,14 +31,13 @@ fn account_of(id: &str) -> AccountTarget {
     })
 }
 
-/// The page `text` names, through the UI kit's page table (an id, an alias, the old `app:` form): the
-/// catalogue's page that the table declares under that id, else the hidden first-run step (which
-/// the table resolves but the sidebar does not list), else the accounts step (which only bardo-settings
-/// declares), else a page only the catalogue knows by that slug.
+/// The page `text` names, through the UI kit's page table (an id or an alias): the
+/// catalogue's page that the table declares under that id, else a page only the catalogue knows by
+/// that slug, else the accounts step (which only bardo-settings declares).
 fn page_slug(catalogue: &Catalogue, text: &str) -> Option<PageSlug> {
     let table = PageTable::built_in();
-    let declared = table.resolve(text);
-    declared
+    table
+        .resolve(text)
         .as_ref()
         .and_then(|id| {
             catalogue.pages.iter().find(|model| {
@@ -49,11 +48,6 @@ fn page_slug(catalogue: &Catalogue, text: &str) -> Option<PageSlug> {
         })
         .or_else(|| catalogue.page(&PageSlug(text.to_owned())))
         .map(|model| model.slug.clone())
-        .or_else(|| {
-            declared
-                .map(|id| PageSlug(id.0))
-                .filter(PageKind::is_assistant_setup)
-        })
         .or_else(|| Some(PageSlug(text.to_owned())).filter(PageKind::is_accounts_setup))
 }
 
@@ -105,17 +99,15 @@ mod tests {
     }
 
     #[test]
-    fn the_setup_steps_are_pages() {
-        for slug in ["assistant-model-setup", "accounts-setup"] {
-            assert_eq!(
-                arrival(&Catalogue::default(), &target(&format!("page:{slug}"))),
-                Some(Arrival::Page {
-                    slug: PageSlug(slug.to_owned()),
-                    query: String::new(),
-                }),
-                "{slug}"
-            );
-        }
+    fn the_setup_step_is_a_page() {
+        let slug = "accounts-setup";
+        assert_eq!(
+            arrival(&Catalogue::default(), &target(&format!("page:{slug}"))),
+            Some(Arrival::Page {
+                slug: PageSlug(slug.to_owned()),
+                query: String::new(),
+            }),
+        );
     }
 
     #[test]

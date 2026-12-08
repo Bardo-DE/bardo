@@ -70,7 +70,7 @@ pub fn AccountsPane() -> Element {
     let link = use_context::<AccountLink>();
     use_effect(move || {
         if let (AccountsState::Ready(ready), Some(wanted)) = (state(), link.wanted()) {
-            send.call(wanted.input(&ready.pane));
+            send.call(super::link::input(wanted, &ready.pane));
             link.clear();
         }
     });

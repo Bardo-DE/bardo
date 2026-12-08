@@ -5,10 +5,6 @@
 #   bardo-shell        bardo-shell --write-schema <dir>
 #   mouse-gestures  bardo-mouse-gestures --write-schema <dir>
 #   Bardo       appearance-settings' `write_schema` example (the UI kit has no app binary)
-#   inferd      ../inference/dist/inference.settings.toml (written by hand, no --write-schema yet)
-#   The actions service      ../actions/dist/settings/actions.settings.toml
-#   The memory service     ../memory/memory-settings/schema/memory.settings.toml
-#   Computer use         ../computer-use/dist/settings/computer-use.settings.toml
 #
 # Usage: scripts/gen-fixtures.sh
 set -euo pipefail
@@ -30,7 +26,4 @@ private "$(cargo metadata --format-version 1 --no-deps --manifest-path ../../Car
 
 mkdir -p fixtures/schemas
 cp "$scratch"/out/*.settings.toml fixtures/schemas/
-cp ../inference/dist/inference.settings.toml fixtures/schemas/
-cp ../actions/dist/settings/actions.settings.toml ../memory/memory-settings/schema/memory.settings.toml \
-  ../computer-use/dist/settings/computer-use.settings.toml fixtures/schemas/
 ls -l fixtures/schemas

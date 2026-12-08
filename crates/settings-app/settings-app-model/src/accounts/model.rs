@@ -5,7 +5,6 @@
 use super::grant::AccountPermission;
 use super::module::{ModuleId, ModuleRow, Sources};
 use super::sign_in_client::SignInClient;
-use super::spend::AccountSpend;
 use crate::Absence;
 use account_core::SignInWay;
 use account_sheet::ProviderGroup;
@@ -14,9 +13,6 @@ use settings_types::schema::KeyPath;
 /// Before an id in the key of an account that is syncd's: an id never holds a `/`, so the same
 /// id in two modules is two accounts.
 const SYNC_KEY: &str = "sync/";
-
-/// The `place` row's word for an account that is a program on this computer.
-const THIS_COMPUTER: &str = "this_computer";
 
 /// The word a switch that is on reads as in [`Described::values`](crate::Described).
 pub(super) const ON: &str = "true";
@@ -31,7 +27,7 @@ impl AccountKey {
     pub fn of(module: ModuleId, id: &str) -> AccountKey {
         match module {
             ModuleId::Syncd => AccountKey(format!("{SYNC_KEY}{id}")),
-            ModuleId::Accountd | ModuleId::Inferd => AccountKey(id.to_owned()),
+            ModuleId::Accountd => AccountKey(id.to_owned()),
         }
     }
 
@@ -69,26 +65,6 @@ impl AccountStatus {
             "offline" => AccountStatus::Offline,
             "limited" => AccountStatus::Limited,
             other => AccountStatus::Other(other.to_owned()),
-        }
-    }
-}
-
-/// Where an account lives, as the module's `place` row says.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Place {
-    /// A program on this computer (a local runtime such as Ollama): no sign-in, found by a probe.
-    ThisComputer,
-    /// Anywhere else, and every account whose module says nothing of where it is.
-    #[default]
-    Elsewhere,
-}
-
-impl Place {
-    /// The place the module's word names.
-    pub(super) fn of(word: &str) -> Place {
-        match word {
-            THIS_COMPUTER => Place::ThisComputer,
-            _ => Place::Elsewhere,
         }
     }
 }
@@ -151,8 +127,6 @@ pub struct Account {
     pub label: String,
     /// How it stands.
     pub status: AccountStatus,
-    /// Where it lives.
-    pub place: Place,
     /// When its sign-in ends, for an account whose sign-in expires.
     pub expires: Option<AccountExpiry>,
     /// How it signs in again, from the module's `sign_in` row; none when the row is missing.
@@ -180,9 +154,6 @@ pub struct Account {
     pub remove: Option<(KeyPath, String)>,
     /// The apps using the identity, by the names a person knows them by; read-only.
     pub used_by: Vec<String>,
-    /// This month's cost and the cap, for an account that costs money; empty when the module
-    /// publishes neither.
-    pub spend: AccountSpend,
 }
 
 impl Account {

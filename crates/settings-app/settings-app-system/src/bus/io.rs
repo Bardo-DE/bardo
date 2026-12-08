@@ -4,7 +4,6 @@ use account_client::{LinkError, SpacesError};
 use account_dbus::{BusFailure, classify};
 use base_time::deadline::within;
 use dbus_kit::connect::BusTarget;
-use inference_client::{ClientError, TransportError};
 use settings_app_callers::{RoleCheck, desktop_peers};
 use settings_app_link::bus::{BusSource, Daemon, Vouch, failed, live_absence};
 use settings_app_link::{Deadline, peer};
@@ -59,25 +58,6 @@ impl ToAbsence for zbus::Error {
             BusFailure::NoDaemon => Absence::NotRunning,
             BusFailure::Denied(_) => Absence::NotPermitted,
             BusFailure::Other(_) => failed(self),
-        }
-    }
-}
-
-impl ToAbsence for TransportError {
-    fn absence(&self) -> Absence {
-        match self {
-            TransportError::Unreachable | TransportError::Closed => Absence::NotRunning,
-            TransportError::Denied(_) => Absence::NotPermitted,
-            _ => Absence::Failed,
-        }
-    }
-}
-
-impl ToAbsence for ClientError {
-    fn absence(&self) -> Absence {
-        match self {
-            ClientError::Transport(transport) => transport.absence(),
-            ClientError::InferRefused(_) => Absence::Failed,
         }
     }
 }

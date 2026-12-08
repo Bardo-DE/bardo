@@ -10,47 +10,35 @@ mod absence;
 mod accounts;
 mod advanced;
 mod arrival;
-mod assistant_model;
-mod assistants;
 mod bluetooth;
 mod catalogue;
-mod coding_agents;
-mod computers;
 mod config_file;
 mod control;
+mod described;
 mod discovery;
 mod displays;
-mod engine_install;
-mod engines;
 mod entry;
 mod extensions;
 pub mod external;
 mod file_uri;
-mod first_run;
 mod hot_corners;
 mod layout;
 mod live;
-mod memory_consent;
 mod navigation;
 mod notice;
 #[cfg(test)]
 mod notice_tests;
 mod origin;
-mod outside;
 mod page;
 mod page_kind;
 mod page_traits;
 mod person;
-mod picker;
 mod picture_add;
 mod privacy;
 mod range;
-mod reason;
 mod rows;
-mod running;
 mod screen_sharing;
 mod search;
-mod sharing;
 mod shortcuts;
 mod sidebar_group;
 mod spaces;
@@ -66,23 +54,16 @@ mod work;
 pub use absence::Absence;
 pub use accounts::{
     ACCOUNTS_SETUP_SLUG, Account, AccountExpiry, AccountKey, AccountPermission, AccountProvider,
-    AccountSegment, AccountService, AccountSpend, AccountStatus, AccountSync, AccountTarget,
-    AccountsEffect, AccountsInput, AccountsNotice, AccountsPane, AccountsReady, AccountsState,
-    AddEnd, Ask, Attention, CalendarDay, Cents, ClientText, ClientValue, DatasetName,
-    GrantDecision, GrantScope, GrantSentence, HoldCounts, HoldEffect, HoldInput, Holds, ModuleId,
-    ModuleRow, Place, Reads, ReauthEnd, RemovalQuestion, SignInClient, SignOutEnd, SignedIn,
-    Source, Sources, SpendBar, SpendLine, StorageQuota, SyncAdd, SyncBook, SyncHold, SyncNowEnd,
-    SyncStatus, accounts_row_is_valued, accounts_setup_offer, accounts_step, hold_step, signed_in,
+    AccountSegment, AccountService, AccountStatus, AccountSync, AccountTarget, AccountsEffect,
+    AccountsInput, AccountsNotice, AccountsPane, AccountsReady, AccountsState, AddEnd, Ask,
+    Attention, CalendarDay, ClientText, ClientValue, DatasetName, GrantDecision, GrantScope,
+    GrantSentence, HoldCounts, HoldEffect, HoldInput, Holds, ModuleId, ModuleRow, Reads, ReauthEnd,
+    RemovalQuestion, SetupAction, SetupAvailability, SignInClient, SignOutEnd, SignedIn, Source,
+    Sources, StorageQuota, SyncAdd, SyncBook, SyncHold, SyncNowEnd, SyncStatus,
+    accounts_row_is_valued, accounts_setup_offer, accounts_step, hold_step, signed_in,
 };
 pub use advanced::advanced_name;
 pub use arrival::{Arrival, arrival};
-pub use assistant_model::{
-    ASSISTANT_MODEL_SLUG, ASSISTANT_SETUP_SLUG, SetupAction, SetupAvailability,
-    assistant_model_page, assistant_of, setup_availability,
-};
-pub use assistants::{
-    ModelOffer, PlaceRef, PlacesEffect, PlacesInput, PlacesState, known_of, offers_for, places_step,
-};
 pub use bluetooth::{
     BLUETOOTH_SLUG, BatteryLevel, BtAddress, BtAsking, BtDevice, BtDeviceWire, BtEffect, BtInput,
     BtKind, BtLink, BtReady, BtState, BtStatus, PairingAnswer, PairingAsk, PairingCode,
@@ -90,19 +71,9 @@ pub use bluetooth::{
     is_under_adapter,
 };
 pub use catalogue::{Catalogue, FileSpec, PageModel, SectionModel};
-pub use coding_agents::{
-    AddAction, AddForm, AddRefusal, AgentOffer, AgentReason, AgentWord, CHOOSE_DIRECTLY_KEY,
-    Candidate, FoundAgent, GROUP_KEY, Listing, Presence, RemoveQuestion, Request, Step,
-    WORD_PREFIX, offers as agent_offers, removal_of, unlisted_found, with_agents,
-};
-pub use computers::{
-    AddList, ComputerRow, ComputersEffect, ComputersFound, ComputersInput, ComputersReady,
-    ComputersReason, ComputersState, KeyField, NAME_MOST, NewServer, ServerDraft, ServerEdit,
-    ServerFault, ServerForm, ServerModel, ServerModels, ServerPhase, ServerReach, ServerRefusal,
-    computers_step, server_models,
-};
 pub use config_file::ConfigFile;
 pub use control::{Control, FileOnly};
+pub use described::Described;
 pub use discovery::{Discovery, ProgramSchema, admit_scans};
 pub use displays::{
     ArrangeSide, Brightness, BrightnessList, DISPLAYS_SLUG, DisplayChange, DisplayEdit,
@@ -111,24 +82,12 @@ pub use displays::{
     RefreshMilliHz, ScaleMilli, default_scale, displays_page, displays_step, looks_like, mode_at,
     mode_sizes, native_size, place_beside, side_of,
 };
-pub use engine_install::{
-    EngineAction, EngineBrief, EngineFailure, EngineMatter, EngineOffer, EngineOfferEffect,
-    EngineOfferInput, EngineOfferState, EngineRef, EngineRow, EngineStanding, EngineWay,
-    InstallScope, engine_brief, engine_named, engine_offer_step,
-};
-pub use engines::{
-    EnginesEffect, EnginesInput, EnginesState, InstallAdvice, LLAMA_CPP_ID, ListedEngine, LlamaCpp,
-    PROGRAMS_SECTION, Program, ProgramRow, Programs, ProgramsEffect, ProgramsInput, ProgramsPane,
-    Restart, Restarted, SetupNote, StartStanding, engines_step, install_advice, llama_cpp_of,
-    program_rows, programs_step, setup_note,
-};
 pub use entry::KeyEntry;
 pub use extensions::{
     EXTENSIONS_SLUG, ExtensionGroup, ExtensionKind, ExtensionList, ExtensionRow, ExtensionStanding,
     ExtensionTrouble, InstalledExtensions, Offer, Offers, extensions_page, stray_word,
 };
 pub use file_uri::path_of_file_uri;
-pub use first_run::{FirstRun, FirstRunEffect, FirstRunInput, Runtime, Stage, first_run_step};
 pub use hot_corners::{
     Corner, CornerAsk, CornerChoice, CornerMenuLine, HOT_CORNERS_CONTROL, HotActionChoice,
     HotActionGroup, HotAddFault, HotApp, HotBinding, HotDesk, HotDo, HotItem, HotKeys, HotKnown,
@@ -139,27 +98,13 @@ pub use hot_corners::{
 };
 pub use layout::{Block, advanced_sections, basic_sections, blocks};
 pub use live::Live;
-pub use memory_consent::{
-    Confinement, ConsentState, KeptValue, MEMORY_SECTION, SettingPair, Trouble,
-    holds_memory_settings, is_memory_setting, kept_value, tells_confinement, to_confirm,
-};
 pub use navigation::{landing, opening_page, visible_pages};
 pub use notice::{Inbox, Notice, Outbox, Receiver, WindowGoneError, inbox};
 pub use origin::{OriginRule, SchemaOrigin};
-pub use outside::{
-    AGENTS_OWN, Assistant, Entry, assistants_of, model_choice, model_menu, model_word, way_choice,
-    way_menu,
-};
 pub use page::PageSlug;
 pub use page_kind::PageKind;
 pub use page_traits::{Body, LivePane, PageTraits};
 pub use person::{Person, passwd_name};
-pub use picker::{
-    Applying, AutoPool, AwaitingAccount, Busy, Choice, ChoiceGap, ChoiceSection, Clearing,
-    Described, Gate, KindRows, Loading, LocalAsk, LocalEngine, LocalModel, LocalView, MenuLine,
-    ModelRow, PickLabel, PickerEffect, PickerInput, PickerState, PoolEntry, PoolGroup, PoolHeading,
-    PoolStanding, PoolWrite, Ready, TurnOn, loading_of, picker_row_is_choice, step,
-};
 pub use picture_add::AddOutcome;
 pub use privacy::{
     ALLOWED_WORD, CellKind, DENIED_WORD, DesktopApp, EntryVisibility, PowerCell, PowerStanding,
@@ -167,12 +112,7 @@ pub use privacy::{
     PrivacyState, ProgramBook, ProgramLook, ProgramSubject, SubjectKind, privacy_step,
 };
 pub use range::{Number, Range};
-pub use reason::Reason;
 pub use rows::Columns;
-pub use running::{
-    ModelRun, RunAction, RunBoard, RunEffect, RunInput, RunPane, RunRowView, RunStanding,
-    running_step,
-};
 pub use screen_sharing::{
     APP_ID_MAX, GRANTS_MAX, ScreenGrant, ScreenGrantRow, ScreenSharingEffect, ScreenSharingInput,
     ScreenSharingReady, ScreenSharingState, ShareLength, allow_candidates, screen_grants_of,
@@ -181,9 +121,6 @@ pub use screen_sharing::{
 pub use search::{Found, Hit, Rank, Search, search};
 /// Whether an agent may set a key: the UI kit's own type, carried by each `KeySpec`.
 pub use settings_types::schema::AgentSetting;
-pub use sharing::{
-    Existing, LendFailure, SHARING_KEY, Sharing, SharingEffect, SharingInput, sharing_step,
-};
 pub use shortcuts::{
     KeymapLayer, KeymapText, KeymapTexts, MachineLayer, Origin, ReplaceQuestion, ShortcutGroup,
     ShortcutProblem, ShortcutRow, ShortcutSection, ShortcutsEffect, ShortcutsInput, ShortcutsState,
@@ -191,8 +128,8 @@ pub use shortcuts::{
 };
 pub use sidebar_group::{SidebarGroup, sidebar_groups};
 pub use spaces::{
-    RemovalAsk, RemovalInput, RemovalStage, SpaceKey, SpaceRow, SpacesEffect, SpacesInput,
-    SpacesReady, SpacesState, needs_memory, spaces_step,
+    RemovalAsk, RemovalStage, SpaceKey, SpaceRow, SpacesEffect, SpacesInput, SpacesReady,
+    SpacesState, spaces_step,
 };
 pub use style_notes::{NoteRow, StyleFile, StyleNote, StyleNotes, StyleOwner};
 pub use text_form::{TextFault, show_value};

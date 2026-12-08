@@ -1,8 +1,8 @@
 //! What every flow starts from: a client builder over no bus, with its files in a folder nothing
 //! reads or writes.
 
-use settings_app_client::{ClientBuilder, ClientHomes};
-use settings_app_files::{CacheHome, ConfigHome, DataHome};
+use settings_app_client::ClientBuilder;
+use settings_app_files::{CacheHome, DataHome};
 use settings_app_link::bus::BusSource;
 use settings_app_system::services;
 use std::path::PathBuf;
@@ -18,11 +18,5 @@ pub fn builder() -> ClientBuilder {
         &CacheHome(nowhere.join("cache")),
         Vec::new(),
     );
-    ClientBuilder::over(
-        real,
-        ClientHomes {
-            config: ConfigHome(nowhere.join("config")),
-            data,
-        },
-    )
+    ClientBuilder::over(real)
 }

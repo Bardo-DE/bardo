@@ -2,10 +2,8 @@
 
 use crate::env::Env;
 use crate::files::{Edit, Files, store};
-use crate::memory_consent::use_memory_consent;
 use crate::page_view::PageView;
 use crate::person_card::PersonCard;
-use crate::sharing::{SharingSwitch, use_sharing};
 use crate::sidebar::sidebar_items;
 use crate::view::View;
 use dioxus::prelude::*;
@@ -31,22 +29,8 @@ pub fn Window(
     let toasts = use_toasts();
     let mut sidebar = use_signal(|| true);
 
-    let sharing = use_sharing(files);
-    let owner = sharing.clone();
-    let consent = use_memory_consent();
-    use_context_provider({
-        let consent = consent.clone();
-        move || consent
-    });
     let write_env = env.clone();
-    let onedit = EventHandler::new(move |edit: Edit| {
-        if SharingSwitch::owns(&edit) {
-            owner.turned(edit);
-        } else {
-            store(&write_env, files, toasts, &edit);
-            consent.saved(&edit);
-        }
-    });
+    let onedit = EventHandler::new(move |edit: Edit| store(&write_env, files, toasts, &edit));
 
     let search_env = env.clone();
     let find = move |next: String| {
@@ -92,7 +76,6 @@ pub fn Window(
             },
         }
     };
-    let asked = sharing.sheet();
     let hits: Vec<_> = view.hits.iter().map(|hit| hit.path.clone()).collect();
     rsx! {
         div { class: "window",
@@ -119,7 +102,6 @@ pub fn Window(
                             }
                         },
                     }
-                    {asked}
                 }
             }
         }

@@ -5013,39 +5013,36 @@ why = "the crate's direct dependencies on workspace crates are exactly the ones 
 crate = "settings-app-callers"
 features = "all"
 exactly = ["account-wire", "caller-identity-dbus", "caller-identity-dev", "caller-roles",
-  "compositor-dbus", "memory-dbus", "peers-callers", "portal-dbus", "settings-dbus", "shell-dbus",
-  "sync-bus", "updater-dbus"]
+  "compositor-dbus", "peers-callers", "portal-dbus", "settings-dbus", "shell-dbus", "sync-bus",
+  "updater-dbus"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "settings-app-model"
 features = "all"
-exactly = ["account-capability", "account-core", "account-sheet", "tailscale-types", "action-core",
-  "action-manifest", "action-settings", "action-vocab", "base-ids", "base-secret", "base-time",
-  "inference-core", "inference-tailnet", "key-remap-core", "keymap", "memory-core",
-  "settings-types", "ui-helpers", "xdg-core"]
+exactly = ["account-core", "account-sheet", "action-manifest", "action-vocab", "base-ids",
+  "base-secret", "base-time", "key-remap-core", "keymap", "settings-types"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "settings-app-files"
 features = "all"
-exactly = ["action-settings", "action-settings-fs", "agent-install", "agent-registry", "base-fs",
-  "key-remap-client", "keymap", "settings-app-model", "settings-store", "settings-store-fs",
-  "settings-types", "ui-extensions", "ui-settings", "xdg-core"]
+exactly = ["base-fs", "key-remap-client", "keymap", "settings-app-model", "settings-store",
+  "settings-store-fs", "settings-types", "ui-extensions", "ui-settings", "xdg-core"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "settings-app-link"
 features = "all"
-exactly = ["settings-app-model", "tailscale-types", "account-wire", "compositor-dbus",
-  "inference-dbus", "memory-core", "settings-dbus", "settings-proto", "settings-types", "sync-bus", "base-time"]
+exactly = ["account-wire", "base-time", "compositor-dbus", "settings-app-model", "settings-dbus",
+  "settings-proto", "settings-types", "sync-bus"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "settings-app-client"
 features = "all"
-exactly = ["account-provider", "inference-core", "settings-app-files", "settings-app-link",
-  "settings-app-model", "settings-dbus", "settings-types"]
+exactly = ["account-provider", "settings-app-files", "settings-app-link", "settings-app-model",
+  "settings-dbus", "settings-types"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
@@ -5060,54 +5057,19 @@ why = "the crate's direct dependencies on workspace crates are exactly the ones 
 [[edges]]
 crate = "settings-app-system"
 features = "all"
-exactly = [
-    "account-callers",
-    "account-client",
-    "account-client-dbus",
-    "account-core",
-    "account-dbus",
-    "account-wire",
-    "anyview-core",
-    "anyview-fs",
-    "anyview-image",
-    "anyview-platform",
-    "base-time",
-    "base-xdg",
-    "bluez-proxy",
-    "dbus-kit",
-    "desktop-client",
-    "desktop-protocols",
-    "engine-install",
-    "engine-manifest",
-    "engine-spec",
-    "inference-client",
-    "inference-dbus",
-    "inference-tailnet",
-    "memory-core",
-    "memory-dbus",
-    "model-catalog",
-    "networkmanager-proxy",
-    "portal-dbus",
-    "settings-app-callers",
-    "settings-app-files",
-    "settings-app-link",
-    "settings-app-model",
-    "settings-dbus",
-    "settings-proto",
-    "settings-types",
-    "shell-dbus",
-    "sync-bus",
-    "updater-dbus",
-    "base-clock",
-    "engine-fs",
-]
+exactly = ["account-client", "account-client-dbus", "account-core", "account-dbus", "account-wire",
+  "anyview-core", "anyview-fs", "anyview-image", "anyview-platform", "base-clock", "base-time",
+  "base-xdg", "bluez-proxy", "dbus-kit", "desktop-client", "desktop-protocols",
+  "networkmanager-proxy", "portal-dbus", "settings-app-callers", "settings-app-files",
+  "settings-app-link", "settings-app-model", "settings-dbus", "settings-proto", "settings-types",
+  "shell-dbus", "sync-bus", "updater-dbus"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "settings-app-ui"
 features = "all"
 exactly = ["settings-app-client", "settings-app-model", "settings-store-fs", "settings-types",
-  "ui-components", "ui-helpers", "ui-host-hooks", "ui-lint", "ui-settings"]
+  "ui-components", "ui-host-hooks", "ui-lint", "ui-settings"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
@@ -5120,19 +5082,19 @@ why = "the crate's direct dependencies on workspace crates are exactly the ones 
 
 # DIRECT fence: what the window may not NAME in its own [dependencies] though it reaches them through the
 # crate under it. It reaches the computer only through settings-app-client, so the compiler refuses a use
-# of the files, the services, the accounts service, the memory service, the actions service or the bus
+# of the files, the services, the accounts service, the actions service or the bus
 # in a view (ARCHITECTURE.md "The fence"). account-ids is now base-ids, base-time and base-url.
 
 [[direct]]
 crate = "settings-app-ui"
 features = "all"
 forbid = ["settings-app-files", "settings-app-link", "settings-app-system", "sync-bus", "account-client",
-  "account-core", "account-dbus", "inference-core", "account-provider", "memory-core", "action-core",
-  "action-settings", "action-dbus", "action-provider", "agent-install", "agent-registry", "base-ids",
+  "account-core", "account-dbus", "account-provider", "action-core",
+  "action-dbus", "action-provider", "base-ids",
   "base-time", "base-url", "account-capability", "account-match", "account-wire", "account-sheet",
-  "inference-tailnet", "tailscale-types", "action-vocab", "action-manifest", "action-wire",
-  "action-gate-wire", "permission-core", "companion-model", "zbus"]
-why = "the window reaches the computer only through settings-app-client: no files, services, accounts, memory, actions or bus crate named directly"
+  "tailscale-types", "action-vocab", "action-manifest", "action-wire",
+  "action-gate-wire", "permission-core", "zbus"]
+why = "the window reaches the computer only through settings-app-client: no files, services, accounts, actions or bus crate named directly"
 
 # --- shell (from crates/shell/scripts/check-boundary.sh)
 
@@ -6925,9 +6887,8 @@ findings = [
   "layers.toml agent-install reaches reqwest:",
   "layers.toml agent-install reaches rustls:",
   "layers.toml agent-install reaches tokio:",
-  "layers.toml settings-app-files reaches tokio:",
 ]
-why = "agent-install now downloads through http-reqwest instead of running curl as a process, and agent-acp-bin, action-accept, action-live and settings-app-files take agent-install"
+why = "agent-install now downloads through http-reqwest instead of running curl as a process, and agent-acp-bin, action-accept and action-live take agent-install"
 
 [[known]]
 findings = [

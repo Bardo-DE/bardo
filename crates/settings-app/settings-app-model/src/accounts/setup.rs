@@ -1,14 +1,31 @@
 //! The first-run step "Sign in to your accounts": a hidden page, drawn as a short dialogue, that
-//! lists the accounts already signed in, offers the add sheet, and has Skip and Continue. Like the
-//! assistant's step it is reached by its slug and never listed.
+//! lists the accounts already signed in, offers the add sheet, and has Skip and Continue. It is reached by its slug and
+//! never listed.
 
 use super::model::{AccountKey, AccountProvider, AccountStatus, AccountsPane};
 use super::module::ModuleId;
-use crate::assistant_model::{SetupAction, SetupAvailability};
 use account_sheet::ProviderGroup;
 
 /// The step's slug: what `--page` and `open-page` take.
 pub const ACCOUNTS_SETUP_SLUG: &str = "accounts-setup";
+
+/// What the step can do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SetupAction {
+    /// Leave without signing in.
+    Skip,
+    /// Leave once an account is listed.
+    Continue,
+}
+
+/// Whether an action can be taken now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SetupAvailability {
+    /// It can.
+    Now,
+    /// Not yet.
+    NotYet,
+}
 
 /// An account the step lists as already signed in.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,8 +40,8 @@ pub struct SignedIn {
     pub status: AccountStatus,
 }
 
-/// The accounts the step lists: the person's Internet accounts, in the pane's order. The assistants
-/// and AI keys belong to the assistant's step, and the sync service's accounts to Sync.
+/// The accounts the step lists: the person's Internet accounts, in the pane's order. The sync service's
+/// accounts belong to Sync.
 #[must_use]
 pub fn signed_in(pane: &AccountsPane) -> Vec<SignedIn> {
     pane.in_group(ProviderGroup::Internet)
@@ -49,10 +66,12 @@ pub fn accounts_setup_offer(listed: &[SignedIn], button: SetupAction) -> SetupAv
 
 #[cfg(test)]
 mod tests {
-    use super::{ACCOUNTS_SETUP_SLUG, SignedIn, accounts_setup_offer, signed_in};
+    use super::{
+        ACCOUNTS_SETUP_SLUG, SetupAction, SetupAvailability, SignedIn, accounts_setup_offer,
+        signed_in,
+    };
     use crate::accounts::tests::described;
     use crate::accounts::{AccountsPane, ModuleId};
-    use crate::assistant_model::{SetupAction, SetupAvailability};
     use crate::page::PageSlug;
     use crate::page_kind::PageKind;
 

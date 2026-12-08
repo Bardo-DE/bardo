@@ -2,7 +2,7 @@
 # Installs bardo-settings: the binary, its desktop entry, its intents manifest, the launcher's search
 # entries for its pages and keys, the D-Bus service file
 # that starts it when an intent addresses `org.bardo.Settings`, and the systemd user unit that file
-# names (the unit accountd and inferd know Settings by).
+# names (the unit accountd knows Settings by).
 #
 # usage: scripts/install.sh
 # environment:

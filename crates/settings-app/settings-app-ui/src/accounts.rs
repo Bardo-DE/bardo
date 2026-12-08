@@ -17,7 +17,6 @@ mod switch;
 mod sync_read;
 mod watch;
 
-pub(crate) use adapter::OpenButton;
 pub(crate) use link::AccountLink;
 pub(crate) use pane_view::AccountsPane;
 pub(crate) use setup::AccountsSetup;

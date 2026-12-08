@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::Absence;
-use crate::picker::Described;
+use crate::described::Described;
 use settings_types::schema::{
     ActionLabel, ActionWeight, AgentSetting, Exposure, Help, KeyKind, KeyPath, KeySpec, Label,
     LiveAction, Page, Section,
@@ -32,9 +32,6 @@ pub(super) fn spec(key: &str, label: &str, kind: KeyKind) -> KeySpec {
         section: Section("Nextcloud".to_owned()),
         exposure: Exposure::Basic,
         labels: settings_types::schema::WordLabels::default(),
-        unavailable: BTreeMap::default(),
-        groups: BTreeMap::default(),
-        places: BTreeMap::default(),
         note: None,
         agent: AgentSetting::HandsOff,
     }
@@ -224,7 +221,6 @@ fn the_pane_is_unavailable_only_when_every_module_is_not_there_and_ignores_the_p
         AccountsState::default(),
         [
             gone(ModuleId::Accountd),
-            gone(ModuleId::Inferd),
             gone(ModuleId::Syncd),
             AccountsInput::Open(AccountKey("home".to_owned())),
         ],

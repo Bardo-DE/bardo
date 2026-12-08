@@ -121,11 +121,7 @@ fn every_key_of_every_schema_is_on_exactly_one_page() {
     assert_eq!(
         files,
         [
-            "actions/settings.toml",
             "bardo/appearance.toml",
-            "computer-use/settings.toml",
-            "inference/inferd.toml",
-            "memory/settings.toml",
             "mouse-gestures/gestures.toml",
             "shell/settings.toml",
         ]

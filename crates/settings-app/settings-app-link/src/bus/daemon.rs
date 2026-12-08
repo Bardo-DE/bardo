@@ -1,8 +1,7 @@
 //! Which daemon a live module belongs to.
 
-use account_wire::names::{ACCOUNTS_BUS, ACCOUNTS_SETTINGS_PATH, INFERENCE_BUS};
+use account_wire::names::{ACCOUNTS_BUS, ACCOUNTS_SETTINGS_PATH};
 use compositor_dbus::BUS_NAME as COMPOSITOR_BUS;
-use inference_dbus::inference::INFERENCE_SETTINGS_PATH;
 use settings_app_model::ModuleId;
 use sync_bus::{SYNC_BUS, SYNC_PATH};
 
@@ -22,15 +21,6 @@ pub struct Daemon {
 }
 
 impl Daemon {
-    /// inferd, whose module holds the model picker's rows.
-    #[must_use]
-    pub fn inferd() -> Daemon {
-        Daemon {
-            name: INFERENCE_BUS,
-            path: INFERENCE_SETTINGS_PATH.to_owned(),
-        }
-    }
-
     /// accountd, whose module holds the accounts and their permissions.
     #[must_use]
     pub fn accountd() -> Daemon {
@@ -49,12 +39,11 @@ impl Daemon {
         }
     }
 
-    /// The settings module of `module`: the three the Accounts pane reads.
+    /// The settings module of `module`: the two the Accounts pane reads.
     #[must_use]
     pub fn of(module: ModuleId) -> Daemon {
         match module {
             ModuleId::Accountd => Daemon::accountd(),
-            ModuleId::Inferd => Daemon::inferd(),
             ModuleId::Syncd => Daemon::syncd_settings(),
         }
     }
@@ -82,7 +71,7 @@ impl Daemon {
 #[cfg(test)]
 mod tests {
     use super::Daemon;
-    use account_wire::names::{ACCOUNTS_BUS, INFERENCE_BUS};
+    use account_wire::names::ACCOUNTS_BUS;
     use compositor_dbus::BUS_NAME as COMPOSITOR_BUS;
     use settings_app_callers::required_role;
     use sync_bus::SYNC_BUS;
@@ -92,12 +81,10 @@ mod tests {
     #[test]
     fn every_daemon_a_pane_reads_is_a_service_the_owner_check_knows() {
         assert_eq!(Daemon::accountd().name, ACCOUNTS_BUS);
-        assert_eq!(Daemon::inferd().name, INFERENCE_BUS);
         assert_eq!(Daemon::syncd().name, SYNC_BUS);
         assert_eq!(Daemon::compositor().name, COMPOSITOR_BUS);
         for daemon in [
             Daemon::accountd(),
-            Daemon::inferd(),
             Daemon::syncd(),
             Daemon::syncd_settings(),
             Daemon::compositor(),

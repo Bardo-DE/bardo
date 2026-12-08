@@ -4,28 +4,16 @@
 
 pub mod accountd;
 pub mod compositor;
-pub mod computers;
 pub mod corners;
-pub mod desk;
 pub mod drive;
-pub mod engines;
 pub mod handover;
-pub mod inferd;
-pub mod lending;
-pub mod memory;
 pub mod pictures;
 pub mod portal;
-pub mod running;
 pub mod syncd;
 pub mod wifi;
 
-use inference_client::LendingConfig;
-use lending::Units;
-use settings_app_client::{
-    ClientBuilder, ClientHomes, CornerDesk, Desk, Lender, NoCorners, NoPictures, PersonLink,
-    Pictures, Quiet, ReasonFeed,
-};
-use settings_app_files::{CacheHome, ConfigHome, DataHome, StateHome};
+use settings_app_client::{ClientBuilder, CornerDesk, NoCorners, NoPictures, PersonLink, Pictures};
+use settings_app_files::{CacheHome, ConfigHome, DataHome};
 use settings_app_link::bus::{BusSource, Vouch};
 use settings_app_link::spaces::SpacesLink;
 use settings_app_model::{Absence, OriginRule, Outbox, inbox};
@@ -35,7 +23,7 @@ use settings_app_system::modules::FakeModules;
 use settings_app_system::services;
 use settings_app_system::updates::{FakeLeaves, FakeUpdates};
 use settings_app_testkit::{Scratch, seed_schemas};
-use settings_app_ui::{App, Env, FirstRunApp, Homes, Opening};
+use settings_app_ui::{App, Env, Homes, Opening};
 use settings_dbus::AnyOwner;
 use settings_types::schema::Schema;
 use std::sync::Arc;
@@ -57,17 +45,13 @@ pub const VIEW: Viewport = Viewport {
 pub struct Sandbox {
     scratch: Scratch,
     bus: BusSource,
-    reasons: ReasonFeed,
-    units: Units,
     updates: FakeUpdates,
     leaves: FakeLeaves,
-    engines: Arc<dyn Desk>,
     pictures: Arc<dyn Pictures>,
     corners: Arc<dyn CornerDesk>,
     wifi: Wifi,
     bluetooth: FakeBluetooth,
     displays: FakeDisplays,
-    agents_program: Option<std::path::PathBuf>,
     spaces: Option<Arc<dyn SpacesLink>>,
     modules: Option<FakeModules>,
     person: Option<Arc<dyn PersonLink>>,
@@ -78,18 +62,11 @@ impl Sandbox {
     pub fn new(name: &str) -> Sandbox {
         let scratch = Scratch::under(TMP, name);
         seed_schemas(&scratch.join("data"));
-        let shipped = scratch.join("share/bardo/inference/tailnet.conf");
-        std::fs::create_dir_all(shipped.parent().expect("a file has a parent")).expect("mkdir");
-        std::fs::write(&shipped, lending::SHIPPED).expect("the shipped file");
         Sandbox {
             scratch,
             bus: BusSource::Absent,
-            reasons: ReasonFeed::default(),
-            units: Units::default(),
             updates: FakeUpdates::absent(),
             leaves: FakeLeaves::default(),
-            // Nothing is listed and nothing is downloaded, whatever this computer has.
-            engines: Arc::new(Quiet),
             // No folder is read and no chooser is opened, whatever this computer has.
             pictures: Arc::new(NoPictures),
             // No manifest is read and no chooser is opened, whatever this computer has.
@@ -98,8 +75,6 @@ impl Sandbox {
             wifi: Wifi::missing(Absence::NotRunning),
             bluetooth: FakeBluetooth::missing(Absence::NotRunning),
             displays: FakeDisplays::missing(Absence::NotRunning),
-            // No program to list or download coding assistants with, whatever this computer has.
-            agents_program: None,
             // The Spaces registry is looked for on the bus, which is absent unless a test names one.
             spaces: None,
             // The daemons' live settings modules are looked for on the bus, which is absent
@@ -110,29 +85,19 @@ impl Sandbox {
         }
     }
 
-    /// This world with inferd looked for on the bus at `address`, whose stand-ins are every one
+    /// This world with its services looked for on the bus at `address`, whose stand-ins are every one
     /// taken for the service they play.
     pub fn on_bus(self, address: &str) -> Sandbox {
         self.on_bus_vouched(address, Vouch::of(AnyOwner))
     }
 
-    /// This world with inferd looked for on the bus at `address`, the owner of each service's name
+    /// This world with its services looked for on the bus at `address`, the owner of each service's name
     /// judged by `vouch`.
     pub fn on_bus_vouched(self, address: &str, vouch: Vouch) -> Sandbox {
         Sandbox {
             bus: BusSource::Address(address.to_owned(), vouch),
             ..self
         }
-    }
-
-    /// This world with the reason footer reading `reasons`.
-    pub fn with_reasons(self, reasons: ReasonFeed) -> Sandbox {
-        Sandbox { reasons, ..self }
-    }
-
-    /// This world with the engine sheet working through `engines`.
-    pub fn with_engines(self, engines: Arc<dyn Desk>) -> Sandbox {
-        Sandbox { engines, ..self }
     }
 
     /// This world with the Wallpaper page working through `pictures`.
@@ -189,26 +154,9 @@ impl Sandbox {
         Sandbox { displays, ..self }
     }
 
-    /// This world downloading coding assistants with the program at `program`.
-    pub fn with_agents_program(self, program: std::path::PathBuf) -> Sandbox {
-        Sandbox {
-            agents_program: Some(program),
-            ..self
-        }
-    }
-
     /// The log-out the Software Update page starts, to read how often it was asked.
     pub fn leaves(&self) -> FakeLeaves {
         self.leaves.clone()
-    }
-
-    /// Installs one more program's schema as text, as a program would under `$XDG_DATA_DIRS`.
-    pub fn add_schema(&self, name: &str, text: &str) {
-        let path = self
-            .scratch
-            .join("data/bardo/settings")
-            .join(format!("{name}.settings.toml"));
-        std::fs::write(path, text).expect("schema");
     }
 
     /// Installs a desktop entry `name.desktop` in this world's `applications` folder, as a package
@@ -230,11 +178,6 @@ impl Sandbox {
     /// The scratch `$XDG_DATA_HOME`.
     pub fn data_home(&self) -> DataHome {
         DataHome(self.scratch.join("data"))
-    }
-
-    /// The scratch `$XDG_STATE_HOME`.
-    pub fn state_home(&self) -> StateHome {
-        StateHome(self.scratch.join("state"))
     }
 
     /// The text of a settings file under the config home, if it was written.
@@ -271,24 +214,14 @@ impl Sandbox {
             &CacheHome(self.scratch.join("cache")),
             Vec::new(),
         );
-        let client = ClientBuilder::over(
-            real,
-            ClientHomes {
-                config: self.config_home(),
-                data: self.data_home(),
-            },
-        )
-        .with_reasons(self.reasons.clone())
-        .with_lender(self.lender())
-        .with_updates(Arc::new(self.updates.clone()))
-        .with_log_out(Arc::new(self.leaves.clone()))
-        .with_wifi(Arc::new(self.wifi.clone()))
-        .with_bluetooth(Arc::new(self.bluetooth.clone()))
-        .with_displays(Arc::new(self.displays.clone()))
-        .with_engines(Arc::clone(&self.engines))
-        .with_pictures(Arc::clone(&self.pictures))
-        .with_corners(Arc::clone(&self.corners))
-        .with_agents_program(self.agents_program.clone());
+        let client = ClientBuilder::over(real)
+            .with_updates(Arc::new(self.updates.clone()))
+            .with_log_out(Arc::new(self.leaves.clone()))
+            .with_wifi(Arc::new(self.wifi.clone()))
+            .with_bluetooth(Arc::new(self.bluetooth.clone()))
+            .with_displays(Arc::new(self.displays.clone()))
+            .with_pictures(Arc::clone(&self.pictures))
+            .with_corners(Arc::clone(&self.corners));
         let client = match &self.spaces {
             Some(spaces) => client.with_spaces(Arc::clone(spaces)),
             None => client,
@@ -307,13 +240,11 @@ impl Sandbox {
             Homes {
                 config: self.config_home(),
                 data: self.data_home(),
-                state: self.state_home(),
             },
             SystemSettingsSource::Fixed(SystemSettings::default().with_scheme(scheme)),
             opening,
             client,
         )
-        .with_os_release(self.os_release_path())
         .with_application_dirs(vec![self.scratch.join("applications")])
         .with_entry_rule(self.entry_rule())
     }
@@ -325,45 +256,6 @@ impl Sandbox {
         OriginRule::declared(&[real])
     }
 
-    /// Where this world's `os-release` is: a scratch file, never the computer's own.
-    pub fn os_release_path(&self) -> std::path::PathBuf {
-        self.scratch.join("etc/os-release")
-    }
-
-    /// This world's computer is the distro `text` describes (an `os-release` file's contents).
-    pub fn write_os_release(&self, text: &str) {
-        let path = self.os_release_path();
-        std::fs::create_dir_all(path.parent().expect("a file has a parent")).expect("mkdir");
-        std::fs::write(path, text).expect("write");
-    }
-
-    /// The lending switch over the scratch folders and the recording manager: never the real
-    /// systemd and never the real home.
-    pub fn lender(&self) -> Lender {
-        settings_app_system::lending::over(
-            LendingConfig::new(
-                self.scratch.join("share/bardo/inference/tailnet.conf"),
-                self.scratch.join("config/systemd/user"),
-            ),
-            self.units.clone(),
-        )
-    }
-
-    /// The service manager the lending switch talks to, to read its calls or make it refuse.
-    pub fn units(&self) -> Units {
-        self.units.clone()
-    }
-
-    /// The drop-in the switch wrote, if it is there.
-    pub fn drop_in(&self) -> Option<String> {
-        std::fs::read_to_string(
-            self.config_home()
-                .0
-                .join("systemd/user/bardo-inferd.service.d/tailnet.conf"),
-        )
-        .ok()
-    }
-
     /// A harness running the app in this world, light.
     pub fn harness(&self, opening: Opening) -> Harness {
         self.harness_in(opening, Scheme::Light)
@@ -372,16 +264,6 @@ impl Sandbox {
     /// A harness running the app in this world.
     pub fn harness_in(&self, opening: Opening, scheme: Scheme) -> Harness {
         Harness::new(App, self.config(opening, scheme))
-    }
-
-    /// A harness running the first-run window in this world.
-    pub fn first_run_harness(&self) -> Harness {
-        self.first_run_harness_in(Scheme::Light)
-    }
-
-    /// The same, the desktop reporting `scheme`.
-    pub fn first_run_harness_in(&self, scheme: Scheme) -> Harness {
-        Harness::new(FirstRunApp, self.config(Opening::default(), scheme))
     }
 
     /// Takes a program's installed schema away, as if its package were not installed.

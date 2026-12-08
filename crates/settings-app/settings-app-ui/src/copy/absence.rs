@@ -8,12 +8,6 @@ use settings_app_model::Absence;
 pub(crate) enum Subject {
     /// The Accounts pane.
     Accounts,
-    /// "On this computer": the local runtimes.
-    Runtimes,
-    /// "Your computers".
-    Computers,
-    /// The model picker.
-    Models,
     /// The apps that may share the screen.
     ScreenSharing,
     /// The desktop-wide Spaces.
@@ -34,9 +28,6 @@ pub(crate) enum Subject {
 pub(crate) fn absence(subject: Subject, absence: Absence) -> &'static str {
     let words = match subject {
         Subject::Accounts => &ACCOUNTS,
-        Subject::Runtimes => &RUNTIMES,
-        Subject::Computers => &COMPUTERS,
-        Subject::Models => &MODELS,
         Subject::ScreenSharing => &SCREEN_SHARING,
         Subject::Spaces => &SPACES,
         Subject::Privacy => &PRIVACY,
@@ -94,36 +85,6 @@ const ACCOUNTS: Words = Words {
     unavailable: "The accounts service could not be confirmed, so there are no accounts to show.",
     no_device: "The accounts service could not be confirmed, so there are no accounts to show.",
     failed: "The accounts service did not answer. Try again in a moment.",
-};
-
-const RUNTIMES: Words = Words {
-    no_bus: NOT_CONNECTED,
-    not_running: "The accounts service is not running, so nothing on this computer can be listed.",
-    not_permitted: "Models on this computer can only be listed when Settings is opened from the \
-                    desktop. Close this window and open Settings again from the launcher.",
-    unavailable: "The accounts service could not be confirmed, so nothing on this computer can be \
-                  listed.",
-    no_device: "The accounts service could not be confirmed, so nothing on this computer can be \
-                listed.",
-    failed: "The accounts service did not answer. Try again in a moment.",
-};
-
-const COMPUTERS: Words = Words {
-    no_bus: "Settings is not connected to the desktop, so your computers cannot be listed.",
-    not_running: "The assistant is not running, so your computers cannot be listed.",
-    not_permitted: "Your computers can only be managed when Settings is opened from the desktop.",
-    unavailable: "The assistant could not be confirmed, so your computers cannot be listed.",
-    no_device: "The assistant could not be confirmed, so your computers cannot be listed.",
-    failed: "The assistant did not answer. Try again in a moment.",
-};
-
-const MODELS: Words = Words {
-    no_bus: NOT_CONNECTED,
-    not_running: "Models are not available now.",
-    not_permitted: "Open Settings from the desktop to choose models.",
-    unavailable: "Models are not available now.",
-    no_device: "Models are not available now.",
-    failed: "Models did not answer. Try again in a moment.",
 };
 
 const SCREEN_SHARING: Words = Words {

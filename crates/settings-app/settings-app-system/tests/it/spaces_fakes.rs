@@ -1,5 +1,5 @@
-//! A registry (`org.bardo.Spaces1` on accountd's name) and a memory (`org.bardo.Memory1.Control`)
-//! on a private bus, writing what they were asked, in order, into one log.
+//! A registry (`org.bardo.Spaces1` on accountd's name) on a private bus, writing what it was
+//! asked, in order, into a log.
 
 use account_dbus::accounts::{SPACE_KEY_CREATED, SPACE_KEY_LOOK, SPACE_KEY_NAME};
 use base_testkit::PrivateBus;
@@ -9,7 +9,7 @@ use zbus::zvariant::{OwnedValue, Value};
 
 type Details = HashMap<String, OwnedValue>;
 
-/// What the fakes were asked, in order: `memory <space> <removal json>` and `registry remove <space>`.
+/// What the registry was asked, in order: `registry remove <space>`.
 pub type Log = Arc<Mutex<Vec<String>>>;
 
 struct Registry {
@@ -57,30 +57,10 @@ impl Registry {
     }
 }
 
-struct Control {
-    log: Log,
-}
-
-#[zbus::interface(name = "org.bardo.Memory1.Control")]
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "the zbus interface macro hands a method its arguments by value, whatever this one holds or does"
-)]
-impl Control {
-    fn remove_space(&self, space: String, removal: String) -> String {
-        self.log
-            .lock()
-            .expect("log")
-            .push(format!("memory {space} {removal}"));
-        r#"{"moved":0,"kept_pending":0,"deleted":0,"events_moved":0,"events_deleted":0}"#.to_owned()
-    }
-}
-
-/// The connections that keep the fakes on the bus.
+/// The connection that keeps the registry on the bus.
 pub struct Fakes {
     pub log: Log,
     pub registry: zbus::Connection,
-    _memory: Option<zbus::Connection>,
 }
 
 /// A registry holding `spaces` (`(id, name)`) on its own connection, writing into `log`; it has no
@@ -112,42 +92,15 @@ async fn registry_holding(
     registry
 }
 
-/// The registry holding `spaces` as accountd, and memory unless `memory` is false.
-pub async fn serve(bus: &PrivateBus, spaces: &[(&str, &str)], memory: bool) -> Fakes {
+/// The registry holding `spaces` as accountd.
+pub async fn serve(bus: &PrivateBus, spaces: &[(&str, &str)]) -> Fakes {
     let log: Log = Arc::default();
     let registry = registry_holding(bus, spaces, &log).await;
     registry
         .request_name("org.bardo.Accounts1")
         .await
         .expect("accountd's name");
-    let memory = if memory {
-        let connection = bus.connect().await;
-        connection
-            .object_server()
-            .at(
-                "/org/bardo/Memory1",
-                Control {
-                    log: Arc::clone(&log),
-                },
-            )
-            .await
-            .expect("memory served");
-        dbus_kit::ready::serving(&connection)
-            .await
-            .expect("the object server answers");
-        connection
-            .request_name("org.bardo.Memory1")
-            .await
-            .expect("memory's name");
-        Some(connection)
-    } else {
-        None
-    };
-    Fakes {
-        log,
-        registry,
-        _memory: memory,
-    }
+    Fakes { log, registry }
 }
 
 /// A second registry holding `spaces` that does not own accountd's name: a program a test hands
@@ -155,15 +108,11 @@ pub async fn serve(bus: &PrivateBus, spaces: &[(&str, &str)], memory: bool) -> F
 pub async fn serve_unnamed(bus: &PrivateBus, spaces: &[(&str, &str)]) -> Fakes {
     let log: Log = Arc::default();
     let registry = registry_holding(bus, spaces, &log).await;
-    Fakes {
-        log,
-        registry,
-        _memory: None,
-    }
+    Fakes { log, registry }
 }
 
 impl Fakes {
-    /// What the fakes were asked, in order.
+    /// What the registry was asked, in order.
     pub fn asked(&self) -> Vec<String> {
         self.log.lock().expect("log").clone()
     }

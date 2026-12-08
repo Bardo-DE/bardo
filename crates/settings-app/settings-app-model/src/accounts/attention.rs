@@ -39,7 +39,7 @@ impl Attention {
 mod tests {
     use super::*;
     use crate::accounts::model::{AccountExpiry, AccountProvider};
-    use crate::accounts::{AccountKey, AccountSpend, ModuleId, Place};
+    use crate::accounts::{AccountKey, ModuleId};
     use account_sheet::ProviderGroup;
     use settings_types::schema::KeyPath;
 
@@ -55,7 +55,6 @@ mod tests {
             module: ModuleId::Accountd,
             label: "Work mail".to_owned(),
             status,
-            place: Place::Elsewhere,
             expires: expires.map(|text| AccountExpiry {
                 label: "Sign-in".to_owned(),
                 help: String::new(),
@@ -81,7 +80,6 @@ mod tests {
             sign_out: None,
             remove: None,
             used_by: Vec::new(),
-            spend: AccountSpend::default(),
         }
     }
 

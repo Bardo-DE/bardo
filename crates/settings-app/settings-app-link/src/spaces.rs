@@ -1,9 +1,7 @@
-//! The desktop-wide Spaces, over accountd's registry and memory's controls.
+//! The desktop-wide Spaces, over accountd's registry.
 //!
-//! That is the list, and the removal that first tells memory what becomes of the Space's memories
-//! and history. Every call goes to the owner of the service's name that was confirmed, never to the name.
+//! That is the list and the removal. Every call goes to the owner of the service's name that was confirmed, never to the name.
 
-use memory_core::Removal;
 use settings_app_model::{Absence, SpaceKey, SpaceRow, Work};
 use std::fmt::Debug;
 
@@ -11,7 +9,6 @@ use std::fmt::Debug;
 pub trait SpacesLink: Debug + Send + Sync {
     /// The desktop-wide Spaces, in the order they were made.
     fn list(&self) -> Work<'_, Result<Vec<SpaceRow>, Absence>>;
-    /// Removes `space` after telling memory what becomes of what it holds; the words that say why
-    /// not.
-    fn remove(&self, space: SpaceKey, removal: Removal) -> Work<'_, Result<(), String>>;
+    /// Removes `space`; the words that say why not.
+    fn remove(&self, space: SpaceKey) -> Work<'_, Result<(), String>>;
 }

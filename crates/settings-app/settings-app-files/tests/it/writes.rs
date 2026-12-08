@@ -2,9 +2,7 @@
 //! take turns, and several keys arrive in one rename.
 
 use crate::round_trip::{home, read_file, save_key, spec, word, write_file};
-use action_settings::{ModelChoice, OwnComputer, PlaceName, Places};
 use base_fs::{NewFileMode, ReadCap, update_atomic};
-use settings_app_files::{ConfigHome, load_places, save_places};
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::sync::Arc;
 use std::time::Duration;
@@ -111,50 +109,4 @@ fn a_save_waits_for_another_writer_of_the_file_and_keeps_its_change() {
     for want in ["speed = 3", "bounce = false", "position = \"left\""] {
         assert!(text.contains(want), "{want} missing from\n{text}");
     }
-}
-
-fn places() -> Places {
-    Places {
-        this_computer: Some(ModelChoice("small".to_owned())),
-        own: vec![OwnComputer {
-            name: PlaceName("lab server".to_owned()),
-            allowed: true,
-            model: None,
-        }],
-        cloud: Vec::new(),
-    }
-}
-
-#[test]
-fn the_places_are_refused_over_a_file_that_cannot_be_read() {
-    let scratch =
-        settings_app_testkit::Scratch::under(env!("CARGO_TARGET_TMPDIR"), "writes-places");
-    let home = ConfigHome(scratch.path().to_path_buf());
-    let file = scratch.join("bardo/actions/settings.toml");
-    std::fs::create_dir_all(file.parent().expect("parent")).expect("mkdir");
-    let bytes = b"# caf\xe9\nnote = \"kept\"\n";
-    std::fs::write(&file, bytes).expect("seed");
-    let refused = save_places(&home, &places());
-    assert!(
-        matches!(
-            refused,
-            Err(settings_app_files::FilesError::Unreadable { .. })
-        ),
-        "{refused:?}"
-    );
-    assert_eq!(std::fs::read(&file).expect("still there"), bytes);
-}
-
-#[test]
-fn the_places_land_together_beside_the_keys_they_do_not_own() {
-    let scratch =
-        settings_app_testkit::Scratch::under(env!("CARGO_TARGET_TMPDIR"), "writes-places-ok");
-    let home = ConfigHome(scratch.path().to_path_buf());
-    let file = scratch.join("bardo/actions/settings.toml");
-    std::fs::create_dir_all(file.parent().expect("parent")).expect("mkdir");
-    std::fs::write(&file, "note = \"kept\"\n").expect("seed");
-    save_places(&home, &places()).expect("saved");
-    assert_eq!(load_places(&home).places, places());
-    let text = std::fs::read_to_string(&file).expect("read");
-    assert!(text.contains("note = \"kept\""), "{text}");
 }

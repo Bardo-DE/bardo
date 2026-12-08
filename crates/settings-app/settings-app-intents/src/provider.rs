@@ -276,7 +276,6 @@ impl IntentProvider for SettingsProvider {
             Ask::AllowScreenSharing(app) => self.allow_screen_sharing(&app).await,
             Ask::RevokeScreenSharing(app) => self.revoke_screen_sharing(&app).await,
             Ask::OpenAccounts => self.open_page(PageSlug("accounts".to_owned())),
-            Ask::OpenIntelligence => self.open_page(PageSlug("intelligence".to_owned())),
         }
     }
 

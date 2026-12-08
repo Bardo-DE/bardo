@@ -5,7 +5,7 @@
 //! the person's first answer. An administrator's answer is a read-out that nobody can change.
 
 use super::power::PrivacyPower;
-use crate::picker::Described;
+use crate::described::Described;
 use settings_types::schema::{KeyKind, KeyPath, KeySpec};
 use std::collections::BTreeMap;
 

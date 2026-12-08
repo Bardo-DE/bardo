@@ -17,12 +17,8 @@ pub mod peer {
     pub const DESKTOP: &str = "The desktop";
     /// accountd.
     pub const ACCOUNTS: &str = "The account service";
-    /// The assistant (inferd).
-    pub const ASSISTANT: &str = "The assistant";
     /// The sync service.
     pub const SYNC: &str = "The sync service";
-    /// Memory.
-    pub const MEMORY: &str = "Memory";
     /// The screen-sharing portal.
     pub const PORTAL: &str = "The screen sharing service";
     /// The update service.

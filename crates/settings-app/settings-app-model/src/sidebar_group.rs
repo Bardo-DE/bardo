@@ -11,7 +11,7 @@ pub enum SidebarGroup {
     Connection,
     /// Notifications.
     Alerts,
-    /// How the desktop looks, the assistant, and what programs may reach.
+    /// How the desktop looks, its extensions, and what programs may reach.
     Look,
     /// The desktop, its screens, its pictures and its Spaces.
     Desktop,
@@ -21,12 +21,9 @@ pub enum SidebarGroup {
     Accounts,
     /// Keyboard and pointing devices.
     Input,
-    /// Every page a program brings.
-    Programs,
 }
 
-/// `pages` in groups, each group in its own order; a group with no page is left out. Pages that
-/// share a place (a program's pages) keep the order they came in.
+/// `pages` in groups, each group in its own order; a group with no page is left out.
 #[must_use]
 pub fn sidebar_groups<'a>(pages: &[&'a PageModel]) -> Vec<Vec<&'a PageModel>> {
     let mut sorted: Vec<&PageModel> = pages.to_vec();
@@ -56,8 +53,8 @@ mod tests {
 
     fn model(page: Page) -> PageModel {
         PageModel {
-            slug: PageSlug::of(&page),
-            kind: PageKind::of(&page),
+            slug: PageSlug::of(&page).expect("a page of the app"),
+            kind: PageKind::of(&page).expect("a page of the app"),
             title: String::new(),
             page,
             sections: Vec::new(),
@@ -67,8 +64,6 @@ mod tests {
 
     fn all() -> Vec<PageModel> {
         [
-            Page::App("zed".to_owned()),
-            Page::Viewer,
             crate::updates::software_update_page(),
             Page::MouseAndGestures,
             Page::KeyboardAndShortcuts,
@@ -80,8 +75,6 @@ mod tests {
             Page::Dock,
             Page::Privacy,
             crate::extensions_page(),
-            crate::assistant_model_page(),
-            Page::Intelligence,
             Page::Appearance,
             Page::Notifications,
             crate::bluetooth_page(),
@@ -103,18 +96,11 @@ mod tests {
         let expected: &[&[&str]] = &[
             &["wifi", "bluetooth"],
             &["notifications"],
-            &[
-                "appearance",
-                "intelligence",
-                "assistant-model",
-                "extensions",
-                "privacy",
-            ],
+            &["appearance", "extensions", "privacy"],
             &["dock", "displays", "wallpaper", "spaces"],
             &["power", "software-update"],
             &["accounts"],
             &["keyboard_and_shortcuts", "mouse_and_gestures"],
-            &["app:zed", "viewer"],
         ];
         assert_eq!(drawn, expected);
     }

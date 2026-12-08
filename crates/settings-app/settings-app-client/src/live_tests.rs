@@ -21,13 +21,13 @@ async fn a_step_changes_the_state_at_once_and_tells_the_window() {
 async fn states_and_notices_arrive_in_the_order_they_were_made() {
     let live = Live::<u32>::default();
     live.update(|state| state + 1);
-    live.notice(Notice::PoolRefused);
+    live.notice(Notice::HoldNotRemoved);
     live.update(|state| state + 1);
     let events = live.events();
     assert!(matches!(events.next().await, Some(Heard::State(1))));
     assert!(matches!(
         events.next().await,
-        Some(Heard::Notice(Notice::PoolRefused))
+        Some(Heard::Notice(Notice::HoldNotRemoved))
     ));
     assert!(matches!(events.next().await, Some(Heard::State(2))));
 }

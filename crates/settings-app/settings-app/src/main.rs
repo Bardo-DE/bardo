@@ -7,16 +7,16 @@ mod service;
 
 use clap::Parser;
 use cli::Run;
-use settings_app_client::{ClientBuilder, ClientHomes};
-use settings_app_files::{FirstRunMark, KeymapFiles, discover, find_agents_program};
+use settings_app_client::ClientBuilder;
+use settings_app_files::{KeymapFiles, discover};
 use settings_app_intents::{
     IntentServeError, ScreenSharing, SettingsProvider, hand_over_session, search_entries,
     serve_session,
 };
 use settings_app_link::bus::BusSource;
-use settings_app_model::{Catalogue, PageKind, PageSlug, inbox};
+use settings_app_model::{Catalogue, PageSlug, inbox};
 use settings_app_system::services;
-use settings_app_ui::{App, Env, FirstRunApp, Homes, Opening};
+use settings_app_ui::{App, Env, Homes, Opening};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -29,20 +29,6 @@ use ui_settings::SystemSettingsSource;
 const WIDTH: u32 = 900;
 const HEIGHT: u32 = 640;
 
-/// The first-run window's.
-const FIRST_RUN_WIDTH: u32 = 440;
-const FIRST_RUN_HEIGHT: u32 = 520;
-
-/// The window of the assistant's first-run step: short, like the welcome window.
-fn window_size(wanted: Option<&PageSlug>) -> WindowSize {
-    match wanted {
-        Some(slug) if PageKind::is_assistant_setup(slug) => {
-            WindowSize::new(FIRST_RUN_WIDTH, FIRST_RUN_HEIGHT)
-        }
-        Some(_) | None => WindowSize::new(WIDTH, HEIGHT),
-    }
-}
-
 fn main() -> ExitCode {
     let cli = cli::Cli::parse();
     if let Err(code) = dev_callers::take_up(cli.dev_callers()) {
@@ -50,7 +36,6 @@ fn main() -> ExitCode {
     }
     match cli.run() {
         Run::Settings(opening) => settings(opening),
-        Run::Setup => first_run(),
         Run::Service => service::run(),
         Run::SearchEntries { file, schemas } => write_search_entries(&file, schemas),
     }
@@ -79,45 +64,28 @@ fn write_search_entries(file: &Path, schemas: Vec<PathBuf>) -> ExitCode {
     }
 }
 
-/// The environment both windows read, from the person's directories.
+/// The environment the window reads, from the person's directories.
 fn environment(opening: Opening) -> Result<Env, ExitCode> {
-    let (Some(config_home), Some(data_home), Some(state_home), Some(cache_home)) = (
-        dirs::config_home(),
-        dirs::data_home(),
-        dirs::state_home(),
-        dirs::cache_home(),
-    ) else {
+    let (Some(config_home), Some(data_home), Some(cache_home)) =
+        (dirs::config_home(), dirs::data_home(), dirs::cache_home())
+    else {
         eprintln!(
             "bardo-settings: neither XDG_CONFIG_HOME nor HOME is set, nowhere to keep settings"
         );
         return Err(ExitCode::FAILURE);
     };
-    let path = std::env::var("PATH").unwrap_or_default();
     let real = services::over(
         &BusSource::Session,
         &data_home,
         &cache_home,
         dirs::intent_dirs(),
     );
-    let client = ClientBuilder::over(
-        real,
-        ClientHomes {
-            config: config_home.clone(),
-            data: data_home.clone(),
-        },
-    )
-    .with_programs_path(path.clone())
-    .with_agents_program(find_agents_program(
-        std::env::current_exe().ok().as_deref(),
-        &path,
-    ))
-    .build();
+    let client = ClientBuilder::over(real).build();
     let env = Env::from_schemas(
         discover(&dirs::schema_dirs()),
         Homes {
             config: config_home,
             data: data_home,
-            state: state_home,
         },
         SystemSettingsSource::Portal,
         opening,
@@ -130,32 +98,6 @@ fn environment(opening: Opening) -> Result<Env, ExitCode> {
         eprintln!("bardo-settings: {warning}");
     }
     Ok(env)
-}
-
-/// The one-time welcome window; a run after it has been shown exits at once, before anything
-/// else is read or opened.
-fn first_run() -> ExitCode {
-    let Some(state_home) = dirs::state_home() else {
-        eprintln!(
-            "bardo-settings: neither XDG_STATE_HOME nor HOME is set, nowhere to remember the first run"
-        );
-        return ExitCode::FAILURE;
-    };
-    if FirstRunMark::under(&state_home).done() {
-        return ExitCode::SUCCESS;
-    }
-    let env = match environment(Opening::default()) {
-        Ok(env) => env,
-        Err(code) => return code,
-    };
-    let config = AppConfig::new(
-        "Welcome",
-        WindowSize::new(FIRST_RUN_WIDTH, FIRST_RUN_HEIGHT),
-    )
-    .with_app_id(AppId("org.bardo.Settings".to_owned()))
-    .with_decorations(Decorations::Client)
-    .with_context(env);
-    ended(launch(FirstRunApp, config))
 }
 
 fn settings(opening: Opening) -> ExitCode {
@@ -197,7 +139,7 @@ fn settings(opening: Opening) -> ExitCode {
     };
     // The folders the Wallpaper page draws pictures from; the window reads no other `file:` URL.
     let roots = FileRoots::new(env.client.wallpaper().roots());
-    let config = AppConfig::new("Settings", window_size(wanted.as_ref()))
+    let config = AppConfig::new("Settings", WindowSize::new(WIDTH, HEIGHT))
         .with_app_id(AppId("org.bardo.Settings".to_owned()))
         .with_decorations(Decorations::Client)
         .with_file_roots(roots)

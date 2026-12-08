@@ -3,7 +3,7 @@
 use super::rows::{Row, classify};
 use super::tests::{described, fixed, toggle};
 use super::*;
-use crate::picker::Described;
+use crate::described::Described;
 use account_core::SignInWay;
 use settings_types::schema::Help;
 
@@ -43,55 +43,24 @@ fn the_sign_in_client_ids_are_text_rows_held_apart_from_the_accounts() {
     assert_eq!(pane.clients[0].value, ClientValue::Text("abc".to_owned()));
 }
 
-/// Two runtimes on this computer (one stopped, one sending a service row per model), a cloud
-/// account that also serves a language model, and a local account that serves none.
-fn with_runtimes() -> Described {
+/// An account that sends a service row per model.
+fn with_repeated_service() -> Described {
     let mut described = described();
     described.keys.extend([
-        fixed("accounts.ollama.label", "Account", "Ollama"),
-        fixed("accounts.ollama.state", "Status", "ok"),
-        fixed("accounts.ollama.place", "Where", "this_computer"),
-        toggle("accounts.ollama.service.llm", "llm"),
-        toggle("accounts.ollama.service.llm", "llm"),
-        fixed("accounts.lm-studio.label", "Account", "LM Studio"),
-        fixed("accounts.lm-studio.state", "Status", "offline"),
-        fixed("accounts.lm-studio.place", "Where", "this_computer"),
-        toggle("accounts.lm-studio.service.llm", "llm"),
-        fixed("accounts.anthropic.label", "Account", "Anthropic"),
-        fixed("accounts.anthropic.place", "Where", "elsewhere"),
-        toggle("accounts.anthropic.service.llm", "llm"),
-        fixed("accounts.photos.label", "Account", "Photos"),
-        fixed("accounts.photos.place", "Where", "this_computer"),
-        toggle("accounts.photos.service.storage", "storage"),
+        fixed("accounts.mailbox.label", "Account", "Mailbox"),
+        toggle("accounts.mailbox.service.mail", "mail"),
+        toggle("accounts.mailbox.service.mail", "mail"),
     ]);
     described
 }
 
 #[test]
-fn local_runtimes_are_the_llm_accounts_whose_place_is_this_computer_running_or_not() {
-    let pane = AccountsPane::of(ModuleId::Accountd, &with_runtimes());
-    let runtimes: Vec<(&str, &AccountStatus)> = pane
-        .local_runtimes()
-        .map(|a| (a.key.0.as_str(), &a.status))
-        .collect();
-    assert_eq!(
-        runtimes,
-        [
-            ("ollama", &AccountStatus::Ok),
-            ("lm-studio", &AccountStatus::Offline)
-        ]
-    );
-    let none = AccountsPane::of(ModuleId::Accountd, &described());
-    assert_eq!(none.local_runtimes().count(), 0, "no place row, no runtime");
-}
-
-#[test]
 fn a_service_sent_once_per_model_is_one_switch() {
-    let pane = AccountsPane::of(ModuleId::Accountd, &with_runtimes());
-    let ollama = pane
-        .account(&AccountKey("ollama".to_owned()))
-        .expect("ollama");
-    assert_eq!(ollama.services.len(), 1);
+    let pane = AccountsPane::of(ModuleId::Accountd, &with_repeated_service());
+    let mailbox = pane
+        .account(&AccountKey("mailbox".to_owned()))
+        .expect("mailbox");
+    assert_eq!(mailbox.services.len(), 1);
 }
 
 /// Which row a toggle at `key` is, as a word: the table's left side is the path's shape.
@@ -205,16 +174,8 @@ fn a_missing_or_unknown_sign_in_row_is_no_way_to_sign_in() {
 }
 
 #[test]
-fn an_account_reads_its_spend_rows_and_names_the_datasets_the_sync_service_runs_for_it() {
-    let mut rows = described();
-    rows.keys
-        .push(fixed("accounts.home.spend.month", "This month", "2500"));
-    rows.keys
-        .push(fixed("accounts.home.spend.cap", "Cap", "5000"));
-    let pane = AccountsPane::of(ModuleId::Accountd, &rows);
-    let home = &pane.accounts[0];
-    assert_eq!(home.spend.bar().map(|bar| bar.permille), Some(500));
-    assert_eq!(pane.accounts[1].spend.bar(), None);
+fn an_account_names_the_datasets_the_sync_service_runs_for_it() {
+    let pane = AccountsPane::of(ModuleId::Accountd, &described());
     // Photos sync is on; the calendar service is off and storage is not a mirrored service.
     assert_eq!(pane.datasets(), [DatasetName("home/photos".to_owned())]);
 }

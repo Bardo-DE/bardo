@@ -1,5 +1,4 @@
-//! The Accounts page over three fake modules in memory (identities and AI keys, an AI key's spend,
-//! sync): the
+//! The Accounts page over two fake modules in memory (identities and keys, sync): the
 //! list, one account's switches and actions, the question before a removal, and the page when
 //! a module or all of them are missing.
 
@@ -87,13 +86,12 @@ fn identities() -> Vec<Held> {
     ]
 }
 
-/// accountd's AI key, with one permit; inferd adds the month's spend of it.
+/// accountd's key, with one permit.
 fn keys() -> Vec<Held> {
     vec![
         Held::new("claude-key", "Claude key", "ok", &["llm"])
             .in_group("intelligence")
-            .granting("g1", "Photos allowed: llm")
-            .spending(2500, 5000),
+            .granting("g1", "Photos allowed: llm"),
     ]
 }
 
@@ -105,7 +103,6 @@ fn syncing() -> Vec<Held> {
 /// The page up over fake modules, showing the list.
 struct World {
     accountd: Accountd,
-    inferd: Accountd,
     syncd: Accountd,
     /// What the sync service's `Status` answers; set a dataset's standing to change it.
     sync1: Syncd,
@@ -124,12 +121,7 @@ fn world(name: &str) -> World {
 
 fn world_in(name: &str, scheme: Scheme) -> World {
     let listed = [identities(), keys()].concat();
-    start(
-        name,
-        scheme,
-        listed,
-        &[ModuleId::Accountd, ModuleId::Inferd, ModuleId::Syncd],
-    )
+    start(name, scheme, listed, &[ModuleId::Accountd, ModuleId::Syncd])
 }
 
 /// The page with the modules in `served` running; the others are not on the bus.
@@ -150,20 +142,12 @@ fn start_syncing(
     let bus = PrivateBus::start();
     let held = |module: ModuleId, count: usize| if served.contains(&module) { count } else { 0 };
     let expected = held(ModuleId::Accountd, rows.len()) + held(ModuleId::Syncd, mirrored.len());
-    // inferd only sends the spend rows of the accounts accountd lists.
-    let spent: Vec<Held> = rows
-        .iter()
-        .filter(|held| held.spend.is_some())
-        .cloned()
-        .collect();
     let accountd = Accountd::new(Verdict::Allow, rows);
-    let inferd = Accountd::on(ModuleId::Inferd, Verdict::Allow, spent);
     let sync_module = Accountd::on(ModuleId::Syncd, Verdict::Allow, mirrored).continuing_as();
     let modules = FakeModules::new();
     for module in served {
         let fake = match module {
             ModuleId::Accountd => &accountd,
-            ModuleId::Inferd => &inferd,
             ModuleId::Syncd => &sync_module,
         };
         fake.host_on(&modules);
@@ -184,7 +168,6 @@ fn start_syncing(
     });
     World {
         accountd,
-        inferd,
         syncd: sync_module,
         sync1,
         harness,
@@ -234,7 +217,6 @@ fn assert_no_developer_words(harness: &Harness) {
     let words = [
         "accountd",
         "callers.toml",
-        "inferd",
         "syncd",
         "ACP",
         "MCP",

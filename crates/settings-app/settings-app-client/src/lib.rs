@@ -14,26 +14,19 @@ mod bluetooth;
 mod builder;
 mod chooser;
 mod client;
-mod computers;
 mod displays;
-mod engine_install;
-mod engines;
 mod files;
 mod follow;
 mod hot_corners;
-mod lending;
 mod live;
 #[cfg(test)]
 mod live_tests;
 mod marks;
-mod memory_consent;
 mod notice;
 mod pane;
 #[cfg(test)]
 mod pane_tests;
-mod picker;
 mod privacy;
-mod running;
 mod screen_sharing;
 mod spaces;
 mod updates;
@@ -44,28 +37,20 @@ mod wifi;
 
 pub use accounts::{Accounts, Datasets, HeldDeletions, Listed, Listing};
 pub use bluetooth::Bluetooth;
-pub use builder::{ClientBuilder, ClientHomes};
+pub use builder::ClientBuilder;
 pub use chooser::{Asked, Chooser, Want};
 pub use client::Client;
-pub use computers::Computers;
 pub use displays::Displays;
-pub use engine_install::EngineInstall;
-pub use engines::{EnginePrograms, Engines};
 pub use files::{
-    AgentsTool, ConfigHome, DataHome, ExtensionHome, FileValues, FilesError, FirstRunMark,
-    KeymapFiles, StateHome, StyleInputs, add_agent, installed_agents, load, load_agents,
-    load_places, remove_agent, save, save_agent_choice, save_places,
+    ConfigHome, DataHome, ExtensionHome, FileValues, FilesError, KeymapFiles, StyleInputs, load,
+    save,
 };
 pub use hot_corners::Corners;
-pub use lending::Lending;
 pub use live::{Events, Heard, Live};
 pub use marks::{MarkFacts, ProviderMarkFacts, shipped_marks};
-pub use memory_consent::MemoryConsent;
 pub use notice::Notice;
 pub use pane::{Pane, Pending};
-pub use picker::{Models, Picker, ReasonFeed, Reasons};
 pub use privacy::Privacy;
-pub use running::Running;
 pub use screen_sharing::ScreenSharing;
 pub use spaces::Spaces;
 pub use updates::Updates;
@@ -77,9 +62,7 @@ pub use wifi::Wifi;
 // The services the tests and the binary hand to a builder, and the types their signatures name.
 pub use settings_app_link::bluetooth::{BluetoothLink, BtSession, PairingReply, PairingRequest};
 pub use settings_app_link::displays::DisplaysLink;
-pub use settings_app_link::engine_install::{Desk, Quiet};
 pub use settings_app_link::hot_corners::{CornerDesk, NoCorners};
-pub use settings_app_link::lending::Lender;
 pub use settings_app_link::person::{NoPerson, PersonLink};
 pub use settings_app_link::updates::{Departure, InstallRefusal, UpdateTicks, UpdatesLink};
 pub use settings_app_link::wallpaper::{NoPictures, Pictures};

@@ -21,9 +21,6 @@ pub(super) fn spec(
         section: Section(section.to_owned()),
         exposure: Exposure::Basic,
         labels: settings_types::schema::WordLabels::default(),
-        unavailable: std::collections::BTreeMap::default(),
-        groups: std::collections::BTreeMap::default(),
-        places: std::collections::BTreeMap::default(),
         note: None,
         agent: AgentSetting::HandsOff,
     }
@@ -92,9 +89,6 @@ pub(super) fn rows_of(held: &Held) -> Vec<KeySpec> {
         );
         rows.push(row);
     }
-    if held.on_this_computer {
-        rows.push(fixed("place", "Where", "this_computer"));
-    }
     for (kind, _) in &held.services {
         rows.push(spec(
             format!("accounts.{id}.service.{kind}"),
@@ -138,10 +132,6 @@ pub(super) fn rows_of(held: &Held) -> Vec<KeySpec> {
     }
     for (n, app) in held.used_by.iter().enumerate() {
         rows.push(fixed(&format!("used_by.{n}"), "Used by", app));
-    }
-    if let Some((month, cap)) = held.spend {
-        rows.push(fixed("spend.month", "This month", &month.to_string()));
-        rows.push(fixed("spend.cap", "Cap", &cap.to_string()));
     }
     for (grant, what) in &held.grants {
         rows.push(spec(

@@ -34,8 +34,8 @@ impl ConfigHome {
     }
 }
 
-/// `$XDG_DATA_HOME` (or a scratch directory standing in for it): where the actions service keeps the agents it
-/// installed and what each last offered.
+/// `$XDG_DATA_HOME` (or a scratch directory standing in for it): where the added pictures and the installed
+/// apps' desktop entries are.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DataHome(pub PathBuf);
 

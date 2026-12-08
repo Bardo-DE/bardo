@@ -30,8 +30,6 @@ pub(crate) enum Ask {
     RevokeScreenSharing(String),
     /// Show the Accounts page.
     OpenAccounts,
-    /// Show the Intelligence page.
-    OpenIntelligence,
 }
 
 fn param(name: &str) -> Result<ParamName, AppRefusal> {
@@ -124,7 +122,6 @@ pub(crate) fn ask(inv: &Invocation, app: &AppName) -> Result<Ask, AppRefusal> {
         "settings.screen_sharing.allow" => text_arg(inv, "app").map(Ask::AllowScreenSharing),
         "settings.screen_sharing.revoke" => text_arg(inv, "app").map(Ask::RevokeScreenSharing),
         "settings.accounts.open" => Ok(Ask::OpenAccounts),
-        "settings.intelligence.open" => Ok(Ask::OpenIntelligence),
         _ => Err(AppRefusal::Unsupported),
     }
 }

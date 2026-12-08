@@ -57,7 +57,6 @@ fn only_the_overview_pages_open_with_a_hero() {
     for (page, heroes) in [
         ("privacy", 1),
         ("accounts", 1),
-        ("intelligence", 1),
         ("dock", 0),
         ("notifications", 0),
     ] {

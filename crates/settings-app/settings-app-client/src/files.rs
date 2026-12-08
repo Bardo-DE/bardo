@@ -1,18 +1,15 @@
 //! The files the window reads and writes, and the work on them that blocks: the settings files,
-//! The actions service's agents and places, the person's keymap and style sheets, and the installed apps'
-//! desktop entries. The types are `settings-app-files`', named here so the window reaches the files only
+//! the person's keymap and style sheets, and the installed apps' desktop entries. The types are `settings-app-files`', named here so the window reaches the files only
 //! through this door; the commands that block run on a blocking thread, so the window keeps
 //! drawing.
 
 use crate::client::Client;
 use settings_app_files::{StyleSheet, published_classes};
-use settings_app_model::{Candidate, OriginRule, ProgramBook};
+use settings_app_model::{OriginRule, ProgramBook};
 use std::path::PathBuf;
 
 pub use settings_app_files::{
-    AgentsTool, ConfigHome, DataHome, ExtensionHome, FileValues, FilesError, FirstRunMark,
-    KeymapFiles, StateHome, add_agent, installed_agents, load, load_agents, load_places,
-    remove_agent, save, save_agent_choice, save_places,
+    ConfigHome, DataHome, ExtensionHome, FileValues, FilesError, KeymapFiles, load, save,
 };
 
 /// What the person's style files hold, with the classes the installed apps publish.
@@ -25,45 +22,6 @@ pub struct StyleInputs {
 }
 
 impl Client {
-    /// The coding assistants on offer to download; the empty sentence when none could be asked.
-    ///
-    /// # Errors
-    ///
-    /// Returns the empty sentence when the program could not be asked, or its sentence when it
-    /// failed.
-    pub async fn list_agents(&self, data: &DataHome) -> Result<Vec<Candidate>, String> {
-        let Some(program) = self.agents_program.clone() else {
-            return Err(String::new());
-        };
-        let tool = AgentsTool::new(program, data);
-        tokio::task::spawn_blocking(move || tool.list())
-            .await
-            .unwrap_or_else(|_| Err(String::new()))
-    }
-
-    /// Downloads the coding assistant `id` at `version`, calling `begun` once the program has
-    /// started; the program's sentence when it fails, empty when there is none.
-    ///
-    /// # Errors
-    ///
-    /// Returns the program's sentence when the download fails, and the empty sentence when there is
-    /// none.
-    pub async fn download_agent(
-        &self,
-        data: &DataHome,
-        id: String,
-        version: String,
-        begun: impl FnOnce() + Send + 'static,
-    ) -> Result<(), String> {
-        let Some(program) = self.agents_program.clone() else {
-            return Err(String::new());
-        };
-        let tool = AgentsTool::new(program, data);
-        tokio::task::spawn_blocking(move || tool.install(&id, &version, begun))
-            .await
-            .unwrap_or_else(|_| Err(String::new()))
-    }
-
     /// The installed apps' desktop entries in `dirs`, judged by `rule`; empty when they could not
     /// be read.
     pub async fn scan_programs(&self, dirs: Vec<PathBuf>, rule: OriginRule) -> ProgramBook {

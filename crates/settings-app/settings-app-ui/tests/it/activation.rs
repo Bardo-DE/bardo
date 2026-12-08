@@ -4,16 +4,14 @@
 
 use crate::support::Sandbox;
 use crate::support::drive::{let_threads_run, settle_on_threads};
-use account_wire::names::{ACCOUNTS_BUS, INFERENCE_BUS};
+use account_wire::names::ACCOUNTS_BUS;
 use base_testkit::PrivateBus;
-use memory_dbus::MEMORY_BUS;
 use settings_app_model::PageSlug;
 use settings_app_ui::Opening;
 use sync_bus::SYNC_BUS;
 use ui_harness::Harness;
 
-/// `MEMORY_BUS` is a daemon no page reads here: starting it would be a start for a page nobody opened.
-const ALL: [&str; 4] = [ACCOUNTS_BUS, INFERENCE_BUS, SYNC_BUS, MEMORY_BUS];
+const ALL: [&str; 2] = [ACCOUNTS_BUS, SYNC_BUS];
 
 fn page(slug: &str) -> Opening {
     Opening {
@@ -42,25 +40,14 @@ fn visit(test: &str, slug: &str, services: &[&str], expected: &[&str]) -> (Vec<S
 }
 
 #[test]
-fn the_accounts_page_starts_the_three_daemons_it_reads() {
+fn the_accounts_page_starts_the_two_daemons_it_reads() {
     let (started, _) = visit(
         "activate-accounts",
         "accounts",
         &ALL,
-        &[ACCOUNTS_BUS, INFERENCE_BUS, SYNC_BUS],
+        &[ACCOUNTS_BUS, SYNC_BUS],
     );
-    assert_eq!(started, [ACCOUNTS_BUS, INFERENCE_BUS, SYNC_BUS]);
-}
-
-#[test]
-fn the_intelligence_page_starts_the_daemons_it_reads_and_not_memory() {
-    let (started, _) = visit(
-        "activate-intelligence",
-        "intelligence",
-        &ALL,
-        &[ACCOUNTS_BUS, INFERENCE_BUS, SYNC_BUS],
-    );
-    assert_eq!(started, [ACCOUNTS_BUS, INFERENCE_BUS, SYNC_BUS]);
+    assert_eq!(started, [ACCOUNTS_BUS, SYNC_BUS]);
 }
 
 #[test]
@@ -77,17 +64,8 @@ fn a_page_that_reads_files_only_starts_nothing() {
 
 #[test]
 fn a_name_without_a_service_file_stays_absent_and_the_page_says_so() {
-    let (started, mut harness) = visit(
-        "activate-unknown",
-        "accounts",
-        &[INFERENCE_BUS],
-        &[INFERENCE_BUS],
-    );
-    assert_eq!(
-        started,
-        [INFERENCE_BUS],
-        "only the name that can be started"
-    );
+    let (started, mut harness) = visit("activate-unknown", "accounts", &[SYNC_BUS], &[SYNC_BUS]);
+    assert_eq!(started, [SYNC_BUS], "only the name that can be started");
     settle_on_threads(&mut harness, "the pane says unavailable", |h| {
         h.attr(".accounts", "data-accounts").as_deref() == Some("unavailable")
     });

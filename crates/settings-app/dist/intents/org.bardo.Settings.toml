@@ -180,24 +180,6 @@ lasting = "no"
 dry_run = "none"
 params = []
 
-# Shows the Intelligence page (the model choices, the local runtimes, the data-class floors),
-# opening the window if it is not open. Navigation only: every ai.* row is the person's alone, so
-# no action here sets one.
-[[actions]]
-name = "settings.intelligence.open"
-label = "Open intelligence settings"
-on = { kind = "nothing" }
-effect = "read"
-classes = ["app_own"]
-undo = false
-reach = "offered"
-latency = "instant"
-result = { kind = "nothing" }
-keys = { kind = "none" }
-lasting = "no"
-dry_run = "none"
-params = []
-
 # The apps that may share the screen without asking again, and the apps that could be let in. Each
 # line is an app's id (and its name, when a system desktop entry gives one): ids and names are
 # read from files and from the portal, so no more is trusted than a file's content. The portal's

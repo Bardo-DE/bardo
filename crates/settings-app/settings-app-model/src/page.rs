@@ -8,28 +8,21 @@ use settings_types::schema::{Page, PageOrder, PageTable};
 pub struct PageSlug(pub String);
 
 impl PageSlug {
-    /// The slug of `page`: the fixed pages by their snake-case name, a third-party page by
-    /// `app:<id>`.
+    /// The slug of `page`; none for a page that is not one of the app's own.
     #[must_use]
-    pub fn of(page: &Page) -> PageSlug {
-        PageSlug(match PageKind::of(page).traits().slug {
-            Some(slug) => slug.to_owned(),
-            None => format!("app:{}", page.id().0),
-        })
+    pub fn of(page: &Page) -> Option<PageSlug> {
+        PageKind::of(page).map(|kind| PageSlug(kind.traits().slug.to_owned()))
     }
 }
 
 /// Where `page` sits in the sidebar, by the UI kit's page table: its declared order, or none when the
-/// table declares it hidden. A page nothing declares (a third-party program's) comes after every
-/// declared one, by id.
-pub(crate) fn sidebar_place(table: &PageTable, page: &Page) -> Option<(PageOrder, String)> {
-    match table.declared(page) {
-        Some(decl) => table
-            .sidebar()
-            .any(|listed| listed.id == decl.id)
-            .then(|| (decl.order, String::new())),
-        None => Some((PageOrder(u16::MAX), page.id().0)),
-    }
+/// table declares it hidden or does not declare it.
+pub(crate) fn sidebar_place(table: &PageTable, page: &Page) -> Option<PageOrder> {
+    let decl = table.declared(page)?;
+    table
+        .sidebar()
+        .any(|listed| listed.id == decl.id)
+        .then_some(decl.order)
 }
 
 /// The sidebar order of two pages (what the order tests sort by).
@@ -49,12 +42,7 @@ mod tests {
             crate::displays_page(),
             crate::bluetooth_page(),
             crate::wifi_page(),
-            Page::App("zed".to_owned()),
-            Page::Viewer,
-            Page::Intelligence,
-            Page::Apps,
             Page::Power,
-            Page::App("acme".to_owned()),
             Page::Accounts,
             Page::Privacy,
             Page::Spaces,
@@ -68,7 +56,11 @@ mod tests {
         ];
         let table = PageTable::built_in();
         pages.sort_by(|a, b| sidebar_order(&table, a, b));
-        let slugs: Vec<String> = pages.iter().map(|p| PageSlug::of(p).0).collect();
+        let slugs: Vec<String> = pages
+            .iter()
+            .filter_map(PageSlug::of)
+            .map(|slug| slug.0)
+            .collect();
         assert_eq!(
             slugs,
             [
@@ -77,7 +69,6 @@ mod tests {
                 "notifications",
                 "appearance",
                 "extensions",
-                "intelligence",
                 "privacy",
                 "dock",
                 "displays",
@@ -87,10 +78,6 @@ mod tests {
                 "accounts",
                 "keyboard_and_shortcuts",
                 "mouse_and_gestures",
-                "apps",
-                "viewer",
-                "app:acme",
-                "app:zed"
             ]
         );
     }

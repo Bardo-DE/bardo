@@ -15,16 +15,13 @@ testing = ["zbus/p2p"]
 [dependencies]
 shell-dbus = { path = "../../shell/shell-dbus" }
 portal-dbus = { path = "../../portal/portal-dbus" }
-memory-dbus = { path = "../../memory/memory-dbus" }
 updater-dbus = { path = "../../updater/updater-dbus" }
 base-time = { path = "../../base/base-time" }
 base-xdg = { path = "../../base/base-xdg" }
 base-clock = { path = "../../base/base-clock" }
-inference-tailnet = {path = "../../inference/inference-tailnet"}
 account-wire = {path = "../../accounts/account-wire"}
 bluez-proxy = {default-features = false, features = ["tokio"], path = "../../network/bluez-proxy"}
 networkmanager-proxy = {default-features = false, features = ["tokio"], path = "../../network/networkmanager-proxy"}
-memory-core = {path = "../../memory/memory-core"}
 anyview-core = {path = "../../anyview/crates/anyview-core"}
 anyview-fs = {path = "../../anyview/crates/anyview-fs"}
 anyview-image = {path = "../../anyview/crates/anyview-image"}
@@ -39,20 +36,11 @@ settings-dbus = { path = "../../settings/settings-dbus", features = ["tokio"] }
 settings-proto = { path = "../../settings/settings-proto" }
 settings-types = { path = "../../settings/settings-types" }
 md-5 = { workspace = true }
-engine-install = {path = "../../engines/engine-install"}
-engine-manifest = {path = "../../engines/engine-manifest"}
-engine-fs = {path = "../../engines/engine-fs"}
-engine-spec = {path = "../../engines/engine-spec"}
-inference-client = {path = "../../inference/inference-client", features = ["dbus", "lending"]}
-model-catalog = {path = "../../models/model-catalog"}
 account-client = {path = "../../accounts/account-client"}
 account-client-dbus = {path = "../../accounts/account-client-dbus"}
 account-core = {path = "../../accounts/account-core"}
-account-callers = {path = "../../accounts/account-callers"}
 sync-bus = {path = "../../sync/sync-bus"}
 account-dbus = {path = "../../accounts/account-dbus"}
-inference-dbus = {path = "../../inference/inference-dbus"}
-serde_json = { workspace = true }
 thiserror = { workspace = true }
 tokio = {workspace = true, features = ["macros", "net", "rt-multi-thread", "sync", "time"]}
 toml = { workspace = true }

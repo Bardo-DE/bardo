@@ -3,13 +3,10 @@
 //! so a test starts it on scratch directories.
 
 use crate::marks::ProviderMarks;
-use settings_app_client::{
-    Client, ConfigHome, DataHome, ExtensionHome, FirstRunMark, KeymapFiles, StateHome,
-};
+use settings_app_client::{Client, ConfigHome, DataHome, ExtensionHome, KeymapFiles};
 use settings_app_model::{Catalogue, Discovery, Inbox, OriginRule, PageSlug, Warning};
 use std::path::PathBuf;
 use std::sync::Arc;
-use ui_helpers::Environment;
 use ui_settings::SystemSettingsSource;
 
 /// Where the window opens.
@@ -31,10 +28,8 @@ pub struct Env {
     pub warnings: Vec<Warning>,
     /// The directory the settings files' paths are under.
     pub config_home: ConfigHome,
-    /// Where the actions service keeps the agents it installed and what each offered.
+    /// Where the added pictures are.
     pub data_home: DataHome,
-    /// Whether the first run happened, kept under the state home.
-    pub first_run: FirstRunMark,
     /// Where the desktop's own preferences come from.
     pub system: SystemSettingsSource,
     /// Where the window opens.
@@ -47,8 +42,6 @@ pub struct Env {
     pub marks: ProviderMarks,
     /// The keymap files the Shortcuts list reads, and the one it writes: the person's own.
     pub keymap: KeymapFiles,
-    /// The file that says which distro this is (`os-release`), read to word an install line.
-    pub os_release: PathBuf,
     /// The folders of desktop entries, in the order of precedence: where the Privacy page finds
     /// the name and icon of a program. None until the launcher names them.
     pub application_dirs: Vec<PathBuf>,
@@ -64,16 +57,14 @@ pub struct Env {
     pub system_data_dirs: Vec<PathBuf>,
 }
 
-/// The person's own folders the window reads and writes: settings, data and state (or scratch
-/// folders standing in for them).
+/// The person's own folders the window reads and writes: settings and data (or scratch folders
+/// standing in for them).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Homes {
     /// Where the settings files are.
     pub config: ConfigHome,
-    /// Where the actions service's agents and the added pictures are.
+    /// Where the added pictures are.
     pub data: DataHome,
-    /// Where the first-run mark is.
-    pub state: StateHome,
 }
 
 impl Env {
@@ -89,7 +80,6 @@ impl Env {
         let Homes {
             config: config_home,
             data: data_home,
-            state: state_home,
         } = homes;
         let keymap = KeymapFiles::under(&config_home);
         let extensions = ExtensionHome::under(&config_home, &data_home, &[]);
@@ -98,14 +88,12 @@ impl Env {
             warnings: found.warnings,
             config_home,
             data_home,
-            first_run: FirstRunMark::under(&state_home),
             system,
             opening,
             inbox: Inbox::default(),
             client,
             marks: ProviderMarks::shipped(),
             keymap,
-            os_release: Environment::system().os_release,
             application_dirs: Vec::new(),
             entry_rule: OriginRule::Ownership,
             extensions,
@@ -117,12 +105,6 @@ impl Env {
     #[must_use]
     pub fn with_keymap(self, keymap: KeymapFiles) -> Env {
         Env { keymap, ..self }
-    }
-
-    /// This environment reading the distro from `os_release`.
-    #[must_use]
-    pub fn with_os_release(self, os_release: PathBuf) -> Env {
-        Env { os_release, ..self }
     }
 
     /// This environment finding the programs' desktop entries in `application_dirs`.

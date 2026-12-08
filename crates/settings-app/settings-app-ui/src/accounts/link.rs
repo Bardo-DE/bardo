@@ -2,37 +2,24 @@
 //! opens that account when it has read its rows.
 
 use dioxus::prelude::*;
-use settings_app_model::{AccountKey, AccountTarget, AccountsInput, AccountsPane, PageSlug};
+use settings_app_model::{AccountTarget, AccountsInput, AccountsPane, PageSlug};
 use settings_types::schema::Page;
 
-/// What the pane is asked to show.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Wanted {
-    /// An account the window already knows by key.
-    Key(AccountKey),
-    /// A request from outside: an account's segment, or the list.
-    Target(AccountTarget),
+/// The pane's input for `target`: an account unknown to the pane gives the list.
+pub(crate) fn input(target: AccountTarget, pane: &AccountsPane) -> AccountsInput {
+    let key = match target {
+        AccountTarget::List => None,
+        AccountTarget::Detail(segment) => pane.key_of(&segment),
+    };
+    key.map_or(AccountsInput::Back, AccountsInput::Open)
 }
 
-impl Wanted {
-    /// The pane's input: an account unknown to the pane gives the list.
-    pub fn input(self, pane: &AccountsPane) -> AccountsInput {
-        let key = match self {
-            Wanted::Key(key) => Some(key),
-            Wanted::Target(AccountTarget::List) => None,
-            Wanted::Target(AccountTarget::Detail(segment)) => pane.key_of(&segment),
-        };
-        key.map_or(AccountsInput::Back, AccountsInput::Open)
-    }
-}
-
-/// The window's means of showing an account: provided by the root, used by any page that lists
-/// accounts (the Intelligence page's local runtimes) and by the pane itself.
+/// The window's means of showing an account: provided by the root, used by the pane itself.
 #[derive(Clone, Copy)]
 pub(crate) struct AccountLink {
     page: Signal<PageSlug>,
     query: Signal<String>,
-    wanted: Signal<Option<Wanted>>,
+    wanted: Signal<Option<AccountTarget>>,
 }
 
 impl AccountLink {
@@ -46,24 +33,19 @@ impl AccountLink {
         })
     }
 
-    /// Shows the Accounts page with `key` opened.
-    pub fn open(self, key: AccountKey) {
-        self.show(Wanted::Key(key));
-    }
-
     /// Shows the Accounts page as an outside request asks.
     pub fn open_target(self, target: AccountTarget) {
-        self.show(Wanted::Target(target));
+        self.show(target);
     }
 
-    fn show(mut self, wanted: Wanted) {
+    fn show(mut self, wanted: AccountTarget) {
         self.query.set(String::new());
         self.wanted.set(Some(wanted));
         self.page.set(PageSlug::of(&Page::Accounts));
     }
 
     /// The account the pane is to open, if a link asked for one.
-    pub fn wanted(self) -> Option<Wanted> {
+    pub fn wanted(self) -> Option<AccountTarget> {
         (self.wanted)()
     }
 

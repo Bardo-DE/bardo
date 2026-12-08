@@ -10,9 +10,9 @@ const RED: Hex = Hex([0xff, 0x3b, 0x30]);
 const GRAPHITE: Hex = Hex([0x3a, 0x3a, 0x3c]);
 const CYAN: Hex = Hex([0x32, 0xad, 0xe6]);
 const GREEN: Hex = Hex([0x34, 0xc7, 0x59]);
-/// The plain system pages: updates, input devices, extensions, programs.
+/// The plain system pages: updates, input devices, extensions.
 pub const GREY: Hex = Hex([0x8e, 0x8e, 0x93]);
-/// The assistant and Spaces.
+/// Spaces.
 pub const INDIGO: Hex = Hex([0x5e, 0x5c, 0xe6]);
 
 /// The apps the Dock page's preview stands on the pill: a folder, mail, pictures, a terminal and
@@ -37,17 +37,12 @@ pub fn look_of(kind: PageKind) -> (Icon, Hex) {
         PageKind::Accounts => (Icon::Key, BLUE),
         PageKind::Privacy => (Icon::Hand, BLUE),
         PageKind::Power => (Icon::Power, GREEN),
-        PageKind::Apps => (Icon::Grid, GREY),
-        PageKind::Intelligence => (Icon::Sparkles, INDIGO),
-        PageKind::Viewer => (Icon::Image, GREY),
         PageKind::SoftwareUpdate => (Icon::Download, GREY),
         PageKind::Wallpaper => (Icon::Image, CYAN),
-        PageKind::AssistantModel => (Icon::Switches, INDIGO),
         PageKind::Wifi => (Icon::Wifi, BLUE),
         PageKind::Bluetooth => (Icon::Bluetooth, BLUE),
         PageKind::Displays => (Icon::Monitor, BLUE),
         PageKind::Extensions => (Icon::Puzzle, GREY),
-        PageKind::Program => (Icon::Window, GREY),
     }
 }
 

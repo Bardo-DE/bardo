@@ -3,16 +3,12 @@
 
 use settings_app_link::bluetooth::BluetoothLink;
 use settings_app_link::bus::BusSource;
-use settings_app_link::computers::ComputersLink;
-use settings_app_link::running::RunningLink;
 use settings_app_link::screen_sharing::ScreenSharingLink;
 use settings_app_link::spaces::SpacesLink;
 use settings_app_link::updates::UpdatesLink;
 use settings_app_link::wifi::WifiLink;
 use settings_app_model::{Absence, SpaceKey};
 use settings_app_system::bluetooth::OnBluetooth;
-use settings_app_system::computers::OnBus as OnComputers;
-use settings_app_system::running::OnBus as OnRunning;
 use settings_app_system::screen_sharing::OnBus as OnPortal;
 use settings_app_system::spaces::OnBus as OnSpaces;
 use settings_app_system::updates::OnBus as OnUpdates;
@@ -34,8 +30,6 @@ async fn the_system_bus_pages_find_no_service_without_a_bus() {
 async fn the_daemon_panes_find_no_bus() {
     let bus = || BusSource::Absent;
     assert_eq!(OnUpdates(bus()).read().await.err(), Some(Absence::NoBus));
-    assert_eq!(OnComputers(bus()).read().await.err(), Some(Absence::NoBus));
-    assert_eq!(OnRunning(bus()).read().await.err(), Some(Absence::NoBus));
     assert_eq!(OnPortal(bus()).list().await.err(), Some(Absence::NoBus));
     assert_eq!(OnSpaces(bus()).list().await.err(), Some(Absence::NoBus));
 }
@@ -50,9 +44,8 @@ async fn letting_an_app_in_or_taking_it_back_without_a_bus_says_it_was_not_done(
 
 #[tokio::test]
 async fn a_removal_without_a_bus_says_it_was_not_made() {
-    let removal = memory_core::Removal::KEEP_ALL;
     let ended = OnSpaces(BusSource::Absent)
-        .remove(SpaceKey("work".to_owned()), removal)
+        .remove(SpaceKey("work".to_owned()))
         .await;
     assert!(ended.is_err());
 }

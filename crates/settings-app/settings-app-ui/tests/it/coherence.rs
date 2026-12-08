@@ -66,14 +66,11 @@ fn the_markup_lint_is_clean_on_every_page() {
     }
 }
 
-/// The first-run steps are no page of the sidebar, so each is rendered by its slug.
+/// The first-run step is no page of the sidebar, so it is rendered by its slug.
 #[test]
-fn the_markup_lint_is_clean_on_the_first_run_steps() {
+fn the_markup_lint_is_clean_on_the_first_run_step() {
     // (the step's slug, a class that only its markup carries)
-    let steps = [
-        (settings_app_model::ASSISTANT_SETUP_SLUG, "assistant-setup"),
-        (settings_app_model::ACCOUNTS_SETUP_SLUG, "accounts-setup"),
-    ];
+    let steps = [(settings_app_model::ACCOUNTS_SETUP_SLUG, "accounts-setup")];
     for (slug, marker) in steps {
         let sandbox = Sandbox::new(&format!("coherence-{marker}"));
         let opening = Opening {

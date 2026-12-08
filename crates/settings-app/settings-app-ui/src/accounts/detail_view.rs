@@ -1,5 +1,5 @@
 //! One account: who it is and how it signs in, how it stands, its services (with what the sync
-//! service says of each), this month's spend, its sync switches (and the deletions waiting on
+//! service says of each), its sync switches (and the deletions waiting on
 //! them), the apps with access, Sign in again and Remove.
 
 use super::adapter::{ActionButton, HoldBanner};
@@ -8,7 +8,7 @@ use super::avatar_view::{AccountAvatar, AvatarPlace};
 use super::grants_view::AppsWithAccess;
 use super::list_view::Note;
 use super::switch::{check_of, switch_of};
-use crate::copy::account_sync::{spend_line, sync_lines};
+use crate::copy::account_sync::sync_lines;
 use crate::copy::accounts::{reauth_help, service_label, sign_in_words, status_label};
 use crate::marks::ProviderMarks;
 use dioxus::prelude::*;
@@ -122,19 +122,6 @@ pub(super) fn AccountDetail(
                     }
                 }
                 Note { text: crate::copy::account_views::SERVICES_HELP }
-            }
-            if let Some(bar) = account.spend.bar() {
-                FieldGroup { title: Some(crate::copy::account_views::SPENDING.to_owned()),
-                    FieldRow {
-                        label: TextLine::from(crate::copy::account_views::THIS_MONTH),
-                        help: Some(TextLine::from(spend_line(bar.line))),
-                        ProgressIndicator {
-                            style: ProgressStyle::Bar,
-                            progress: Progress::Known(Fraction(bar.permille)),
-                            common: Common { aria_label: Some(crate::copy::account_views::SPENT_THIS_MONTH.to_owned()), ..Common::default() },
-                        }
-                    }
-                }
             }
             if !account.sync.is_empty() || account.show_in_files.is_some() || holds.any_of(&account) {
                 FieldGroup { title: Some(crate::copy::account_views::SYNC.to_owned()),

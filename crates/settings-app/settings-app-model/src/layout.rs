@@ -3,7 +3,6 @@
 use crate::catalogue::{PageModel, SectionModel};
 use crate::control::Control;
 use crate::entry::KeyEntry;
-use crate::memory_consent::MEMORY_SECTION;
 use crate::page_traits::{Body, LivePane};
 
 /// One thing a page draws.
@@ -68,26 +67,10 @@ pub fn advanced_sections(page: &PageModel) -> Vec<SectionModel> {
     without_corner_rows(&page.advanced)
 }
 
-/// The Intelligence page's sections, in the order design/22 section 5 gives them. A section a
-/// program names that is not listed follows these, in the order the schemas first mention it.
-const INTELLIGENCE_SECTIONS: &[&str] = &["Assistant", "Models", MEMORY_SECTION, "Computer use"];
-
-/// The section the local runtimes and the model picker follow.
-const PICKER_AFTER: &str = "Models";
-
-fn rank(title: &str) -> usize {
-    INTELLIGENCE_SECTIONS
-        .iter()
-        .position(|known| *known == title)
-        .unwrap_or(INTELLIGENCE_SECTIONS.len())
-}
-
 /// The blocks of `page`.
 ///
-/// Every page lists its sections as the schemas gave them, except Intelligence: its sections follow
-/// design/22's order and the model picker sits right after Models (the runtimes first, then the
-/// picker), or where Models would be when no schema has that section; and Accounts, whose live pane
-/// comes first.
+/// Every page lists its sections as the schemas gave them; its live panes come before or after
+/// them, as its row in `page_traits.rs` says.
 #[must_use]
 pub fn blocks(page: &PageModel) -> Vec<Block> {
     let corners = corner_keys(page);
@@ -119,26 +102,8 @@ fn drawn(page: &PageModel) -> Vec<Block> {
         Body::Before(live) => panes(live).into_iter().chain(sections).collect(),
         Body::After(live) => sections.chain(panes(live)).collect(),
         Body::Only(only) => vec![Block::Pane(only)],
-        Body::Intelligence => intelligence_blocks(page),
         Body::Styles => sections.flat_map(with_style_notes).collect(),
     }
-}
-
-/// The Intelligence page: its sections in design/22's order, with the live blocks slotted in.
-fn intelligence_blocks(page: &PageModel) -> Vec<Block> {
-    // Two slots per rank: the section at the even one, the live blocks at the odd one after
-    // Models (the sort is stable, so they keep this order).
-    let mut slotted: Vec<(usize, Block)> = basic_sections(page)
-        .into_iter()
-        .map(|section| (rank(&section.title) * 2, Block::Section(section)))
-        .collect();
-    let live = rank(PICKER_AFTER) * 2 + 1;
-    // Right after Assistant: the first section is about the assistant, and so is this.
-    slotted.push((rank("Assistant") * 2 + 1, Block::Pane(LivePane::Assistants)));
-    slotted.push((live, Block::Pane(LivePane::LocalRuntimes)));
-    slotted.push((live, Block::Pane(LivePane::ModelPicker)));
-    slotted.sort_by_key(|(slot, _)| *slot);
-    slotted.into_iter().map(|(_, block)| block).collect()
 }
 
 #[cfg(test)]
@@ -153,12 +118,11 @@ mod tests {
         AgentSetting, Exposure, FilePath, Help, KeyKind, KeyPath, KeySpec, Label, Page, Section,
         WordLabels,
     };
-    use std::collections::BTreeMap;
 
     fn page(kind: Page, titles: &[&str]) -> PageModel {
         PageModel {
-            kind: PageKind::of(&kind),
-            slug: PageSlug::of(&kind),
+            kind: PageKind::of(&kind).expect("a page of the app"),
+            slug: PageSlug::of(&kind).expect("a page of the app"),
             title: kind.label().to_owned(),
             page: kind,
             sections: titles
@@ -193,9 +157,6 @@ mod tests {
             exposure: Exposure::Basic,
             labels: WordLabels::default(),
             agent: AgentSetting::HandsOff,
-            unavailable: BTreeMap::default(),
-            groups: BTreeMap::default(),
-            places: BTreeMap::default(),
             note: None,
         };
         let file = ConfigFile::parse(&FilePath("bardo/appearance.toml".to_owned()));
@@ -216,45 +177,6 @@ mod tests {
 
     /// `(case, page, sections the schemas mention in order, the blocks drawn)`.
     const CASES: &[(&str, Page, &[&str], &[&str])] = &[
-        (
-            "intelligence follows design/22 whatever order the schemas were read in",
-            Page::Intelligence,
-            &["Models", "Assistant", "Memory", "Computer use"],
-            &[
-                "Assistant",
-                "<Assistants>",
-                "Models",
-                "<LocalRuntimes>",
-                "<ModelPicker>",
-                "Memory",
-                "Computer use",
-            ],
-        ),
-        (
-            "the picker takes the place of Models when no schema has it",
-            Page::Intelligence,
-            &["Assistant"],
-            &[
-                "Assistant",
-                "<Assistants>",
-                "<LocalRuntimes>",
-                "<ModelPicker>",
-            ],
-        ),
-        (
-            "a section nobody listed follows the listed ones in schema order",
-            Page::Intelligence,
-            &["Zed", "Assistant", "Alpha", "Models"],
-            &[
-                "Assistant",
-                "<Assistants>",
-                "Models",
-                "<LocalRuntimes>",
-                "<ModelPicker>",
-                "Zed",
-                "Alpha",
-            ],
-        ),
         (
             "the accounts pane comes before any section of the page",
             Page::Accounts,
@@ -325,11 +247,5 @@ mod tests {
     fn the_extensions_page_is_its_list_and_nothing_else() {
         let drawn = blocks(&page(crate::extensions_page(), &["Turned off"]));
         assert_eq!(names(&drawn), ["<Extensions>"]);
-    }
-
-    #[test]
-    fn the_assistants_model_page_draws_only_its_row_of_the_picker() {
-        let drawn = blocks(&page(crate::assistant_model::assistant_model_page(), &[]));
-        assert_eq!(names(&drawn), ["<AssistantModel>"]);
     }
 }

@@ -2,7 +2,7 @@
 //! clause about kept files.
 
 use super::*;
-use crate::picker::Described;
+use crate::described::Described;
 use settings_types::schema::{
     ActionLabel, ActionWeight, AgentSetting, Exposure, Help, KeyKind, KeyPath, KeySpec, Label,
     LiveAction, Page, Section,
@@ -22,9 +22,6 @@ pub(super) fn spec(key: &str, label: &str, kind: KeyKind) -> KeySpec {
         section: Section("Account".to_owned()),
         exposure: Exposure::Basic,
         labels: settings_types::schema::WordLabels::default(),
-        unavailable: BTreeMap::default(),
-        groups: BTreeMap::default(),
-        places: BTreeMap::default(),
         note: None,
         agent: AgentSetting::HandsOff,
     }
@@ -138,18 +135,6 @@ fn a_state_change_reads_the_rows_again() {
         &toml::Value::String("needs_login".to_owned()),
     );
     assert_eq!(heard, AccountsInput::Changed(ModuleId::Accountd));
-}
-
-#[test]
-fn a_program_on_this_computer_gets_no_sign_in_row() {
-    let account = account_in(
-        "ok",
-        vec![
-            fixed("accounts.a.place", "this_computer"),
-            action("accounts.a.reauth", "Sign in again"),
-        ],
-    );
-    assert_eq!(account.reauth, None);
 }
 
 #[test]

@@ -1,15 +1,12 @@
-//! A fake accounts module: the live settings module at accountd's, inferd's or syncd's path, hosted
+//! A fake accounts module: the live settings module at accountd's or syncd's path, hosted
 //! in memory (or served on a private bus, for the tests of who owns a name), with the rows the real modules describe (`accounts.<id>.service.<kind>`, `.grant.<grant>`, `.sync.<leaf>`, `.reauth`,
-//! `.remove`, `accounts.clients.<issuer>`). A removed account and a revoked grant leave the rows. As in the accounts service,
-//! inferd's module lists only the `spend.month` and `spend.cap` rows of the accounts it holds, and
-//! the others never list them.
+//! `.remove`, `accounts.clients.<issuer>`). A removed account and a revoked grant leave the rows.
 
 mod module;
 mod rows;
 
-use account_wire::names::{ACCOUNTS_BUS, ACCOUNTS_SETTINGS_PATH, INFERENCE_BUS};
+use account_wire::names::{ACCOUNTS_BUS, ACCOUNTS_SETTINGS_PATH};
 use base_testkit::PrivateBus;
-use inference_dbus::inference::INFERENCE_SETTINGS_PATH;
 use settings_app_link::bus::Daemon;
 use settings_app_model::ModuleId;
 use settings_app_system::modules::FakeModules;
@@ -33,7 +30,6 @@ impl ModuleAt for ModuleId {
     fn bus(self) -> &'static str {
         match self {
             ModuleId::Accountd => ACCOUNTS_BUS,
-            ModuleId::Inferd => INFERENCE_BUS,
             ModuleId::Syncd => SYNC_BUS,
         }
     }
@@ -41,7 +37,6 @@ impl ModuleAt for ModuleId {
     fn daemon(self) -> Daemon {
         match self {
             ModuleId::Accountd => Daemon::accountd(),
-            ModuleId::Inferd => Daemon::inferd(),
             ModuleId::Syncd => Daemon::syncd_settings(),
         }
     }
@@ -49,7 +44,6 @@ impl ModuleAt for ModuleId {
     fn path(self) -> &'static str {
         match self {
             ModuleId::Accountd => ACCOUNTS_SETTINGS_PATH,
-            ModuleId::Inferd => INFERENCE_SETTINGS_PATH,
             ModuleId::Syncd => "/org/bardo/Sync1/settings",
         }
     }
@@ -68,8 +62,6 @@ pub struct Held {
     /// The "Show in Files" switch with its state and help line: only for an account whose drive
     /// syncd can show.
     pub show_in_files: Option<(bool, String)>,
-    /// Whether the account is a runtime on this computer: the `place` row says so.
-    pub on_this_computer: bool,
     /// The words of the read-only `expires` row, for a sign-in that expires.
     pub expires: Option<String>,
     /// The slug of the read-only `sign_in` row, when the module publishes one.
@@ -82,9 +74,6 @@ pub struct Held {
     pub grant_facts: Vec<(String, String, String)>,
     /// The names of the apps using the identity: the read-only `used_by` rows.
     pub used_by: Vec<String>,
-    /// This month's cost and the cap, in cents: the read-only `spend.month` and `spend.cap` rows,
-    /// which only inferd's module lists.
-    pub spend: Option<(u64, u64)>,
 }
 
 impl Held {
@@ -97,14 +86,12 @@ impl Held {
             grants: Vec::new(),
             sync: Vec::new(),
             show_in_files: None,
-            on_this_computer: false,
             expires: None,
             sign_in: None,
             provider: None,
             group: None,
             grant_facts: Vec::new(),
             used_by: Vec::new(),
-            spend: None,
         }
     }
 
@@ -112,20 +99,6 @@ impl Held {
     pub fn used_by(mut self, apps: &[&str]) -> Held {
         self.used_by = apps.iter().map(|a| (*a).to_owned()).collect();
         self
-    }
-
-    /// What the account has cost this month and the cap, in cents.
-    pub fn spending(mut self, month: u64, cap: u64) -> Held {
-        self.spend = Some((month, cap));
-        self
-    }
-
-    /// A language-model runtime on this computer: probed, no sign-in.
-    pub fn runtime(id: &str, label: &str, state: &str) -> Held {
-        Held {
-            on_this_computer: true,
-            ..Held::new(id, label, state, &["llm"])
-        }
     }
 
     /// An account syncd can mirror: both sync toggles, off.

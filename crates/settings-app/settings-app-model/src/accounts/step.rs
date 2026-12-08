@@ -7,7 +7,7 @@ use super::model::{AccountsPane, AccountsReady, AccountsState, Ask, RemovalQuest
 use super::module::{ModuleId, ModuleRow, Sources};
 use super::sign_in_client::{ClientChange, ClientText, SignInClient};
 use crate::Absence;
-use crate::picker::Described;
+use crate::described::Described;
 
 /// The state after `input`, and what to do about it.
 #[must_use]

@@ -262,12 +262,12 @@ fn every_action_makes_the_input_it_names() {
 #[test]
 fn the_page_has_its_own_slug_label_and_place_and_draws_only_its_pane() {
     let page = software_update_page();
-    assert_eq!(PageKind::of(&page), PageKind::SoftwareUpdate);
+    assert_eq!(PageKind::of(&page), Some(PageKind::SoftwareUpdate));
+    assert_eq!(PageKind::of(&Page::App("anyview".to_owned())), None);
     assert_eq!(
-        PageKind::of(&Page::App("anyview".to_owned())),
-        PageKind::Program
+        PageSlug::of(&page),
+        Some(PageSlug("software-update".to_owned()))
     );
-    assert_eq!(PageSlug::of(&page).0, "software-update");
     assert_eq!(page.label(), "Software Update");
 
     let catalogue = Catalogue::build(&[]);
@@ -278,7 +278,6 @@ fn the_page_has_its_own_slug_label_and_place_and_draws_only_its_pane() {
             "wifi",
             "bluetooth",
             "extensions",
-            "assistant-model",
             "privacy",
             "displays",
             "spaces",
@@ -291,14 +290,13 @@ fn the_page_has_its_own_slug_label_and_place_and_draws_only_its_pane() {
         .expect("always listed");
     assert_eq!(blocks(model), [Block::Pane(LivePane::SoftwareUpdate)]);
 
-    let mut order = [
-        Page::App("zed".to_owned()),
-        software_update_page(),
-        Page::Viewer,
-        Page::Power,
-    ];
+    let mut order = [software_update_page(), Page::Power];
     let table = settings_types::schema::PageTable::built_in();
     order.sort_by(|a, b| crate::page::sidebar_order(&table, a, b));
-    let slugs: Vec<String> = order.iter().map(|p| PageSlug::of(p).0).collect();
-    assert_eq!(slugs, ["power", "software-update", "viewer", "app:zed"]);
+    let slugs: Vec<String> = order
+        .iter()
+        .filter_map(PageSlug::of)
+        .map(|slug| slug.0)
+        .collect();
+    assert_eq!(slugs, ["power", "software-update"]);
 }

@@ -1,10 +1,9 @@
-//! The pane over three modules: each module's rows stay tied to it, one that is gone leaves only
-//! its part out, accountd's and inferd's rows with one id are one account, and syncd's are
-//! another.
+//! The pane over two modules: each module's rows stay tied to it, one that is gone leaves only
+//! its part out, and syncd's rows with the id of an accountd account are another account.
 
 use super::*;
 use crate::Absence;
-use crate::picker::Described;
+use crate::described::Described;
 use settings_types::schema::{
     ActionLabel, ActionWeight, AgentSetting, Exposure, Help, KeyKind, KeyPath, KeySpec, Label,
     LiveAction, Page, Section,
@@ -24,9 +23,6 @@ fn spec(key: &str, kind: KeyKind) -> KeySpec {
         section: Section("Account".to_owned()),
         exposure: Exposure::Basic,
         labels: settings_types::schema::WordLabels::default(),
-        unavailable: BTreeMap::default(),
-        groups: BTreeMap::default(),
-        places: BTreeMap::default(),
         note: None,
         agent: AgentSetting::HandsOff,
     }
@@ -84,17 +80,6 @@ fn accountd() -> Described {
     )
 }
 
-/// inferd: the month's spend and cap of the AI key.
-fn inferd() -> Described {
-    module(
-        vec![
-            fixed("accounts.key.spend.month", "2500"),
-            fixed("accounts.key.spend.cap", "5000"),
-        ],
-        &[],
-    )
-}
-
 /// syncd: the same identity signed in for sync, and a row to continue as another.
 fn syncd() -> Described {
     module(
@@ -111,7 +96,6 @@ fn syncd() -> Described {
 fn heard_all() -> AccountsState {
     let inputs = [
         AccountsInput::Found(ModuleId::Accountd, Ok(accountd())),
-        AccountsInput::Found(ModuleId::Inferd, Ok(inferd())),
         AccountsInput::Found(ModuleId::Syncd, Ok(syncd())),
     ];
     inputs
@@ -223,16 +207,15 @@ fn continue_as_runs_on_one_press_in_syncd() {
 }
 
 #[test]
-fn a_pane_with_only_accountd_has_no_spend_or_sync_part() {
+fn a_pane_with_only_accountd_has_no_sync_part() {
     let (state, _) = accounts_step(
         AccountsState::default(),
         AccountsInput::Found(ModuleId::Accountd, Ok(accountd())),
     );
     let pane = ready(state).pane;
     assert_eq!(pane.accounts.len(), 2);
-    assert_eq!(pane.accounts[1].spend.bar(), None);
     assert!(pane.has(ModuleId::Accountd));
-    assert!(!pane.has(ModuleId::Inferd) && !pane.has(ModuleId::Syncd));
+    assert!(!pane.has(ModuleId::Syncd));
     assert!(pane.sync_add.is_none());
 }
 
@@ -264,52 +247,13 @@ fn the_screen_of_a_vanished_modules_account_goes_back_to_the_list() {
 fn a_failed_reread_of_a_module_retries_that_module_only() {
     let (_, effects) = accounts_step(
         heard_all(),
-        AccountsInput::Reread(ModuleId::Inferd, Err(Absence::Failed)),
+        AccountsInput::Reread(ModuleId::Syncd, Err(Absence::Failed)),
     );
-    assert_eq!(effects, [AccountsEffect::Retry(ModuleId::Inferd)]);
+    assert_eq!(effects, [AccountsEffect::Retry(ModuleId::Syncd)]);
 }
 
 #[test]
 fn a_change_in_a_module_reads_that_module_again() {
     let (_, effects) = accounts_step(heard_all(), AccountsInput::Changed(ModuleId::Syncd));
     assert_eq!(effects, [AccountsEffect::Reload(ModuleId::Syncd)]);
-}
-
-#[test]
-fn inferds_spend_rows_join_the_account_accountd_listed() {
-    let accountd = module(vec![fixed("accounts.x.label", "Claude key")], &[]);
-    let inferd = module(
-        vec![
-            fixed("accounts.x.spend.month", "2500"),
-            fixed("accounts.x.spend.cap", "5000"),
-        ],
-        &[],
-    );
-    let pane =
-        AccountsPane::of_modules([(ModuleId::Accountd, &accountd), (ModuleId::Inferd, &inferd)]);
-    assert_eq!(pane.accounts.len(), 1);
-    let x = &pane.accounts[0];
-    assert_eq!(
-        (x.module, x.label.as_str()),
-        (ModuleId::Accountd, "Claude key")
-    );
-    assert_eq!(x.spend.bar().map(|bar| bar.permille), Some(500));
-}
-
-#[test]
-fn inferds_spend_rows_for_an_id_accountd_did_not_list_make_no_account() {
-    let accountd = module(vec![fixed("accounts.x.label", "Claude key")], &[]);
-    let inferd = module(
-        vec![
-            fixed("accounts.ghost.spend.month", "100"),
-            fixed("accounts.ghost.spend.cap", "200"),
-        ],
-        &[],
-    );
-    let pane =
-        AccountsPane::of_modules([(ModuleId::Accountd, &accountd), (ModuleId::Inferd, &inferd)]);
-    assert_eq!(pane.accounts.len(), 1);
-    assert_eq!(pane.accounts[0].key.id(), "x");
-    let alone = AccountsPane::of(ModuleId::Inferd, &inferd);
-    assert!(alone.accounts.is_empty());
 }

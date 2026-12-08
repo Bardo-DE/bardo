@@ -1,11 +1,8 @@
 //! The sync service's words under an account: how a dataset stands, what a held deletion says,
-//! how "Sync now" was taken, and what an AI account has spent.
+//! and how "Sync now" was taken.
 
-use super::engine_install::size_words;
 use super::updates::elapsed_words;
-use settings_app_model::{
-    Cents, HoldCounts, SpendLine, StorageQuota, SyncHold, SyncNowEnd, SyncStatus,
-};
+use settings_app_model::{HoldCounts, StorageQuota, SyncHold, SyncNowEnd, SyncStatus};
 
 /// What the banner's Keep button carries as its help.
 pub(crate) const KEEP_HELP: &str =
@@ -33,9 +30,22 @@ pub(crate) fn sync_now_line(end: SyncNowEnd) -> &'static str {
     }
 }
 
-/// A size in gigabytes with a whole number read plainly: "15 GB", not "15.0 GB".
+/// A size as a person says it, in decimal units as the Mac does: `500 MB`, `2.1 GB`, and a whole
+/// number of gigabytes plainly (`15 GB`, not `15.0 GB`).
 fn storage_words(bytes: u64) -> String {
-    size_words(bytes).replace(".0 ", " ")
+    const MB: u64 = 1_000_000;
+    const GB: u64 = 1_000_000_000;
+    if bytes >= GB - 5 * MB {
+        // One decimal place, by whole tenths so no float is needed.
+        let tenths = (bytes + GB / 20) / (GB / 10);
+        if tenths % 10 == 0 {
+            format!("{} GB", tenths / 10)
+        } else {
+            format!("{}.{} GB", tenths / 10, tenths % 10)
+        }
+    } else {
+        format!("{} MB", ((bytes + MB / 2) / MB).max(1))
+    }
 }
 
 /// "2.1 GB of 15 GB", or "2.1 GB used" when there is no limit.
@@ -70,20 +80,6 @@ pub(crate) fn sync_lines(status: &SyncStatus) -> String {
         Some(quota) => format!("{}. {}", sync_line(status), quota_line(quota)),
         None => sync_line(status),
     }
-}
-
-/// "$12.40".
-fn cents_words(cents: Cents) -> String {
-    format!("${}.{:02}", cents.0 / 100, cents.0 % 100)
-}
-
-/// "$12.40 of $50.00 this month".
-pub(crate) fn spend_line(line: SpendLine) -> String {
-    format!(
-        "{} of {} this month",
-        cents_words(line.spent),
-        cents_words(line.cap)
-    )
 }
 
 #[cfg(test)]
@@ -149,22 +145,6 @@ mod tests {
         ];
         for (held, want) in cases {
             assert_eq!(hold_banner(&held), want, "{held:?}");
-        }
-    }
-
-    #[test]
-    fn the_spend_line_reads_both_amounts() {
-        let line = |spent, cap| SpendLine {
-            spent: Cents(spent),
-            cap: Cents(cap),
-        };
-        let cases = [
-            (line(1240, 5000), "$12.40 of $50.00 this month"),
-            (line(9000, 5000), "$90.00 of $50.00 this month"),
-            (line(0, 5000), "$0.00 of $50.00 this month"),
-        ];
-        for (held, want) in cases {
-            assert_eq!(spend_line(held), want, "{held:?}");
         }
     }
 }

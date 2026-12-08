@@ -83,7 +83,6 @@ impl Accounts {
     async fn follow_all(&self) {
         tokio::join!(
             self.follow(ModuleId::Accountd),
-            self.follow(ModuleId::Inferd),
             self.follow(ModuleId::Syncd),
         );
     }

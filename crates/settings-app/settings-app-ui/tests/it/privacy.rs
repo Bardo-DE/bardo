@@ -84,14 +84,8 @@ fn answers() -> Vec<Row> {
 }
 
 #[test]
-fn the_page_is_in_the_sidebar_right_after_the_assistant_model() {
+fn the_page_is_in_the_sidebar() {
     let mut w = world("privacy-sidebar", Some(answers()));
-    assert_eq!(
-        w.harness
-            .text_of(&sidebar_page("assistant-model"))
-            .as_deref(),
-        Some("Assistant Model")
-    );
     assert_eq!(
         w.harness.text_of(&sidebar_page("privacy")).as_deref(),
         Some("Privacy & Security")

@@ -166,27 +166,6 @@
   padding: var(--s-22) var(--s-14) 0;
 }
 
-.picker {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-14);
-}
-
-.picker-kind {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-6);
-}
-
-.picker-loading {
-  margin-right: var(--s-8);
-}
-
-.picker-auto,
-.picker-reason {
-  padding: 0 var(--s-14);
-}
-
 .key-rows {
   display: flex;
   flex-direction: column;
@@ -266,14 +245,11 @@
   gap: var(--s-8);
 }
 
-.assistants,
 .extensions,
 .spaces,
 .privacy,
 .screen-sharing,
-.shortcuts,
-.runtimes,
-.computers {
+.shortcuts {
   display: flex;
   flex-direction: column;
   gap: var(--s-14);
@@ -295,47 +271,6 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-
-.first-run {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--s-14);
-  padding: var(--s-22);
-  text-align: center;
-}
-
-.first-run-card {
-  align-self: stretch;
-  text-align: start;
-}
-
-.assistant-model {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-14);
-}
-
-.assistant-setup {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--s-14);
-  padding: var(--s-22);
-  text-align: center;
-}
-
-.assistant-setup-card {
-  align-self: stretch;
-  text-align: start;
-}
-
-.assistant-setup-buttons {
-  display: flex;
-  align-self: stretch;
-  justify-content: space-between;
-  gap: var(--s-10);
 }
 
 .accounts-setup {
@@ -361,11 +296,6 @@
 
 .accounts-skip,
 .accounts-continue {
-  flex: none;
-}
-
-.assistant-skip,
-.assistant-continue {
   flex: none;
 }
 
@@ -418,40 +348,6 @@
 .updates-sheet-buttons {
   display: flex;
   align-self: flex-end;
-}
-
-.engine-sheet {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-10);
-  padding: var(--s-14);
-}
-
-.engine-sheet-buttons {
-  display: flex;
-  align-self: flex-end;
-  gap: var(--s-8);
-}
-
-.consent-note {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-4);
-  padding: 0 var(--s-14);
-}
-
-.engine-note {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-8);
-  padding: var(--s-8) var(--s-14) 0;
-}
-
-.consent-note-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-10);
 }
 
 .system-page {

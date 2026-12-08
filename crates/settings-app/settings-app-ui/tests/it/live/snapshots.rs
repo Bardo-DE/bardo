@@ -52,8 +52,6 @@ fn each_page_is_drawn_in_light_and_dark() {
         "notifications",
         "appearance",
         "extensions",
-        "intelligence",
-        "assistant-model",
         "privacy",
         "dock",
         "displays",
@@ -64,8 +62,6 @@ fn each_page_is_drawn_in_light_and_dark() {
         "accounts",
         "keyboard_and_shortcuts",
         "mouse_and_gestures",
-        "apps",
-        "app:files",
     ] {
         let name = page.replace(':', "-");
         let light = shoot(page, Scheme::Light, &format!("shot-{name}-light"));

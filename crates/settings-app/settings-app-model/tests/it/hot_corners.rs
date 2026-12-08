@@ -9,7 +9,6 @@ use settings_types::schema::{
     AgentSetting, AppId, ControlName, Exposure, FilePath, ForeignTables, Help, KeyKind, KeyPath,
     KeySpec, Label, Page, Section, WordLabels,
 };
-use std::collections::BTreeMap;
 
 fn key(path: &str, kind: KeyKind, marked: bool, exposure: Exposure) -> KeySpec {
     KeySpec {
@@ -25,9 +24,6 @@ fn key(path: &str, kind: KeyKind, marked: bool, exposure: Exposure) -> KeySpec {
         exposure,
         labels: WordLabels::default(),
         agent: AgentSetting::default(),
-        unavailable: BTreeMap::default(),
-        groups: BTreeMap::default(),
-        places: BTreeMap::default(),
         note: None,
     }
 }

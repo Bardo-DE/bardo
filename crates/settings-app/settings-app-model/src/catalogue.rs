@@ -1,6 +1,5 @@
 //! Every key of every schema, grouped by page then section (design/22 section 9.3 item 1).
 
-use crate::assistant_model::assistant_model_page;
 use crate::bluetooth::bluetooth_page;
 use crate::config_file::ConfigFile;
 use crate::discovery::ProgramSchema;
@@ -98,17 +97,21 @@ pub struct FileSpec {
 /// The whole app: pages in the sidebar's order (`PageTable::sidebar()`), and the files behind them.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Catalogue {
-    /// Pages that have at least one key, in sidebar order, and the live pages (Accounts, Privacy,
-    /// Assistant Model, Software Update, Wi-Fi, Bluetooth, Displays, Extensions), which need none.
+    /// Pages that have at least one key, in sidebar order, and the live pages (Accounts, Spaces,
+    /// Privacy, Software Update, Wi-Fi, Bluetooth, Displays, Extensions), which need none.
     pub pages: Vec<PageModel>,
     /// Every settings file the keys read and write.
     pub files: Vec<FileSpec>,
 }
 
 impl Catalogue {
-    /// The catalogue of `programs`.
+    /// The catalogue of `programs`. A key whose page is not one of the app's own (see
+    /// [`PageKind::of`]) belongs to no page and is left out, and so is a program left with no
+    /// key.
     #[must_use]
     pub fn build(programs: &[ProgramSchema]) -> Catalogue {
+        let programs: Vec<ProgramSchema> = programs.iter().filter_map(declared_keys).collect();
+        let programs = programs.as_slice();
         let entries: Vec<KeyEntry> = programs
             .iter()
             .flat_map(|p| {
@@ -159,6 +162,33 @@ impl Catalogue {
     }
 }
 
+/// `program` with only the keys of the app's own pages; none when it has none.
+fn declared_keys(program: &ProgramSchema) -> Option<ProgramSchema> {
+    let keys: Vec<KeySpec> = program
+        .keys
+        .iter()
+        .filter(|key| PageKind::of(&key.page).is_some())
+        .cloned()
+        .collect();
+    (!keys.is_empty()).then(|| ProgramSchema {
+        keys,
+        ..program.clone()
+    })
+}
+
+/// The page `page` as the catalogue holds it with no keys yet; none when it is not one of the
+/// app's own.
+fn empty_model(table: &PageTable, page: Page) -> Option<PageModel> {
+    Some(PageModel {
+        kind: PageKind::of(&page)?,
+        slug: PageSlug::of(&page)?,
+        title: title_of(table, &page),
+        page,
+        sections: Vec::new(),
+        advanced: Vec::new(),
+    })
+}
+
 fn group_files(programs: &[ProgramSchema]) -> Vec<FileSpec> {
     programs
         .iter()
@@ -205,18 +235,16 @@ fn with_footnotes(mut pages: Vec<PageModel>, footnotes: &[&Footnote]) -> Vec<Pag
 fn group_pages(entries: &[KeyEntry], footnotes: &[&Footnote]) -> Vec<PageModel> {
     let table = PageTable::built_in();
     let mut pages: Vec<PageModel> = entries.iter().fold(Vec::new(), |mut pages, entry| {
-        let slug = PageSlug::of(&entry.spec.page);
+        let Some(slug) = PageSlug::of(&entry.spec.page) else {
+            return pages;
+        };
         let at = if let Some(at) = pages.iter().position(|p| p.slug == slug) {
             at
         } else {
-            pages.push(PageModel {
-                kind: PageKind::of(&entry.spec.page),
-                page: entry.spec.page.clone(),
-                title: title_of(&table, &entry.spec.page),
-                slug,
-                sections: Vec::new(),
-                advanced: Vec::new(),
-            });
+            let Some(model) = empty_model(&table, entry.spec.page.clone()) else {
+                return pages;
+            };
+            pages.push(model);
             pages.len() - 1
         };
         let page = &mut pages[at];
@@ -227,14 +255,13 @@ fn group_pages(entries: &[KeyEntry], footnotes: &[&Footnote]) -> Vec<PageModel> 
         pages
     });
     // Accounts is accountd's live pane, Spaces accountd's registry, Privacy the compositor's
-    // list, Assistant Model inferd's picker row, Software Update the update service's, Wi-Fi,
-    // Bluetooth and Displays the computer's own, and Extensions the folders of what is
-    // installed (no file needs to name any of them), so all nine pages are always there.
+    // list, Software Update the update service's, Wi-Fi, Bluetooth and Displays the computer's
+    // own, and Extensions the folders of what is installed (no file needs to name any of them),
+    // so all eight pages are always there.
     for live in [
         Page::Accounts,
         Page::Spaces,
         Page::Privacy,
-        assistant_model_page(),
         software_update_page(),
         wifi_page(),
         bluetooth_page(),
@@ -242,14 +269,7 @@ fn group_pages(entries: &[KeyEntry], footnotes: &[&Footnote]) -> Vec<PageModel> 
         extensions_page(),
     ] {
         if !pages.iter().any(|page| page.page == live) {
-            pages.push(PageModel {
-                kind: PageKind::of(&live),
-                slug: PageSlug::of(&live),
-                title: title_of(&table, &live),
-                page: live,
-                sections: Vec::new(),
-                advanced: Vec::new(),
-            });
+            pages.extend(empty_model(&table, live));
         }
     }
     // The UI kit's table says which pages the sidebar lists and in what order.

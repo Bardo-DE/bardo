@@ -4,7 +4,7 @@
 
 use super::module::ModuleId;
 use super::rows::{CLIENTS, PREFIX};
-use crate::picker::Described;
+use crate::described::Described;
 use base_secret::SecretText;
 use settings_types::schema::{KeyPath, KeySpec};
 

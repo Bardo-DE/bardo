@@ -9,20 +9,16 @@ use std::path::{Path, PathBuf};
 #[derive(Debug, Parser)]
 #[command(name = "bardo-settings", version)]
 pub struct Cli {
-    /// Open on this page (`appearance`, `dock`, `mouse_and_gestures`, `software-update`, `assistant-model`, ...); `assistant-model-setup` opens the first-run step that asks for the assistant's model, and `accounts-setup` the one that asks the person to sign in to their accounts.
+    /// Open on this page (`appearance`, `dock`, `mouse_and_gestures`, `software-update`, ...); `accounts-setup` opens the first-run step that asks the person to sign in to their accounts.
     #[arg(long)]
     page: Option<String>,
     /// Open with this in the search field.
     #[arg(long)]
     search: Option<String>,
-    /// Show the one-time welcome window (AI on this computer, which local runtime) and exit; does
-    /// nothing when it has already been shown.
-    #[arg(long)]
-    first_run: bool,
     /// Serve the intents with no window and take no focus: what the bus runs (the D-Bus service
     /// file and the systemd unit) to answer an action. A window opens only when an action asks for
     /// one, and the process exits after a while with none.
-    #[arg(long, conflicts_with_all = ["page", "search", "first_run", "write_search_entries"])]
+    #[arg(long, conflicts_with_all = ["page", "search", "write_search_entries"])]
     service: bool,
     /// Write the launcher's search entries for Settings' pages and keys to this file
     /// (`bardo/actions/search/org.bardo.Settings.toml`) and exit; the installer runs it.
@@ -34,7 +30,7 @@ pub struct Cli {
     schemas: Vec<PathBuf>,
     /// Programs named in this file (the person's own, mode 600 or 644; `[[peer]]` rows with `app`,
     /// `role` and `exe`) are let in as the services they stand for, at a standing below every real
-    /// proof: a stand-in built in a checkout is accountd, inferd or syncd for this run only. The
+    /// proof: a stand-in built in a checkout is accountd or syncd for this run only. The
     /// desktop's own table is read as usual and wins. Only a build with the `dev-callers` feature has
     /// this option.
     #[cfg(feature = "dev-callers")]
@@ -47,8 +43,6 @@ pub struct Cli {
 pub enum Run {
     /// The Settings window, opening here.
     Settings(Opening),
-    /// The first-run window (the desktop's setup), when it has not been shown yet.
-    Setup,
     /// The intents with no window, until an action asks for one.
     Service,
     /// Write the search entries of the schemas in `schemas` (the data directories' when empty)
@@ -89,9 +83,6 @@ impl Cli {
         }
         if self.service {
             return Run::Service;
-        }
-        if self.first_run {
-            return Run::Setup;
         }
         Run::Settings(Opening {
             page: self.page.map(PageSlug),
@@ -136,11 +127,6 @@ mod tests {
                 "",
             ),
             (
-                &["bardo-settings", "--page", "assistant-model-setup"],
-                Some("assistant-model-setup"),
-                "",
-            ),
-            (
                 &["bardo-settings", "--page", "accounts-setup"],
                 Some("accounts-setup"),
                 "",
@@ -162,7 +148,7 @@ mod tests {
         let cli = Cli::try_parse_from(["bardo-settings", "--service"]).expect("valid flags");
         assert_eq!(cli.run(), Run::Service);
         Cli::try_parse_from(["bardo-settings", "--service", "--page", "dock"]).unwrap_err();
-        Cli::try_parse_from(["bardo-settings", "--service", "--first-run"]).unwrap_err();
+        Cli::try_parse_from(["bardo-settings", "--service", "--search", "dock"]).unwrap_err();
     }
 
     #[test]
@@ -185,12 +171,6 @@ mod tests {
             }
         );
         Cli::try_parse_from(["bardo-settings", "--schemas", "/a"]).unwrap_err();
-    }
-
-    #[test]
-    fn first_run_is_its_own_run() {
-        let cli = Cli::try_parse_from(["bardo-settings", "--first-run"]).expect("valid flags");
-        assert_eq!(cli.run(), Run::Setup);
     }
 }
 

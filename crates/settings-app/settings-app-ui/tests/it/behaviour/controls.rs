@@ -209,23 +209,3 @@ fn reduce_motion_is_two_segments_and_reduced_is_the_second() {
         Some("true")
     );
 }
-
-#[test]
-fn a_two_word_choice_is_two_segments() {
-    let sandbox = Sandbox::new("two-segments");
-    let mut harness = sandbox.harness(opening("intelligence"));
-    let start = ".ds-segmented[*|aria-label=\"New conversations start in\"]";
-    assert_eq!(
-        harness.count(&format!("{start} .ds-segmented-segment")),
-        2,
-        "Auto and Manual"
-    );
-    click(
-        &mut harness,
-        &format!("{start} .ds-segmented-segment:nth-of-type(2)"),
-    );
-    let text = sandbox
-        .read("actions/settings.toml")
-        .expect("the file was written");
-    assert!(text.contains("start_mode = \"manual\""), "{text}");
-}

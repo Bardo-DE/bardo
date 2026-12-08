@@ -3,7 +3,7 @@
 
 use super::model::{AccountKey, ON};
 use super::module::ModuleId;
-use crate::picker::Described;
+use crate::described::Described;
 use account_core::SignInWay;
 use settings_types::schema::{KeyKind, KeyPath, KeySpec};
 
@@ -28,23 +28,16 @@ const SYNC_LEAVES: [&str; 2] = ["files", "photos"];
 /// Between an account's id and an app's number in the path of a row that names an app using it.
 const USED_BY: &str = ".used_by.";
 
-/// Between an account's id and `month` or `cap` in the path of a spend row.
-const SPEND: &str = ".spend.";
-
 /// The path of syncd's row that starts "Continue as" for a new account.
 pub(super) const SYNC_ADD: &str = "accounts.sync.add";
 
 /// Between an account's id and a grant's id in a row's path.
 const GRANT: &str = ".grant.";
 
-/// The kind of service a language model is, in a service toggle's path.
-pub(super) const LLM: &str = "llm";
-
 /// What a row of an account is, by its kind and where its path puts it.
 pub(super) enum Row<'a> {
     Label(&'a str),
     State(&'a str),
-    Place(&'a str),
     Expires(&'a str),
     SignIn(&'a str),
     Provider(&'a str),
@@ -52,8 +45,6 @@ pub(super) enum Row<'a> {
     GrantSince(&'a str, &'a str),
     GrantScope(&'a str, &'a str),
     UsedBy(&'a str),
-    SpendMonth(&'a str),
-    SpendCap(&'a str),
     AccountService(&'a str, bool),
     Sync(bool),
     ShowInFiles(bool),
@@ -95,14 +86,6 @@ pub(super) fn classify<'a>(
                 };
                 return Some((key(id), row));
             }
-            if let Some((id, leaf)) = rest.split_once(SPEND) {
-                let row = match leaf {
-                    "month" => Row::SpendMonth(variant),
-                    "cap" => Row::SpendCap(variant),
-                    _ => return None,
-                };
-                return Some((key(id), row));
-            }
             if let Some((id, _)) = rest.split_once(USED_BY) {
                 return Some((key(id), Row::UsedBy(variant)));
             }
@@ -111,7 +94,6 @@ pub(super) fn classify<'a>(
                 "group" => Row::Group(variant),
                 "label" => Row::Label(variant),
                 "state" => Row::State(variant),
-                "place" => Row::Place(variant),
                 "expires" => Row::Expires(variant),
                 "sign_in" => Row::SignIn(variant),
                 "provider" => Row::Provider(variant),
