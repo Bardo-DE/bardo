@@ -512,6 +512,15 @@ pub(crate) fn parse_as(
     parse_in(answers, &[only])
 }
 
+/// A protocol other than `protocol` in the answers: an account's servers are edited in the protocol
+/// it speaks, so another one is the first thing said, before what its form would ask.
+pub(crate) fn other_protocol(answers: &[FieldAnswer], protocol: Protocol) -> Option<FieldProblem> {
+    let typed = text(answers, FieldKind::Protocol)?;
+    Protocol::offered(&typed, &[word(&protocol)])
+        .is_none()
+        .then(|| invalid(FieldKind::Protocol))
+}
+
 /// The name shown in From, when one was typed: at most 256 characters, none of them a control
 /// character.
 pub(crate) fn display_name(answers: &[FieldAnswer]) -> Result<Option<String>, FieldProblem> {

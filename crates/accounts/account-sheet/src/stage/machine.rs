@@ -246,15 +246,15 @@ fn submit(sheet: Sheet, answers: &[FieldAnswer]) -> (Sheet, Vec<SheetEffect>) {
     // The server form changes with its answers (JMAP has no outgoing server): what is checked
     // and sent is the form as the answers make it.
     let fields = &manual::refit(fields, answers);
-    let problem = manual::form_problem(fields, answers).or_else(|| {
-        // An account's servers are edited in the protocol it speaks.
-        match &sheet.purpose {
-            Purpose::EditServers { current, .. } => {
-                manual::parse_as(answers, current.protocol()).err()
-            }
-            _ => None,
-        }
-    });
+    // An account's servers are edited in the protocol it speaks.
+    let current = match &sheet.purpose {
+        Purpose::EditServers { current, .. } => Some(current.protocol()),
+        _ => None,
+    };
+    let problem = current
+        .and_then(|protocol| manual::other_protocol(answers, protocol))
+        .or_else(|| manual::form_problem(fields, answers))
+        .or_else(|| current.and_then(|protocol| manual::parse_as(answers, protocol).err()));
     if let Some(problem) = problem {
         let stage = Stage::Asking {
             provider: provider.clone(),
