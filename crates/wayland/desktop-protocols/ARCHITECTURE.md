@@ -59,7 +59,7 @@ wayland-scanner turns that into the owning module's type, so one concept has one
 | `bardo_desktop_manager_v1` | `actor_kind` |
 | `bardo_desktop_app_v1` | `proof_kind`, `app_life_kind`, `app_visibility`, `menu_source_kind`, `attention` |
 | `bardo_desktop_window_v1` | `modality`, `window_state_kind`, `place_kind`, `responsiveness`, `toggle`, `assign` |
-| `bardo_desktop_space_v1` | `space_kind`, `space_activity` |
+| `bardo_desktop_space_v1` | `space_kind` |
 | `bardo_shell_v1` | `shell_role`, `mac_mods` (bitfield), `key_gesture`, `overview_mode`, `overview_state`, `corner`, `screen_edge`, `shown`, `window_entry`, `split_side`, `drag_outcome`, `power`, `subject_kind`, `memory`, `answer`, `trial_answer` |
 
 The window and sensitive protocols name no other protocol of ours; the

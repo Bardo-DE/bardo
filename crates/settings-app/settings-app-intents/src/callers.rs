@@ -5,18 +5,18 @@
 //! `Activate` and `ActivateAction`. A call focuses the window, opens a page, and carries an
 //! activation token, so the door admits only the callers the desktop has a reason to expect.
 
-use caller_roles::{AGENT_TIER, SETTINGS, SHELL};
+use caller_roles::{SETTINGS, SHELL};
 use settings_app_callers::{BusPeers, NotHeldError, Proof, Requirement, access_denied, allowing};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use zbus::fdo;
 use zbus::message::Header;
 
 /// The roles that may call `Activate` and `ActivateAction`: the shell (the launcher, a notification
-/// or a menu), another Settings (a second `bardo-settings` handing over), and the agent tier (an assistant
-/// that opens a page). All three run as units, so the proof is the unit's (and, in a `dev-callers`
-/// build, a stand-in named in the person's own rows is let in as well).
+/// or a menu) and another Settings (a second `bardo-settings` handing over). Both run as units, so
+/// the proof is the unit's (and, in a `dev-callers` build, a stand-in named in the person's own rows
+/// is let in as well).
 pub(crate) fn activators() -> Vec<Requirement> {
-    [SHELL, SETTINGS, AGENT_TIER]
+    [SHELL, SETTINGS]
         .into_iter()
         .flat_map(|role| allowing(role, Proof::Full))
         .collect()

@@ -55,13 +55,10 @@ dependencies = [
 name = "account-wire"
 version = "0.1.0"
 dependencies = [
- "account-capability",
  "account-core",
  "account-match",
  "caller-identity-core",
  "serde",
- "serde_json",
- "thiserror 2.0.21",
 ]
 
 [[package]]

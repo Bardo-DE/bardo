@@ -2,7 +2,7 @@
 
 use crate::support::{World, peers_knowing};
 use caller_identity_core::Table;
-use caller_roles::{AGENT_TIER, SETTINGS, SHELL};
+use caller_roles::{SETTINGS, SHELL};
 use settings_app_intents::{APPLICATION_INTERFACE, APPLICATION_PATH, HandOverError, hand_over};
 use settings_app_model::{AccountSegment, AccountTarget, Notice, PageSlug};
 use std::collections::HashMap;
@@ -238,7 +238,7 @@ enum Door {
 
 /// Every role of the desktop's table, with what the activation object does for it.
 fn activation_table() -> Vec<(settings_app_callers::RoleName, Door)> {
-    let admitted = [SHELL, SETTINGS, AGENT_TIER];
+    let admitted = [SHELL, SETTINGS];
     let table = Table::from_toml(include_str!(
         "../../../../../packaging/dist/desktop-callers.toml"
     ))
@@ -263,7 +263,7 @@ fn activation_table() -> Vec<(settings_app_callers::RoleName, Door)> {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn only_the_shell_a_second_settings_and_the_agent_tier_may_activate() {
+async fn only_the_shell_and_a_second_settings_may_activate() {
     let world = World::start("app-activation-roles", &[]).await;
     for (role, door) in activation_table() {
         let before = world.window.told().len();

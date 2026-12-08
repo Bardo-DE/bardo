@@ -100,21 +100,21 @@ pub enum AgentNet {
 /// Why a mode could not be made into a plan.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[error("the allow-list mode needs a forwarder bind, and the other modes take none")]
-pub struct NetFault;
+pub struct NetPlanError;
 
 impl AgentNet {
     /// The plan for `mode`, given the forwarder bind when there is one. A mismatch is a fault, never a
     /// silent downgrade or upgrade.
     ///
     /// # Errors
-    /// Returns `NetFault` when `mode` and `endpoint` do not match: the allow-list mode needs a
+    /// Returns `NetPlanError` when `mode` and `endpoint` do not match: the allow-list mode needs a
     /// bind, the others take none.
-    pub fn of(mode: NetworkMode, endpoint: Option<EndpointBind>) -> Result<Self, NetFault> {
+    pub fn of(mode: NetworkMode, endpoint: Option<EndpointBind>) -> Result<Self, NetPlanError> {
         match (mode, endpoint) {
             (NetworkMode::None, None) => Ok(AgentNet::None),
             (NetworkMode::Host, None) => Ok(AgentNet::Host),
             (NetworkMode::Allowlist, Some(bind)) => Ok(AgentNet::Allowlist(bind)),
-            _ => Err(NetFault),
+            _ => Err(NetPlanError),
         }
     }
 

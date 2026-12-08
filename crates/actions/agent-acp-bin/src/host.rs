@@ -9,7 +9,7 @@ use crate::places::Places;
 use crate::provider::{PerformerProvider, Quiet};
 use action_client::DbusTransport;
 use action_dbus::BusConnection;
-use action_dbus::callers::{Identity, SHELL, require};
+use action_dbus::callers::{Identity, SETTINGS, SHELL, require};
 use action_manifest::ValidManifest;
 use action_provider::serve_on_with;
 use agent_acp_core::command_deadline::CommandDeadline;
@@ -160,14 +160,28 @@ impl Host {
         })
     }
 
-    /// Whether the connection that sent a call is the shell: the only caller the host's objects
-    /// answer.
+    /// Whether the connection that sent a call is the shell: the only caller that may open a
+    /// session and talk in it.
     ///
     /// # Errors
     ///
     /// `AccessDenied` when it is not.
     pub(crate) async fn require_shell(&self, sender: Option<&str>) -> zbus::fdo::Result<()> {
         require(&*self.callers, sender, &[SHELL]).await?;
+        Ok(())
+    }
+
+    /// Whether the connection that sent a call is the shell or the Settings app: the callers that
+    /// may list the installed agents.
+    ///
+    /// # Errors
+    ///
+    /// `AccessDenied` when it is neither.
+    pub(crate) async fn require_agent_list_reader(
+        &self,
+        sender: Option<&str>,
+    ) -> zbus::fdo::Result<()> {
+        require(&*self.callers, sender, &[SHELL, SETTINGS]).await?;
         Ok(())
     }
 

@@ -5,8 +5,8 @@
 use account_core::SpaceId;
 use compositor_app::space_sync::SpaceSync;
 use compositor_core::output::{EdidFacts, EdidSerial};
-use compositor_core::space::{Space, SpaceBook, SpaceContent, SpaceIndex, TaskToken};
-use compositor_core::{OutputKey, OutputName};
+use compositor_core::space::{Space, SpaceBook, SpaceContent, SpaceIndex};
+use compositor_core::{OutputKey, OutputName, WindowId};
 use compositor_ipc::space_registry::RegisterFault;
 use compositor_testkit::fakes::FakeSpaceRegistry;
 
@@ -68,11 +68,8 @@ fn nothing_is_sent_twice_and_a_new_space_goes_alone() {
 #[test]
 fn only_desktops_are_registered() {
     let (mut sync, fake) = synced();
-    let book = desktops(&["s-a"]).with_space(space(
-        "s-agent",
-        SpaceContent::Agent(TaskToken("t".to_owned())),
-        1,
-    ));
+    let book =
+        desktops(&["s-a"]).with_space(space("s-full", SpaceContent::FullScreen(WindowId(1)), 1));
     sync.sync(&book);
     assert_eq!(fake.ids(), ["s-a"]);
 }

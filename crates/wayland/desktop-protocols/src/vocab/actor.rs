@@ -8,21 +8,17 @@ wire_enum! {
     ActorKind {
         /// The person.
         User = 0,
-        /// The companion as planner, reader or worker.
-        Companion = 1,
-        /// The companion as a computer-use run.
-        ComputerUse = 2,
         /// An MCP client.
-        Mcp = 3,
+        Mcp = 1,
         /// A command-line tool.
-        Cli = 4,
+        Cli = 2,
         /// An app.
-        App = 5,
+        App = 3,
         /// A third-party agent.
-        ThirdParty = 6,
+        ThirdParty = 4,
         /// The system itself.
-        System = 7,
+        System = 5,
         /// Not known.
-        Unknown = 8,
+        Unknown = 6,
     }
 }

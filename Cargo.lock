@@ -177,7 +177,6 @@ dependencies = [
  "base-time",
  "futures-util",
  "rustix 1.1.6",
- "serde_json",
  "tailscale-types",
  "thiserror 2.0.21",
  "zbus",
@@ -352,7 +351,6 @@ dependencies = [
  "base-testkit",
  "base-time",
  "base-url",
- "serde_json",
  "tokio",
 ]
 
@@ -718,7 +716,6 @@ dependencies = [
  "account-wire",
  "base-time",
  "base-url",
- "tailscale-types",
  "thiserror 2.0.21",
 ]
 
@@ -787,7 +784,6 @@ dependencies = [
  "proptest",
  "serde",
  "serde_json",
- "tailscale-types",
  "thiserror 2.0.21",
 ]
 
@@ -847,7 +843,6 @@ dependencies = [
  "caller-identity-core",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
 ]
 
 [[package]]

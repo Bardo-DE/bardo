@@ -91,10 +91,8 @@ pub const INTERFACES: &[(&str, &str, &[&str], &[&str])] = &[
         &[
             "id(space_id: string)",
             "kind(kind: uint<space_kind>)",
-            "occupant(token: string)",
             "position(index: uint)",
             "output(output: wl_output)",
-            "activity(activity: uint<space_activity>)",
             "done()",
             "removed()",
         ],

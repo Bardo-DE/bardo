@@ -348,7 +348,7 @@ async fn a_key_account_holds_a_claim_for_each_agent_program_its_file_names() {
             .iter()
             .filter_map(|claim| match &claim.subject {
                 Subject::Agent(program) => Some(program.as_str()),
-                _ => None,
+                Subject::Account => None,
             })
             .collect();
         let want = NAMED

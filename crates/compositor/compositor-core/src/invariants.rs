@@ -156,7 +156,7 @@ fn full_screen_spaces_agree(model: &Model) -> Option<InvariantBreak> {
                     (true, true) => None,
                 }
             }
-            SpaceContent::Desktop | SpaceContent::Agent(_) => None,
+            SpaceContent::Desktop => None,
         })
 }
 

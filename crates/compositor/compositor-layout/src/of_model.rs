@@ -176,10 +176,10 @@ fn window_spec(
     }
 }
 
-/// How a Space of this content is arranged (an agent's Space is a desktop).
+/// How a Space of this content is arranged.
 fn arrangement_of(content: &SpaceContent) -> SpaceArrangement {
     match content {
-        SpaceContent::Desktop | SpaceContent::Agent(_) => SpaceArrangement::Desktop,
+        SpaceContent::Desktop => SpaceArrangement::Desktop,
         SpaceContent::FullScreen(window) => SpaceArrangement::FullScreen(*window),
         SpaceContent::SplitView(pair) => SpaceArrangement::Split(*pair),
     }
@@ -261,7 +261,6 @@ mod tests {
 
     #[test]
     fn spaces_become_arrangements() {
-        use compositor_core::space::TaskToken;
         let pair = SplitPair {
             leading: WindowId(1),
             trailing: WindowId(2),
@@ -269,11 +268,6 @@ mod tests {
         };
         let cases = [
             ("desktop", SpaceContent::Desktop, SpaceArrangement::Desktop),
-            (
-                "agent",
-                SpaceContent::Agent(TaskToken("t".to_owned())),
-                SpaceArrangement::Desktop,
-            ),
             (
                 "full screen",
                 SpaceContent::FullScreen(WindowId(9)),

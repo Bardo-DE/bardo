@@ -154,7 +154,7 @@ impl Model {
             moved.then(|model| match space.content {
                 SpaceContent::FullScreen(_) => model.retire_full_screen(&space.id),
                 SpaceContent::SplitView(pair) => model.split_survivor(&space.id, pair, id),
-                SpaceContent::Desktop | SpaceContent::Agent(_) => Moved::of(model),
+                SpaceContent::Desktop => Moved::of(model),
             })
         });
         moved

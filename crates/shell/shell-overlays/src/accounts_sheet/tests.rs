@@ -627,7 +627,7 @@ fn the_words_follow_the_table() {
     );
     for kind in [
         CapabilityKind::Mail,
-        CapabilityKind::ImageGen,
+        CapabilityKind::Llm,
         CapabilityKind::KeyValue,
     ] {
         assert_eq!(service_of(&service_key(kind)), Some(kind));

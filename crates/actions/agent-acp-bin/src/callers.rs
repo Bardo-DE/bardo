@@ -2,9 +2,9 @@
 //!
 //! The shipped file is `dist/agent-acp-callers.toml`. It names actiond's unit (the only process
 //! that may ask or answer for the router, and the only one the performer of the agent's calls
-//! answers) and the shell (the only process that may list the agents, open a session and talk in
-//! it). The system's copy under `/etc/bardo` and the person's under their configuration
-//! directory are laid over each other (`action_dbus::callers::read_table`), and only the
+//! answers), the shell (the only process that may open a session and talk in it) and the Settings
+//! app (which may list the agents, as the shell may). The system's copy under `/etc/bardo` and the
+//! person's under their configuration directory are laid over each other (`action_dbus::callers::read_table`), and only the
 //! system's can give a fixed role.
 
 use action_dbus::callers::{CallerFileError, CallerTable, read_table};

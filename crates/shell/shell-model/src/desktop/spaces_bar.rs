@@ -106,7 +106,6 @@ fn app_label(view: &DesktopView, id: &SpaceId, kind: SpaceKind, apps: &AppIndex)
     if names.is_empty() {
         return match kind {
             SpaceKind::SplitView => "Split View",
-            SpaceKind::Agent => "Agent",
             SpaceKind::Desktop | SpaceKind::FullScreen => "Full Screen",
         }
         .to_owned();

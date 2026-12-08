@@ -6,7 +6,7 @@ use base_ids::Fraction;
 use desktop_protocols::vocab::SpaceKind;
 use serde::{Deserialize, Serialize};
 
-/// One Space: an output's desktop, or a full-screen, Split View or agent Space.
+/// One Space: an output's desktop, or or a full-screen or Split View Space.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Space {
     /// Its stable id (also ext-workspace's id).
@@ -28,7 +28,6 @@ impl Space {
             SpaceKind::Desktop => format!("Desktop {}", self.position.0.saturating_add(1)),
             SpaceKind::FullScreen => "Full Screen".to_owned(),
             SpaceKind::SplitView => "Split View".to_owned(),
-            SpaceKind::Agent => "Agent".to_owned(),
         }
     }
 }
@@ -43,8 +42,6 @@ pub enum SpaceContent {
     FullScreen(WindowId),
     /// Two windows side by side.
     SplitView(SplitPair),
-    /// An agent's task Space.
-    Agent(TaskToken),
 }
 
 impl SpaceContent {
@@ -55,7 +52,6 @@ impl SpaceContent {
             SpaceContent::Desktop => SpaceKind::Desktop,
             SpaceContent::FullScreen(_) => SpaceKind::FullScreen,
             SpaceContent::SplitView(_) => SpaceKind::SplitView,
-            SpaceContent::Agent(_) => SpaceKind::Agent,
         }
     }
 }
@@ -64,11 +60,6 @@ impl SpaceContent {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct SpaceIndex(pub u32);
-
-/// The task an agent Space serves (an opaque token).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct TaskToken(pub String);
 
 /// The two windows of a Split View and where the divider sits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -117,7 +108,7 @@ mod tests {
         let cases = [
             (SpaceContent::Desktop, 0, "Desktop 1"),
             (SpaceContent::Desktop, 1, "Desktop 2"),
-            (SpaceContent::Agent(TaskToken("t".to_owned())), 3, "Agent"),
+            (SpaceContent::FullScreen(WindowId(1)), 0, "Full Screen"),
         ];
         for (content, position, want) in cases {
             assert_eq!(space(content, position).plain_name(), want);

@@ -24,7 +24,6 @@ account-service-accounts = {path = "../account-service-accounts"}
 base-testkit = {path = "../../base/base-testkit"}
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros", "net", "io-util", "process", "test-util"]}
 account-match = {path = "../account-match"}
-serde_json = { workspace = true }
 base-ids = { path = "../../base/base-ids" }
 base-url = { path = "../../base/base-url" }
 

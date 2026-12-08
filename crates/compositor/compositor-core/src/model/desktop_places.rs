@@ -15,7 +15,7 @@ use desktop_protocols::vocab::Assign;
 use std::collections::BTreeSet;
 
 impl Model {
-    /// The window is on `space` (a desktop or an agent's Space) and its home output is that
+    /// The window is on `space` (a desktop) and its home output is that
     /// Space's. A full-screen window keeps its own Space. Focus looks again when the key window
     /// left what the person can see.
     pub(super) fn window_to_space(self, window: WindowId, space: &SpaceId) -> Moved {
@@ -25,10 +25,7 @@ impl Model {
         ) else {
             return Moved::of(self);
         };
-        let ordinary = matches!(
-            target.content,
-            SpaceContent::Desktop | SpaceContent::Agent(_)
-        );
+        let ordinary = matches!(target.content, SpaceContent::Desktop);
         let own_space = matches!(held.state, WindowState::FullScreen { .. });
         if !ordinary || own_space || held.place == SpacePlace::On(space.clone()) {
             return Moved::of(self);

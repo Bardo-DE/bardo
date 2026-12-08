@@ -4,7 +4,7 @@ use super::lifecycle::{Entity, Lifecycle, announced};
 use crate::keys::SpaceKey;
 use crate::names::{OutputName, SpaceId};
 use crate::toplevel::Announcement;
-use desktop_protocols::vocab::{SpaceActivity, SpaceKind};
+use desktop_protocols::vocab::SpaceKind;
 
 /// One Space.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -15,14 +15,10 @@ pub struct BardoSpace {
     pub id: Option<SpaceId>,
     /// What it holds.
     pub kind: SpaceKind,
-    /// The task token of an agent Space.
-    pub occupant: Option<String>,
     /// Its position on its output, 0 the leftmost.
     pub position: u32,
     /// Its output.
     pub output: Option<OutputName>,
-    /// What is happening on it.
-    pub activity: SpaceActivity,
     /// Whether it is complete.
     pub announcement: Announcement,
 }
@@ -35,10 +31,8 @@ impl BardoSpace {
             key,
             id: None,
             kind: SpaceKind::Desktop,
-            occupant: None,
             position: 0,
             output: None,
-            activity: SpaceActivity::None,
             announcement: Announcement::Pending,
         }
     }
@@ -51,14 +45,10 @@ pub enum SpaceChange {
     Id(SpaceId),
     /// What it holds.
     Kind(SpaceKind),
-    /// The task token; empty for none.
-    Occupant(String),
     /// Its position on its output.
     Position(u32),
     /// Its output.
     Output(OutputName),
-    /// What is happening on it.
-    Activity(SpaceActivity),
 }
 
 /// A Space event (`Closed` is the Space's `removed`).
@@ -76,12 +66,8 @@ impl Entity for BardoSpace {
         match change {
             SpaceChange::Id(id) => self.id = Some(id),
             SpaceChange::Kind(kind) => self.kind = kind,
-            SpaceChange::Occupant(token) => {
-                self.occupant = Some(token).filter(|t| !t.is_empty());
-            }
             SpaceChange::Position(position) => self.position = position,
             SpaceChange::Output(name) => self.output = Some(name),
-            SpaceChange::Activity(activity) => self.activity = activity,
         }
     }
 

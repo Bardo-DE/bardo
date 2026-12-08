@@ -11,17 +11,5 @@ wire_enum! {
         FullScreen = 1,
         /// Two windows side by side.
         SplitView = 2,
-        /// An agent's task.
-        Agent = 3,
-    }
-}
-
-wire_enum! {
-    /// What is happening on a Space (`bardo_desktop_space_v1.space_activity`).
-    SpaceActivity {
-        /// Nothing to show.
-        None = 0,
-        /// An agent run is working there.
-        AgentRunning = 1,
     }
 }

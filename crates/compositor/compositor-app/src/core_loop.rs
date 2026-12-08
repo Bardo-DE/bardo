@@ -574,9 +574,10 @@ fn spec_config(state: &State, name: &OutputName) -> Option<OutputConfig> {
     })
 }
 
-/// What happens once per loop turn: the input the backend queued is delivered, a locker that died
-/// is noticed (smithay has no callback for it), clients that left are told to the model. How many
-/// things moved.
+/// What happens once per loop turn; returns how many things moved.
+///
+/// The input the backend queued is delivered, a locker that died is noticed (smithay has no
+/// callback for it), and clients that left are told to the model.
 pub fn turn(state: &mut State) -> usize {
     let events = session_lock::poll_locker(&mut state.wl.session_lock);
     let polled = events.len();

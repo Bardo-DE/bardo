@@ -115,15 +115,7 @@ pub(super) fn request_phrase(kind: CapabilityKind, class: DataClass, usage: Usag
         (CapabilityKind::Notes, _) => "use your notes",
         (CapabilityKind::Storage, _) => "use your files",
         (CapabilityKind::Photos, _) => "use your photos",
-        (
-            CapabilityKind::Llm
-            | CapabilityKind::Embeddings
-            | CapabilityKind::Speech
-            | CapabilityKind::ImageGen
-            | CapabilityKind::Rerank,
-            _,
-        ) => "use an AI model",
-        (CapabilityKind::ComputerUse, _) => "operate a window for you",
+        (CapabilityKind::Llm, _) => "use an AI model",
         (CapabilityKind::KeyValue, _) => "keep small settings in sync",
         (CapabilityKind::Push, _) => "send you notifications",
         (CapabilityKind::Agent, _) => "run an assistant with your account",

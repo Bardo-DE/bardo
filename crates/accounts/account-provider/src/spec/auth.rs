@@ -108,7 +108,7 @@ mod tests {
             &'static str,
             Option<&'static str>,
         );
-        const ROWS: [Row; 8] = [
+        const ROWS: [Row; 6] = [
             (
                 Issuer::Google,
                 "google",

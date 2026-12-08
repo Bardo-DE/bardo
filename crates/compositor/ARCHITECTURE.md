@@ -54,7 +54,7 @@ A1 and A4):
 | `compositor-ipc`, `compositor` | no `ui-settings`: they read `appearance-settings` (`compositor`) and `settings-portal` (`compositor-ipc`), which name no toolkit (B13; the test kit reaches them only through `compositor` and names none of it) |
 | `compositor-privacy` | compositor-core, desktop-protocols, ui-helpers (no features: no bus), thiserror, tracing; reads no clock (the date is an argument) and no environment (the folders are arguments) |
 
-Every crate: no agent-tier or shell crate (B12), no text stack outside compositor-chrome (B15), no
+Every crate: no action, agent or shell crate (B12), no text stack outside compositor-chrome (B15), no
 `HashMap`/`HashSet` in wayland, render, layout and motion (B17), no `unsafe` outside
 `crates/compositor/compositor-egl` (B18), no clock outside `crates/compositor/src/time/` (B8,
 A1: `Instant::now`, `SystemTime::now`, smithay's `Clock::now` and calloop's `Timer`), no

@@ -44,7 +44,6 @@ module-cycle compositor_core::app,compositor_core::cause,compositor_core::deskto
 module-cycle compositor_core::focus::focus,compositor_core::focus::press
 module-cycle compositor_core::input::maker,compositor_core::input::origin
 module-cycle compositor_core::layer::arrange,compositor_core::layer::book
-module-cycle compositor_core::model::apps,compositor_core::model::clients,compositor_core::model::commands,compositor_core::model::focus_feed,compositor_core::model::moved,compositor_core::model::overview,compositor_core::model::pip,compositor_core::model::privilege,compositor_core::model::requests,compositor_core::model::shell_requests,compositor_core::model::spaces,compositor_core::model::split,compositor_core::model::window_menu,compositor_core::model::windows,compositor_core::model::wlr_requests
 module-cycle compositor_core::model::privilege::settle,compositor_core::model::privilege::step,compositor_core::model::privilege::use_power
 module-cycle compositor_core::output::gamma,compositor_core::output::night_light
 module-cycle compositor_core::policy::globals,compositor_core::policy::power
@@ -283,7 +282,6 @@ field-leak account_callers::CallerRow::app
 field-leak account_callers::CallerRow::name
 field-leak account_callers::CallerRow::role
 field-leak account_callers::CallerRow::unit
-field-leak account_capability::agent::AgentCap::program
 field-leak account_client_dbus::credential::ProcessCredential::id
 field-leak account_daemon::paths::Paths::callers_system
 field-leak account_daemon::paths::Paths::clients_user
@@ -308,7 +306,6 @@ field-leak account_family_oauth::oauth::session::OAuthSession::env
 field-leak account_family_oauth::oauth::session::OAuthSession::spec
 field-leak account_oauth::exchange::TokenResponse::access_token
 field-leak account_oauth::exchange::TokenResponse::refresh_token
-field-leak account_provider::spec::ProviderSpec::ai
 field-leak account_provider::spec::ProviderSpec::auth
 field-leak account_provider::spec::ProviderSpec::capabilities
 field-leak account_provider::spec::ProviderSpec::discovery
@@ -501,8 +498,6 @@ field-leak desktop_client::bardo::shell::Overview::progress
 field-leak desktop_client::bardo::shell::Overview::slots
 field-leak desktop_client::bardo::shell::Overview::spaces
 field-leak desktop_client::bardo::shell::Overview::state
-field-leak desktop_client::bardo::space::BardoSpace::id
-field-leak desktop_client::bardo::space::BardoSpace::output
 field-leak desktop_client::bardo::window::BardoWindow::app
 field-leak desktop_client::bardo::window::BardoWindow::geometry
 field-leak desktop_client::bardo::window::BardoWindow::output
@@ -746,7 +741,6 @@ field-leak xdg_core::mime::globs::GlobEntry::mime
 shallow-module account_capability
 shallow-module account_client
 shallow-module account_core
-shallow-module account_core::endpoint
 shallow-module account_fake_servers::http
 shallow-module account_family_kit
 shallow-module account_generic_proto
@@ -992,3 +986,9 @@ field-leak shell_testkit::Manager::blocked
 module-cycle action_context::asks,action_context::state
 module-cycle action_dbus::confirm,action_dbus::context,action_dbus::control,action_dbus::index,action_dbus::introspect,action_dbus::provider,action_dbus::registry,action_dbus::request,action_dbus::run,action_dbus::search
 module-cycle action_router::assess,action_router::control,action_router::dryrun,action_router::finish,action_router::limits,action_router::mode,action_router::perform,action_router::perform_call,action_router::perform_sheet,action_router::prepare,action_router::related,action_router::router,action_router::search,action_router::standing,action_router::terminal
+# provenance is the vocabulary of labels, actors and consent receipts: types the router, gate and
+# shell read, with the few constructors and joins they need (DESLOP-POLICY Keep #2).
+module-cycle compositor_core::model::apps,compositor_core::model::commands,compositor_core::model::focus_feed,compositor_core::model::moved,compositor_core::model::overview,compositor_core::model::pip,compositor_core::model::requests,compositor_core::model::shell_requests,compositor_core::model::spaces,compositor_core::model::split,compositor_core::model::window_menu,compositor_core::model::windows,compositor_core::model::wlr_requests
+# provenance is the vocabulary of labels, actors and consent receipts: types the router, gate and
+# shell read, with the few constructors and joins they need (DESLOP-POLICY Keep #2).
+shallow-module provenance

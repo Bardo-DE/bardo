@@ -217,7 +217,7 @@ impl<R: BrowserIssuer, H: Http + 'static> OAuthSession<R, H> {
                     token.expires,
                 ))
             }
-            _ => Ok(token),
+            TokenKind::Bearer => Ok(token),
         }
     }
 }

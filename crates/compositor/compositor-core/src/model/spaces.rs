@@ -180,7 +180,7 @@ impl Model {
             .filter(|space| match &space.content {
                 SpaceContent::FullScreen(held) => *held == window,
                 SpaceContent::SplitView(pair) => pair.leading == window || pair.trailing == window,
-                SpaceContent::Desktop | SpaceContent::Agent(_) => false,
+                SpaceContent::Desktop => false,
             })
             .cloned()
             .collect()

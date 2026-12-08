@@ -56,7 +56,6 @@ macro_rules! check_side {
         same_codes::<vocab::Toggle, window::Toggle>();
         same_codes::<vocab::Assign, window::Assign>();
         same_codes::<vocab::SpaceKind, space::SpaceKind>();
-        same_codes::<vocab::SpaceActivity, space::SpaceActivity>();
         same_codes::<vocab::ShellRole, shell::ShellRole>();
         same_codes::<vocab::KeyGesture, shell::KeyGesture>();
         same_codes::<vocab::OverviewMode, shell::OverviewMode>();

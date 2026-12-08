@@ -167,6 +167,8 @@ impl Standing {
 pub const ACTIOND: Standing = Standing::new("org.bardo.Intents", CallerRole::Agent);
 /// The shell, the shell and the sheet host: the `sheet_host` role of the app `org.bardo.Shell`.
 pub const SHELL: Standing = Standing::new("org.bardo.Shell", CallerRole::SheetHost);
+/// The Settings app: the `settings` role of the app `org.bardo.Settings`.
+pub const SETTINGS: Standing = Standing::new("org.bardo.Settings", CallerRole::Settings);
 
 /// The table of a process that answers actiond alone and reads no file: one row, actiond's unit.
 ///

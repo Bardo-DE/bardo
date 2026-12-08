@@ -126,7 +126,7 @@ impl Compositor1 {
         match self.answer(ConnectAsk::end_eis(session, caller)).await? {
             ConnectReply::Ended => Ok(()),
             ConnectReply::Refused(why) => Err(why.to_error()),
-            _ => Err(ConnectRefusal::Unavailable.to_error()),
+            ConnectReply::Granted(_) => Err(ConnectRefusal::Unavailable.to_error()),
         }
     }
 }
@@ -175,7 +175,7 @@ impl Compositor1 {
         match self.answer(ask).await? {
             ConnectReply::Granted(fd) => Ok(zbus::zvariant::OwnedFd::from(fd)),
             ConnectReply::Refused(why) => Err(why.to_error()),
-            _ => Err(ConnectRefusal::Unavailable.to_error()),
+            ConnectReply::Ended => Err(ConnectRefusal::Unavailable.to_error()),
         }
     }
 }

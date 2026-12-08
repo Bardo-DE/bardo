@@ -45,7 +45,7 @@ pub use confinement::bwrap_args;
 pub use enter::{EnterError, EnterPlan, INSIDE_ENTER, LandlockLevel, NetRule};
 pub use env::{SANDBOX_HOME, SANDBOX_PATH, dropped, sandbox_env};
 pub use harden::{AcceptNoLimits, Bytes, Hardening, LimitPolicy, Limits, LimitsError};
-pub use net::{AgentNet, EndpointBind, NetFault, NetworkMode, RESOLVER_FILES};
+pub use net::{AgentNet, EndpointBind, NetPlanError, NetworkMode, RESOLVER_FILES};
 pub use output::{Shown, Tail, shown};
 pub use profile::Profile;
 pub use redact::{MASK, redact};

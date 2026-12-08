@@ -70,7 +70,7 @@ async fn tokens_come_per_audience_in_the_form_the_protocol_takes() {
                 );
                 bearer
             }
-            _ => token.value.expose(),
+            TokenKind::Bearer => token.value.expose(),
         };
         assert!(rig.issuer.access_is_live(bearer), "{audience}");
         assert_eq!(token.expires, UnixSeconds(1_000_000 + 3600), "{audience}");

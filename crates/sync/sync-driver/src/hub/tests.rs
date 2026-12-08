@@ -60,11 +60,6 @@ fn who_sees_a_dataset_by_role_and_ownership() {
             caller("org.bardo.Photos", CallerRole::Agent),
             false,
         ),
-        (
-            "computer_use",
-            caller("org.bardo.ComputerUse", CallerRole::ComputerUse),
-            false,
-        ),
     ];
     for (who, caller, sees) in cases {
         assert_eq!(access.admits(&caller), sees, "{who}");

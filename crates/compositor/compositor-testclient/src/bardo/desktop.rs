@@ -25,9 +25,7 @@ pub use desktop_protocols::client::bardo_desktop_v1::bardo_desktop_app_v1::{
 pub use desktop_protocols::client::bardo_desktop_v1::bardo_desktop_manager_v1::{
     ActorKind, Error as ManagerError,
 };
-pub use desktop_protocols::client::bardo_desktop_v1::bardo_desktop_space_v1::{
-    SpaceActivity, SpaceKind,
-};
+pub use desktop_protocols::client::bardo_desktop_v1::bardo_desktop_space_v1::SpaceKind;
 pub use desktop_protocols::client::bardo_desktop_v1::bardo_desktop_window_v1::{
     Assign, Modality, PlaceKind, Responsiveness, Toggle, WindowStateKind,
 };

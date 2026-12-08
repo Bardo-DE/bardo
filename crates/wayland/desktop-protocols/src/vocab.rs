@@ -29,7 +29,7 @@ pub use shell::{
     Corner, DragOutcome, FullScreenBar, KeyGesture, Motion, OverviewMode, OverviewState,
     ScreenEdge, ShellRole, Shown, SplitSide, WindowEntries, WindowEntry,
 };
-pub use space::{SpaceActivity, SpaceKind};
+pub use space::SpaceKind;
 pub use trial::{TrialAnswer, TrialId};
 pub use window::{
     Assign, Edited, Emphasis, FrameMode, Modality, PlaceKind, PlaceTarget, PlacementMark,

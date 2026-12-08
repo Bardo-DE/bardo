@@ -198,12 +198,12 @@ fn labels_round_trip_and_pin_their_json() {
     let pinned = Label {
         integrity: Integrity::Trusted,
         confidentiality: Confidentiality::Public,
-        classes: [DataClass::Voice].into(),
+        classes: [DataClass::Mail].into(),
         sources: [Source::User].into(),
     };
     assert_eq!(
         round_trip(&pinned),
-        r#"{"integrity":"trusted","confidentiality":{"kind":"public"},"classes":["voice"],"sources":[{"kind":"user"}]}"#
+        r#"{"integrity":"trusted","confidentiality":{"kind":"public"},"classes":["mail"],"sources":[{"kind":"user"}]}"#
     );
     assert!(Integrity::Untrusted < Integrity::Trusted);
 }

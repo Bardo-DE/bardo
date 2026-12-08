@@ -1149,7 +1149,7 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "account-wire"
 features = "all"
-exactly = ["account-capability", "account-core", "account-match", "caller-identity-core"]
+exactly = ["account-core", "account-match", "caller-identity-core"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -2302,7 +2302,7 @@ why = "B11 the compositor binary reaches no UI stack or second graphics stack"
 # B19 (compositor-intents reaches no smithay, wayland or calloop) is dropped: there is no compositor-intents
 # crate in crates/compositor (the script passed the row with a 'not a member yet' note).
 
-# B12 no crate but compositor-intents reaches the agent tier or the shell. compositor-intents does not
+# B12 no crate but compositor-intents reaches an action or agent crate or the shell. compositor-intents does not
 # exist, so every compositor-* crate is covered by the glob (if it comes back it needs an exception).
 
 [[reach]]
@@ -2312,7 +2312,7 @@ forbid = ["action-*", "agent-*", "permission-*",
   "shell-app", "shell-bar", "shell-dock", "shell-ipc", "shell-kit", "shell-launcher",
   "shell-launcher-ui", "shell-model", "shell-notify-ui", "shell-overlays", "shell-search",
   "shell-services", "shell-settings", "shell-testkit", "shell-ui-kit", "layer-shell-host"]
-why = "B12 no compositor crate reaches the agent tier or a shell crate"
+why = "B12 no compositor crate reaches an action, an agent or a shell crate"
 
 # B13 no compositor crate reaches ui-settings: the compositor reads `appearance-settings` and
 # `settings-portal`, which name no toolkit.

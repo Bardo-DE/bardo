@@ -3,7 +3,9 @@
 //! process that is not the unit's main process, and a process nothing names.
 
 use account_callers::{CallerTable, ProcCallers};
-use action_dbus::callers::{ACTIOND, SHELL, Standing, config_home, load_callers, table_from_toml};
+use action_dbus::callers::{
+    ACTIOND, SETTINGS, SHELL, Standing, config_home, load_callers, table_from_toml,
+};
 use std::path::Path;
 
 const SYSTEM: &str = r#"
@@ -16,6 +18,11 @@ role = "agent"
 app = "org.bardo.Shell"
 unit = "bardo-shell.service"
 role = "sheet_host"
+
+[[caller]]
+app = "org.bardo.Settings"
+unit = "org.bardo.Settings.service"
+role = "settings"
 
 # A scope never carries a fixed role: this row is the shell's name as a plain app.
 [[caller]]
@@ -76,6 +83,33 @@ fn a_standing_is_held_by_the_unit_and_by_nothing_that_only_claims_it() {
         !holds(root, 1, &CallerTable::default(), ACTIOND),
         "an empty table names nobody"
     );
+}
+
+#[test]
+fn the_settings_app_holds_its_standing_and_the_shell_and_the_router_do_not() {
+    let root = tempfile::tempdir().expect("scratch");
+    let root = root.path();
+    put(root, 1, "org.bardo.Settings.service", true);
+    put(root, 2, "org.bardo.Settings.service", false);
+    put(root, 3, "app-org.bardo.Settings-1.scope", false);
+    put(root, 4, "bardo-shell.service", true);
+    put(root, 5, "bardo-actiond.service", true);
+    let table = table_from_toml(SYSTEM).expect("table");
+    // (what it is, pid, holds the Settings standing, holds the shell's)
+    for (what, pid, settings, shell) in [
+        ("the Settings unit's main process", 1, true, false),
+        ("another process of that unit", 2, false, false),
+        ("a scope called like Settings", 3, false, false),
+        ("the shell's unit", 4, false, true),
+        ("the router's unit", 5, false, false),
+    ] {
+        assert_eq!(
+            holds(root, pid, &table, SETTINGS),
+            settings,
+            "{what}: settings"
+        );
+        assert_eq!(holds(root, pid, &table, SHELL), shell, "{what}: shell");
+    }
 }
 
 #[test]

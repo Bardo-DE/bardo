@@ -1,6 +1,6 @@
 [package]
 name = "caller-roles"
-description = "The role names of the desktop programs that services of every layer name when they say who may call them: the shell, the portal, its frontend, the agent tier and the Settings app."
+description = "The role names of the desktop programs that services of every layer name when they say who may call them: the shell, the portal, its frontend and the Settings app."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

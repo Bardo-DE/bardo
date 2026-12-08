@@ -73,8 +73,8 @@ fn cases() -> Vec<Case> {
             true,
         ),
         (
-            "the assistant",
-            service("agent_tier", Proof::Full),
+            "the action router",
+            service("agent", Proof::Full),
             false,
             false,
             true,

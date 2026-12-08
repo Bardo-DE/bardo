@@ -124,14 +124,10 @@ pub struct SpaceView {
     pub id: String,
     /// What it holds.
     pub kind: Option<space::SpaceKind>,
-    /// The task token of an agent Space.
-    pub occupant: String,
     /// Its place in its output's row.
     pub position: Option<u32>,
     /// How many `output` events arrived.
     pub outputs: usize,
-    /// What is happening on it.
-    pub activity: Option<space::SpaceActivity>,
     /// How many `done` events arrived.
     pub dones: usize,
     /// Whether `removed` arrived.
@@ -407,10 +403,8 @@ impl Dispatch<BardoDesktopSpaceV1, ()> for Roster {
         match event {
             space::Event::Id { space_id } => view.id = space_id,
             space::Event::Kind { kind } => view.kind = known(kind),
-            space::Event::Occupant { token } => view.occupant = token,
             space::Event::Position { index } => view.position = Some(index),
             space::Event::Output { .. } => view.outputs += 1,
-            space::Event::Activity { activity } => view.activity = known(activity),
             space::Event::Done => view.dones += 1,
             space::Event::Removed => view.gone = true,
             _ => {}

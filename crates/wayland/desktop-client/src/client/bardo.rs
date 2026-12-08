@@ -226,10 +226,8 @@ pub(super) fn on_space(
     let change = match event {
         Event::Id { space_id } => Some(SpaceChange::Id(SpaceId::new(space_id))),
         Event::Kind { kind } => vocab(kind).map(SpaceChange::Kind),
-        Event::Occupant { token } => Some(SpaceChange::Occupant(token)),
         Event::Position { index } => Some(SpaceChange::Position(index)),
         Event::Output { output } => wire.output_name(&output).map(SpaceChange::Output),
-        Event::Activity { activity } => vocab(activity).map(SpaceChange::Activity),
         Event::Done => {
             wire.emit(DesktopEvent::Space(SpaceEvent::Done(key)));
             None

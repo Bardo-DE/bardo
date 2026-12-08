@@ -2,7 +2,8 @@
 //! (the installed agents, and opening a session on one) and `org.bardo.AgentSession1` at
 //! `/org/bardo/Agent/session/<n>` (one conversation).
 //!
-//! Only the shell may call `Agent1`. A session answers the one connection that opened it, and
+//! Only the shell and the Settings app may list the agents; only the shell may open a session and
+//! call a session. A session answers the one connection that opened it, and
 //! sends it its signals alone (a conversation is not broadcast to the bus). Each session is a
 //! task that owns the `AcpSession` and races the agent's next event against the commands the
 //! object sends it, so a prompt call returns when the agent's turn ends, with the updates and
@@ -77,7 +78,8 @@ impl AgentObject {
         &self,
         #[zbus(header)] header: Header<'_>,
     ) -> fdo::Result<Vec<(String, String)>> {
-        self.shell(&header).await?;
+        let sender = header.sender().map(zbus::names::UniqueName::as_str);
+        self.host.require_agent_list_reader(sender).await?;
         Ok(self.host.agents())
     }
 

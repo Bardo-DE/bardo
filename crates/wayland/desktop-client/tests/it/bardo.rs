@@ -17,8 +17,7 @@ use desktop_protocols::vocab::{
     ActorKind, AppLifeKind, AppVisibility, AskId, Attention, Corner, DragOutcome, Emphasis,
     HeldMods, KeyGesture, Memory, MenuSourceKind, Modality, OverviewMode, OverviewState,
     PlacementMark, Power, ProofKind, Responsiveness, ScreenEdge, SensitivityLevel, Shown,
-    SpaceActivity, SpaceKind, SplitSide, SubjectKind, TrialId, WindowEntries, WindowRole,
-    WindowStateKind,
+    SpaceKind, SplitSide, SubjectKind, TrialId, WindowEntries, WindowRole, WindowStateKind,
 };
 
 use crate::support::{ak, run, sk, tk, top, top_change, window_change, wk, ws, ws_change};
@@ -193,9 +192,9 @@ fn window_rows() -> Vec<Row> {
             "state and actor",
             WindowChange::State {
                 kind: WindowStateKind::Tiled,
-                actor: ActorKind::Companion,
+                actor: ActorKind::Mcp,
             },
-            |w| w.state == WindowStateKind::Tiled && w.actor == ActorKind::Companion,
+            |w| w.state == WindowStateKind::Tiled && w.actor == ActorKind::Mcp,
         ),
         row(
             "on a space",
@@ -476,22 +475,19 @@ fn spaces_keep_their_order_per_output_and_a_removed_space_unplaces_its_windows()
 }
 
 #[test]
-fn space_fields_land_and_an_empty_occupant_is_none() {
+fn space_fields_land() {
     let state = run([
         space(SpaceEvent::Opened(sk(1))),
-        space_change(1, SpaceChange::Kind(SpaceKind::Agent)),
-        space_change(1, SpaceChange::Occupant("task-7".into())),
-        space_change(1, SpaceChange::Activity(SpaceActivity::AgentRunning)),
+        space_change(1, SpaceChange::Kind(SpaceKind::SplitView)),
+        space_change(1, SpaceChange::Position(2)),
         space(SpaceEvent::Done(sk(1))),
         space(SpaceEvent::Opened(sk(2))),
-        space_change(2, SpaceChange::Occupant(String::new())),
         space(SpaceEvent::Done(sk(2))),
     ]);
-    let agent = state.bardo.space(sk(1)).unwrap();
-    assert_eq!(agent.kind, SpaceKind::Agent);
-    assert_eq!(agent.occupant.as_deref(), Some("task-7"));
-    assert_eq!(agent.activity, SpaceActivity::AgentRunning);
-    assert_eq!(state.bardo.space(sk(2)).unwrap().occupant, None);
+    let split = state.bardo.space(sk(1)).unwrap();
+    assert_eq!(split.kind, SpaceKind::SplitView);
+    assert_eq!(split.position, 2);
+    assert_eq!(state.bardo.space(sk(2)).unwrap().kind, SpaceKind::Desktop);
 }
 
 #[test]

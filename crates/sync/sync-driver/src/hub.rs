@@ -61,8 +61,6 @@ impl Access {
             CallerRole::Settings | CallerRole::AccountDaemon => true,
             CallerRole::App | CallerRole::SheetHost => self.owners.contains(&caller.app.name),
             CallerRole::Agent
-            | CallerRole::AiBroker
-            | CallerRole::ComputerUse
             | CallerRole::AgentLauncher
             | CallerRole::Terminal
             | CallerRole::Compositor => false,
@@ -88,8 +86,6 @@ impl Access {
             CallerRole::Settings
             | CallerRole::AccountDaemon
             | CallerRole::Agent
-            | CallerRole::AiBroker
-            | CallerRole::ComputerUse
             | CallerRole::AgentLauncher
             | CallerRole::Terminal
             | CallerRole::Compositor => false,

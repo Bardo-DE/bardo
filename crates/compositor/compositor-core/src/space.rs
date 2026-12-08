@@ -1,4 +1,4 @@
-//! Spaces: each output's row of desktops, full-screen and Split View Spaces and agent Spaces;
+//! Spaces: each output's row of desktops, and full-screen and Split View Spaces.
 //! The compositor mints their ids (C16).
 
 mod book;
@@ -17,4 +17,4 @@ pub use persist::{
     MAX_STORED_SHOWN, MAX_STORED_SPACES, SpaceFile, SpaceFileError, StoredShown, StoredSpace,
 };
 pub use request::WorkspaceRequest;
-pub use space::{Space, SpaceContent, SpaceIndex, SplitPair, TaskToken};
+pub use space::{Space, SpaceContent, SpaceIndex, SplitPair};

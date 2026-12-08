@@ -6,7 +6,6 @@
 use super::{DesktopView, SUBJECT_SINCE};
 use account_core::SpaceId;
 use compositor_core::app::{AppKey, AppVisibility as Held, MenuSource};
-use compositor_core::space::SpaceContent;
 use compositor_core::window::SpacePlace;
 use compositor_core::{OutputKey, WindowId};
 use desktop_protocols::server::bardo_desktop_v1::bardo_desktop_app_v1::{
@@ -166,7 +165,6 @@ impl AppFacts {
 pub(super) struct SpaceFacts {
     id: String,
     kind: space::SpaceKind,
-    occupant: String,
     position: u32,
     output: OutputKey,
 }
@@ -175,16 +173,9 @@ impl SpaceFacts {
     /// The Space `id` now (`None` when the model has no such Space).
     pub(super) fn of(view: &DesktopView<'_>, id: &SpaceId) -> Option<SpaceFacts> {
         let held = view.model.spaces().get(id)?;
-        let occupant = match &held.content {
-            SpaceContent::Agent(task) => task.0.clone(),
-            SpaceContent::Desktop | SpaceContent::FullScreen(_) | SpaceContent::SplitView(_) => {
-                String::new()
-            }
-        };
         Some(SpaceFacts {
             id: held.id.as_str().to_owned(),
             kind: held.content.kind().to_wire()?,
-            occupant,
             position: held.position.0,
             output: held.output.clone(),
         })
@@ -206,10 +197,6 @@ impl SpaceFacts {
             object.kind(self.kind);
             sent += 1;
         }
-        if was.is_none_or(|was| was.occupant != self.occupant) {
-            object.occupant(self.occupant.clone());
-            sent += 1;
-        }
         if was.is_none_or(|was| was.position != self.position) {
             object.position(self.position);
             sent += 1;
@@ -218,10 +205,6 @@ impl SpaceFacts {
             && let Some(output) = output_for(view, &self.output, object)
         {
             object.output(&output);
-            sent += 1;
-        }
-        if was.is_none() {
-            object.activity(space::SpaceActivity::None);
             sent += 1;
         }
         sent

@@ -48,7 +48,7 @@ impl Fixture {
                 Ok(id)
             }
             ConnectReply::Refused(why) => Err(why),
-            _ => Err(ConnectRefusal::Unavailable),
+            ConnectReply::Ended => Err(ConnectRefusal::Unavailable),
         }
     }
 
@@ -71,7 +71,7 @@ impl Fixture {
         ) {
             ConnectReply::Granted(fd) => Ok(fd),
             ConnectReply::Refused(why) => Err(why),
-            _ => Err(ConnectRefusal::Unavailable),
+            ConnectReply::Ended => Err(ConnectRefusal::Unavailable),
         }
     }
 
@@ -94,7 +94,7 @@ impl Fixture {
         ) {
             ConnectReply::Granted(fd) => Ok(fd),
             ConnectReply::Refused(why) => Err(why),
-            _ => Err(ConnectRefusal::Unavailable),
+            ConnectReply::Ended => Err(ConnectRefusal::Unavailable),
         }
     }
 
@@ -146,7 +146,7 @@ impl Fixture {
         ) {
             ConnectReply::Ended => Ok(()),
             ConnectReply::Refused(why) => Err(why),
-            _ => Err(ConnectRefusal::Unavailable),
+            ConnectReply::Granted(_) => Err(ConnectRefusal::Unavailable),
         }
     }
 

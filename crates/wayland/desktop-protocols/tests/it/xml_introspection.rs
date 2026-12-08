@@ -9,9 +9,8 @@ use desktop_protocols::vocab::{
     ActorKind, Answer, AppLifeKind, AppVisibility, Assign, Attention, Corner, DragOutcome, Edited,
     Emphasis, FrameMode, FullScreenBar, HeldMods, KeyGesture, Memory, MenuSourceKind, Modality,
     Motion, OverviewMode, OverviewState, PlaceKind, PlaceTarget, PlacementMark, Power, ProofKind,
-    Responsiveness, ScreenEdge, SensitivityLevel, ShellRole, Shown, SpaceActivity, SpaceKind,
-    SplitSide, SubjectKind, TileZone, Toggle, TrialAnswer, WindowEntry, WindowRole,
-    WindowStateKind, WireCode,
+    Responsiveness, ScreenEdge, SensitivityLevel, ShellRole, Shown, SpaceKind, SplitSide,
+    SubjectKind, TileZone, Toggle, TrialAnswer, WindowEntry, WindowRole, WindowStateKind, WireCode,
 };
 use support::frozen::{ERRORS, EXTERNAL, INTERFACES};
 use support::{Interface, Message, Protocol, protocols};
@@ -77,11 +76,6 @@ const VOCAB: &[(&str, &str, Entries)] = &[
     ("bardo_desktop_window_v1", "toggle", entries::<Toggle>),
     ("bardo_desktop_window_v1", "assign", entries::<Assign>),
     ("bardo_desktop_space_v1", "space_kind", entries::<SpaceKind>),
-    (
-        "bardo_desktop_space_v1",
-        "space_activity",
-        entries::<SpaceActivity>,
-    ),
     ("bardo_shell_v1", "shell_role", entries::<ShellRole>),
     ("bardo_shell_v1", "key_gesture", entries::<KeyGesture>),
     ("bardo_shell_v1", "overview_mode", entries::<OverviewMode>),

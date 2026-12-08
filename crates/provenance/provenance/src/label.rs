@@ -206,7 +206,6 @@ mod tests {
         prop_oneof![
             Just(DataClass::Mail),
             Just(DataClass::Files),
-            Just(DataClass::Voice),
             Just(DataClass::Public),
         ]
     }

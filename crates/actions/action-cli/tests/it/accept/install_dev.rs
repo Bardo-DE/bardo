@@ -163,7 +163,7 @@ fn an_install_puts_every_piece_where_the_session_reads_it() {
     }
     has(".local/share/bardo/actions/permissions/default/grid.cedar");
     has(".local/share/bardo/settings/actions.settings.toml");
-    has(".local/share/bardo/accounts/providers/openrouter.toml");
+    has(".local/share/bardo/accounts/providers/anthropic.toml");
     for config in ["actiond", "actions-mcp"] {
         has(&format!(".config/bardo/actions/{config}.toml"));
     }
@@ -258,7 +258,7 @@ fn a_dry_run_prints_every_action_and_writes_nothing() {
         "install -m 755",
         "bardo-actiond",
         "dbus-1/services/org.bardo.Intents1.service",
-        "bardo/accounts/providers/openrouter.toml",
+        "bardo/accounts/providers/anthropic.toml",
         "sudo install -D -m644",
     ] {
         assert!(out.contains(expect), "{expect}\n{out}");

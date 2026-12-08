@@ -4,6 +4,7 @@
 #
 #   bardo-actiond  may call the provider of the agent's actions (org.bardo.AcpAgent): only after its router allowed a call
 #   bardo-shell    may list the agents and open and use a session (org.bardo.Agent1, org.bardo.AgentSession1)
+#   bardo-settings may list the agents (org.bardo.Agent1.Agents) and nothing else
 
 [[caller]]
 app = "org.bardo.Intents"
@@ -15,3 +16,9 @@ app = "org.bardo.Shell"
 unit = "bardo-shell.service"
 role = "sheet_host"
 exe = ["/usr/bin/bardo-shell", "/usr/local/bin/bardo-shell", "/opt/bardo/releases/*/bin/bardo-shell"]
+
+[[caller]]
+app = "org.bardo.Settings"
+unit = "org.bardo.Settings.service"
+role = "settings"
+exe = ["/usr/bin/bardo-settings", "/usr/local/bin/bardo-settings", "/opt/bardo/releases/*/bin/bardo-settings"]

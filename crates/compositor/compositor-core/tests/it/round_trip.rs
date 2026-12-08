@@ -11,7 +11,7 @@ use compositor_core::input::{
     PortalSessionId, SpaceStep,
 };
 use compositor_core::output::{EdidFacts, EdidSerial, OutputConfig, SavedOutputs, ScalePolicy};
-use compositor_core::space::{Space, SpaceContent, SpaceIndex, SplitPair, TaskToken};
+use compositor_core::space::{Space, SpaceContent, SpaceIndex, SplitPair};
 use desktop_protocols::vocab::Transform;
 use desktop_protocols::vocab::{HeldMods, PlaceTarget, SplitSide};
 use key_types::Keysym;
@@ -54,8 +54,8 @@ fn app_keys_and_spaces() {
         r#"{"id":"s-0a","output":"connector:HEADLESS-1","content":{"kind":"split_view","v":{"leading":1,"trailing":2,"divider":600}},"position":2}"#,
     );
     pinned(
-        &SpaceContent::Agent(TaskToken("task-7".to_owned())),
-        r#"{"kind":"agent","v":"task-7"}"#,
+        &SpaceContent::FullScreen(WindowId(7)),
+        r#"{"kind":"full_screen","v":7}"#,
     );
     pinned(&SpaceContent::Desktop, r#"{"kind":"desktop"}"#);
 }

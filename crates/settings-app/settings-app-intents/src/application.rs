@@ -79,7 +79,7 @@ fn gone(window: settings_app_model::WindowGoneError) -> fdo::Error {
 
 #[zbus::interface(name = "org.freedesktop.Application")]
 impl Application {
-    /// Show the window and raise it. Only the shell, another Settings and the agent tier may ask.
+    /// Show the window and raise it. Only the shell and another Settings may ask.
     async fn activate(
         &self,
         platform_data: PlatformData,

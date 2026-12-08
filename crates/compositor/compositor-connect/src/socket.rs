@@ -126,7 +126,7 @@ mod tests {
     fn only_the_shell_and_the_portal_stand_for_privileged_roles() {
         assert_eq!(connection_role(&full(SHELL)), Some(ConnectionRole::Shell));
         assert_eq!(connection_role(&full(PORTAL)), Some(ConnectionRole::Portal));
-        for other in ["settings", "compositor", "agent_tier", "shell_helper"] {
+        for other in ["settings", "compositor", "shell_helper"] {
             assert_eq!(connection_role(&full(role(other))), None, "{other}");
         }
     }

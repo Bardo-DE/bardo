@@ -12,13 +12,13 @@ publish.workspace = true
 caller-identity-core = {default-features = false, path = "../../identity/caller-identity-core"}
 account-core = {path = "../account-core"}
 account-match = {path = "../account-match"}
-account-capability = {path = "../account-capability"}
 serde = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
 serde_json = { workspace = true }
 # The shipped caller table is read by the role test, so the table reader is on.
 caller-identity-core = {path = "../../identity/caller-identity-core"}
+account-capability = {path = "../account-capability"}
 
 
 [lints]

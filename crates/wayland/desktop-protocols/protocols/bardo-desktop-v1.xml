@@ -62,14 +62,12 @@
         The kinds of actor the provenance model knows.
       </description>
       <entry name="user" value="0" summary="the person"/>
-      <entry name="companion" value="1" summary="the companion"/>
-      <entry name="computer_use" value="2" summary="a computer-use run"/>
-      <entry name="mcp" value="3" summary="an MCP client"/>
-      <entry name="cli" value="4" summary="a command-line tool"/>
-      <entry name="app" value="5" summary="an app"/>
-      <entry name="third_party" value="6" summary="a third-party agent"/>
-      <entry name="system" value="7" summary="the system itself"/>
-      <entry name="unknown" value="8" summary="not known"/>
+      <entry name="mcp" value="1" summary="an MCP client"/>
+      <entry name="cli" value="2" summary="a command-line tool"/>
+      <entry name="app" value="3" summary="an app"/>
+      <entry name="third_party" value="4" summary="a third-party agent"/>
+      <entry name="system" value="5" summary="the system itself"/>
+      <entry name="unknown" value="6" summary="not known"/>
     </enum>
 
     <request name="get_window_for">
@@ -487,8 +485,8 @@
 
   <interface name="bardo_desktop_space_v1" version="1">
     <description summary="one Space">
-      A Space is a desktop of one output, or a full-screen or Split View window's own Space, or
-      an agent's task Space. Its state burst ends with `done`; `removed` is its last event.
+      A Space is a desktop of one output, or a full-screen or Split View window's own Space. Its
+      state burst ends with `done`; `removed` is its last event.
     </description>
 
     <enum name="space_kind">
@@ -496,13 +494,6 @@
       <entry name="desktop" value="0" summary="an ordinary desktop"/>
       <entry name="full_screen" value="1" summary="one full-screen window"/>
       <entry name="split_view" value="2" summary="two windows side by side"/>
-      <entry name="agent" value="3" summary="an agent's task"/>
-    </enum>
-
-    <enum name="space_activity">
-      <description summary="what is happening on the Space"/>
-      <entry name="none" value="0" summary="nothing to show"/>
-      <entry name="agent_running" value="1" summary="an agent run is working there"/>
     </enum>
 
     <event name="id">
@@ -518,13 +509,6 @@
       <arg name="kind" type="uint" enum="space_kind"/>
     </event>
 
-    <event name="occupant">
-      <description summary="the task the Space belongs to">
-        An opaque task token for an `agent` Space; empty otherwise.
-      </description>
-      <arg name="token" type="string"/>
-    </event>
-
     <event name="position">
       <description summary="the Space's position on its output">
         0 is the leftmost.
@@ -535,11 +519,6 @@
     <event name="output">
       <description summary="the Space's output"/>
       <arg name="output" type="object" interface="wl_output"/>
-    </event>
-
-    <event name="activity">
-      <description summary="what is happening on the Space"/>
-      <arg name="activity" type="uint" enum="space_activity"/>
     </event>
 
     <event name="done">

@@ -7,9 +7,9 @@ use desktop_protocols::vocab::{
     ActorKind, Answer, AppLifeKind, AppVisibility, Assign, Attention, CodeError, Corner,
     DragOutcome, Edited, Emphasis, FrameMode, HeldMods, KeyGesture, Memory, MenuSourceKind,
     Modality, OverviewMode, OverviewState, PlaceKind, PlaceTarget, PlacementMark, Power, PressEdge,
-    ProofKind, Responsiveness, ScreenEdge, SensitivityLevel, ShellRole, Shown, SpaceActivity,
-    SpaceKind, SplitSide, SubjectKind, TileZone, Toggle, Transform, TrialAnswer, WindowEntry,
-    WindowRole, WindowStateKind, WireCode,
+    ProofKind, Responsiveness, ScreenEdge, SensitivityLevel, ShellRole, Shown, SpaceKind,
+    SplitSide, SubjectKind, TileZone, Toggle, Transform, TrialAnswer, WindowEntry, WindowRole,
+    WindowStateKind, WireCode,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -62,7 +62,6 @@ fn every_vocab_enum_round_trips() {
     every_value_round_trips::<ProofKind>("ProofKind");
     every_value_round_trips::<MenuSourceKind>("MenuSourceKind");
     every_value_round_trips::<SpaceKind>("SpaceKind");
-    every_value_round_trips::<SpaceActivity>("SpaceActivity");
     every_value_round_trips::<ShellRole>("ShellRole");
     every_value_round_trips::<KeyGesture>("KeyGesture");
     every_value_round_trips::<ScreenEdge>("ScreenEdge");
