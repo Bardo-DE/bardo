@@ -2,8 +2,8 @@
 //! of the cursor session, a turned output sends the cursor turned with its hotspot, and at a
 //! fractional scale the capture puts the cursor where the screen does.
 
-use crate::protocol::data_device::{focused, map};
 use crate::protocol::image_capture::{cursor_watch, name, pointer_at, settle};
+use crate::protocol::{focused, map};
 use compositor_core::geometry::{LogicalPoint, PhysicalSize};
 use compositor_core::policy::ConnectionRole;
 use compositor_testclient::capture::{BufferAsk, CursorEvent, CursorMode, OutputCapture, Size};

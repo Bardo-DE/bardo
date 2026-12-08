@@ -238,17 +238,6 @@ pub(super) fn decided(fixture: &mut Fixture, power: Power, verdict: Verdict) {
     )))]);
 }
 
-/// How many events called `name` client `id` has received so far.
-pub(super) fn heard(fixture: &mut Fixture, id: ClientId, name: &str) -> usize {
-    fixture
-        .client(id)
-        .transcript()
-        .0
-        .iter()
-        .filter(|line| line.event == name)
-        .count()
-}
-
 /// The client `id` creates a virtual keyboard: its first use of the keys power.
 pub(super) fn use_keys(fixture: &mut Fixture, id: ClientId) -> VirtualBoard {
     let board = VirtualBoard::start(fixture.client(id).globals()).expect("a keyboard");

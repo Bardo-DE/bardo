@@ -1,9 +1,14 @@
-//! One file per protocol module:
-//! bind every version, happy paths, every protocol error, destruction order. Every test drives
-//! the real `State` through the `Fixture`. `sandbox` is
+//! One file per protocol where the compositor adds policy of its own (smithay-provided protocols
+//! are covered by the wlcs suite): bind every version, happy paths, every protocol error,
+//! destruction order. Every test drives the real `State` through the `Fixture`. `sandbox` is
 //! the one table that is not a protocol: the globals a sandboxed client never sees (I7).
-mod alpha_modifier;
-mod background_effect;
+
+use compositor_core::geometry::PhysicalSize;
+use compositor_testclient::surface::layer::{
+    Anchor, KeyboardInteractivity, Layer, LayerAsk, LayerSurface,
+};
+use compositor_testclient::{Pattern, shm_buffer};
+
 mod bardo_desktop;
 mod bardo_shell;
 mod bardo_shell_divider;
@@ -17,63 +22,70 @@ mod capture_cursor;
 mod capture_dma;
 mod capture_source;
 mod color_management;
-mod commit_timing;
-mod compositor;
 mod consent;
 mod consent_store;
-mod content_type;
-mod cursor_shape;
-mod data_control;
-mod data_device;
 mod dead_focus;
-mod dmabuf;
-mod fifo;
 mod foreign_toplevel_list;
 mod fractional_scale;
 mod gamma;
 mod geometry;
-mod idle_inhibit;
 mod idle_notify;
 mod image_capture;
 mod input_method;
 mod layer_keyboard;
 mod layer_shell;
-mod output;
 mod output_management;
 mod output_power;
-mod pointer_constraints;
-mod pointer_gestures;
 mod popup_grab;
 mod popup_input;
-mod popup_reuse;
-mod presentation;
-mod primary_selection;
-mod relative_pointer;
 mod sandbox;
 mod screencopy;
 mod seat;
-mod security_context;
 mod session_lock;
 mod shm;
 mod shoot;
-mod shortcuts_inhibit;
-mod single_pixel;
-mod subcompositor;
-mod system_bell;
-mod tablet;
 mod text_input;
 mod viewporter;
 mod virtual_keyboard;
 mod wlr_toplevel;
 mod workspace;
-mod xdg_activation;
-mod xdg_decoration;
-mod xdg_dialog;
 mod xdg_foreign;
 mod xdg_grab;
 mod xdg_shell;
 mod xdg_toplevel_icon;
-mod xdg_toplevel_tag;
+
+/// A layer at the centre of the output, at `level`, taking the keyboard exclusively.
+pub(crate) fn focused(level: Layer, namespace: &'static str) -> LayerAsk {
+    LayerAsk {
+        level,
+        namespace,
+        anchor: Anchor::empty(),
+        exclusive_zone: 0,
+        keyboard: KeyboardInteractivity::Exclusive,
+        size: (400, 300),
+    }
+}
+
+/// Maps `ask` the way a shell does: create, wait for the configure, acknowledge it and attach
+/// a buffer of the configured size.
+pub(crate) fn map(
+    fixture: &mut compositor_testkit::Fixture,
+    id: compositor_testkit::ClientId,
+    ask: &LayerAsk,
+) -> LayerSurface {
+    let layer = LayerSurface::create(fixture.client(id), ask).expect("a layer surface");
+    fixture.pump();
+    let configure = layer.configure().expect("the initial configure");
+    assert!(layer.ack(fixture.client(id)));
+    let size = PhysicalSize {
+        w: configure.width.max(ask.size.0),
+        h: configure.height.max(ask.size.1),
+    };
+    let buffer = shm_buffer(fixture.client(id), size, Pattern::Solid(0xff20_2020));
+    layer.show(fixture.client(id), &buffer);
+    fixture.pump();
+    layer
+}
 
 /// The one shape of every "is cut" cap test: `ask` runs `cap` times and the client is still
 /// connected after a pump, then once more and the compositor has cut it (the system backend

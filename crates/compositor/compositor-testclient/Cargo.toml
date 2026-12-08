@@ -46,12 +46,3 @@ tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macro
 
 [lints]
 workspace = true
-
-[package.metadata.cargo-shear]
-# Modules that hold only a note on why a protocol needs no handler of its own.
-ignored-paths = [
-    "src/misc/syncobj.rs",
-    "src/bardo/agent.rs",
-    "src/bardo/sensitive.rs",
-    "src/bardo/trusted.rs",
-]
