@@ -9,7 +9,7 @@
 //! the permission requests of the turn sent as signals meanwhile. A session ends when the caller
 //! closes it or leaves the bus.
 
-use crate::fault::Fault;
+use crate::fault::HostError;
 use crate::host::{Host, Session};
 use action_dbus::BusConnection;
 use action_dbus::callers::{SHELL, require};
@@ -330,8 +330,8 @@ async fn departed(mut owners: NameOwnerChangedStream) {
 ///
 /// # Errors
 ///
-/// [`Fault`] when the bus refuses the object or the name.
-pub(crate) async fn serve(host: Host, bus: &BusConnection) -> Result<(), Fault> {
+/// [`HostError`] when the bus refuses the object or the name.
+pub(crate) async fn serve(host: Host, bus: &BusConnection) -> Result<(), HostError> {
     let object = AgentObject {
         host: Arc::new(host),
         next: AtomicU64::new(0),

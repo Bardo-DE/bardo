@@ -45,7 +45,6 @@ thiserror = { workspace = true }
 # The widgets' entries are serde data (the UI kit's `ds::Widget::Entry`); the desktop widgets' state
 # file is JSON.
 serde = { workspace = true, features = ["derive"] }
-serde_json = { workspace = true }
 layer-shell-types = {path = "../../layer-shell/layer-shell-types"}
 layer-shell-hooks = {path = "../../layer-shell/layer-shell-hooks"}
 ui-host-hooks = {path = "../../ui/ui-host-hooks"}

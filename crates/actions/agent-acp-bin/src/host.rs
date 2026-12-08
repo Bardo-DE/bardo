@@ -4,7 +4,7 @@
 //! agent process each, and every session is held to the same rules.
 
 use crate::callers;
-use crate::fault::Fault;
+use crate::fault::HostError;
 use crate::places::Places;
 use crate::provider::{PerformerProvider, Quiet};
 use action_client::DbusTransport;
@@ -70,24 +70,24 @@ impl Host {
     ///
     /// # Errors
     ///
-    /// [`Fault`] when agents are switched off, a file is wrong, there is no sandbox, or the bus or
+    /// [`HostError`] when agents are switched off, a file is wrong, there is no sandbox, or the bus or
     /// the accounts service does not answer.
-    pub(crate) async fn start(bus: BusConnection, places: &Places) -> Result<Self, Fault> {
+    pub(crate) async fn start(bus: BusConnection, places: &Places) -> Result<Self, HostError> {
         let loaded = places
             .locator()
             .read(AgentSettings::default(), action_settings::read);
         if !loaded.value.agents {
-            return Err(Fault::Off);
+            return Err(HostError::Off);
         }
         let text = std::fs::read_to_string(places.config_dir().join("actions/agents.toml"))
-            .map_err(Fault::NoAgentsFile)?;
+            .map_err(HostError::NoAgentsFile)?;
         let agents = places.agents_dir();
-        let file = Arc::new(AgentsFile::parse_in(&text, Some(&agents)).map_err(Fault::Agents)?);
+        let file = Arc::new(AgentsFile::parse_in(&text, Some(&agents)).map_err(HostError::Agents)?);
         let sandbox = match Detected::probe(places.path()) {
             Detected::Bwrap(sandbox) => sandbox,
-            Detected::Missing(why) => return Err(Fault::NoSandbox(why)),
+            Detected::Missing(why) => return Err(HostError::NoSandbox(why)),
         };
-        let forwarder = sibling("bardo-agent-net-forward").ok_or(Fault::NoForwarder)?;
+        let forwarder = sibling("bardo-agent-net-forward").ok_or(HostError::NoForwarder)?;
         // Without the exec stage the agent is held by the sandbox alone: say so, never hide it.
         let enter =
             sibling("bardo-agent-net-enter").filter(|p| std::path::Path::new(p.as_str()).exists());
@@ -98,7 +98,7 @@ impl Host {
         }
         let run_dir = places
             .runtime_dir()
-            .ok_or(Fault::NoRuntimeDir)?
+            .ok_or(HostError::NoRuntimeDir)?
             .to_path_buf();
         // The desktop's actions go to the agent as an MCP server it starts itself: the
         // `bardo-actions-mcp` program beside this one, as the bridge to this host. Whether a
@@ -114,7 +114,7 @@ impl Host {
                 "no agent is offered the desktop's actions: no bardo-actions-mcp beside this program"
             );
         }
-        let table = callers::read(&|name: &str| places.var(name)).map_err(Fault::Callers)?;
+        let table = callers::read(&|name: &str| places.var(name)).map_err(HostError::Callers)?;
         let callers = Arc::new(Identity::on_system(bus.clone(), table));
         let accounts = Arc::new(DbusAccounts::connect(&bus).await?);
         let registry: Registry<ChildProc> = Registry::default();
@@ -140,7 +140,7 @@ impl Host {
             .with_agent_network(widest)
             .with_command_deadline(CommandDeadline::DEFAULT);
         let manifest: ValidManifest = action_manifest::parse(MANIFEST)?;
-        let quiet = Quiet(permission_core::acp_agent_app().ok_or(Fault::NoAppName)?);
+        let quiet = Quiet(permission_core::acp_agent_app().ok_or(HostError::NoAppName)?);
         // The pseudo-app's provider answers the process the table names as actiond.
         serve_on_with(
             &bus,

@@ -23,7 +23,6 @@ outputs-dbus = { path = "../../wayland/outputs-dbus" }
 compositor-dbus = { path = "../../compositor/compositor-dbus" }
 base-words = { path = "../../base/base-words" }
 base-fs = { path = "../../base/base-fs" }
-action-wire = {path = "../../actions/action-wire"}
 permission-core = {path = "../../actions/permission-core"}
 action-manifest = {path = "../../actions/action-manifest"}
 action-vocab = {path = "../../actions/action-vocab"}
@@ -97,7 +96,6 @@ dbus-kit = { path = "../../bus/dbus-kit" }
 # The crate's own tests need its test-only features.
 shell-services = {path = ".", features = ["dev-callers"]}
 base-testkit = {path = "../../base/base-testkit", features = ["dbus", "tokio"]}
-account-capability = {path = "../../accounts/account-capability"}
 desktop-client = {path = "../../wayland/desktop-client", features = ["fake"]}
 # A caller that is only a claim (`BusPeers::introduce`): the tests name who their stand-ins are.
 caller-identity-dbus = {default-features = false, features = ["fake", "tokio"], path = "../../identity/caller-identity-dbus"}
@@ -110,6 +108,7 @@ permission-policy = {path = "../../actions/permission-policy"}
 tracing = { workspace = true }
 # `start_paused` and `advance` for the tests of timers.
 tokio = {workspace = true, features = ["test-util"]}
+action-wire = {path = "../../actions/action-wire"}
 
 [lints]
 workspace = true

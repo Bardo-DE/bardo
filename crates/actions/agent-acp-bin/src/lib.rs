@@ -29,7 +29,7 @@ mod places;
 mod provider;
 mod service;
 
-use fault::Fault;
+use fault::HostError;
 use places::Places;
 use std::process::ExitCode;
 
@@ -55,7 +55,7 @@ pub async fn run(
             }
             eprintln!("bardo-agent: {words}");
             match fault {
-                Fault::Usage | Fault::Off | Fault::NoAgentsFile(_) | Fault::Agents(_) => {
+                HostError::Usage | HostError::Off | HostError::NoAgentsFile(_) | HostError::Agents(_) => {
                     ExitCode::from(2)
                 }
                 _ => ExitCode::FAILURE,
@@ -67,9 +67,9 @@ pub async fn run(
 async fn serve(
     argv: impl IntoIterator<Item = String>,
     env: impl Fn(&str) -> Option<String> + Send + Sync + 'static,
-) -> Result<(), Fault> {
+) -> Result<(), HostError> {
     if argv.into_iter().next().is_some() {
-        return Err(Fault::Usage);
+        return Err(HostError::Usage);
     }
     let places = Places::read(env);
     let bus = dbus_kit::connect::session_from_env(&|name: &str| places.var(name)).await?;
@@ -84,7 +84,7 @@ mod tests {
     #[tokio::test]
     async fn an_argument_is_a_bad_command_line() {
         let ended = serve(vec!["--serve".to_owned()], |_: &str| None).await;
-        assert!(matches!(ended, Err(Fault::Usage)), "{ended:?}");
+        assert!(matches!(ended, Err(HostError::Usage)), "{ended:?}");
     }
 
     #[tokio::test]
@@ -95,6 +95,6 @@ mod tests {
                 .then(|| "unix:path=/nonexistent/bardo-agent-test-bus".to_owned())
         };
         let ended = serve(Vec::new(), env).await;
-        assert!(matches!(ended, Err(Fault::Bus(_))), "{ended:?}");
+        assert!(matches!(ended, Err(HostError::Bus(_))), "{ended:?}");
     }
 }

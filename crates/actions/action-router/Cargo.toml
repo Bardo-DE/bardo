@@ -28,9 +28,7 @@ serde_json = { workspace = true }
 base-path = { path = "../../base/base-path" }
 toml = { workspace = true }
 action-fake = {path = "../action-fake"}
-action-provider = {path = "../action-provider"}
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros", "net", "io-util", "process"]}
-proptest = { workspace = true }
 
 [lints]
 workspace = true

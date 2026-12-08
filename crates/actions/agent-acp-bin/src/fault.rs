@@ -3,7 +3,7 @@
 /// Why the host could not start or went on no longer. The words are the ones the program prints,
 /// after `bardo-agent: `, followed by the causes.
 #[derive(Debug, thiserror::Error)]
-pub enum Fault {
+pub enum HostError {
     /// The command line has an argument; the program takes none.
     #[error("takes no arguments")]
     Usage,

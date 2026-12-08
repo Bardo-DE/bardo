@@ -12,7 +12,6 @@ publish.workspace = true
 base-words = { path = "../../base/base-words" }
 base-xdg = { path = "../../base/base-xdg" }
 shell-model = {path = "../shell-model"}
-provenance = {path = "../../provenance/provenance"}
 clap = {workspace = true, features = ["default", "derive"]}
 ui-lint = {path = "../../ui/ui-lint"}
 ui-components = {path = "../../ui/ui-components"}
