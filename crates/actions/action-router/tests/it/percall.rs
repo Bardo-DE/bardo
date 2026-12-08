@@ -50,12 +50,12 @@ fn yes() -> ConfirmAnswer {
 
 /// Standing consent for the menu app (a first use asks otherwise, which is not under test here).
 fn grant_menu(router: &Router<action_fake::FakeSeams>) {
-    grant_menu_to(router, mcp_grantee(), "work");
+    grant_menu_to(router, &mcp_grantee(), "work");
 }
 
 fn grant_menu_to(
     router: &Router<action_fake::FakeSeams>,
-    caller: permission_core::GrantCaller,
+    caller: &permission_core::GrantCaller,
     in_space: &str,
 ) {
     use account_core::consent::{Decision, Grant, Usage};
@@ -89,7 +89,7 @@ fn menu_ready(router: &Router<action_fake::FakeSeams>) {
 /// [`menu_ready`], for [`app_caller`]: a grant can lift what another app is asked.
 fn menu_ready_app(router: &Router<action_fake::FakeSeams>) {
     action_fake::install_menu(router).expect("menu manifest");
-    grant_menu_to(router, app_grantee(), "desktop");
+    grant_menu_to(router, &app_grantee(), "desktop");
 }
 
 fn with_answers(router: &mut Router<action_fake::FakeSeams>, n: usize) {
