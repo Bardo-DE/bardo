@@ -2,7 +2,7 @@
 //! Graph drive on one private bus. A Storage grant on a Microsoft account (class Files) becomes a
 //! dataset that mirrors the app folder both ways; a two-sided edit is a `Conflict` signal with its
 //! number and `Resolve` settles it; a grant that goes (or an account that is removed) drops the
-//! dataset. Photos runs only for a grant of class Photos. The relay, not syncd, authenticates: the bearer is
+//! dataset. The relay, not syncd, authenticates: the bearer is
 //! the fake provider's, and the credential the service holds appears nowhere.
 
 use crate::common;
@@ -28,7 +28,7 @@ use base_testkit::PrivateBus;
 use base_time::UnixSeconds;
 use caller_role_types::CallerRole;
 use common::hosted::{Link, host};
-use common::{Known, PhotosGrant, client};
+use common::{Known, client};
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -41,7 +41,7 @@ use sync_engine::scheduler::{Network, Settings};
 use sync_fake_graph::{FakeGraph, GraphHandle};
 use sync_pim_mirror::{AccountdUnavailableError, Wiring};
 use sync_storage::storage::{
-    ClientStorageGrants, FILES_APP, PHOTOS_APP, StorageConfig, StorageGrants, StorageKind,
+    ClientStorageGrants, FILES_APP, StorageConfig, StorageGrants, StorageKind,
     StorageSupervisor,
 };
 use sync_xdg::{AccountDir, Paths};
@@ -111,14 +111,14 @@ impl Rig {
     }
 }
 
-fn grant(id: &str, class: DataClass) -> Grant {
+fn grant(id: &str) -> Grant {
     Grant {
         id: GrantId::parse(id).expect("grant"),
         key: GrantKey {
             app: sync_app(),
             account: AccountId::parse(ACCOUNT).expect("id"),
             kind: CapabilityKind::Storage,
-            class,
+            class: DataClass::Files,
             usage: Usage::Background,
             space: SpaceScope::Any,
             reach: StorageScope::AppFolder,
@@ -129,11 +129,7 @@ fn grant(id: &str, class: DataClass) -> Grant {
     }
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "a scenario test tells one story in order; splitting it would hide the sequence"
-)]
-async fn rig(photos: PhotosGrant) -> Rig {
+async fn rig() -> Rig {
     let graph = FakeGraph::start(BEARER).await.expect("graph");
     graph.set_limit(1_000_000);
     let endpoint = EndpointUrl::parse(graph.base_url()).expect("url");
@@ -183,12 +179,7 @@ async fn rig(photos: PhotosGrant) -> Rig {
     let hosted = host(
         provider,
         Registry {
-            grants: std::iter::once(grant("files-grant", DataClass::Files))
-                .chain(
-                    (photos == PhotosGrant::Granted)
-                        .then(|| grant("photos-grant", DataClass::Photos)),
-                )
-                .collect(),
+            grants: vec![grant("files-grant")],
             accounts: vec![account],
             toggles: vec![],
         },
@@ -261,19 +252,13 @@ fn local(rig: &Rig, rel: &str) -> std::path::PathBuf {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_files_grant_on_a_graph_account_mirrors_the_app_folder_both_ways_through_the_relay() {
-    let mut rig = rig(PhotosGrant::NotGranted).await;
+    let mut rig = rig().await;
     let files = client(&rig.bus, &rig.known, FILES_APP, CallerRole::App).await;
     let sync = SyncProxy::new(&files).await.expect("proxy");
     assert_eq!(names(&sync).await, Vec::<String>::new(), "nothing before");
 
     rig.supervisor.tick().await;
     assert_eq!(names(&sync).await, [DATASET], "the grant became a dataset");
-    // No Photos-class grant, so no Photos dataset.
-    let photos = client(&rig.bus, &rig.known, PHOTOS_APP, CallerRole::App).await;
-    assert_eq!(
-        names(&SyncProxy::new(&photos).await.expect("proxy")).await,
-        Vec::<String>::new()
-    );
 
     // Up, in a folder, and down.
     std::fs::create_dir_all(local(&rig, "notes")).expect("dir");
@@ -308,7 +293,7 @@ async fn a_files_grant_on_a_graph_account_mirrors_the_app_folder_both_ways_throu
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_two_sided_edit_is_a_conflict_signal_with_a_number_and_keep_remote_settles_it() {
-    let mut rig = rig(PhotosGrant::NotGranted).await;
+    let mut rig = rig().await;
     let files = client(&rig.bus, &rig.known, FILES_APP, CallerRole::App).await;
     let sync = SyncProxy::new(&files).await.expect("proxy");
     let mut conflicts = sync.receive_conflict().await.expect("stream");
@@ -370,7 +355,7 @@ async fn a_two_sided_edit_is_a_conflict_signal_with_a_number_and_keep_remote_set
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_revoked_grant_drops_the_dataset_keeps_the_files_and_a_removed_account_wipes_them() {
-    let mut rig = rig(PhotosGrant::NotGranted).await;
+    let mut rig = rig().await;
     let files = client(&rig.bus, &rig.known, FILES_APP, CallerRole::App).await;
     let sync = SyncProxy::new(&files).await.expect("proxy");
     rig.supervisor.tick().await;
@@ -419,46 +404,5 @@ async fn a_revoked_grant_drops_the_dataset_keeps_the_files_and_a_removed_account
     rig.supervisor.tick().await;
     assert!(!rig.paths.storage_dir(&rig.account).exists());
     assert!(!rig.paths.journals.join(SEGMENT).exists());
-    assert_eq!(names(&sync).await, Vec::<String>::new());
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn photos_run_for_a_photos_grant_and_an_import_reaches_the_drive() {
-    let mut rig = rig(PhotosGrant::Granted).await;
-    let photos = client(&rig.bus, &rig.known, PHOTOS_APP, CallerRole::App).await;
-    let sync = SyncProxy::new(&photos).await.expect("proxy");
-    rig.supervisor.tick().await;
-    let mut seen = names(&sync).await;
-    seen.sort();
-    assert_eq!(
-        seen,
-        ["graph_acct/photos_metadata", "graph_acct/photos_originals"]
-    );
-    // The app folder dataset is the Files app's, not the Photos app's.
-    let files = client(&rig.bus, &rig.known, FILES_APP, CallerRole::App).await;
-    assert_eq!(
-        names(&SyncProxy::new(&files).await.expect("proxy")).await,
-        [DATASET]
-    );
-
-    let library = rig
-        .supervisor
-        .photos_library(&rig.account)
-        .expect("a library while Photos runs")
-        .clone();
-    let source = rig.bus.scratch().join("IMG_1.jpg");
-    std::fs::write(&source, b"pixels").expect("photo");
-    let imported = library.import(&source).expect("import");
-    eventually(&rig, "the original is on the drive, by content", || {
-        let shard = &imported.id.rel();
-        rig.graph
-            .file(&format!("Photos/Originals/{shard}"))
-            .as_deref()
-            == Some(b"pixels".as_slice())
-    })
-    .await;
-
-    rig.shown.store(false, Ordering::SeqCst);
-    rig.supervisor.tick().await;
     assert_eq!(names(&sync).await, Vec::<String>::new());
 }

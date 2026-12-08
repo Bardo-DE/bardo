@@ -1,6 +1,6 @@
 [package]
 name = "sync-storage"
-description = "The storage datasets of syncd: an account's app folder mirrored two ways, the whole drives shown in Files (listed, then served on demand through FUSE), the supervisor that runs them with Photos and the Google Photos Picker for each granted account, the words Files shows for their reasons, and the [storage] knobs of syncd's settings file."
+description = "The storage datasets of syncd: an account's app folder mirrored two ways, the whole drives shown in Files (listed, then served on demand through FUSE), the supervisor that runs them for each granted account, the words Files shows for their reasons, and the [storage] knobs of syncd's settings file."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -16,8 +16,8 @@ account-dbus = {path = "../../accounts/account-dbus"}
 account-match = {path = "../../accounts/account-match"}
 base-fs = {path = "../../base/base-fs"}
 base-ids = { path = "../../base/base-ids" }
-base-url = { path = "../../base/base-url" }
-drive-fs = {path = "../drive-fs"}
+drive-cache = {path = "../drive-cache"}
+drive-core = {path = "../drive-core"}
 drive-fuse = {path = "../drive-fuse"}
 http-core = {path = "../../network/http-core"}
 replica-gdrive = {path = "../replica-gdrive"}
@@ -27,7 +27,6 @@ sync-core = {path = "../sync-core"}
 sync-driver = {path = "../sync-driver"}
 sync-engine = {path = "../sync-engine"}
 sync-journal-sqlite = {path = "../sync-journal-sqlite"}
-sync-photos = {path = "../sync-photos"}
 sync-pim-mirror = {path = "../sync-pim-mirror"}
 sync-relay = {path = "../sync-relay"}
 sync-xdg = {path = "../sync-xdg"}
@@ -39,7 +38,7 @@ tokio = {workspace = true, features = ["io-util", "macros", "net", "process", "r
 
 [dev-dependencies]
 base-testkit = {path = "../../base/base-testkit", features = ["tokio"]}
-drive-fs = {path = "../drive-fs", features = ["testing"]}
+drive-fake = {path = "../drive-fake"}
 tempfile = { workspace = true }
 
 [lints]

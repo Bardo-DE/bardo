@@ -47,10 +47,10 @@ pub struct Wiring<T> {
     pub owners: Access,
     /// The clock the replicas date tombstones with: the daemon's.
     pub clock: Clock,
-    /// What tells this run's feed anchors from an earlier run's, and this run's new devices from
-    /// every other: it differs between two runs of the daemon (letters and digits only).
+    /// What tells this run's feed anchors from an earlier run's: it differs between two runs of
+    /// the daemon (letters and digits only).
     pub nonce: String,
-    /// The wall clock, read to the millisecond for the hybrid clocks of Photos.
+    /// The wall clock, read to the millisecond (the times a mounted drive shows).
     pub wall: Arc<dyn base_time::Clock>,
 }
 

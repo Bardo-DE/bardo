@@ -27,15 +27,15 @@ TimeoutStopSec=20
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 # What syncd keeps: the journals and its own accounts (bardo/sync under $XDG_STATE_HOME), which
 # systemd creates, and what it keeps under the data home: the PIM mirrors (bardo/sync/vdir), the
-# app folder mirrors (bardo/sync/storage) and the photo libraries (bardo/sync/photos); the drives'
-# downloaded files (bardo/sync under $XDG_CACHE_HOME); and its settings, bardo/sync/syncd.toml
+# app folder mirrors (bardo/sync/storage); the drives' downloaded files (bardo/sync under
+# $XDG_CACHE_HOME); and its settings, bardo/sync/syncd.toml
 # under $XDG_CONFIG_HOME, in a folder of their own since the file is replaced by a rename there
 # (bardo/accounts/ itself, with accountd's caller table, stays read-only).
 # systemd has no data-directory setting, so the pre-start step, outside the sandbox, makes them;
 # sandbox.conf makes the bardo/sync directories writable. A drive's folder in ~/Cloud is not among
 # them: bardo-drive-mount makes and mounts it, and syncd only serves the connection it hands back.
 StateDirectory=bardo/sync
-ExecStartPre=+/usr/bin/mkdir -p %h/.local/share/bardo/sync/vdir %h/.local/share/bardo/sync/storage %h/.local/share/bardo/sync/photos %h/.cache/bardo/sync %h/.config/bardo/sync
+ExecStartPre=+/usr/bin/mkdir -p %h/.local/share/bardo/sync/vdir %h/.local/share/bardo/sync/storage %h/.cache/bardo/sync %h/.config/bardo/sync
 NoNewPrivileges=yes
 LockPersonality=yes
 MemoryDenyWriteExecute=yes

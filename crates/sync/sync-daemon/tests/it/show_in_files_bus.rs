@@ -30,14 +30,15 @@ use base_time::UnixSeconds;
 use caller_role_types::CallerRole;
 use common::hosted::{Hosted, Link, Service, host_with};
 use common::{Known, client};
-use drive_fs::{CacheLimit, FreeSpace, ItemState, SkipError};
+use drive_cache::FreeSpace;
+use drive_core::{CacheLimit, ItemState, SkipError};
 use drive_fuse::{Mounter, mountd};
 use settings_dbus::{AnyOwner, LiveClient};
 use settings_types::schema::KeyPath;
 use std::sync::Arc;
 use std::time::Duration;
 use sync_core::ItemPath;
-use sync_daemon::keep::{SyncClass, claims_whole_drive, drive_allowed, sync_allowed};
+use sync_daemon::keep::{claims_whole_drive, drive_allowed, sync_allowed};
 use sync_daemon::service::serve;
 use sync_daemon::settings::{
     CACHE_LIMIT, FILES_NOT_ON, SETTINGS_PATH, SyncSettings, serve_settings,
@@ -317,7 +318,7 @@ async fn turning_show_in_files_on_asks_for_the_whole_drive_then_the_drive_is_lis
     );
     assert!(drive_allowed(&registry.grants, &id()));
     assert!(
-        !sync_allowed(&registry.grants, &id(), SyncClass::Files),
+        !sync_allowed(&registry.grants, &id()),
         "the app folder mirror is a switch of its own"
     );
     let reaches: Vec<StorageScope> = registry.grants.iter().map(|g| g.key.reach).collect();

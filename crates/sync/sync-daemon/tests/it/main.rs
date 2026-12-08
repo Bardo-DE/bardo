@@ -13,11 +13,8 @@ mod fake_words;
 mod gdrive_bus;
 mod google_pim_bus;
 mod googlerig;
-mod gphotos_bus;
 mod graph_bus;
 mod graph_calendar_bus;
-#[cfg(feature = "photos-picker")]
-mod photos_picker_bus;
 mod pim_bus;
 mod resolve_bus;
 mod retry_bus;

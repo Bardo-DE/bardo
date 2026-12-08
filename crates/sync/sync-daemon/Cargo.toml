@@ -1,6 +1,6 @@
 [package]
 name = "sync-daemon"
-description = "sync's sync daemon: org.bardo.Sync1 over sync-core replicas. The program: it wires the engine (sync-engine, sync-driver), the datasets (sync-pim-mirror, sync-storage with Photos) and the journal (sync-journal-sqlite) together, serves the bus objects and the Settings rows over the accounts accountd has (it reaches accounts, grants and relays only through account-client), and resolves its paths and starts."
+description = "sync's sync daemon: org.bardo.Sync1 over sync-core replicas. The program: it wires the engine (sync-engine, sync-driver), the datasets (sync-pim-mirror, sync-storage) and the journal (sync-journal-sqlite) together, serves the bus objects and the Settings rows over the accounts accountd has (it reaches accounts, grants and relays only through account-client), and resolves its paths and starts."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,13 +12,12 @@ publish.workspace = true
 base-xdg = { path = "../../base/base-xdg" }
 sync-driver = {path = "../sync-driver"}
 sync-engine = {path = "../sync-engine"}
-sync-photos = {path = "../sync-photos"}
 sync-pim-mirror = {path = "../sync-pim-mirror"}
 sync-storage = {path = "../sync-storage"}
 sync-xdg = {path = "../sync-xdg"}
 dbus-kit = { path = "../../bus/dbus-kit" }
 sync-bus = {path = "../sync-bus"}
-drive-fs = {path = "../drive-fs"}
+drive-core = {path = "../drive-core"}
 drive-fuse = {path = "../drive-fuse"}
 sync-core = {path = "../sync-core"}
 # Accounts, grants and relays: accountd's, reached through account-client (the bus transport in
@@ -76,7 +75,8 @@ account-provider = {path = "../../accounts/account-provider"}
 account-secrets = {features = ["testing"], path = "../../accounts/account-secrets"}
 account-service = {path = "../../accounts/account-service"}
 account-service-core = {path = "../../accounts/account-service-core"}
-drive-fs = {path = "../drive-fs", features = ["testing"]}
+drive-cache = {path = "../drive-cache"}
+drive-fake = {path = "../drive-fake"}
 sync-core-fake = {path = "../sync-core-fake"}
 # The words the fake of Storage1 gives are held to the live ones (tests/it/fake_words.rs).
 sync-fakes = {path = "../sync-fakes"}
@@ -95,9 +95,6 @@ test-proc-root = ["account-callers/test-proc-root", "test-system-callers"]
 # system caller table, so no test reads this computer's `/etc/bardo`. A release build ignores the variable and says so once.
 # The crate's own tests turn it on (the dev-dependency on itself); `test-proc-root` implies it.
 test-system-callers = []
-# Serves `org.bardo.Photos1.Picker` beside Sync1 (sync-bus's feature of the same name declares
-# it). Off by default: no Photos app ships in v1.
-photos-picker = ["sync-bus/photos-picker"]
 
 [lints]
 workspace = true

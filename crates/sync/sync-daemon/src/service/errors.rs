@@ -6,8 +6,6 @@
 
 use account_dbus::accounts::refusal_error_name;
 use account_wire::Refusal;
-#[cfg(feature = "photos-picker")]
-use sync_bus::{PICKER_ERROR_NO_SUCH_SESSION, PICKER_ERROR_NOT_YET};
 use sync_bus::{SYNC_ERROR_NO_SUCH_CONFLICT, SYNC_ERROR_NOTHING_HELD, SYNC_ERROR_PAUSED};
 use zbus::DBusError;
 use zbus::fdo;
@@ -75,26 +73,6 @@ impl RefusedError {
         Self {
             name: ErrorName::from_static_str_unchecked(SYNC_ERROR_PAUSED),
             text: "the dataset is paused; resume it first".to_owned(),
-        }
-    }
-
-    /// `Import` before the person has finished picking: `org.bardo.Photos1.Error.NotYet`.
-    #[cfg(feature = "photos-picker")]
-    #[must_use]
-    pub fn picker_not_yet() -> Self {
-        Self {
-            name: ErrorName::from_static_str_unchecked(PICKER_ERROR_NOT_YET),
-            text: "the person has not finished picking".to_owned(),
-        }
-    }
-
-    /// A session Google no longer has: `org.bardo.Photos1.Error.NoSuchSession`.
-    #[cfg(feature = "photos-picker")]
-    #[must_use]
-    pub fn picker_no_such_session() -> Self {
-        Self {
-            name: ErrorName::from_static_str_unchecked(PICKER_ERROR_NO_SUCH_SESSION),
-            text: "no such session".to_owned(),
         }
     }
 

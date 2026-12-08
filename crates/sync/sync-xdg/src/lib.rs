@@ -62,17 +62,6 @@ impl Paths {
             .join(format!("{dataset}.sqlite"))
     }
 
-    /// The Photos library of one account, `$XDG_DATA_HOME/bardo/sync/photos/<account>` (W6f): beside
-    /// the PIM mirrors, so `AccountRemoved` wipes it with them.
-    #[must_use]
-    pub fn photos_dir(&self, account: &AccountDir) -> PathBuf {
-        self.mirrors
-            .parent()
-            .unwrap_or(&self.mirrors)
-            .join("photos")
-            .join(account.as_str())
-    }
-
     /// The app folder mirror of one account, `$XDG_DATA_HOME/bardo/sync/storage/<account>`: beside
     /// the PIM mirrors, so `AccountRemoved` wipes it with them.
     #[must_use]
@@ -82,30 +71,6 @@ impl Paths {
             .unwrap_or(&self.mirrors)
             .join("storage")
             .join(account.as_str())
-    }
-
-    /// The folder whose files syncd uploads to the account's Google Photos,
-    /// `$XDG_DATA_HOME/bardo/sync/photos/<account>/upload`: inside the Photos library directory, so
-    /// `AccountRemoved` wipes it with the rest.
-    #[must_use]
-    pub fn photos_upload_dir(&self, account: &AccountDir) -> PathBuf {
-        self.photos_dir(account).join("upload")
-    }
-
-    /// Where the Google Photos picker puts what the person picked,
-    /// `$XDG_DATA_HOME/bardo/sync/photos/<account>/picked`; one folder per session below it.
-    #[must_use]
-    pub fn photos_picked_dir(&self, account: &AccountDir) -> PathBuf {
-        self.photos_dir(account).join("picked")
-    }
-
-    /// The ledger of what was uploaded to Google Photos (the album and every content hash sent),
-    /// beside the account's journals so it goes with them.
-    #[must_use]
-    pub fn photos_ledger(&self, account: &AccountDir) -> PathBuf {
-        self.journals
-            .join(account.as_str())
-            .join("google_photos_upload.ledger.json")
     }
 
     /// The downloaded files of one account's drive, `$XDG_CACHE_HOME/bardo/sync/drives/<account>`.
@@ -201,12 +166,12 @@ mod tests {
     }
 
     #[test]
-    fn a_photos_library_lives_beside_the_vdir_under_its_account() {
+    fn an_app_folder_mirror_lives_beside_the_vdir_under_its_account() {
         let paths = Paths::resolve(env(&[("HOME", "/h")])).expect("paths");
         let account = AccountDir::parse("a1").expect("segment");
         assert_eq!(
-            paths.photos_dir(&account),
-            Path::new("/h/.local/share/bardo/sync/photos/a1")
+            paths.storage_dir(&account),
+            Path::new("/h/.local/share/bardo/sync/storage/a1")
         );
     }
 

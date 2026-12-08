@@ -124,7 +124,7 @@ impl Config {
             rescan: rescan(BUILD, rescan_var.clone(), pim.rescan),
         };
         // Storage: the app folder mirror for a Files grant, the whole drive for a grant of all of
-        // it ("Show in Files"), and Photos for a Photos grant (the account's Photos row).
+        // it ("Show in Files").
         let storage = StorageConfig::default();
         // Each drive shown in Files is a folder at `~/Cloud/<Drive>`, mounted by bardo-drive-mount
         // (the unit's sandbox may not run the setuid `fusermount3`, nor make a mount anyone else
@@ -167,10 +167,6 @@ pub enum StartError {
     /// The settings module cannot be served.
     #[error("cannot serve the settings module: {0}")]
     Settings(#[source] zbus::Error),
-    /// `org.bardo.Photos1.Picker` cannot be served.
-    #[cfg(feature = "photos-picker")]
-    #[error("cannot serve org.bardo.Photos1.Picker: {0}")]
-    Picker(#[source] zbus::Error),
     /// The bus objects or the name could not be served.
     #[error("cannot serve {bus}: {0}", bus = sync_bus::SYNC_BUS)]
     Serve(#[source] zbus::Error),
@@ -186,9 +182,8 @@ pub struct Daemon {
 
 impl Daemon {
     /// Loads the caller tables, connects to the bus, reaches accountd over that connection,
-    /// starts the supervisors, serves the settings module and serves `org.bardo.Sync1` (and, with
-    /// the `photos-picker` feature, `org.bardo.Photos1.Picker`). When this returns the name is
-    /// owned and calls are answered. `network` is what the supervisors read the network from.
+    /// starts the supervisors, serves the settings module and serves `org.bardo.Sync1`. When this
+    /// returns the name is owned and calls are answered. `network` is what the supervisors read the network from.
     ///
     /// # Errors
     /// See [`StartError`].
@@ -233,7 +228,7 @@ impl Daemon {
         });
         let hub = Hub::default();
         let accounts = Arc::new(account_client.grants());
-        // What tells this run from every other: its anchors, its new Photos devices.
+        // What tells this run from every other: its anchors.
         let nonce = fresh_nonce();
         let wiring = |network| Wiring {
             accounts: Arc::clone(&accounts),
@@ -252,16 +247,12 @@ impl Daemon {
             pim,
         )
         .spawn();
-        #[cfg(feature = "photos-picker")]
-        let photos_owners = storage.photos_owners.clone();
         let storage_files_apps = storage.files_owners.clone();
         let storage = StorageSupervisor::new(
             wiring(network),
             ClientStorageGrants::new(Arc::clone(&accounts)),
             storage,
         );
-        #[cfg(feature = "photos-picker")]
-        let pickers = storage.pickers();
         let (drives, cache_knob) = (storage.drive_set(), storage.cache_knob());
         let files_apps = storage_files_apps.clone();
         let storage = storage.spawn();
@@ -282,12 +273,6 @@ impl Daemon {
         )
         .await
         .map_err(StartError::Settings)?;
-        // `org.bardo.Photos1.Picker`, only in a build with the `photos-picker` feature; each
-        // account answers through it while its Google Photos run.
-        #[cfg(feature = "photos-picker")]
-        service::serve_picker(&connection, pickers, photos_owners, Arc::clone(&callers))
-            .await
-            .map_err(StartError::Picker)?;
         // `org.bardo.Storage1`: the drives shown in Files.
         service::serve_storage(&connection, drives, Arc::clone(&callers), files_apps)
             .await

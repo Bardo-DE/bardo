@@ -43,8 +43,7 @@ const ACCOUNTS_CLIPPY: &[&str] = &[
     "account-proxy",
 ];
 
-/// The sync service: the daemon (with its off-by-default Photos Picker), the engine and the
-/// journal with their test seams, the bus interfaces, the helper and the library it is built from.
+/// The sync service: the daemon, the engine and the journal with their test seams, the bus interfaces, the helper and the library it is built from.
 const SYNC_CLIPPY: &[&str] = &[
     "sync-daemon",
     "sync-engine",

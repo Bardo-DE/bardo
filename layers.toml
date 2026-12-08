@@ -566,7 +566,11 @@ kind = "unclassified"
 lints = "baseline"
 
 # sync
-[crate.drive-fs]
+[crate.drive-cache]
+kind = "unclassified"
+[crate.drive-core]
+kind = "unclassified"
+[crate.drive-fake]
 kind = "unclassified"
 [crate.drive-fuse]
 kind = "unclassified"
@@ -604,8 +608,6 @@ kind = "unclassified"
 [crate.sync-fakes]
 kind = "unclassified"
 [crate.sync-journal-sqlite]
-kind = "unclassified"
-[crate.sync-photos]
 kind = "unclassified"
 [crate.sync-pim-feed]
 kind = "unclassified"
@@ -3547,7 +3549,17 @@ forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyri
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, accounts service internals)"
 
 [[reach]]
-crate = "drive-fs"
+crate = "drive-cache"
+forbid = ["zbus", "zvariant", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-store", "account-sheets", "account-client", "account-client-dbus", "account-client-inproc"]
+why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, accounts service internals)"
+
+[[reach]]
+crate = "drive-core"
+forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-store", "account-sheets", "account-client", "account-client-dbus", "account-client-inproc"]
+why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, accounts service internals)"
+
+[[reach]]
+crate = "drive-fake"
 forbid = ["zbus", "zvariant", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-secrets", "account-store", "account-sheets", "account-client", "account-client-dbus", "account-client-inproc"]
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, accounts service internals)"
 
@@ -3558,7 +3570,7 @@ why = "crate stays free of what its table row forbids (bus, runtime, HTTP client
 
 [[reach]]
 crate = "drive-mount-daemon"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "fuser", "account-core", "base-fs", "http-core", "account-secrets", "account-service", "account-client", "sync-core", "drive-fs", "drive-fuse"]
+forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "fuser", "account-core", "base-fs", "http-core", "account-secrets", "account-service", "account-client", "sync-core", "drive-cache", "drive-core", "drive-fuse"]
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, accounts service internals)"
 
 [[reach]]
@@ -3567,7 +3579,17 @@ forbid = ["reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "ui-se
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, accounts service internals)"
 
 [[reach]]
-crate = "drive-fs"
+crate = "drive-cache"
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+why = "accounts are reached only through account-client, never through the accounts service's own stack"
+
+[[reach]]
+crate = "drive-core"
+forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
+why = "accounts are reached only through account-client, never through the accounts service's own stack"
+
+[[reach]]
+crate = "drive-fake"
 forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
@@ -3628,11 +3650,6 @@ why = "accounts are reached only through account-client, never through the accou
 
 [[reach]]
 crate = "sync-journal-sqlite"
-forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
-why = "accounts are reached only through account-client, never through the accounts service's own stack"
-
-[[reach]]
-crate = "sync-photos"
 forbid = ["account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-store", "account-sheets", "account-families", "account-family-oauth", "account-provider", "account-client-inproc", "account-identities", "account-settings"]
 why = "accounts are reached only through account-client, never through the accounts service's own stack"
 
@@ -3748,15 +3765,27 @@ exactly = ["account-capability", "base-ids", "base-time", "base-url", "http-core
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
-crate = "drive-fs"
+crate = "drive-cache"
 features = "all"
-exactly = ["account-capability", "base-fs", "base-ids", "base-time", "base-url", "quickxorhash", "sync-core", "base-clock"]
+exactly = ["account-capability", "base-fs", "base-time", "drive-core", "sync-core", "base-clock"]
+why = "the table of allowed direct edges between workspace crates"
+
+[[edges]]
+crate = "drive-core"
+features = "all"
+exactly = ["account-capability", "base-ids", "base-time", "quickxorhash", "sync-core"]
+why = "the table of allowed direct edges between workspace crates"
+
+[[edges]]
+crate = "drive-fake"
+features = "all"
+exactly = ["account-capability", "base-ids", "base-time", "base-url", "drive-core", "sync-core"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "drive-fuse"
 features = "all"
-exactly = ["drive-fs", "drive-mount-daemon", "base-time"]
+exactly = ["drive-cache", "drive-core", "drive-mount-daemon", "base-time"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -3804,7 +3833,7 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "sync-journal-sqlite"
 features = "all"
-exactly = ["base-ids", "base-time", "drive-fs", "sync-core", "sync-engine"]
+exactly = ["base-ids", "base-time", "drive-core", "sync-core", "sync-engine"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -3844,21 +3873,15 @@ exactly = ["account-capability", "account-client", "account-core", "account-matc
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
-crate = "sync-photos"
-features = "all"
-exactly = ["account-capability", "account-client", "account-core", "base-fs", "base-ids", "base-time", "base-url", "http-core", "http-relay", "sync-core", "sync-driver", "sync-engine", "sync-journal-sqlite", "sync-relay", "sync-xdg"]
-why = "the table of allowed direct edges between workspace crates"
-
-[[edges]]
 crate = "sync-daemon"
 features = "all"
-exactly = ["account-callers", "account-capability", "account-client", "account-client-dbus", "account-core", "account-dbus", "account-match", "account-wire", "base-ids", "base-time", "base-xdg", "caller-role-types", "dbus-kit", "drive-fs", "drive-fuse", "settings-dbus", "settings-proto", "settings-types", "sync-bus", "sync-core", "sync-driver", "sync-engine", "sync-photos", "sync-pim-mirror", "sync-storage", "sync-xdg", "base-clock"]
+exactly = ["account-callers", "account-capability", "account-client", "account-client-dbus", "account-core", "account-dbus", "account-match", "account-wire", "base-ids", "base-time", "base-xdg", "caller-role-types", "dbus-kit", "drive-core", "drive-fuse", "settings-dbus", "settings-proto", "settings-types", "sync-bus", "sync-core", "sync-driver", "sync-engine", "sync-pim-mirror", "sync-storage", "sync-xdg", "base-clock"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "sync-storage"
 features = "all"
-exactly = ["account-capability", "account-client", "account-core", "account-dbus", "account-match", "base-fs", "base-ids", "base-url", "drive-fs", "drive-fuse", "http-core", "replica-gdrive", "replica-graph", "sync-bus", "sync-core", "sync-driver", "sync-engine", "sync-journal-sqlite", "sync-photos", "sync-pim-mirror", "sync-relay", "sync-xdg"]
+exactly = ["account-capability", "account-client", "account-core", "account-dbus", "account-match", "base-fs", "base-ids", "drive-cache", "drive-core", "drive-fuse", "http-core", "replica-gdrive", "replica-graph", "sync-bus", "sync-core", "sync-driver", "sync-engine", "sync-journal-sqlite", "sync-pim-mirror", "sync-relay", "sync-xdg"]
 why = "the table of allowed direct edges between workspace crates"
 
 # --- sync, second pass (untranslated checks of the same script)

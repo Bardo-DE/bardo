@@ -1,5 +1,5 @@
 //! The rig of syncd's Google bus tests: accountd, hosted in process, with one
-//! Google account whose Drive, Photos upload and Picker endpoints are the fake Google's, the grants
+//! Google account whose Drive endpoint is the fake Google's, the grant
 //! syncd would hold, and a `StorageSupervisor` over them. The relay, not syncd, authenticates:
 //! the bearer is the fake provider's, and the credential the service holds appears nowhere.
 #![allow(
@@ -8,7 +8,7 @@
 )]
 
 use crate::common::hosted::{Link, host};
-use crate::common::{Known, PhotosGrant, client};
+use crate::common::{Known, client};
 use account_capability::StorageScope;
 use account_capability::{CapabilityKind, Claim, Offer, Provenance, Subject};
 use account_client::Grants;
@@ -23,7 +23,6 @@ use account_core::{
     consent::{Decision, Grant, GrantScope, Usage},
 };
 use account_fake::FakeProvider;
-use account_fake_servers::google::MediaOrigin;
 use account_fake_servers::{FakeGoogle, GoogleHandle, Running};
 use account_provider::Provider;
 use account_secrets::{MemorySecrets, Secrets};
@@ -51,10 +50,7 @@ pub const SECRET_ACCESS: &str = "SECRET-ACCESS-TOKEN";
 pub const SECRET_REFRESH: &str = "SECRET-REFRESH-TOKEN";
 /// What the fake provider mints for each audience: `fake:<account>:<family slug>`.
 pub const DRIVE_BEARER: &str = "fake:google-acct:google_drive";
-pub const UPLOAD_BEARER: &str = "fake:google-acct:google_photos_upload";
-pub const PICKER_BEARER: &str = "fake:google-acct:google_photos_picker";
 pub const FILES_DATASET: &str = "google_acct/storage_app_folder";
-pub const UPLOAD_DATASET: &str = "google_acct/google_photos_upload";
 
 const PROVIDER: &str = r#"
 id = "fake-google"
@@ -73,55 +69,27 @@ family = "google_drive"
 endpoint = "https://www.googleapis.com/drive/v3"
 kind = "storage"
 v = { access = "read_write", delta = "poll", quota = "reported", scope = "app_folder", hashes = "md5", ranges = "present", chunked_upload = "present" }
-
-[[capability]]
-family = "google_photos_upload"
-endpoint = "https://photoslibrary.googleapis.com/v1"
-kind = "photos"
-v = { library_read = "picker_only", upload = "present", albums = "app_created", video = "present", delta = "none" }
-
-[[capability]]
-family = "google_photos_picker"
-endpoint = "https://photospicker.googleapis.com/v1"
-kind = "photos"
-v = { library_read = "picker_only", upload = "present", albums = "app_created", video = "present", delta = "none" }
 "#;
 
 pub fn quick() -> Settings {
     sync_engine_fake::quick_settings()
 }
 
-/// The real grants, until the test hides them (a revoked grant, a removed account), by kind.
+/// The real grants, until the test hides them (a revoked grant, a removed account).
 #[derive(Debug)]
 pub struct Gate {
     pub real: ClientStorageGrants<Link>,
     pub files: Arc<AtomicBool>,
-    pub photos: Arc<AtomicBool>,
 }
 
 impl StorageGrants for Gate {
     async fn granted(&self, kind: StorageKind) -> Result<Vec<Candidate>, AccountdUnavailableError> {
-        let shown = match kind {
-            StorageKind::AppFolder | StorageKind::Drive => &self.files,
-            StorageKind::Photos | StorageKind::GooglePhotos => &self.photos,
-        };
-        if shown.load(Ordering::SeqCst) {
+        if self.files.load(Ordering::SeqCst) {
             self.real.granted(kind).await
         } else {
             Ok(Vec::new())
         }
     }
-}
-
-/// Where the picked photos' bytes are served.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Media {
-    /// On the Picker API's own origin.
-    Same,
-    /// On a second origin that wants the bearer, which the provider file lists in `auth_origins`.
-    Listed,
-    /// On a second origin that wants the bearer and that the provider file does not list.
-    Unlisted,
 }
 
 impl Rig {
@@ -141,7 +109,6 @@ pub async fn eventually(rig: &Rig, what: &str, check: impl FnMut() -> bool) {
 pub struct Rig {
     /// The connection syncd's `Sync1` is served on.
     pub server: zbus::Connection,
-    pub media: Option<Running<MediaOrigin>>,
     pub bus: PrivateBus,
     pub known: Known,
     pub hub: Hub,
@@ -149,7 +116,6 @@ pub struct Rig {
     pub paths: Paths,
     pub account: AccountDir,
     pub files_shown: Arc<AtomicBool>,
-    pub photos_shown: Arc<AtomicBool>,
     pub supervisor: StorageSupervisor<Link, Gate>,
     pub accounts: Arc<Grants<Link>>,
     pub network: watch::Receiver<Network>,
@@ -203,59 +169,20 @@ impl Rig {
             Gate {
                 real: ClientStorageGrants::new(Arc::clone(&self.accounts)),
                 files: Arc::clone(&self.files_shown),
-                photos: Arc::clone(&self.photos_shown),
             },
             StorageConfig::default(),
         )
     }
 }
 
-/// The rig, its account holding the Photos grant as `photos` says.
-pub async fn rig(photos: PhotosGrant) -> Rig {
-    rig_with(photos, Media::Same).await
-}
-
-/// [`rig`], with the picked photos' bytes where `media` says.
-pub async fn rig_with(photos: PhotosGrant, media: Media) -> Rig {
-    build(photos, media, false).await
-}
-
-/// [`rig`] for an account where the person granted the picker scope alone: no upload endpoint,
-/// no upload capability (what the Google family leaves of Photos then).
-pub async fn rig_picker_only(photos: PhotosGrant) -> Rig {
-    build(photos, Media::Same, true).await
-}
-
-#[expect(
-    clippy::too_many_lines,
-    reason = "building the whole rig in order: each step needs the one before it"
-)]
-async fn build(photos: PhotosGrant, media: Media, picker_only: bool) -> Rig {
+/// The rig, its account holding the Files grant.
+pub async fn rig() -> Rig {
     let google = FakeGoogle::start_fixed(DRIVE_BEARER).await.expect("google");
-    google.accept_bearer(UPLOAD_BEARER);
-    google.accept_bearer(PICKER_BEARER);
     google.drive_set_limit(1_000_000_000);
     let base = google.base_url().to_owned();
-    let origin = match media {
-        Media::Same => None,
-        Media::Listed | Media::Unlisted => Some(google.serve_media().await.expect("media origin")),
-    };
-    let listed = match (media, &origin) {
-        (Media::Listed, Some(origin)) => Some(origin.base_url().replacen("http://", "", 1)),
-        (Media::Unlisted, _) => Some("photos.elsewhere.invalid".to_owned()),
-        _ => None,
-    };
-    let text = match listed {
-        Some(host) => PROVIDER.replacen(
-            "endpoint = \"https://photospicker.googleapis.com/v1\"\n",
-            &format!("endpoint = \"https://photospicker.googleapis.com/v1\"\nauth_origins = [\"{host}\"]\n"),
-            1,
-        ),
-        None => PROVIDER.to_owned(),
-    };
-    let provider = FakeProvider::from_file(&text);
+    let provider = FakeProvider::from_file(PROVIDER);
     let spec = provider.spec();
-    let mut account = Account {
+    let account = Account {
         id: AccountId::parse(ACCOUNT).expect("id"),
         provider: spec.id.clone(),
         label: AccountLabel("ada@gmail.test".into()),
@@ -273,23 +200,8 @@ async fn build(photos: PhotosGrant, media: Media, picker_only: bool) -> Rig {
         restriction: Restriction::none(),
         endpoints: vec![
             endpoint(Family::GoogleDrive, &format!("{base}/drive/v3")),
-            endpoint(Family::GooglePhotosUpload, &format!("{base}/v1")),
-            // Google's two Photos APIs are on two hosts; here they share the fake's origin, so
-            // the path tells accountd's endpoint match (exact URL) which is which. The clients
-            // use only the origin.
-            endpoint(Family::GooglePhotosPicker, &format!("{base}/v1/picker")),
         ],
     };
-    if picker_only {
-        account
-            .endpoints
-            .retain(|e| e.family != Family::GooglePhotosUpload);
-        for claim in &mut account.capabilities {
-            if let Offer::Present(account_capability::Capability::Photos(cap)) = &mut claim.offer {
-                cap.upload = false;
-            }
-        }
-    }
     let secrets = MemorySecrets::default();
     secrets
         .put(
@@ -311,10 +223,11 @@ async fn build(photos: PhotosGrant, media: Media, picker_only: bool) -> Rig {
     let hosted = host(
         provider,
         Registry {
-            grants: vec![
-                grant("files-grant", CapabilityKind::Storage, DataClass::Files),
-                grant("photos-grant", CapabilityKind::Photos, DataClass::Photos),
-            ],
+            grants: vec![grant(
+                "files-grant",
+                CapabilityKind::Storage,
+                DataClass::Files,
+            )],
             accounts: vec![account],
             toggles: vec![],
         },
@@ -338,7 +251,6 @@ async fn build(photos: PhotosGrant, media: Media, picker_only: bool) -> Rig {
     let (network_keeps, network) = watch::channel(Network::Unmetered);
     let mut rig = Rig {
         server: server.clone(),
-        media: origin,
         bus,
         known,
         hub,
@@ -346,7 +258,6 @@ async fn build(photos: PhotosGrant, media: Media, picker_only: bool) -> Rig {
         paths,
         account: AccountDir::parse(SEGMENT).expect("segment"),
         files_shown: Arc::new(AtomicBool::new(true)),
-        photos_shown: Arc::new(AtomicBool::new(photos == PhotosGrant::Granted)),
         // Replaced just below, once the rig it is made from exists.
         supervisor: placeholder(&accounts, &network),
         accounts,
@@ -380,7 +291,6 @@ fn placeholder(
         Gate {
             real: ClientStorageGrants::new(Arc::clone(accounts)),
             files: Arc::new(AtomicBool::new(false)),
-            photos: Arc::new(AtomicBool::new(false)),
         },
         StorageConfig::default(),
     )
@@ -393,22 +303,4 @@ pub async fn client_of(rig: &Rig, name: &str) -> zbus::Connection {
 
 pub fn local(rig: &Rig, rel: &str) -> std::path::PathBuf {
     rig.paths.storage_dir(&rig.account).join(rel)
-}
-
-/// Serves `org.bardo.Photos1.Picker` beside `Sync1`, for the Photos app, over this rig's
-/// supervisor (the pickers it starts at each tick).
-#[cfg(feature = "photos-picker")]
-pub async fn serve_picker(rig: &Rig) {
-    let owners = sync_driver::hub::Access {
-        owners: [account_core::AppName::parse(sync_storage::storage::PHOTOS_APP).expect("app")]
-            .into(),
-    };
-    sync_daemon::service::serve_picker(
-        &rig.server,
-        rig.supervisor.pickers(),
-        owners,
-        rig.known.clone(),
-    )
-    .await
-    .expect("picker object");
 }

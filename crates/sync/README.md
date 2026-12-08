@@ -1,6 +1,6 @@
 # The sync service
 
-The sync service keeps the copies of your calendars, contacts, tasks, files and photos on your computer in
+The sync service keeps the copies of your calendars, contacts, tasks and files on your computer in
 step with the services your accounts reach, and shows an account's whole drive as a folder
 (`~/Cloud/OneDrive`, `~/Cloud/Google Drive`) whose files come down when they are opened. It is the
 sync half of what began as the accounts service; [the accounts service](https://github.com/Bardo-DE/bardo) is the accounts
@@ -19,9 +19,9 @@ half (sign-in, consent, the keyring), and the sync service depends on it by git 
 | --- | --- |
 | `sync-core` | the sync contract: `Replica`, anchors, base versions, conflicts, tombstones, and an in-memory replica |
 | `replica-webdav`, `replica-graph`, `replica-gdrive` | the replicas: WebDAV, OneDrive's Graph and Google Drive |
-| `drive-fs`, `drive-fuse`, `drive-mount-daemon` | files on demand over a drive's listing, the FUSE adapter and the mount helper |
-| `sync-bus` | the `Sync1`, `Storage1` and Photos Picker interfaces |
-| `syncd` | the daemon: the journal, the engine, the scheduler, the datasets (calendars, contacts, tasks, the storage folder, whole drives, photos) and the bus objects |
+| `drive-core`, `drive-cache`, `drive-fake`, `drive-fuse`, `drive-mount-daemon` | files on demand over a drive's listing (the data and rules, the cache on the disk, an in-memory drive for tests), the FUSE adapter and the mount helper |
+| `sync-bus` | the `Sync1` and `Storage1` interfaces |
+| `syncd` | the daemon: the journal, the engine, the scheduler, the datasets (calendars, contacts, tasks, the storage folder, whole drives) and the bus objects |
 | `quickxorhash`, `windows-zones` | OneDrive's hash and the Windows-to-IANA time zone table |
 | `sync-fakes`, `sync-fake-graph`, `sync-rig` | test tooling, never installed |
 

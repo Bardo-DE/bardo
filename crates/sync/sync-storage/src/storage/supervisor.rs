@@ -6,13 +6,6 @@
 //!   (owner `org.bardo.Files`), over a [`graph_replica`] relay of the grant for a `OneDrive`
 //!   account or a [`gdrive_replica`] relay for a Google one. Which one is read from the
 //!   endpoint the account's candidate lists ([`app_folder_store`]), never from the provider.
-//! - `Photos` (`DataClass::Photos`): the two Photos datasets over `Photos/Originals` and
-//!   `Photos/Metadata` of the app folder of a Microsoft account. The grant is the switch: the
-//!   account's Photos row in Settings makes it and takes it back.
-//! - `GooglePhotos` (`DataClass::Photos`, a `Photos`-kind grant): Google Photos, by the same
-//!   grant: the upload folder `$XDG_DATA_HOME/bardo/sync/photos/<account>/upload/` as the
-//!   dataset `<account>/google_photos_upload` (owner `org.bardo.Photos`), and the picker the
-//!   Photos app imports through ([`StorageSupervisor::google_picker`]).
 //! - `Drive` (`DataClass::Files`, a grant that reaches the whole store): the whole drive's
 //!   listing into `<account>/storage_drive` ([`crate::drive::keep_listing`]), every
 //!   [`StorageConfig::drive_every`]. It is no dataset of the hub: nothing syncs, it is listed.
@@ -24,16 +17,14 @@
 //! account's removal wipes it (`removal`). An accountd that cannot be asked changes nothing.
 
 use super::folder::{FolderDataset, SLUG};
-use super::grants::{
-    AppFolderStore, StorageGrants, StorageKind, app_folder_store, google_photos_endpoints,
-};
+use super::grants::{AppFolderStore, StorageGrants, StorageKind, app_folder_store};
 use crate::drive::{
     self, CacheKnob, DriveReplica, DriveSet, Listed, LiveDrive, SIGN_IN_WORDS, UNREADABLE_WORDS,
 };
 use account_client::GrantsLink;
-use account_core::{AppName, Candidate, EndpointUrl};
-use base_url::WebUrl;
-use drive_fs::{CacheLimit, Drive, DriveConfig, FreeSpace, ReplicaSource};
+use account_core::{AppName, Candidate};
+use drive_cache::{Drive, DriveConfig, FreeSpace};
+use drive_core::{CacheLimit, ReplicaSource};
 use drive_fuse::{DriveFs, Mounter};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -44,15 +35,10 @@ use sync_core::{DriveWrite, Replica};
 use sync_driver::Driver;
 use sync_driver::clock::Wall;
 use sync_driver::hub::{Access, DatasetName};
-use sync_engine::dataset::{Dataset, DatasetId};
+use sync_engine::dataset::Dataset;
 use sync_engine::engine::Engine;
 use sync_engine::scheduler::next_look;
 use sync_journal_sqlite::{DriveJournal, Journal};
-use sync_photos::google::{
-    GooglePicker, PhotosApi, PhotosPicker, SLUG as UPLOAD_SLUG, UploadReplica, library_http,
-    picker_http,
-};
-use sync_photos::{DeviceId, PhotoLibrary, PhotosRun, PhotosWiring};
 use sync_pim_mirror::Wiring;
 use sync_relay::gdrive::gdrive_replica;
 use sync_relay::graph::graph_replica;
@@ -62,8 +48,6 @@ use tokio::task::JoinHandle;
 
 /// The app that owns the app folder mirror's dataset (it settles its conflicts).
 pub const FILES_APP: &str = "org.bardo.Files";
-/// The app that owns the Photos datasets.
-pub const PHOTOS_APP: &str = "org.bardo.Photos";
 
 /// How the supervisor behaves.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,10 +56,6 @@ pub struct StorageConfig {
     pub rescan: Duration,
     /// Who owns the app folder dataset.
     pub files_owners: Access,
-    /// Who owns the Photos datasets.
-    pub photos_owners: Access,
-    /// The title of the album Google Photos uploads go into (an album the app creates).
-    pub google_album: String,
     /// How often a whole drive's listing reads its changes.
     pub drive_every: Duration,
     /// Whether a drive is shown as a folder at `~/Cloud/<Drive>`.
@@ -109,8 +89,6 @@ impl Default for StorageConfig {
         Self {
             rescan: Duration::from_secs(600),
             files_owners: owned_by(FILES_APP),
-            photos_owners: owned_by(PHOTOS_APP),
-            google_album: sync_photos::google::ALBUM_TITLE.to_owned(),
             drive_every: Duration::from_secs(300),
             mount: DriveMount::Off,
             cache_limit: CacheLimit::Automatic,
@@ -119,22 +97,11 @@ impl Default for StorageConfig {
     }
 }
 
-enum Running<T: GrantsLink> {
+enum Running {
     /// The app folder mirror, over either store.
     Folder {
         name: DatasetName,
         task: JoinHandle<()>,
-    },
-    Photos {
-        names: Vec<DatasetName>,
-        // Dropping it ends both engines.
-        run: PhotosRun,
-    },
-    /// Google Photos: the upload engine when the account granted the append-only scope, and the
-    /// picker when it granted the picker scope (each stands alone).
-    GooglePhotos {
-        upload: Option<(DatasetName, JoinHandle<()>)>,
-        picker: Option<Arc<GooglePicker<T>>>,
     },
     /// The whole drive: its listing, its cache limit's follower, and its folder.
     Drive {
@@ -145,20 +112,16 @@ enum Running<T: GrantsLink> {
     },
 }
 
-impl<T: GrantsLink> std::fmt::Debug for Running<T> {
+impl std::fmt::Debug for Running {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_list().entries(self.names()).finish()
     }
 }
 
-impl<T: GrantsLink> Running<T> {
+impl Running {
     fn names(&self) -> Vec<DatasetName> {
         match self {
             Running::Folder { name, .. } => vec![name.clone()],
-            Running::GooglePhotos { upload, .. } => {
-                upload.iter().map(|(name, _)| name.clone()).collect()
-            }
-            Running::Photos { names, .. } => names.clone(),
             Running::Drive { .. } => Vec::new(),
         }
     }
@@ -170,20 +133,10 @@ pub struct StorageSupervisor<T: GrantsLink, G> {
     wiring: Wiring<T>,
     grants: G,
     config: StorageConfig,
-    running: BTreeMap<(AccountDir, StorageKind), Running<T>>,
-    /// The Google Photos pickers running now, for the bus object that serves them.
-    pickers: sync_photos::desk::Pickers<T>,
+    running: BTreeMap<(AccountDir, StorageKind), Running>,
     silent: BTreeSet<StorageKind>,
     drives: DriveSet,
     limit: CacheKnob,
-}
-
-/// A device name for this machine's Photos library, made once (the library keeps it): the
-/// account and the run's `nonce`, which differs between runs, so a library made by another run
-/// (or a reinstall) is another device.
-fn new_device(account: &AccountDir, nonce: &str) -> DeviceId {
-    let digest = Sha256::digest(format!("{account}/{nonce}"));
-    DeviceId::parse(&format!("d{}", hex::encode(&digest[..6]))).expect("a device name")
 }
 
 fn seed_of(text: &str) -> u64 {
@@ -207,7 +160,6 @@ where
             wiring,
             grants,
             running: BTreeMap::new(),
-            pickers: sync_photos::desk::Pickers::default(),
             silent: BTreeSet::new(),
             drives,
             limit: Arc::new(watch::channel(config.cache_limit).0),
@@ -224,33 +176,6 @@ where
     /// The cache limit the drives follow, for Settings to set.
     pub fn cache_knob(&self) -> CacheKnob {
         Arc::clone(&self.limit)
-    }
-
-    /// The pickers as the bus object reads them: kept current by every `tick`.
-    pub fn pickers(&self) -> sync_photos::desk::Pickers<T> {
-        self.pickers.clone()
-    }
-
-    /// The Photos library of `account` while its Photos datasets run: what the Photos app will
-    /// import into and read from (and a test's way to put a photo in).
-    pub fn photos_library(&self, account: &AccountDir) -> Option<&PhotoLibrary> {
-        match self.running.get(&(account.clone(), StorageKind::Photos))? {
-            Running::Photos { run, .. } => Some(run.library()),
-            Running::Folder { .. } | Running::GooglePhotos { .. } | Running::Drive { .. } => None,
-        }
-    }
-
-    /// The Google Photos picker of `account` while its Google Photos run: what the Photos app
-    /// calls to start a session, poll it and import what the person picked. `None` for an
-    /// account that is not running Google Photos, or that has no picker endpoint.
-    pub fn google_picker(&self, account: &AccountDir) -> Option<Arc<GooglePicker<T>>> {
-        match self
-            .running
-            .get(&(account.clone(), StorageKind::GooglePhotos))?
-        {
-            Running::GooglePhotos { picker, .. } => picker.clone(),
-            Running::Folder { .. } | Running::Photos { .. } | Running::Drive { .. } => None,
-        }
     }
 
     /// The datasets running now.
@@ -335,18 +260,6 @@ where
                 }
             }
         }
-        self.pickers.set(
-            self.running
-                .iter()
-                .filter_map(|((account, _), running)| match running {
-                    Running::GooglePhotos {
-                        picker: Some(picker),
-                        ..
-                    } => Some((account.clone(), Arc::clone(picker))),
-                    _ => None,
-                })
-                .collect(),
-        );
         whole
     }
 
@@ -356,7 +269,7 @@ where
         account: &AccountDir,
         candidate: &Candidate,
         folder: &str,
-    ) -> Result<Running<T>, String> {
+    ) -> Result<Running, String> {
         let wiring = &self.wiring;
         let grant = || candidate.grant.clone();
         match kind {
@@ -385,12 +298,6 @@ where
                     Either::Right(replica) => self.start_folder(account, replica),
                 }
             }
-            StorageKind::Photos => {
-                let endpoint =
-                    super::grants::graph_endpoint(candidate).ok_or("no Graph endpoint")?;
-                self.start_photos(account, candidate, &endpoint.url)
-            }
-            StorageKind::GooglePhotos => self.start_google_photos(account, candidate),
             StorageKind::Drive => self.start_drive(account, candidate, folder).await,
         }
     }
@@ -403,7 +310,7 @@ where
         account: &AccountDir,
         candidate: &Candidate,
         folder: &str,
-    ) -> Result<Running<T>, String> {
+    ) -> Result<Running, String> {
         let wiring = &self.wiring;
         let store = app_folder_store(candidate).ok_or("no Graph or Drive endpoint")?;
         match store {
@@ -466,7 +373,7 @@ where
         provider: &'static str,
         listing: L,
         fetch: F,
-    ) -> Result<Running<T>, String>
+    ) -> Result<Running, String>
     where
         L: DriveReplica + WithFolders + 'static,
         F: Replica + DriveWrite + 'static,
@@ -488,9 +395,9 @@ where
                 free_space: self.config.free_space,
                 ..DriveConfig::new(wiring.paths.drive_cache_dir(account))
             },
-            Arc::clone(&journal) as Arc<dyn drive_fs::Listing>,
+            Arc::clone(&journal) as Arc<dyn drive_core::Listing>,
             Arc::new(ReplicaSource(Arc::clone(&fetch))),
-            Arc::new(ReplicaSource(Arc::clone(&fetch))) as Arc<dyn drive_fs::Sink>,
+            Arc::new(ReplicaSource(Arc::clone(&fetch))) as Arc<dyn drive_core::Sink>,
         )
         .await
         .map_err(|e| e.to_string())?;
@@ -610,7 +517,7 @@ where
         &self,
         account: &AccountDir,
         replica: R,
-    ) -> Result<Running<T>, String> {
+    ) -> Result<Running, String> {
         let wiring = &self.wiring;
         let journal =
             Journal::open(&wiring.paths.journal(account, SLUG)).map_err(|e| e.to_string())?;
@@ -645,158 +552,14 @@ where
         })
     }
 
-    /// Google Photos of `account`: the upload folder as a dataset, and the picker.
-    fn start_google_photos(
-        &self,
-        account: &AccountDir,
-        candidate: &Candidate,
-    ) -> Result<Running<T>, String> {
-        let wiring = &self.wiring;
-        let (upload, picker) =
-            google_photos_endpoints(candidate).ok_or("no Google Photos endpoint")?;
-        let base = |url: &EndpointUrl| {
-            WebUrl::try_from(url).map_err(|error| format!("not a web endpoint: {error}"))
-        };
-        let upload = match upload {
-            Some(endpoint) => Some(self.start_google_upload(account, candidate, endpoint)?),
-            None => None,
-        };
-        let picker = match picker {
-            Some(endpoint) => Some(Arc::new(PhotosPicker::new(
-                picker_http(
-                    Arc::clone(&wiring.accounts),
-                    candidate.grant.clone(),
-                    endpoint.url.clone(),
-                )
-                .map_err(|e| e.to_string())?,
-                &base(&endpoint.url)?,
-                wiring.paths.photos_picked_dir(account),
-            ))),
-            None => None,
-        };
-        Ok(Running::GooglePhotos { upload, picker })
-    }
-
-    /// The upload folder of a Google account as a dataset: new files are sent once.
-    fn start_google_upload(
-        &self,
-        account: &AccountDir,
-        candidate: &Candidate,
-        upload: &account_core::ServiceEndpoint,
-    ) -> Result<(DatasetName, JoinHandle<()>), String> {
-        let wiring = &self.wiring;
-        let base = |url: &EndpointUrl| {
-            WebUrl::try_from(url).map_err(|error| format!("not a web endpoint: {error}"))
-        };
-        let api = PhotosApi::new(
-            library_http(
-                Arc::clone(&wiring.accounts),
-                candidate.grant.clone(),
-                upload.url.clone(),
-            ),
-            &base(&upload.url)?,
-            wiring.clock.clone(),
-        );
-        let replica = UploadReplica::open(
-            api,
-            wiring.paths.photos_ledger(account),
-            &self.config.google_album,
-        )
-        .map_err(|e| e.to_string())?;
-        let folder = wiring.paths.photos_upload_dir(account);
-        // The person drops files here; making it now lets them see where.
-        let _ = std::fs::create_dir_all(&folder);
-        let dataset = FolderDataset::named(folder, UPLOAD_SLUG).ok_or("not a dataset name")?;
-        let journal = Journal::open(&wiring.paths.journal(account, UPLOAD_SLUG))
-            .map_err(|e| e.to_string())?;
-        let name = DatasetName {
-            account: account.clone(),
-            dataset: dataset.id(),
-        };
-        let engine = Engine::new(
-            replica,
-            dataset,
-            journal,
-            Wall::scaled(wiring.settings.time_scale),
-        );
-        let handle = wiring
-            .hub
-            .register(name.clone(), self.config.photos_owners.clone());
-        let driver = Driver::new(
-            engine,
-            handle,
-            wiring.settings,
-            wiring.network.clone(),
-            Arc::new(Notify::new()),
-            seed_of(&format!("{account}/{UPLOAD_SLUG}")),
-        );
-        Ok((name, tokio::spawn(driver.run())))
-    }
-
-    fn start_photos(
-        &self,
-        account: &AccountDir,
-        candidate: &Candidate,
-        url: &account_core::EndpointUrl,
-    ) -> Result<Running<T>, String> {
-        let wiring = &self.wiring;
-        let replica = |folder: &str| {
-            graph_replica(
-                Arc::clone(&wiring.accounts),
-                candidate.grant.clone(),
-                url.clone(),
-                folder,
-                wiring.clock.clone(),
-            )
-            .map_err(|e| e.to_string())
-        };
-        let library = PhotoLibrary::open(
-            wiring.paths.photos_dir(account),
-            new_device(account, &wiring.nonce),
-            Arc::clone(&wiring.wall),
-        )
-        .map_err(|e| e.to_string())?;
-        let photos = PhotosWiring {
-            hub: wiring.hub.clone(),
-            paths: wiring.paths.clone(),
-            settings: wiring.settings,
-            network: wiring.network.clone(),
-            owners: self.config.photos_owners.clone(),
-        };
-        let run = sync_photos::start(
-            &photos,
-            account,
-            library,
-            replica("Photos/Originals")?,
-            replica("Photos/Metadata")?,
-        )
-        .map_err(|e| e.to_string())?;
-        let names = [
-            sync_photos::PhotoOriginals::SLUG,
-            sync_photos::PhotoMetadata::SLUG,
-        ]
-        .into_iter()
-        .filter_map(DatasetId::parse)
-        .map(|dataset| DatasetName {
-            account: account.clone(),
-            dataset,
-        })
-        .collect();
-        Ok(Running::Photos { names, run })
-    }
-
     /// Stops a mirror: its datasets leave the hub, waiting for a cycle in flight, then its
     /// engines end. Its files and journals stay.
-    async fn retire(&self, running: Running<T>) {
+    async fn retire(&self, running: Running) {
         for name in running.names() {
             self.wiring.hub.stop(&name).await;
         }
         match running {
-            Running::Folder { task, .. }
-            | Running::GooglePhotos {
-                upload: Some((_, task)),
-                ..
-            } => task.abort(),
+            Running::Folder { task, .. } => task.abort(),
             Running::Drive {
                 task, limit, id, ..
             } => {
@@ -808,7 +571,6 @@ where
                     eprintln!("syncd: a drive's folder was not taken away: {why}");
                 }
             }
-            _ => {}
         }
     }
 
@@ -875,8 +637,8 @@ fn drive_folders(candidates: &[Candidate]) -> BTreeMap<account_core::AccountId, 
 }
 
 /// The folder name of each `(account, provider, label)`: the provider's name, with the label
-/// after it when a provider has two, a `/` shown as drive-fs shows it, and two that would
-/// still be one name told apart as drive-fs tells a folder's items apart ("`OneDrive` (Work)",
+/// after it when a provider has two, a `/` shown as drive-core's `naming` shows it, and two
+/// that would still be one name told apart as drive-core's `naming` tells a folder's items apart ("`OneDrive` (Work)",
 /// "`OneDrive` (Work) 2"), the account first by id keeping it, so a folder is never shared and
 /// keeps its name across restarts.
 fn folder_names<'a>(
@@ -893,13 +655,13 @@ fn folder_names<'a>(
         .map(
             |(_, provider, label)| match count.get(provider).copied().unwrap_or(0) {
                 0 | 1 => (*provider).to_owned(),
-                _ => drive_fs::naming::shown_base(&format!("{provider} ({label})")),
+                _ => drive_core::naming::shown_base(&format!("{provider} ({label})")),
             },
         )
         .collect();
     drives
         .into_iter()
-        .zip(drive_fs::naming::assign(&bases))
+        .zip(drive_core::naming::assign(&bases))
         .map(|((account, _, _), folder)| (account, folder))
         .collect()
 }
@@ -914,16 +676,11 @@ impl<T: GrantsLink, G> Drop for StorageSupervisor<T, G> {
     fn drop(&mut self) {
         for running in self.running.values() {
             match running {
-                Running::Folder { task, .. }
-                | Running::GooglePhotos {
-                    upload: Some((_, task)),
-                    ..
-                } => task.abort(),
+                Running::Folder { task, .. } => task.abort(),
                 Running::Drive { task, limit, .. } => {
                     task.abort();
                     limit.abort();
                 }
-                _ => {}
             }
         }
     }

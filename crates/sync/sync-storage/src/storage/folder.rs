@@ -4,15 +4,16 @@
 //! The replica is untrusted input: a path that is empty, absolute or climbs (`..`) is refused
 //! before any file is touched. Files are written whole under a dot-temporary name and renamed
 //! over their place, so a reader (or the scan) never sees half a file; the temporary names
-//! (`.tmp-*`, see `disk`) are never listed. Symbolic links are not followed or listed. Empty
+//! (`.tmp-*`, see [`AtomicWrite`]) are never listed. Symbolic links are not followed or listed. Empty
 //! folders are not items.
 
+use base_fs::atomic::AtomicWrite;
 use base_ids::Bytes;
-use std::io;
+use sha2::{Digest, Sha256};
+use std::io::{self, Read};
 use std::path::{Component, Path, PathBuf};
 use sync_core::{Blob, ConflictRule, ContentHash, ItemPath, LocalId, Scanned};
 use sync_engine::dataset::{Dataset, DatasetError, DatasetId, fingerprint};
-use sync_photos::disk::{self, hash_file};
 
 /// The dataset's name.
 pub const SLUG: &str = "storage_app_folder";
@@ -45,6 +46,23 @@ fn below(root: &Path, rel: &str) -> Option<PathBuf> {
     plain.then(|| root.join(rel))
 }
 
+/// The hash and size of the file at `path`, read in chunks (a file is never held whole).
+fn hash_file(path: &Path) -> io::Result<(ContentHash, u64)> {
+    let mut file = std::fs::File::open(path)?;
+    let mut hasher = Sha256::new();
+    let mut buf = vec![0u8; 64 * 1024];
+    let mut size = 0u64;
+    loop {
+        let n = file.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+        size += n as u64;
+    }
+    Ok((ContentHash(hex::encode(hasher.finalize())), size))
+}
+
 fn is_temporary(name: &str) -> bool {
     name.starts_with(".tmp-")
 }
@@ -75,14 +93,14 @@ fn walk(root: &Path, dir: &Path, into: &mut Vec<Scanned>) -> io::Result<()> {
                 continue;
             };
             // Gone or unreadable between the listing and the read: not this scan's.
-            let Ok((id, size)) = hash_file(&entry.path()) else {
+            let Ok((hash, size)) = hash_file(&entry.path()) else {
                 continue;
             };
             into.push(Scanned {
                 local: LocalId(rel.clone()),
                 path: ItemPath(rel),
                 size: Bytes(size),
-                hash: ContentHash(id.as_str().to_owned()),
+                hash,
             });
         }
     }
@@ -107,29 +125,14 @@ fn prune(root: &Path, from: &Path) {
 #[derive(Debug, Clone)]
 pub struct FolderDataset {
     root: PathBuf,
-    slug: DatasetId,
 }
 
 impl FolderDataset {
     /// The files under `root` (made when it is first written to), as the dataset
     /// `storage_app_folder`.
-    ///
-    /// # Panics
-    ///
-    /// Never in practice: it panics only if the constant slug of the app folder is not a dataset
-    /// slug.
     #[must_use]
     pub fn new(root: PathBuf) -> Self {
-        Self::named(root, SLUG).expect("the app folder's slug is one")
-    }
-
-    /// The files under `root` as the dataset `slug`; `None` if that is not a dataset name.
-    #[must_use]
-    pub fn named(root: PathBuf, slug: &str) -> Option<Self> {
-        Some(Self {
-            root,
-            slug: DatasetId::parse(slug)?,
-        })
+        Self { root }
     }
 
     /// The directory.
@@ -145,7 +148,7 @@ impl FolderDataset {
 
 impl Dataset for FolderDataset {
     fn id(&self) -> DatasetId {
-        self.slug.clone()
+        DatasetId::parse(SLUG).expect("the app folder's slug is a dataset name")
     }
 
     /// Both sides changed is shown to the owning app, which settles it with `Sync1.Resolve`.
@@ -189,7 +192,8 @@ impl Dataset for FolderDataset {
         let rel = path.0.clone();
         blocking(move || {
             let (hash, size) = (fingerprint(&content.0), content.0.len() as u64);
-            disk::write_atomic(&target, &content.0)
+            AtomicWrite::SHARED
+                .write(&target, &content.0)
                 .map_err(|e| fail("cannot store the file", e))?;
             if let Some(old) = moved_from {
                 let _ = std::fs::remove_file(&old);

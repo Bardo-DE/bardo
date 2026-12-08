@@ -1,0 +1,21 @@
+[package]
+name = "drive-fake"
+description = "A drive held in memory, for the tests of drive-cache, drive-fuse and syncd: a listing, the bytes of its items, and a sink that takes changes into both. Never installed; nothing shipped depends on it."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+account-capability = {path = "../../accounts/account-capability"}
+base-ids = { path = "../../base/base-ids" }
+base-time = { path = "../../base/base-time" }
+base-url = { path = "../../base/base-url" }
+drive-core = {path = "../drive-core"}
+sync-core = {path = "../sync-core"}
+tokio = {workspace = true, features = ["rt", "sync"]}
+
+[lints]
+workspace = true

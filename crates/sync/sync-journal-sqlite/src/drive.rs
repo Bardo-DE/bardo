@@ -336,8 +336,8 @@ impl DriveJournal {
     }
 }
 
-impl drive_fs::Listing for DriveJournal {
-    fn entry(&self, id: &RemoteId) -> Result<Option<drive_fs::Entry>, drive_fs::ListingError> {
+impl drive_core::Listing for DriveJournal {
+    fn entry(&self, id: &RemoteId) -> Result<Option<drive_core::Entry>, drive_core::ListingError> {
         let connection = self.connection();
         listed_where(&connection, "id = ?1", params![id.0]).map(|mut rows| rows.pop())
     }
@@ -345,7 +345,7 @@ impl drive_fs::Listing for DriveJournal {
     fn children(
         &self,
         folder: Option<&RemoteId>,
-    ) -> Result<Vec<drive_fs::Entry>, drive_fs::ListingError> {
+    ) -> Result<Vec<drive_core::Entry>, drive_core::ListingError> {
         let connection = self.connection();
         match folder {
             None => listed_where(&connection, TOP, params![]),
@@ -356,7 +356,7 @@ impl drive_fs::Listing for DriveJournal {
     fn descendants(
         &self,
         folder: &RemoteId,
-    ) -> Result<Vec<drive_fs::Entry>, drive_fs::ListingError> {
+    ) -> Result<Vec<drive_core::Entry>, drive_core::ListingError> {
         let connection = self.connection();
         listed_where(
             &connection,
@@ -378,8 +378,8 @@ fn listed_where(
     connection: &Connection,
     filter: &str,
     values: impl rusqlite::Params,
-) -> Result<Vec<drive_fs::Entry>, drive_fs::ListingError> {
-    let fault = |e: SqliteError| drive_fs::ListingError(e.to_string());
+) -> Result<Vec<drive_core::Entry>, drive_core::ListingError> {
+    let fault = |e: SqliteError| drive_core::ListingError(e.to_string());
     let sql = format!(
         "SELECT id, CASE WHEN parent IN (SELECT id FROM entries) THEN parent END, name, kind, \
          size, hash, version, modified FROM entries WHERE {filter}"
@@ -394,7 +394,7 @@ fn listed_where(
     Ok(run()
         .map_err(fault)?
         .into_iter()
-        .map(|row| drive_fs::Entry {
+        .map(|row| drive_core::Entry {
             id: row.id,
             parent: row.parent,
             name: row.name,
