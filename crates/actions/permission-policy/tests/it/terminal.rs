@@ -32,7 +32,6 @@ fn granted(r: &mut PolicyRequest) {
 }
 
 #[test]
-#[expect(clippy::too_many_lines, reason = "a table of cases, one row each")]
 fn terminal_grid() {
     use Cell::{Ask, Deny, Run};
     use Effect::{Destructive, Outbound, Read, UndoableWrite};

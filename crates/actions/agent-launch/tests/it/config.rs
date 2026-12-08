@@ -78,10 +78,6 @@ fn plain(extra: &str) -> String {
 
 /// Every way a file is refused whole, named by what is wrong with it.
 #[test]
-#[expect(
-    clippy::too_many_lines,
-    reason = "a test that builds one scenario step by step; splitting it would hide the order of its steps"
-)]
 fn a_file_that_does_not_make_sense_is_refused_whole() {
     let long = "x".repeat(65);
     let login = |more: &str| entry(&format!("route = \"login\"\n{more}"));

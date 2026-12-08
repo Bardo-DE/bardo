@@ -177,6 +177,6 @@ mod tests {
 
     #[test]
     fn text_that_is_not_an_update_is_an_error() {
-        assert!(change_of("not json").is_err());
+        change_of("not json").unwrap_err();
     }
 }

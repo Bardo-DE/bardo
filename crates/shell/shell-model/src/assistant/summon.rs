@@ -7,7 +7,7 @@ use base_machine::time::stamp::Stamp;
 use shell_launcher::{LauncherMode, WindowKey};
 
 /// What a summon finds when it arrives.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct FocusFacts {
     /// The focused window.
     pub window: Option<WindowKey>,

@@ -23,12 +23,10 @@ pub fn asker_words(actor: &Actor) -> &'static str {
 }
 
 /// The app's name as people say it: the last element of its reverse-DNS name (`org.bardo.Mail` is
-/// "Mail"). The assistant's own app is called by the person's word for it.
+/// "Mail").
 pub fn app_words(app: &AppName) -> String {
     let name = app.as_str();
-    match name.rsplit('.').next().unwrap_or(name) {
-        last => last.to_owned(),
-    }
+    name.rsplit('.').next().unwrap_or(name).to_owned()
 }
 
 /// What the action does to the world, in a few words.

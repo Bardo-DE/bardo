@@ -277,7 +277,7 @@ fn group_pages(entries: &[KeyEntry], footnotes: &[&Footnote]) -> Vec<PageModel> 
         .into_iter()
         .filter_map(|model| sidebar_place(&table, &model.page).map(|place| (place, model)))
         .collect();
-    placed.sort_by(|a, b| a.0.cmp(&b.0));
+    placed.sort_by_key(|(place, _)| *place);
     with_footnotes(
         placed.into_iter().map(|(_, model)| model).collect(),
         footnotes,

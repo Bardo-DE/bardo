@@ -33,8 +33,10 @@ use fault::HostError;
 use places::Places;
 use std::process::ExitCode;
 
-/// Serves the host until the bus connection closes. `argv` is the command line after the
-/// program's name (there are no arguments), `env` the environment `main` hands in. Exit code 2
+/// Serves the host until the bus connection closes.
+///
+/// `argv` is the command line after the program's name (there are no arguments), `env` the
+/// environment `main` hands in. Exit code 2
 /// for a bad command line, a setting that is off or a configuration that is wrong; 1 for
 /// anything else.
 pub async fn run(

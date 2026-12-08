@@ -30,11 +30,12 @@ impl Who {
         match &self.actor {
             Actor::Mcp { client } => GrantCaller::Mcp(client.clone()),
             Actor::Acp { program, .. } => GrantCaller::AcpAgent(program.into()),
-            Actor::Cli => GrantCaller::Cli,
             Actor::User { via: app } | Actor::App { app } | Actor::ThirdParty { app, .. } => {
                 GrantCaller::App(app.clone())
             }
-            _ => GrantCaller::Cli,
+            Actor::Cli | Actor::Companion { .. } | Actor::System { .. } | Actor::Unknown => {
+                GrantCaller::Cli
+            }
         }
     }
 }

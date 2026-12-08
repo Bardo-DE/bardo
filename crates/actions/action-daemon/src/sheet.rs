@@ -105,8 +105,9 @@ impl SheetConfirmer {
         let asked = action_client::requested(&self.connection, CONFIRM_BUS, proxy.confirm(&text));
         match tokio::time::timeout(wait, asked).await {
             Err(_) => ConfirmAnswer::Ended(ConfirmEnd::Expired),
-            Ok(Ok(Ok((0, reply)))) => serde_json::from_str(&reply)
-                .unwrap_or_else(|_| ConfirmAnswer::Ended(ConfirmEnd::Dismissed)),
+            Ok(Ok(Ok((0, reply)))) => {
+                serde_json::from_str(&reply).unwrap_or(ConfirmAnswer::Ended(ConfirmEnd::Dismissed))
+            }
             Ok(Ok(Ok((1, _)))) => ConfirmAnswer::Ended(ConfirmEnd::Cancelled),
             Ok(_) => ConfirmAnswer::Ended(ConfirmEnd::Dismissed),
         }

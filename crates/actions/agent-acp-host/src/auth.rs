@@ -2,9 +2,10 @@
 
 use std::collections::BTreeMap;
 
-/// What the agent asks to be run for a way of signing in that needs a terminal: arguments
-/// appended to its usual command, and variables set over its usual ones. Both are the agent's
-/// own words, passed on as given.
+/// What the agent asks to be run for a way of signing in that needs a terminal.
+///
+/// Arguments are appended to its usual command, and variables set over its usual ones. Both
+/// are the agent's own words, passed on as given.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TerminalLogin {
     /// Arguments to append to the agent's command.

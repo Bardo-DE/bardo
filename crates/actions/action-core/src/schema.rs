@@ -101,8 +101,7 @@ fn of_type(ty: &ParamType) -> Value {
             "type": "array",
             "items": entity(kind),
         }),
-        ParamType::File => json!({ "type": "string" }),
+        ParamType::File | ParamType::Dynamic(_) => json!({ "type": "string" }),
         ParamType::Url => json!({ "type": "string", "format": "uri" }),
-        ParamType::Dynamic(_) => json!({ "type": "string" }),
     }
 }

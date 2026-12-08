@@ -13,13 +13,11 @@ mod tests {
     const SHIPPED: &str = include_str!("../../../../packaging/dist/desktop-callers.toml");
 
     #[test]
-    fn the_shipped_table_has_a_row_for_each_role_here() {
+    fn the_shipped_table_has_a_row_for_the_accounts_role() {
         let table = Table::from_toml(SHIPPED).expect("the shipped table reads");
-        for role in [ACCOUNTS] {
-            assert!(
-                table.has_role(&role),
-                "the shipped table has no row for {role}"
-            );
-        }
+        assert!(
+            table.has_role(&ACCOUNTS),
+            "the shipped table has no row for {ACCOUNTS}"
+        );
     }
 }

@@ -1156,7 +1156,7 @@ mod routed {
 
     /// A router with the agent's standing consent for both apps (so a first use
     /// asks nothing), and `answers` yeses for the person.
-    async fn router(shell: Agent, answers: usize) -> Router<Fakes> {
+    fn router(shell: Agent, answers: usize) -> Router<Fakes> {
         let receipt = provenance::ConfirmReceipt {
             id: provenance::ConfirmId::parse("c-1").unwrap_or_else(|e| panic!("{e}")),
             input: provenance::InputProof::HardwareSeat,
@@ -1252,7 +1252,7 @@ mod routed {
             Some((app.pid, "dev.notes")),
         )
         .await;
-        let router = router(shell, 2).await;
+        let router = router(shell, 2);
 
         // The shell's own Read row: no ask, and the compositor is told.
         run(&router, call("minimise:1"))

@@ -38,7 +38,7 @@ fn storage_words(bytes: u64) -> String {
     if bytes >= GB - 5 * MB {
         // One decimal place, by whole tenths so no float is needed.
         let tenths = (bytes + GB / 20) / (GB / 10);
-        if tenths % 10 == 0 {
+        if tenths.is_multiple_of(10) {
             format!("{} GB", tenths / 10)
         } else {
             format!("{}.{} GB", tenths / 10, tenths % 10)

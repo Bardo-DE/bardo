@@ -268,7 +268,7 @@ impl<A: Accounts + 'static, P: Procs> AgentSpawn<A, P> {
 
     /// `run` with every `.git` directory of the workspace bound read-only over the writable
     /// workspace. A `.git` that cannot be protected stops the start.
-    fn guarded(&self, run: AgentRun, cwd: &base_path::AbsPath) -> Result<AgentRun, SpawnError> {
+    fn guarded(run: AgentRun, cwd: &base_path::AbsPath) -> Result<AgentRun, SpawnError> {
         protect::git_dirs(cwd)
             .into_iter()
             .try_fold(run, AgentRun::with_protect)
@@ -296,7 +296,7 @@ impl<A: Accounts + 'static, P: Procs> AgentSpawn<A, P> {
             ),
             AgentRun::with_bind,
         );
-        let run = self.guarded(run, &cwd)?;
+        let run = Self::guarded(run, &cwd)?;
         let run = match &self.enter {
             Some(enter) => run.with_landlock(enter.clone()),
             None => run,

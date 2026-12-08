@@ -49,6 +49,11 @@ fn gone() -> fdo::Error {
     fdo::Error::Failed("the session has ended".to_owned())
 }
 
+/// The session's loop has stopped, so the channel to it is closed (`closed` says which way).
+fn session_ended(closed: &impl std::fmt::Display) -> fdo::Error {
+    fdo::Error::Failed(format!("the session has ended: {closed}"))
+}
+
 /// The root object.
 struct AgentObject {
     host: Arc<Host>,
@@ -137,7 +142,10 @@ impl SessionObject {
     }
 
     async fn send(&self, command: Command) -> fdo::Result<()> {
-        self.commands.send(command).await.map_err(|_| gone())
+        self.commands
+            .send(command)
+            .await
+            .map_err(|closed| session_ended(&closed))
     }
 }
 
@@ -147,7 +155,7 @@ impl SessionObject {
         self.opener(&header)?;
         let (ended, turn) = oneshot::channel();
         self.send(Command::Prompt { text, ended }).await?;
-        turn.await.map_err(|_| gone())?
+        turn.await.map_err(|closed| session_ended(&closed))?
     }
 
     async fn cancel(&self, #[zbus(header)] header: Header<'_>) -> fdo::Result<()> {
@@ -162,9 +170,9 @@ impl SessionObject {
         #[zbus(header)] header: Header<'_>,
     ) -> fdo::Result<()> {
         self.opener(&header)?;
-        let request = request
-            .parse()
-            .map_err(|_| fdo::Error::InvalidArgs(format!("{request} is not a request")))?;
+        let request = request.parse().map_err(|error| {
+            fdo::Error::InvalidArgs(format!("{request} is not a request: {error}"))
+        })?;
         let (done, answered) = oneshot::channel();
         let option = PermissionOptionId::new(option);
         self.send(Command::Answer {
@@ -173,7 +181,7 @@ impl SessionObject {
             done,
         })
         .await?;
-        answered.await.map_err(|_| gone())?
+        answered.await.map_err(|closed| session_ended(&closed))?
     }
 
     async fn close(&self, #[zbus(header)] header: Header<'_>) -> fdo::Result<()> {
@@ -250,7 +258,7 @@ async fn run(
                 match serde_json::to_string(&ask) {
                     Ok(json) => out.signal("Ask", &(request.to_string(), json)).await,
                     Err(error) => {
-                        tracing::warn!(%error, "a permission request could not be written")
+                        tracing::warn!(%error, "a permission request could not be written");
                     }
                 }
             }

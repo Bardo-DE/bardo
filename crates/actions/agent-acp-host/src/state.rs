@@ -61,10 +61,6 @@ pub struct Parts<X: Seams> {
 }
 
 /// The connection to one running agent.
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "independent capability flags the agent advertised, each read on its own"
-)]
 pub(super) struct Live<X: Seams> {
     pub link: Link,
     pub child: <X::Spawn as Spawn>::Child,

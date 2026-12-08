@@ -44,8 +44,8 @@ impl ClientBuilder {
             corners,
         } = services;
         ClientBuilder(Client {
-            chooser,
             modules,
+            chooser,
             accounts,
             sync,
             privacy,
