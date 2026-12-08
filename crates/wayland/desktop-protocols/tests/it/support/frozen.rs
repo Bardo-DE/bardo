@@ -121,6 +121,9 @@ pub const INTERFACES: &[(&str, &str, &[&str], &[&str])] = &[
             "displays_trial_answer(trial: uint, answer: uint<trial_answer>)",
             "set_full_screen_bar(mode: uint<full_screen_bar>)",
             "set_motion(motion: uint<motion>)",
+            "key_profiles_begin()",
+            "key_profile(app_id: string, profile: string)",
+            "key_profiles_end(shell: string)",
         ],
         &[
             "modifiers(surface: wl_surface, mods: uint<mac_mods>)",

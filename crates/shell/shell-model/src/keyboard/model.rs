@@ -2,17 +2,16 @@
 
 use std::collections::BTreeMap;
 
-use key_remap_proto::ProfileName;
+use key_remap_core::ProfileName;
 use shell_launcher::AppId;
 
 use crate::apps::App;
-use crate::windows::Toplevel;
 
-/// The window that has the keyboard focus, and the desktop entry it belongs to when
-/// `match_app` found one.
+/// A window of an app, by the app id it declares, and the desktop entry that app id belongs to
+/// when `match_app` found one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FocusedWindow<'a> {
-    pub toplevel: &'a Toplevel,
+    pub app_id: &'a str,
     pub app: Option<&'a App>,
 }
 
@@ -29,11 +28,10 @@ pub struct DeclaredProfile;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CategoryTable(pub Vec<(String, ProfileName)>);
 
-/// Profiles the key remap daemon defines for one app of its own (`[profile.ghostty]`, inheriting `terminal`),
-/// matched by a part of the window's app id, lowercased.
+/// Profiles the built-in key mapping defines for one app of its own (`[profile.ghostty]`,
+/// inheriting `terminal`), matched by a part of the window's app id, lowercased.
 ///
-/// The way the key remap daemon's Plasma feed does with the resource class. Above the category table, so a
-/// terminal that has a profile of its own gets it, and below the user's overrides and what the app
-/// declares.
+/// Above the category table, so a terminal that has a profile of its own gets it, and below the
+/// user's overrides and what the app declares.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OwnProfiles(pub Vec<(String, ProfileName)>);

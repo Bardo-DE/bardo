@@ -3287,6 +3287,7 @@ dependencies = [
  "base-xdg",
  "caller-identity-core",
  "caller-identity-dev",
+ "caller-identity-linux",
  "calloop",
  "compositor-backend",
  "compositor-chrome",
@@ -3305,6 +3306,7 @@ dependencies = [
  "key-remap-core",
  "key-types",
  "keymap",
+ "keymap-desktop",
  "nix 0.31.3",
  "rustix 1.1.6",
  "serde",
@@ -3378,6 +3380,7 @@ dependencies = [
  "base-words",
  "caller-identity-core",
  "desktop-protocols",
+ "key-remap-core",
  "key-types",
  "proptest",
  "serde",
@@ -7103,10 +7106,8 @@ name = "key-remap-core"
 version = "0.1.0"
 dependencies = [
  "base-time",
- "key-remap-proto",
  "key-types",
- "keymap",
- "shell-verbs",
+ "serde",
  "thiserror 2.0.21",
  "toml",
 ]
@@ -7191,6 +7192,14 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "keymap-desktop"
+version = "0.1.0"
+dependencies = [
+ "keymap",
+ "shell-verbs",
 ]
 
 [[package]]
@@ -11337,8 +11346,8 @@ dependencies = [
  "base-ids",
  "base-secret",
  "base-time",
- "key-remap-core",
  "keymap",
+ "keymap-desktop",
  "regex",
  "settings-types",
  "toml",
@@ -11823,6 +11832,7 @@ dependencies = [
  "desktop-protocols",
  "dirs 6.0.0",
  "jiff",
+ "key-remap-core",
  "key-remap-proto",
  "keymap",
  "permission-core",
@@ -11973,6 +11983,7 @@ dependencies = [
  "http-reqwest",
  "image",
  "jiff",
+ "key-remap-core",
  "key-remap-proto",
  "libpulse-binding",
  "logind-zbus",
@@ -12020,6 +12031,7 @@ version = "0.1.0"
 dependencies = [
  "base-testkit",
  "base-words",
+ "key-remap-core",
  "key-remap-proto",
  "serde",
  "settings-store",

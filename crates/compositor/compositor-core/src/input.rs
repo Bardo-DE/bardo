@@ -1,5 +1,6 @@
 //! Input: where each event came from (its [`Origin`], set once at entry, I8), what it is, which
-//! targets it may reach, and the bindings it may fire.
+//! targets it may reach, the key remap stage a person's own keys take first, and the bindings
+//! they may fire.
 
 mod binding;
 mod chord;
@@ -10,6 +11,7 @@ pub mod lift;
 mod maker;
 mod origin;
 mod reach;
+pub mod remap;
 
 pub use binding::{
     Argv, Binding, BindingAction, Bindings, DbusCall, DesktopCommand, SpaceStep, resolve,

@@ -49,6 +49,7 @@ settings-store-fs = { path = "../../settings/settings-store-fs" }
 settings-types = { path = "../../settings/settings-types" }
 appearance-settings = { path = "../../settings/appearance-settings" }
 keymap = {path = "../../keymap/keymap"}
+key-remap-core = {path = "../../keymap/key-remap-core"}
 key-remap-client = {path = "../../input/key-remap-client"}
 # A14's feature list, the union the binary links (xwayland off until the Q-C5 gate). The device
 # backends (drm, gbm, libinput, udev, libseat) come with the `tty` and `libinput` features below.
@@ -66,7 +67,8 @@ tracing-subscriber = { workspace = true, features = ["fmt", "std", "env-filter"]
 
 [dev-dependencies]
 base-testkit = { path = "../../base/base-testkit" }
-key-remap-core = {path = "../../input/key-remap-core"}
+caller-identity-linux = {path = "../../identity/caller-identity-linux"}
+keymap-desktop = {path = "../../keymap/keymap-desktop"}
 tempfile = { workspace = true }
 toml = { workspace = true }
 

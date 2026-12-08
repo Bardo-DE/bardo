@@ -3,6 +3,7 @@
 
 use crate::geometry::LogicalRect;
 use crate::ids::{LayerKey, WindowId};
+use crate::input::remap::KeyProfiles;
 use base_ids::Fraction;
 use desktop_protocols::vocab::{
     FullScreenBar, Motion, OverviewMode, ShellRole, Toggle, WindowEntry,
@@ -75,4 +76,7 @@ pub enum ShellRequest {
     FullScreenBar(FullScreenBar),
     /// The shell said how much motion the person allows (`set_motion`, version 7).
     Motion(Motion),
+    /// The shell sent the whole table of which key remap profile each app wants
+    /// (`key_profiles_end`, version 8). It replaces the one before.
+    KeyProfiles(KeyProfiles),
 }

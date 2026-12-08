@@ -123,6 +123,7 @@ pub fn run(args: &crate::run_args::RunArgs) -> ExitCode {
             host_handle.clone(),
             services.dock_rects.subscribe(),
             services.desktop.clone(),
+            services.apps.state.clone(),
         )
     } else {
         super::compositor::ShellSeat::absent(services.desktop.clone())
@@ -183,7 +184,6 @@ pub fn run(args: &crate::run_args::RunArgs) -> ExitCode {
         styles,
         appearance,
         links,
-        keys: shell_model::keyboard::ShellKeys::default(),
         seat,
         notify,
         runtime: runtime.handle().clone(),

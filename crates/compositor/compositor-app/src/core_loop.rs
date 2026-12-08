@@ -12,7 +12,7 @@ use crate::state::State;
 use compositor_backend::tty::PresentOutcome;
 use compositor_backend::{BackendKind, ConnectorEvent, HeadlessBackend};
 use compositor_core::frame::Repeat;
-use compositor_core::lock::LockEvent;
+use compositor_core::lock::{LockEvent, LockState};
 use compositor_core::output::OutputConfig;
 use compositor_core::settings::CompositorSettings;
 use compositor_core::space::SpaceSeed;
@@ -44,6 +44,7 @@ pub(crate) mod nested;
 mod overview;
 mod overview_drag;
 mod presence;
+pub(crate) mod remap;
 mod reveal;
 mod scene;
 mod surfaces;
@@ -76,6 +77,7 @@ pub fn feed(state: &mut State, events: Vec<Event>) {
     let now = state.clock.now();
     let outer = crate::timing::enter(state, &events);
     note_settings(state, &events);
+    let unlocked = matches!(state.core.model.lock(), LockState::Unlocked);
     let model = std::mem::replace(&mut state.core.model, standing_in(now));
     let events_seen = events.clone();
     let (model, effects) = events.into_iter().fold(
@@ -87,6 +89,9 @@ pub fn feed(state: &mut State, events: Vec<Event>) {
         },
     );
     state.core.model = model;
+    if unlocked && !matches!(state.core.model.lock(), LockState::Unlocked) {
+        remap::release_all(state);
+    }
     exec::exec(state, effects);
     crate::timing::hear(state, &events_seen, now);
     surfaces::sync(state, &events_seen);

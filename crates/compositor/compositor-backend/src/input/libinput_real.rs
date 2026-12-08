@@ -12,7 +12,7 @@
 use super::DeviceName;
 use super::convert::input_kind_of;
 use super::devices::{Applied, DeviceSetting, DeviceSettings, InputError};
-use super::feed::{FedDevice, FedInput, InputFeed, PollContext};
+use super::feed::{FedDevice, FedInput, HardwareIds, InputFeed, PollContext};
 use compositor_core::DeviceId;
 use compositor_core::input::{DeviceClass, InputEvent as CoreEvent, KernelIds, Maker, Origin};
 use compositor_core::settings::AccelProfile;
@@ -135,11 +135,14 @@ impl RealInputFeed {
                         },
                     },
                 );
-                Some(FedInput::Appeared(FedDevice::new(
-                    id,
-                    class,
-                    DeviceName(device.name().into_owned()),
-                )))
+                let hardware = HardwareIds {
+                    vendor: u16::try_from(device.id_vendor()).unwrap_or(0),
+                    product: u16::try_from(device.id_product()).unwrap_or(0),
+                };
+                Some(FedInput::Appeared(
+                    FedDevice::new(id, class, DeviceName(device.name().into_owned()))
+                        .with_hardware(hardware),
+                ))
             }
             InputEvent::DeviceRemoved { device } => {
                 let id = self.ids.remove(device.sysname())?;

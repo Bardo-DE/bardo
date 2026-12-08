@@ -32,6 +32,10 @@ impl Model {
             ShellRequest::SplitDivide { window, share } => self.split_divide(window, share),
             ShellRequest::Overview { mode, toggle } => self.overview_asked(mode, toggle),
             ShellRequest::FullScreenBar(mode) => self.with_full_screen_bar(mode),
+            ShellRequest::KeyProfiles(ref table) => Moved::of(Model {
+                key_profiles: table.clone(),
+                ..self
+            }),
             ShellRequest::Motion(motion) => Moved::of(Model {
                 reduced_motion: matches!(motion, Motion::Reduced),
                 ..self

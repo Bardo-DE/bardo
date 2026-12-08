@@ -141,6 +141,14 @@ pub fn bardo_wire_of(
         }),
         DesktopCommand::SetFullScreenBar(mode) => one(Wire::SetFullScreenBar(*mode)),
         DesktopCommand::SetMotion(motion) => one(Wire::SetMotion(*motion)),
+        DesktopCommand::SetKeyProfiles(table) => one(Wire::SetKeyProfiles {
+            rows: table
+                .rows
+                .iter()
+                .map(|(app, profile)| (app.clone(), profile.as_str().to_owned()))
+                .collect(),
+            shell: table.shell.as_str().to_owned(),
+        }),
     }
 }
 

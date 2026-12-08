@@ -1,0 +1,19 @@
+[package]
+publish.workspace = true
+name = "key-remap-core"
+description = "The pure key remap core a compositor hosts: key vocabulary, layout tables, profiles, the layered config over strings, and Remapper::step. Sans-IO: no device, socket, clock or file I/O"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+base-time = { path = "../../base/base-time" }
+key-types = {path = "../key-types"}
+serde = { workspace = true, features = ["derive"] }
+thiserror = { workspace = true }
+toml = { workspace = true }
+
+[lints]
+workspace = true

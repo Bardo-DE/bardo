@@ -7,6 +7,7 @@ use desktop_protocols::vocab::{
 };
 
 use super::DesktopBackend;
+use crate::keyboard::KeyProfileTable;
 
 /// A request to the desktop. A window is named by its [`super::WindowView::identifier`], an app
 /// by its [`super::AppView::key`], a Space by its id and an output by its name.
@@ -148,6 +149,10 @@ pub enum DesktopCommand {
     /// Say how much motion the person allows; reduced makes the full-screen bar and dock
     /// cross-fade. The UI kit only, sent at the start and on each change.
     SetMotion(Motion),
+    /// Say which key mapping profile each app's windows get, and the shell's own surfaces: the
+    /// whole table, which replaces the one before. The desktop looks an app up the moment the
+    /// keyboard moves to it. The UI kit only, sent at the start and on each change.
+    SetKeyProfiles(KeyProfileTable),
 }
 
 /// Whether `backend` can carry `command`; when it cannot, a surface leaves the control out.

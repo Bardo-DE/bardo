@@ -53,6 +53,7 @@ use crate::event::Event;
 use crate::focus::Focus;
 use crate::ids::{ClientKey, LayerKey, OutputKey, WindowId};
 use crate::input::InputKind;
+use crate::input::remap::KeyProfiles;
 use crate::invariants::{self, InvariantBreak};
 use crate::layer::LayerBook;
 use crate::lock::LockState;
@@ -125,6 +126,8 @@ pub struct Model {
     full_screen_bar: FullScreenBar,
     /// Whether the shell says the person wants reduced motion; the last request wins.
     reduced_motion: bool,
+    /// The key remap profile each app wants, as the shell last said (`key_profiles_end`).
+    key_profiles: KeyProfiles,
     seed: SpaceSeed,
     now: Mono,
 }
@@ -172,6 +175,7 @@ impl Model {
             privilege: Privilege::new(epoch),
             full_screen_bar: FullScreenBar::Reveal,
             reduced_motion: false,
+            key_profiles: KeyProfiles::default(),
             seed,
             now: epoch,
         }

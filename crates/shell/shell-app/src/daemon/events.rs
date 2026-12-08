@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use std::time::Instant;
 
 use layer_shell_host::{CloseReason, HostCtx, HostEvent, MouseGesturesAction};
-use layer_shell_types::{KeyboardFocus, LayerOp, SurfaceId};
+use layer_shell_types::{LayerOp, SurfaceId};
 use settings_store_fs::Store;
 use shell_bar::Bar;
 use shell_ipc::request::Request;
@@ -15,8 +15,6 @@ use shell_launcher::actions::ActionId;
 use shell_model::actions::Ask;
 use shell_model::desktop::{DesktopCommand, HeldMods};
 use shell_model::displays::DisplaysCommand;
-use shell_model::key_remap::KeyRemapCommand;
-use shell_model::keyboard::ShellKeys;
 use shell_settings::ShellFile;
 use shell_ui_kit::links::{Asked, BannerOutput, Links};
 use shell_ui_kit::services::Services;
@@ -51,8 +49,6 @@ pub struct Shell {
     pub appearance: watch::Sender<Environment>,
     /// The links every surface root is given and the requests write.
     pub links: Links,
-    /// Which of the shell's surfaces hold the keyboard, told to the key remap daemon service.
-    pub keys: ShellKeys,
     /// The desktop's own compositor's arm, when the host is on the connection it handed over.
     pub seat: super::compositor::ShellSeat,
     /// Where the service manager is told the shell has started.
@@ -138,6 +134,7 @@ pub fn handle(shell: &mut Shell, ctx: &mut HostCtx<ShellMsg>, event: HostEvent<S
             shell.seat.desktop_changed();
             follow_full_screen(shell);
         }
+        HostEvent::App(ShellMsg::Apps) => shell.seat.apps_changed(),
         other => host_event(shell, ctx, other),
     }
 }
@@ -244,7 +241,6 @@ fn host_event(shell: &mut Shell, ctx: &mut HostCtx<ShellMsg>, event: HostEvent<S
         &shell.services,
     );
     follow_keyboard_focus(shell, &event);
-    tell_key_remap_the_holders(shell, &event);
     super::compositor::follow_mapped(&mut shell.seat, &shell.outputs, ctx, &event);
     // The engine has no config until told one; the watcher's and the reload's changes land through
     // `HostEvent::App(ShellMsg::Settings(_))` and `Request::Reload`.
@@ -252,6 +248,7 @@ fn host_event(shell: &mut Shell, ctx: &mut HostCtx<ShellMsg>, event: HostEvent<S
         shell.notify.ready();
         ctx.set_scroll_config(crate::scroll::config(&shell.settings.borrow()));
     }
+    follow_key_overrides(shell, &event);
     // The watch's re-read reaches the feed (every follower: the policies, the locker, corners, the
     // focus mode) the same way `bardo-shell reload` does; geometry follows the same event just below.
     settings::publish_watched(&shell.settings, &event);
@@ -263,6 +260,18 @@ fn host_event(shell: &mut Shell, ctx: &mut HostCtx<ShellMsg>, event: HostEvent<S
     spawn_missing(shell, ctx);
     crate::work_areas::publish(&shell.services, &shell.outputs, &shell.settings.borrow());
     crate::workspace_looks::publish(&shell.services);
+}
+
+/// The person's `keyboard.overrides` from the settings: read at the start and again each time the
+/// settings settle on a new value; the compositor hears the table of key mapping profiles again
+/// when they change it.
+fn follow_key_overrides(shell: &mut Shell, event: &HostEvent<ShellMsg>) {
+    let overrides = match event {
+        HostEvent::Started => shell_settings::overrides(&shell.settings.borrow().keyboard).0,
+        HostEvent::App(ShellMsg::Settings(file)) => shell_settings::overrides(&file.keyboard).0,
+        _ => return,
+    };
+    shell.seat.set_key_overrides(overrides);
 }
 
 /// Full screen as the settings, the appearance and the desktop now have it: the compositor hears
@@ -294,33 +303,6 @@ fn follow_keyboard_focus(shell: &Shell, event: &HostEvent<ShellMsg>) {
         .find_map(|(_, surfaces)| surfaces.spawned_by(*id));
     if let Some(surface) = surface {
         surface.focus.tell(*focus);
-    }
-}
-
-/// Which of the shell's surfaces hold the keyboard, kept from the host's focus and close events;
-/// when whether any does changes, the key remap daemon service hears it (it then sends `keymap-aware`, or
-/// the window's profile again).
-fn tell_key_remap_the_holders(shell: &mut Shell, event: &HostEvent<ShellMsg>) {
-    let before = shell.keys.focus();
-    let keys = std::mem::take(&mut shell.keys);
-    shell.keys = match event {
-        HostEvent::KeyboardFocus { id, focus } => keys.after(
-            id.0,
-            match focus {
-                KeyboardFocus::Gained => true,
-                KeyboardFocus::Lost => false,
-            },
-        ),
-        HostEvent::SurfaceClosed { id, .. } => keys.closed(id.0),
-        _ => keys,
-    };
-    let after = shell.keys.focus();
-    if after != before {
-        let _ = shell
-            .services
-            .key_remap
-            .control
-            .send(KeyRemapCommand::ShellFocus(after));
     }
 }
 
@@ -406,7 +388,7 @@ fn on_event(ctx: &mut HostCtx<ShellMsg>, outputs: &mut Outputs, event: HostEvent
         // Answered by `handle`, which carries it out through `actions::perform`.
         HostEvent::App(ShellMsg::Action(_)) => {}
         // Answered by `handle`, which holds the seat.
-        HostEvent::App(ShellMsg::DockRects(_) | ShellMsg::Desktop) => {}
+        HostEvent::App(ShellMsg::DockRects(_) | ShellMsg::Desktop | ShellMsg::Apps) => {}
         // Answered by `handle`, which sends it to the compositor through the services.
         HostEvent::App(ShellMsg::Command(_)) => {}
         HostEvent::App(ShellMsg::Ipc { reply, .. }) => {

@@ -42,6 +42,9 @@ pub(super) fn drain(state: &mut State) -> usize {
         match note {
             TtyNote::Connector(event) => connector(state, event),
             TtyNote::Session(SessionNote::Activated) => remodeset(state),
+            TtyNote::Session(SessionNote::Paused | SessionNote::VtSwitch(_)) => {
+                super::remap::release_all(state);
+            }
             TtyNote::Reinit(name) => reapply(state, &name),
             TtyNote::Session(_) => {}
         }
@@ -111,12 +114,15 @@ fn input(state: &mut State) -> usize {
     let count = fed.len();
     for item in fed {
         match item {
-            FedInput::Appeared(device) => configure(state, &device),
+            FedInput::Appeared(device) => {
+                configure(state, &device);
+                super::remap::appeared(state, &device);
+            }
             FedInput::Event(event) => {
                 let event = with_scroll_factor(state, event);
                 feed(state, vec![Event::Input(event)]);
             }
-            FedInput::Gone(_) => {}
+            FedInput::Gone(device) => super::remap::gone(state, device),
         }
     }
     count

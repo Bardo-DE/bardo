@@ -1,0 +1,16 @@
+[package]
+publish.workspace = true
+name = "keymap-desktop"
+description = "Which standard actions our desktop handles itself and who carries each out (the compositor or one shell verb): the table Settings lists and the compositor's bindings are checked against"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+keymap = {path = "../keymap"}
+shell-verbs = {path = "../../wayland/shell-verbs"}
+
+[lints]
+workspace = true

@@ -43,6 +43,7 @@ xdg-fs = { path = "../../xdg/xdg-fs" }
 settings-store = { path = "../../settings/settings-store" }
 settings-store-fs = { path = "../../settings/settings-store-fs" }
 settings-types = { path = "../../settings/settings-types" }
+key-remap-core = {path = "../../keymap/key-remap-core"}
 key-remap-proto = {path = "../../input/key-remap-proto"}
 action-core = {path = "../../actions/action-core"}
 action-dbus = {path = "../../actions/action-dbus"}

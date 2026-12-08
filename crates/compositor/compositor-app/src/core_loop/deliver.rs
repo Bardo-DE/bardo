@@ -57,7 +57,13 @@ pub(super) fn deliver(state: &mut State, event: &InputEvent) {
         return;
     }
     match &event.kind {
-        InputKind::Key { code, edge } => key(state, &seat, event, *code, *edge),
+        InputKind::Key { .. } => {
+            for mapped in super::remap::keys(state, event) {
+                if let InputKind::Key { code, edge } = mapped.kind {
+                    key(state, &seat, &mapped, code, edge);
+                }
+            }
+        }
         InputKind::Motion { delta } => {
             let at = pointer_at(&seat)
                 .map(|at| (f64::from(at.0) + px(delta.x), f64::from(at.1) + px(delta.y)));

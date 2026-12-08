@@ -8,6 +8,7 @@ use super::Model;
 use crate::effect::KeyboardTarget;
 use crate::layer::{KeyboardInteractivity, LayerLevel};
 use crate::lock::{LockState, LockSurfaces};
+use key_remap_core::ProfileName;
 
 impl Model {
     /// Where keystrokes go now. While the session is locked that is the lock surface of the
@@ -35,6 +36,31 @@ impl Model {
                 ..
             }
             | LockState::LockedWithoutSurface { .. } => KeyboardTarget::Nothing,
+        }
+    }
+
+    /// The key remap profile the keyboard target wants now: the window's app's, from the table the
+    /// shell sent; the shell's own for a layer surface of the shell and for the lock surface;
+    /// `default` for anything else. Derived from who holds the keyboard each time it is asked, so
+    /// the first key into a window just focused already has the profile of that window.
+    #[must_use]
+    pub fn keyboard_profile(&self) -> ProfileName {
+        match self.keyboard_target() {
+            KeyboardTarget::Window(window) => self
+                .windows
+                .get(&window)
+                .map_or_else(ProfileName::default_profile, |window| {
+                    self.key_profiles.for_app(window.claimed_id.as_str())
+                }),
+            KeyboardTarget::Layer(layer) => {
+                if self.layers.get(&layer).is_some_and(|spec| spec.from_shell) {
+                    self.key_profiles.for_shell()
+                } else {
+                    ProfileName::default_profile()
+                }
+            }
+            KeyboardTarget::LockSurface(_) => self.key_profiles.for_shell(),
+            KeyboardTarget::Nothing => ProfileName::default_profile(),
         }
     }
 

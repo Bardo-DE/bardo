@@ -1,16 +1,14 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use key_remap_proto::ProfileName;
-use shell_launcher::{AppId, WindowKey};
+use key_remap_core::ProfileName;
+use shell_launcher::AppId;
 
 use super::{
-    CategoryTable, DeclaredProfile, FocusedWindow, OwnProfiles, ProfileSource, UserOverrides,
-    choose, focused, wanted,
+    CategoryTable, DeclaredProfile, FocusedWindow, KeyProfileTable, OwnProfiles, ProfileSource,
+    UserOverrides, choose, keymap_aware_profile,
 };
-use super::{ShellFocus, ShellKeys, under_shell};
 use crate::apps::{App, AppIcon, AppIndex, AppsEvent, DbusActivation, Listing, Terminal, step};
-use crate::windows::{Sizing, Toplevel, Toplevels};
 
 fn name(s: &str) -> ProfileName {
     ProfileName::parse(s).unwrap_or_else(|e| panic!("{s}: {e}"))
@@ -41,20 +39,6 @@ fn app(id: &str, categories: &[&str], declared: Option<&str>) -> App {
     }
 }
 
-fn toplevel(key: u64, app_id: &str, active: bool) -> Toplevel {
-    Toplevel {
-        identifier: String::new(),
-        key: WindowKey(key),
-        app_id: app_id.to_owned(),
-        title: String::new(),
-        active,
-        minimized: false,
-        sizing: Sizing::Floating,
-        workspaces: Vec::new(),
-        outputs: Vec::new(),
-    }
-}
-
 fn index() -> AppIndex {
     step(
         AppIndex::default(),
@@ -82,9 +66,8 @@ fn overrides() -> UserOverrides {
 /// What one source says for the window of the app with `id`, or for an app the index lacks.
 fn alone(source: &dyn ProfileSource, id: &str) -> Option<ProfileName> {
     let index = index();
-    let window = toplevel(1, id, true);
     source.profile_for(&FocusedWindow {
-        toplevel: &window,
+        app_id: id,
         app: index.get(&AppId(id.to_owned())),
     })
 }
@@ -157,9 +140,8 @@ fn an_own_profile_matches_a_part_of_the_app_id_in_any_case() {
         ("ghostty-nightly", Some("ghostty")),
         ("foot", None),
     ] {
-        let window = toplevel(1, id, true);
         let focus = FocusedWindow {
-            toplevel: &window,
+            app_id: id,
             app: None,
         };
         assert_eq!(own.profile_for(&focus), want.map(name), "{id}");
@@ -190,9 +172,8 @@ fn override_beats_declared_beats_category() {
         ("no source: the default", "ghost", "default"),
     ];
     for (case, id, want) in cases {
-        let window = toplevel(1, id, true);
         let focus = FocusedWindow {
-            toplevel: &window,
+            app_id: id,
             app: index.get(&AppId(id.to_owned())),
         };
         assert_eq!(choose(&all, Some(focus)), name(want), "{case}");
@@ -205,9 +186,8 @@ fn source_order_is_the_precedence() {
     let standard = CategoryTable::standard();
     let reversed: [&dyn ProfileSource; 3] = [&standard, &DeclaredProfile, &overrides];
     let index = index();
-    let window = toplevel(1, "foot", true);
     let focus = FocusedWindow {
-        toplevel: &window,
+        app_id: "foot",
         app: index.get(&AppId("foot".to_owned())),
     };
     assert_eq!(choose(&reversed, Some(focus)), name("terminal"));
@@ -221,190 +201,61 @@ fn no_focused_window_is_the_default_profile() {
     assert_eq!(choose(&[], None), ProfileName::default_profile());
 }
 
+/// The table answers for the ids a window of an installed app may declare, and only for apps
+/// whose profile is not the default.
 #[test]
-fn focused_is_the_active_toplevel_and_its_entry() {
-    type Case<'a> = (&'a str, Toplevels, Option<(&'a str, Option<&'a str>)>);
-    let index = index();
-    let toplevels = |windows: Vec<Toplevel>| Toplevels { windows };
-    let cases: Vec<Case> = vec![
-        ("no windows", toplevels(vec![]), None),
-        (
-            "none active",
-            toplevels(vec![toplevel(1, "foot", false)]),
-            None,
-        ),
-        (
-            "the active one among others",
-            toplevels(vec![toplevel(1, "game", false), toplevel(2, "foot", true)]),
-            Some(("foot", Some("foot"))),
-        ),
-        (
-            "an app the index lacks",
-            toplevels(vec![toplevel(3, "org.example.Ghost", true)]),
-            Some(("org.example.Ghost", None)),
-        ),
-    ];
-    for (case, toplevels, want) in cases {
-        let got = focused(&toplevels, &index)
-            .map(|w| (w.toplevel.app_id.as_str(), w.app.map(|a| a.id.0.as_str())));
-        assert_eq!(got, want, "{case}");
-    }
-}
-
-#[test]
-fn a_terminal_window_chooses_terminal_end_to_end() {
-    let index = index();
-    let toplevels = Toplevels {
-        windows: vec![toplevel(1, "foot", true)],
-    };
-    let standard = CategoryTable::standard();
-    let sources: [&dyn ProfileSource; 2] = [&DeclaredProfile, &standard];
+fn the_table_has_a_row_for_each_id_an_app_may_declare_that_has_a_profile_of_its_own() {
+    let mut ghost = app("org.example.Edit", &[], None);
+    ghost.startup_wm_class = Some("EditWindow".to_owned());
+    ghost.keyboard_profile = Some(name("editing"));
+    let index = step(
+        AppIndex::default(),
+        AppsEvent::Scanned(vec![
+            app("com.mitchellh.ghostty", &["TerminalEmulator"], None),
+            app("foot", &["TerminalEmulator"], None),
+            app("game", &["Game"], Some("gaming")),
+            ghost,
+            app("plain", &["Utility"], None),
+        ]),
+    );
+    let table = KeyProfileTable::of(
+        &UserOverrides::default(),
+        &OwnProfiles::standard(),
+        &CategoryTable::standard(),
+        &index,
+    );
+    let rows: Vec<(&str, &str)> = table
+        .rows
+        .iter()
+        .map(|(app, profile)| (app.as_str(), profile.as_str()))
+        .collect();
     assert_eq!(
-        choose(&sources, focused(&toplevels, &index)),
-        name("terminal")
+        rows,
+        [
+            ("com.mitchellh.ghostty", "ghostty"),
+            ("edit", "editing"),
+            ("editwindow", "editing"),
+            ("example.edit", "editing"),
+            ("foot", "terminal"),
+            ("game", "gaming"),
+            ("ghostty", "ghostty"),
+            ("mitchellh.ghostty", "ghostty"),
+            ("org.example.edit", "editing"),
+        ],
+        "no row for plain: its profile is the default"
     );
+    assert_eq!(table.shell, keymap_aware_profile());
 }
 
 #[test]
-fn the_wanted_profile_follows_the_active_window() {
-    let index = index();
-    let standard = CategoryTable::standard();
-    let own = OwnProfiles::standard();
-    let none = UserOverrides::default();
-    let on = |windows: Vec<Toplevel>| Toplevels { windows };
-    let cases: Vec<(&str, &UserOverrides, Toplevels, &str)> = vec![
-        ("no window", &none, on(vec![]), "default"),
-        (
-            "a terminal",
-            &none,
-            on(vec![toplevel(1, "foot", true)]),
-            "terminal",
-        ),
-        (
-            "an app declaring its own",
-            &none,
-            on(vec![toplevel(2, "game", true)]),
-            "gaming",
-        ),
-        (
-            "an app with nothing to say",
-            &none,
-            on(vec![toplevel(3, "plain", true)]),
-            "default",
-        ),
-        (
-            "only the active window counts",
-            &none,
-            on(vec![toplevel(1, "foot", false), toplevel(3, "plain", true)]),
-            "default",
-        ),
-    ];
-    for (case, overrides, toplevels, want) in cases {
-        assert_eq!(
-            wanted(overrides, &own, &standard, &toplevels, &index),
-            name(want),
-            "{case}"
-        );
-    }
-    let mine = overrides();
-    let terminal = on(vec![toplevel(1, "foot", true)]);
-    assert_eq!(
-        wanted(&mine, &own, &standard, &terminal, &index),
-        name("mine"),
-        "the user's override first"
+fn the_persons_override_wins_in_the_table_and_an_app_with_nothing_has_no_row() {
+    let table = KeyProfileTable::of(
+        &overrides(),
+        &OwnProfiles::standard(),
+        &CategoryTable::standard(),
+        &index(),
     );
-    let own_choice = UserOverrides(BTreeMap::from([(
-        AppId("com.mitchellh.ghostty".to_owned()),
-        name("mine"),
-    )]));
-    let ghostty = on(vec![toplevel(1, "com.mitchellh.ghostty", true)]);
-    assert_eq!(
-        wanted(&own_choice, &own, &standard, &ghostty, &index),
-        name("mine"),
-        "the user's override beats key_remap's own profile for the app"
-    );
-}
-
-/// The keyboard moving between app windows and the shell's surfaces: what the key remap daemon is told at each
-/// step, with the profile of the window underneath as the toplevels give it.
-#[test]
-fn the_shell_holding_the_keyboard_is_keymap_aware_over_any_window() {
-    type Step = (
-        &'static str,
-        Option<(u64, bool)>,
-        &'static str,
-        &'static str,
-    );
-    let index = index();
-    let standard = CategoryTable::standard();
-    let own = OwnProfiles::standard();
-    let none = UserOverrides::default();
-    let under = |app: &str| {
-        let windows = vec![toplevel(1, app, true)];
-        wanted(&none, &own, &standard, &Toplevels { windows }, &index)
-    };
-    let launcher = 10;
-    let menu = 11;
-    // (what happened, the surface and what it did, the window underneath, the profile sent)
-    let steps: Vec<Step> = vec![
-        ("firefox alone", None, "plain", "default"),
-        (
-            "the launcher opens over it",
-            Some((launcher, true)),
-            "plain",
-            "keymap-aware",
-        ),
-        (
-            "a menu takes over before the launcher lets go",
-            Some((menu, true)),
-            "plain",
-            "keymap-aware",
-        ),
-        (
-            "the launcher lets go, the menu still has it",
-            Some((launcher, false)),
-            "plain",
-            "keymap-aware",
-        ),
-        (
-            "the menu lets go: the window's own profile again",
-            Some((menu, false)),
-            "plain",
-            "default",
-        ),
-        (
-            "over a terminal it opens keymap-aware too",
-            Some((launcher, true)),
-            "foot",
-            "keymap-aware",
-        ),
-        (
-            "and closes back to the terminal's profile",
-            Some((launcher, false)),
-            "foot",
-            "terminal",
-        ),
-        (
-            "over temor it stays keymap-aware, held or not",
-            None,
-            "org.bardo.temor",
-            "keymap-aware",
-        ),
-    ];
-    let mut keys = ShellKeys::default();
-    for (case, change, app, want) in steps {
-        if let Some((surface, grip)) = change {
-            keys = keys.after(surface, grip);
-        }
-        assert_eq!(under_shell(keys.focus(), under(app)), name(want), "{case}");
-    }
-}
-
-#[test]
-fn a_surface_that_closes_holding_the_keyboard_lets_go_of_it() {
-    let held = ShellKeys::default().after(7, true);
-    assert_eq!(held.focus(), ShellFocus::Held);
-    assert_eq!(held.closed(7).focus(), ShellFocus::Elsewhere);
-    let other = ShellKeys::default().after(7, true).closed(8);
-    assert_eq!(other.focus(), ShellFocus::Held, "another surface's close");
+    assert_eq!(table.rows.get("foot"), Some(&name("mine")));
+    assert_eq!(table.rows.get("plain"), Some(&name("plain-mine")));
+    assert_eq!(table.rows.get("kitty"), Some(&name("kitty-keys")));
 }

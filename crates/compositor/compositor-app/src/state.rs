@@ -13,6 +13,7 @@ use compositor_backend::{
 use compositor_core::frame::RepeatGate;
 use compositor_core::geometry::LogicalPoint;
 use compositor_core::gpu::GpuChoice;
+use compositor_core::input::remap::KeyRemap;
 use compositor_core::settings::CompositorSettings;
 use compositor_core::space::SpaceSeed;
 use compositor_core::{IdMint, Model, OutputKey, OutputName, WindowId};
@@ -96,6 +97,8 @@ pub struct CoreState {
     /// Window and layer ids, minted by the edge that sees them (not in the sketch:
     /// FINDINGS).
     pub mint: IdMint,
+    /// The key remap stage: the person's own keys are mapped before they are delivered.
+    pub remap: KeyRemap,
 }
 
 /// What the renderer keeps between frames.
@@ -357,6 +360,7 @@ impl State {
             motion: MotionBook::empty(),
             knobs: LayoutKnobs::of(&settings),
             mint: IdMint::start(),
+            remap: KeyRemap::default(),
         };
         let render = RenderState {
             textures: TextureBook::empty(),

@@ -36,13 +36,39 @@ pub struct FedDevice {
     pub class: DeviceClass,
     /// Its name, as a device list shows it.
     pub name: DeviceName,
+    /// The ids of a device that is hardware; none for a stand-in (a fake, a window standing in for
+    /// a seat).
+    pub hardware: Option<HardwareIds>,
+}
+
+/// The USB or Bluetooth ids of a hardware device.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HardwareIds {
+    /// The vendor id.
+    pub vendor: u16,
+    /// The product id.
+    pub product: u16,
 }
 
 impl FedDevice {
-    /// A device.
+    /// A device that is not hardware (a fake, a window standing in for a seat).
     #[must_use]
     pub fn new(id: DeviceId, class: DeviceClass, name: DeviceName) -> FedDevice {
-        FedDevice { id, class, name }
+        FedDevice {
+            id,
+            class,
+            name,
+            hardware: None,
+        }
+    }
+
+    /// This device as hardware with `ids`.
+    #[must_use]
+    pub fn with_hardware(self, ids: HardwareIds) -> FedDevice {
+        FedDevice {
+            hardware: Some(ids),
+            ..self
+        }
     }
 }
 

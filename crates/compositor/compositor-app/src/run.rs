@@ -393,6 +393,7 @@ fn serve(config: RunConfig) -> Result<(), RunError> {
         StartMode::Normal => {
             crate::appearance::attach(&mut state, config_home.as_deref())?;
             crate::settings_live::attach(&mut state, config_home.as_deref())?;
+            crate::key_remap::attach(&mut state, config_home.as_deref())?;
         }
         StartMode::Safe => tracing::warn!(
             "safe mode: the settings files are ignored, there are no effects, no X11 apps, no icons and one display"
@@ -447,6 +448,7 @@ fn serve(config: RunConfig) -> Result<(), RunError> {
         debug::turn(&debug, state);
         display::flush(&display);
     });
+    core_loop::remap::release_all(&mut state);
     if let Err(error) = state.seams.notify.send(&Notice::Stopping) {
         tracing::warn!(%error, "the service manager could not be told compositor is stopping");
     }

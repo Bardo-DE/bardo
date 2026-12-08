@@ -1,6 +1,6 @@
 //! Where a profile can come from: one trait, implemented by each source.
 
-use key_remap_proto::ProfileName;
+use key_remap_core::ProfileName;
 
 use super::model::{CategoryTable, DeclaredProfile, FocusedWindow, OwnProfiles, UserOverrides};
 
@@ -30,20 +30,21 @@ impl CategoryTable {
     }
 }
 
-/// The name the key remap daemon's built-in config gives its terminal profile.
+/// The name the built-in key mapping gives its terminal profile.
 fn terminal_profile() -> ProfileName {
     ProfileName::parse("terminal").unwrap_or_else(|_| ProfileName::default_profile())
 }
 
-/// The profile of an app that resolves Command itself through the shared keymap: the key remap daemon leaves
-/// Command as Super for it (the desktop's own chords stay rewritten).
+/// The profile of an app that resolves Command itself through the shared keymap: the key mapping
+/// leaves Command as Super for it (the desktop's own chords stay rewritten). The shell's own
+/// surfaces resolve Command themselves and have it too.
 #[must_use]
 pub fn keymap_aware_profile() -> ProfileName {
     ProfileName::parse("keymap-aware").unwrap_or_else(|_| ProfileName::default_profile())
 }
 
 impl OwnProfiles {
-    /// The apps the key remap daemon's built-in config has a profile for: Ghostty (`com.mitchellh.ghostty`),
+    /// The apps the built-in key mapping has a profile for: Ghostty (`com.mitchellh.ghostty`),
     /// whose split and clear chords differ from the other terminals', and temor, which resolves
     /// Command itself and so must receive Super (`keymap-aware`).
     #[must_use]
@@ -59,7 +60,7 @@ impl OwnProfiles {
 
 impl ProfileSource for OwnProfiles {
     fn profile_for(&self, window: &FocusedWindow<'_>) -> Option<ProfileName> {
-        let app_id = window.toplevel.app_id.to_lowercase();
+        let app_id = window.app_id.to_lowercase();
         self.0
             .iter()
             .find(|(part, _)| app_id.contains(part.as_str()))

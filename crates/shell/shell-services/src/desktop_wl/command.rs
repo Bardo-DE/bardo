@@ -104,7 +104,8 @@ pub fn wire_of(command: &DesktopCommand, state: &DesktopState) -> Result<Vec<Wir
         | DesktopCommand::AnswerPermission { .. }
         | DesktopCommand::AnswerTrial { .. }
         | DesktopCommand::SetFullScreenBar(_)
-        | DesktopCommand::SetMotion(_) => Err(CommandError::Unsupported),
+        | DesktopCommand::SetMotion(_)
+        | DesktopCommand::SetKeyProfiles(_) => Err(CommandError::Unsupported),
     }
 }
 

@@ -18,12 +18,10 @@ use desktop_client::{
 };
 use desktop_protocols::vocab::{PlaceTarget, Shown};
 use shell_launcher::WindowKey;
-use shell_model::apps::AppIndex;
 use shell_model::desktop::{DesktopBackend, DesktopCommand, GlobalOffer, SpacePlaceView};
 use shell_model::displays::randr::Enablement;
 use shell_model::displays::scale::DisplayScale;
 use shell_model::ids::{OutputName, WorkspaceKey};
-use shell_model::keyboard::focused;
 use shell_model::windows::{Sizing, Toplevels, WlCommand};
 use shell_services::desktop_wl::{
     CommandError, backend_of, desktop_of, desktop_view, heads_of, offer_of_protocols,
@@ -578,21 +576,20 @@ fn the_offered_protocols_choose_the_arm() {
 }
 
 #[test]
-fn key_remap_is_told_the_window_the_compositor_calls_activated() {
+fn the_active_window_is_the_one_the_compositor_calls_activated() {
     let mut session = Session::new();
     session
         .say(opens(1, "term", &[], "DP-1"))
         .say(opens(2, "calc", &[], "DP-1"));
     let before = project_toplevels(Toplevels::default(), session.state());
-    let index = AppIndex::default();
     assert!(
-        focused(&before, &index).is_none(),
-        "nothing activated, nothing focused"
+        before.active().is_none(),
+        "nothing activated, nothing active"
     );
     session.say([flags(2, &[Activated])]);
     let after = project_toplevels(before, session.state());
     assert_eq!(
-        focused(&after, &index).map(|f| f.toplevel.app_id.clone()),
+        after.active().map(|toplevel| toplevel.app_id.clone()),
         Some("calc".to_owned())
     );
 }

@@ -17,7 +17,7 @@ base-secret = { path = "../../base/base-secret" }
 base-time = { path = "../../base/base-time" }
 keymap = {path = "../../keymap/keymap"}
 settings-types = { path = "../../settings/settings-types" }
-key-remap-core = {path = "../../input/key-remap-core"}
+keymap-desktop = {path = "../../keymap/keymap-desktop"}
 account-core = {path = "../../accounts/account-core"}
 regex = { workspace = true, features = ["std", "perf", "unicode"] }
 toml = { workspace = true }

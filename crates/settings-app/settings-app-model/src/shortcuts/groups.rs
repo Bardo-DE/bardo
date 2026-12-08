@@ -1,7 +1,7 @@
 //! The groups the list is drawn in, and the actions of each.
 
-use key_remap_core::handler;
 use keymap::{SpaceNumber, StandardAction as A};
+use keymap_desktop::handler;
 
 /// One titled group of the list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

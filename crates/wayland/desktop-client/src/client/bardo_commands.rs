@@ -255,6 +255,17 @@ fn send_shell(wire: &Wire, command: DesktopCommand) -> Result<(), CommandError> 
         DesktopCommand::SetMotion(motion) => {
             shell_since(wire, route, 7)?.set_motion(generated(motion)?);
         }
+        DesktopCommand::SetKeyProfiles {
+            rows,
+            shell: for_shell,
+        } => {
+            let proxy = shell_since(wire, route, 8)?;
+            proxy.key_profiles_begin();
+            for (app_id, profile) in rows {
+                proxy.key_profile(app_id, profile);
+            }
+            proxy.key_profiles_end(for_shell);
+        }
         // The window, Space and app commands are `send`'s; the others are another family's
         // (`commands::send` keeps these out of here).
         DesktopCommand::Activate(_)

@@ -359,9 +359,6 @@ kind = "unclassified"
 [crate.key-remap-client]
 kind = "unclassified"
 lints = "baseline"
-[crate.key-remap-core]
-kind = "unclassified"
-lints = "baseline"
 [crate.key-remap-daemon]
 kind = "unclassified"
 [crate.key-remap-devtest]
@@ -388,10 +385,18 @@ lints = "baseline"
 kind = "core"
 [crate.keymap]
 kind = "unclassified"
+[crate.keymap-desktop]
+kind = "unclassified"
 [crate.keymap-gnome]
 kind = "unclassified"
 [crate.keymap-kde]
 kind = "unclassified"
+# key-remap-core sits here, not with the other key-remap crates in input: the compositor's pure model
+# links it (it hosts the remapper), and a library may depend only on its own domain or a lower one;
+# input is above compositor.
+[crate.key-remap-core]
+kind = "unclassified"
+lints = "baseline"
 
 # layer-shell
 [crate.layer-shell-hooks]
@@ -2698,7 +2703,7 @@ why = "the core is pure: no I/O, runtime, bus or file-watching crate may be reac
 [[reach]]
 crate = "key-remap-core"
 forbid = ["evdev", "input-linux", "uinput", "tokio", "zbus", "zvariant", "notify", "rustix", "libc", "nix", "mio", "async-std", "smol"]
-why = "the pure remap core a compositor links: no device, socket, runtime, bus or file-watching crate"
+why = "the pure remap core the compositor hosts: no device, socket, runtime, bus or file-watching crate"
 
 [[reach]]
 crate = "key-remap-proto"
@@ -2709,8 +2714,15 @@ why = "the protocol crate: no device, socket, runtime, bus, file-watching crate 
 scope = "all"
 crate = "key-remap-core"
 features = "all"
-exactly = ["base-time", "key-remap-proto", "key-types", "keymap", "shell-verbs", "thiserror", "toml"]
-why = "direct normal and build dependencies (ours and third-party, all features) are exactly these; the pure core also names keymap and shell-verbs for the table of handled actions that moved here from key-remap-client"
+exactly = ["base-time", "key-types", "serde", "thiserror", "toml"]
+why = "direct normal and build dependencies (ours and third-party, all features) are exactly these; the table of handled actions that needed keymap and shell-verbs moved out to keymap-desktop"
+
+[[edges]]
+scope = "all"
+crate = "keymap-desktop"
+features = "all"
+exactly = ["keymap", "shell-verbs"]
+why = "which standard actions the desktop handles and who carries each out: the chord keymap's actions and the shell's verbs, nothing else"
 
 [[edges]]
 scope = "all"
@@ -2949,7 +2961,7 @@ why = "the crate's direct dependencies on workspace crates are exactly the ones 
 crate = "settings-app-model"
 features = "all"
 exactly = ["account-core", "account-sheet", "action-manifest", "action-vocab", "base-ids",
-  "base-secret", "base-time", "key-remap-core", "keymap", "settings-types"]
+  "base-secret", "base-time", "keymap", "keymap-desktop", "settings-types"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
@@ -3169,13 +3181,13 @@ crate = "shell-model"
 features = "all"
 exactly = ["account-capability", "account-core", "account-sheet", "action-core", "action-manifest",
   "action-vocab", "base-ids", "base-machine", "base-secret", "base-time", "base-url", "base-words",
-  "base-xdg", "desktop-protocols", "key-remap-proto", "keymap", "permission-core", "provenance", "shell-launcher", "ui-core", "xdg-core", "xdg-fs"]
+  "base-xdg", "desktop-protocols", "key-remap-core", "key-remap-proto", "keymap", "permission-core", "provenance", "shell-launcher", "ui-core", "xdg-core", "xdg-fs"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "shell-settings"
 features = "all"
-exactly = ["base-words", "key-remap-proto", "settings-store", "settings-types", "shell-launcher",
+exactly = ["base-words", "key-remap-core", "key-remap-proto", "settings-store", "settings-types", "shell-launcher",
   "shell-model"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
@@ -3221,6 +3233,7 @@ exactly = [
   "desktop-protocols",
   "http-core",
   "http-reqwest",
+  "key-remap-core",
   "key-remap-proto",
   "networkmanager-proxy",
   "outputs-dbus",

@@ -870,9 +870,9 @@ wide-directory crates/files/files-model/tests/it/
 wide-directory crates/files/files-ui/src/
 wide-directory crates/files/files-ui/src/view/
 wide-directory crates/files/files-ui/tests/it/
-wide-directory crates/input/key-remap-core/src/
 wide-directory crates/input/key-remap-daemon/src/daemon/
 wide-directory crates/input/mouse-gestures-core/src/
+wide-directory crates/keymap/key-remap-core/src/
 wide-directory crates/keymap/keymap/src/
 wide-directory crates/layer-shell/layer-shell-host/examples/
 wide-directory crates/layer-shell/layer-shell-host/src/

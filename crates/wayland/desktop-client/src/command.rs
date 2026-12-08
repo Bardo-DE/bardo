@@ -222,6 +222,16 @@ pub enum DesktopCommand {
     /// (version 7). Send it after binding and whenever the setting changes. Bardo arm, shell
     /// role.
     SetMotion(Motion),
+    /// Which key mapping profile each app's windows are mapped with: the whole table, an app id
+    /// (as a window declares it) and the name of its profile for each row, and the profile of
+    /// the shell's own surfaces (version 8). It replaces the table before it; send it after
+    /// binding and whenever it changes. Bardo arm, shell role.
+    SetKeyProfiles {
+        /// Each app's id and profile name.
+        rows: Vec<(String, String)>,
+        /// The profile while a surface of the shell holds the keyboard.
+        shell: String,
+    },
 }
 
 /// A place a dragged window can be dropped on a Space.
@@ -317,7 +327,8 @@ impl DesktopCommand {
             | Self::AnswerPermission { .. }
             | Self::AnswerTrial { .. }
             | Self::SetFullScreenBar(_)
-            | Self::SetMotion(_) => CommandRoute::BardoShell,
+            | Self::SetMotion(_)
+            | Self::SetKeyProfiles { .. } => CommandRoute::BardoShell,
         }
     }
 }

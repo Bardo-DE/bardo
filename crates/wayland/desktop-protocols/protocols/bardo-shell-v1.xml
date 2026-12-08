@@ -54,9 +54,13 @@
     which names the output an edge reveal happened on; every message and entry it adds says `since="7"`.
     A shell that bound version 7 receives `reveal_on_output` in place of `reveal`; one that bound an older
     version receives `reveal` as before, gets the reveal in every full screen, and gets full motion.
+    Version 8 adds, again after everything older, the shell telling the compositor which key mapping
+    profile each app's windows want (the Mac keyboard mapping the compositor applies to the person's
+    own keys); every message it adds says `since="8"`. A compositor of an older version maps every
+    window with the default profile.
   </description>
 
-  <interface name="bardo_shell_v1" version="7">
+  <interface name="bardo_shell_v1" version="8">
     <description summary="the shell's global">
       Advertised on Shell connections only.
 
@@ -740,6 +744,41 @@
         binding and whenever the person changes the setting; the last one wins.
       </description>
       <arg name="motion" type="uint" enum="motion"/>
+    </request>
+
+    <request name="key_profiles_begin" since="8">
+      <description summary="start a new table of key mapping profiles">
+        The compositor maps the person's own keys (Command becomes Control, Command+Left becomes Home)
+        with a profile that depends on the app that has the keyboard: a terminal reads Command+C as
+        Control+Shift+C, an app that resolves Command itself gets it unchanged. The shell chooses the
+        profile of every app and sends the whole table: `key_profiles_begin`, one `key_profile` for each
+        app, then `key_profiles_end`, which puts the table in force in place of the one before. It sends
+        the table after binding and whenever it changes, so the compositor looks an app up the moment the
+        keyboard moves to it. This request drops the rows of a table that was started and not ended.
+      </description>
+    </request>
+
+    <request name="key_profile" since="8">
+      <description summary="one app's key mapping profile">
+        A row of the table started by `key_profiles_begin`: the app id a window declares
+        (`xdg_toplevel.set_app_id`, compared without regard to case) and the name of the profile its
+        windows are mapped with, 1 to 64 characters of a to z, 0 to 9, `_` and `-`. A row whose profile is
+        not a name, one with no app id and every row past the first 4096 are left out. Without a
+        `key_profiles_begin` before it, the row is ignored.
+      </description>
+      <arg name="app_id" type="string"/>
+      <arg name="profile" type="string"/>
+    </request>
+
+    <request name="key_profiles_end" since="8">
+      <description summary="put the table of key mapping profiles in force">
+        The table the rows since `key_profiles_begin` made replaces the one in force; an app it has no row
+        for is mapped with the profile called `default`. `shell` is the profile for the shell's own
+        surfaces, which hold the keyboard while the launcher or a menu is up: they resolve Command
+        themselves, so it names the profile that leaves Command alone. Without a `key_profiles_begin`
+        before it, the request is ignored.
+      </description>
+      <arg name="shell" type="string"/>
     </request>
 
     <event name="reveal_on_output" since="7">

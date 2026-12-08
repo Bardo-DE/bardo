@@ -2,10 +2,11 @@
 //! a dock's tiles are. Owned by P2-Q2 (the policy for a minimise target the dock and a
 //! window-list client both set).
 
-use crate::support::driver::{Op, last, map, plug, run, run_from};
-use crate::support::{headless, proven, rect};
+use crate::support::driver::{Op, last, map, mapped, plug, run, run_from};
+use crate::support::{claimed, headless, proven, rect};
 use compositor_core::focus::TokenCheck;
 use compositor_core::geometry::{LogicalPoint, LogicalSize};
+use compositor_core::input::remap::KeyProfiles;
 use compositor_core::layer::{
     Anchors, BlurStrength, ExclusiveZone, KeyboardInteractivity, LayerLevel, LayerSpec, Margins,
     ShellRoleTag,
@@ -13,8 +14,9 @@ use compositor_core::layer::{
 use compositor_core::reveal::FullScreenBar;
 use compositor_core::shell::{ShellNote, ShellRequest};
 use compositor_core::window::WlrToplevelRequest;
-use compositor_core::{Cause, Effect, Event, LayerKey, WindowId};
+use compositor_core::{Cause, Effect, Event, LayerKey, MappedToplevel, WindowId};
 use desktop_protocols::vocab::{Motion, ShellRole};
+use key_remap_core::ProfileName;
 
 fn layer(layer_key: u64, spec_role: ShellRoleTag) -> Op {
     layer_on("HEADLESS-1", layer_key, spec_role)
@@ -317,4 +319,69 @@ fn a_shell_role_picks_the_strength_of_the_blur_behind_it() {
     }
     assert_eq!(BlurStrength::of(ShellRoleTag::Unassigned), Regular);
     assert!(Light < Regular && Regular < Strong, "lightest first");
+}
+
+#[test]
+fn the_keyboard_profile_follows_who_holds_the_keyboard_from_the_table_the_shell_sent() {
+    let name = |text: &str| ProfileName::parse(text).expect("a profile name");
+    let terminal = proven("org.example.Term");
+    let window = Op::Event(Event::ToplevelMapped(MappedToplevel {
+        claimed_id: claimed("Org.Example.Term"),
+        ..mapped(1, &terminal, TokenCheck::Valid)
+    }));
+    let table = KeyProfiles::from_rows([("org.example.term", "terminal")], "keymap-aware");
+    let base = run(vec![plug("HEADLESS-1"), window]);
+    assert_eq!(
+        base.model.keyboard_profile(),
+        ProfileName::default_profile(),
+        "no table yet"
+    );
+    let told = run_from(base.model, vec![shell(ShellRequest::KeyProfiles(table))]);
+    assert_eq!(told.model.keyboard_profile(), name("terminal"));
+    // A layer surface of the shell that takes the keyboard gets the shell's profile; the
+    // window gets its own back when the layer goes.
+    let launcher = || {
+        let spec = LayerSpec {
+            level: LayerLevel::Overlay,
+            keyboard: KeyboardInteractivity::Exclusive,
+            ..layer_spec()
+        };
+        Op::Event(Event::LayerMapped {
+            layer: LayerKey(7),
+            spec,
+        })
+    };
+    let shown = run_from(told.model, vec![launcher()]);
+    assert_eq!(shown.model.keyboard_profile(), name("keymap-aware"));
+    let gone = run_from(
+        shown.model,
+        vec![Op::Event(Event::LayerUnmapped { layer: LayerKey(7) })],
+    );
+    assert_eq!(gone.model.keyboard_profile(), name("terminal"));
+}
+
+/// A bottom-anchored layer surface that takes no keyboard, to change what a test needs.
+fn layer_spec() -> LayerSpec {
+    LayerSpec {
+        output: headless("HEADLESS-1").key,
+        level: LayerLevel::Top,
+        anchor: Anchors {
+            top: false,
+            bottom: true,
+            left: false,
+            right: false,
+        },
+        exclusive: ExclusiveZone::Ignore,
+        margin: Margins {
+            top: 0,
+            right: 0,
+            bottom: 0,
+            left: 0,
+        },
+        keyboard: KeyboardInteractivity::None,
+        namespace: "launcher".to_owned(),
+        size: LogicalSize { w: 400, h: 80 },
+        role: ShellRoleTag::Unassigned,
+        from_shell: true,
+    }
 }

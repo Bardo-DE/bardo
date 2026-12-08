@@ -56,4 +56,7 @@ pub enum ShellMsg {
     Command(shell_model::desktop::DesktopCommand),
     /// The desktop's view changed (`targets::nudge` sends it); the seat reads the view it holds.
     Desktop,
+    /// The installed apps changed (`targets::nudge` sends it); the seat reads the index it holds,
+    /// to tell the compositor each app's key mapping profile.
+    Apps,
 }

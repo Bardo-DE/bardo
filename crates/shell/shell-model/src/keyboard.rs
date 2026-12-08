@@ -1,17 +1,19 @@
-//! Which keyboard profile the focused window wants.
+//! Which keyboard profile each app wants.
 //!
-//! The open `ProfileSource` trait, the sources bardo-shell ships, and the pure choice over them.
-//! The key remap daemon knows profiles, not apps; this is the whole desktop side of that contract
-//! (`key_remap_proto::Steer::Focus`).
+//! The open `ProfileSource` trait, the sources bardo-shell ships, the pure choice over them, and
+//! the table of every app's choice that goes to the compositor. The compositor maps the person's
+//! keys by profile and knows no apps; this is the whole desktop side of that contract
+//! (`bardo_shell_v1.key_profiles_end`), and the compositor looks up the window that has the
+//! keyboard.
 
 mod choose;
 mod model;
-mod shell;
 mod source;
+mod table;
 #[cfg(test)]
 mod tests;
 
-pub use choose::{choose, focused, wanted};
+pub use choose::choose;
 pub use model::{CategoryTable, DeclaredProfile, FocusedWindow, OwnProfiles, UserOverrides};
-pub use shell::{ShellFocus, ShellKeys, under_shell};
 pub use source::{ProfileSource, keymap_aware_profile};
+pub use table::KeyProfileTable;

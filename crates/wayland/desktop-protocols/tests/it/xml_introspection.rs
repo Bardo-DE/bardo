@@ -184,7 +184,7 @@ fn every_interface_is_a_bardo_v1_interface_at_its_version() {
         // Only the shell's global, the window manager and the desktop's manager and app (whose
         // objects take the manager's version) have grown past version 1.
         let version = match interface.name.as_str() {
-            "bardo_shell_v1" => "7",
+            "bardo_shell_v1" => "8",
             "bardo_window_manager_v1" | "bardo_desktop_manager_v1" | "bardo_desktop_app_v1" => "2",
             _ => "1",
         };
@@ -197,7 +197,7 @@ fn the_shells_newer_messages_are_appended_in_version_order_and_say_since() {
     let protocols = protocols();
     let shell = interface(&protocols, "bardo_shell_v1");
     let names = |list: &[Message]| -> Vec<String> { list.iter().map(|m| m.name.clone()).collect() };
-    // (kind, messages, the names added by version 2, 3, 4, 5, 6 and 7), each in wire order.
+    // (kind, messages, the names added by version 2, 3, 4, 5, 6, 7 and 8), each in wire order.
     for (kind, messages, added) in [
         (
             "requests",
@@ -213,6 +213,7 @@ fn the_shells_newer_messages_are_appended_in_version_order_and_say_since() {
                 &["permission_answer"][..],
                 &["displays_trial_answer"][..],
                 &["set_full_screen_bar", "set_motion"][..],
+                &["key_profiles_begin", "key_profile", "key_profiles_end"][..],
             ],
         ),
         (
@@ -225,6 +226,7 @@ fn the_shells_newer_messages_are_appended_in_version_order_and_say_since() {
                 &["permission_ask", "permission_withdraw"][..],
                 &["displays_trial", "displays_trial_end"][..],
                 &["reveal_on_output"][..],
+                &[] as &[&str],
             ],
         ),
     ] {

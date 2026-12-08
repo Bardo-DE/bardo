@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use key_remap_proto::ProfileName;
+use key_remap_core::ProfileName;
 use serde::{Deserialize, Serialize};
 use shell_launcher::{AppId, Mime};
 use xdg_core::{AppKeys, match_app};

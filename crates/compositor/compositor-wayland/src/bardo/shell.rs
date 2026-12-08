@@ -12,7 +12,7 @@
 use super::code_of;
 use super::shell_permission::{self, SentAsk};
 use super::space_shot::SpaceShotPart;
-use super::{shell_overview, shell_screen, shell_space, shell_split, shell_trial};
+use super::{shell_keys, shell_overview, shell_screen, shell_space, shell_split, shell_trial};
 use crate::foreign_toplevel_list::{identifier_of, window_of_identifier};
 use crate::handler::{EventSink, OutputLookup};
 use crate::states::{GlobalFilter, WaylandError};
@@ -35,8 +35,9 @@ use smithay::wayland::image_capture_source::ImageCaptureSourceHandler;
 use smithay::wayland::{Dispatch2, GlobalDispatch2};
 use std::collections::BTreeMap;
 
-/// The version the compositor serves (7: the bar in full screen, reduced motion, `reveal_on_output`).
-pub const VERSION: u32 = 7;
+/// The version the compositor serves (8: the table of key mapping profiles; 7: the bar in full
+/// screen, reduced motion, `reveal_on_output`).
+pub const VERSION: u32 = 8;
 
 /// The surface that holds a role.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -84,6 +85,9 @@ pub struct BardoShellPart {
     pub asks: Vec<SentAsk>,
     /// The display trial the shell was asked about and has not seen end (version 6).
     pub trial: Option<shell_trial::OpenTrial>,
+    /// The rows of the key mapping profile table the shell is sending, app id and profile name,
+    /// from its `key_profiles_begin` until its `key_profiles_end` (version 8).
+    pub key_rows: Option<Vec<(String, String)>>,
 }
 
 impl BardoShellPart {
@@ -109,6 +113,7 @@ impl BardoShellPart {
             shots: SpaceShotPart::default(),
             asks: Vec::new(),
             trial: None,
+            key_rows: None,
         }
     }
 }
@@ -285,6 +290,16 @@ where
             }
             bardo_shell_v1::Request::SetMotion { motion } => {
                 state.feed(shell_screen::on_set_motion(code_of(motion)));
+            }
+            bardo_shell_v1::Request::KeyProfilesBegin => {
+                shell_keys::on_key_profiles_begin(state.bardo_shell_part());
+            }
+            bardo_shell_v1::Request::KeyProfile { app_id, profile } => {
+                shell_keys::on_key_profile(state.bardo_shell_part(), app_id, profile);
+            }
+            bardo_shell_v1::Request::KeyProfilesEnd { shell } => {
+                let events = shell_keys::on_key_profiles_end(state.bardo_shell_part(), &shell);
+                state.feed(events);
             }
             // The switcher and show-desktop requests arrive with P3-Z; the version 2 requests
             // are `shell_space`'s, which ignores the rest.

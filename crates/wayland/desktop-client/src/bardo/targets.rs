@@ -98,7 +98,8 @@ pub fn check_targets(state: &DesktopState, command: &DesktopCommand) -> Result<(
         | DesktopCommand::AnswerPermission { .. }
         | DesktopCommand::AnswerTrial { .. }
         | DesktopCommand::SetFullScreenBar(_)
-        | DesktopCommand::SetMotion(_) => Ok(()),
+        | DesktopCommand::SetMotion(_)
+        | DesktopCommand::SetKeyProfiles { .. } => Ok(()),
     }
 }
 

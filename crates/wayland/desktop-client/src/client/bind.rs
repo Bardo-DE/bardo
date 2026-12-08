@@ -44,7 +44,7 @@ pub(super) fn bind_all(
         wire.handles.bardo_manager = Some(globals.bind(qh, 1..=2, ())?);
     }
     if offered.contains(Protocol::BardoShell) && wire.config.shell == ShellBinding::Bind {
-        wire.handles.bardo_shell = Some(globals.bind(qh, 1..=7, ())?);
+        wire.handles.bardo_shell = Some(globals.bind(qh, 1..=8, ())?);
     }
     if offered.contains(Protocol::ExtWorkspace) {
         wire.handles.workspace_manager = Some(globals.bind(qh, 1..=1, ())?);

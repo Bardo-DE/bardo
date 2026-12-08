@@ -14,6 +14,7 @@ use std::os::fd::OwnedFd;
 
 use layer_shell_host::{HostCtx, HostEvent, HostHandle, WaylandRoute};
 use layer_shell_types::SurfaceId;
+use shell_model::apps::AppIndex;
 use shell_model::assistant::AssistantCommand;
 use shell_model::capture_pick::CaptureCommand;
 use shell_model::desktop::target::{MinimiseTargets, OutputRects};
@@ -21,6 +22,7 @@ use shell_model::desktop::{
     Corner as ProtocolCorner, DesktopCommand, DesktopView, KeyGesture, ScreenEdge, ShellNote,
     ShellRole, Shown,
 };
+use shell_model::keyboard::{CategoryTable, KeyProfileTable, OwnProfiles, UserOverrides};
 use shell_services::desktop_wl::bardo::{ShellArm, WlSurface, spawn_shell_arm};
 use shell_ui_kit::links::Corner;
 use shell_ui_kit::surface::OutputPolicy;
@@ -54,6 +56,20 @@ pub struct ShellSeat {
     targets: Targets,
     /// What the compositor is told about full screen.
     prefs: FullScreenSync,
+    /// The installed apps, which key mapping profile each app wants.
+    keys: KeyProfileSync,
+}
+
+/// The table of key mapping profiles: what it is made from, what is wanted and what was last
+/// sent.
+#[derive(Default)]
+struct KeyProfileSync {
+    /// The installed apps; none on a session without the desktop's compositor.
+    apps: Option<watch::Receiver<AppIndex>>,
+    /// The person's `keyboard.overrides`.
+    overrides: UserOverrides,
+    wanted: Option<KeyProfileTable>,
+    sent: Option<KeyProfileTable>,
 }
 
 /// The full-screen prefs wanted and what was last sent.
@@ -88,6 +104,7 @@ impl ShellSeat {
             desktop,
             targets: Targets::default(),
             prefs: FullScreenSync::default(),
+            keys: KeyProfileSync::default(),
         }
     }
 
@@ -99,17 +116,23 @@ impl ShellSeat {
         host: HostHandle<ShellMsg>,
         rects: watch::Receiver<OutputRects>,
         desktop: watch::Receiver<DesktopView>,
+        apps: watch::Receiver<AppIndex>,
     ) -> ShellSeat {
         forward(&runtime, host.clone(), rects, ShellMsg::DockRects);
         nudge(&runtime, host.clone(), desktop.clone(), || {
             ShellMsg::Desktop
         });
+        nudge(&runtime, host.clone(), apps.clone(), || ShellMsg::Apps);
         ShellSeat {
             link: Some(Link { runtime, host }),
             arm: None,
             desktop,
             targets: Targets::default(),
             prefs: FullScreenSync::default(),
+            keys: KeyProfileSync {
+                apps: Some(apps),
+                ..KeyProfileSync::default()
+            },
         }
     }
 
@@ -149,6 +172,48 @@ impl ShellSeat {
     pub fn set_prefs(&mut self, prefs: FullScreenSettings) {
         self.prefs.wanted = Some(prefs);
         self.send_prefs();
+    }
+
+    /// The person's `keyboard.overrides` changed (or were read the first time).
+    pub fn set_key_overrides(&mut self, overrides: UserOverrides) {
+        if self.keys.overrides != overrides {
+            self.keys.overrides = overrides;
+            self.refresh_key_profiles();
+        }
+    }
+
+    /// The installed apps changed.
+    pub fn apps_changed(&mut self) {
+        self.refresh_key_profiles();
+    }
+
+    /// Works out the table of key mapping profiles from the apps and the overrides as they are,
+    /// and sends it when it differs from the one the compositor has.
+    fn refresh_key_profiles(&mut self) {
+        let Some(apps) = &self.keys.apps else {
+            return;
+        };
+        self.keys.wanted = Some(KeyProfileTable::of(
+            &self.keys.overrides,
+            &OwnProfiles::standard(),
+            &CategoryTable::standard(),
+            &apps.borrow(),
+        ));
+        self.send_key_profiles();
+    }
+
+    /// Send the table of key mapping profiles when it differs from the one last sent. Nothing
+    /// without a running arm; a command that failed is sent again at the next change.
+    fn send_key_profiles(&mut self) {
+        if self.arm.is_none() || self.keys.wanted == self.keys.sent {
+            return;
+        }
+        let Some(wanted) = self.keys.wanted.clone() else {
+            return;
+        };
+        if self.command(DesktopCommand::SetKeyProfiles(wanted.clone())) {
+            self.keys.sent = Some(wanted);
+        }
     }
 
     /// Send the full-screen prefs that differ from the ones last sent. Nothing without a running
@@ -203,6 +268,7 @@ impl ShellSeat {
                     self.arm = Some(arm);
                     // A new arm is a new binding: it has heard nothing yet.
                     self.prefs.sent = None;
+                    self.keys.sent = None;
                 }
                 Err(error) => {
                     eprintln!("bardo-shell: desktop: {error}; the shell protocol is not followed");
@@ -223,6 +289,7 @@ impl ShellSeat {
         self.targets.sent = MinimiseTargets::default();
         self.retarget();
         self.send_prefs();
+        self.send_key_profiles();
     }
 }
 
