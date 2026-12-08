@@ -1,39 +1,100 @@
 //! What the panel does on its inputs: an opening (reset, first query, `open_latency_ms`), a
 //! keystroke in the field (a new generation, filtered while Tab's filter holds), a key the
 //! palette leaves alone (the keyboard machine), a pick (activation, then close; a "Show More"
-//! line opens its section) and a dismissal. The other keys (the preview pane's, row chords) are `pane_keys.rs`.
+//! line opens its section) and a dismissal.
+//!
+//! The pane keys: the preview pane's machine (`preview::keys::step_preview`) fed
+//! from the palette's field, row chords run from the results
+//! (`action_for_key`), and Enter on the pane's focused control.
+//!
+//! The field keeps the keyboard: the pane's focus is the machine's `focus: Some(n)`, drawn by
+//! The UI kit's `PreviewPane` as `focused`. Keys reach the machine through the UI kit's key claim:
+//! [`PanelCtx::claim`] hears every key before the palette with the caret's place, and takes Space
+//! while browsing, → at the field's end (not on an emoji cell, where ← and → are the grid's:
+//! `claim_keys.rs`), and the pane's own keys, so the field never types that Space nor moves its
+//! caret. The keys the palette leaves (Tab's filter, ⌘K, Up and Down
+//! having moved the selection) come after it, to [`PanelCtx::field_key`].
+//!
+//! The assistant mode: the field is a prompt, the rows are the assistant's (what to send,
+//! its question, its plan and the conversation, newest first) and the selected row's whole words
+//! are the pane.
+//!
+//! The mode is the opening's (`LauncherOpening::mode`): the summon opens it, the double tap
+//! switches it in place. These are the handlers that belong to it: the keys it reads before the
+//! palette does, the switch of mode in place, and the search that follows the conversation.
 
+use crate::launcher::activate::AfterEffect;
+use crate::launcher::activate::LauncherEffect;
+use crate::launcher::activate::LauncherProviders;
+use crate::launcher::activate::effect_of;
+use crate::launcher::activate::file_results;
+use crate::launcher::activate::with_results;
+use crate::launcher::claim_keys::KeyPlace;
+use crate::launcher::claim_keys::pane_key;
+use crate::launcher::entries::RowRef;
+use crate::launcher::follow::use_follow_visibility;
+use crate::launcher::follow::use_shown;
+use crate::launcher::groups::fresh;
+use crate::launcher::keymap::AssistantKey;
+use crate::launcher::keymap::assistant_key;
+use crate::launcher::keymap::launcher_key;
+use crate::launcher::keys::ActionsMenu;
+use crate::launcher::keys::Filter;
+use crate::launcher::keys::LauncherKey;
+use crate::launcher::keys::LauncherOut;
+use crate::launcher::keys::LauncherState;
+use crate::launcher::keys::behind_menu;
+use crate::launcher::keys::next_filter;
+use crate::launcher::keys::previous_filter;
+use crate::launcher::keys::step;
+use crate::launcher::pane_session::PaneSession;
+use crate::launcher::pane_session::next_in_ring;
+use crate::launcher::pane_session::ring_for;
+use crate::launcher::picking::Picking;
+use crate::launcher::preview::keys::Caret;
+use crate::launcher::preview::keys::PreviewKey;
+use crate::launcher::preview::keys::PreviewOut;
+use crate::launcher::preview::keys::PreviewState;
+use crate::launcher::preview::keys::step_preview;
+use crate::launcher::run::EffectFrom;
+use crate::launcher::run::run_effect;
+use crate::launcher::session::Session;
+use crate::launcher::session::filter_for;
+use crate::launcher::view::Expanded;
+use crate::launcher::view::Layout;
+use crate::launcher::view::View;
+use crate::launcher::view::toggled;
+use crate::launcher::view::view;
 use dioxus::prelude::*;
 use layer_shell_hooks::SurfaceHandle;
 use layer_shell_types::OutputId;
-use shell_launcher::{Choice, ItemKey, LauncherMode};
-use shell_model::results::{Results, SearchCommand};
+use shell_launcher::Choice;
+use shell_launcher::Item;
+use shell_launcher::ItemKey;
+use shell_launcher::LauncherMode;
+use shell_launcher::OwnAction;
+use shell_launcher::Preview;
+use shell_launcher::action_for_key;
+use shell_launcher::preview_for;
+use shell_model::assistant::AssistantCommand;
+use shell_model::assistant::Summon;
+use shell_model::results::Results;
+use shell_model::results::SearchCommand;
+use shell_ui_kit::hooks::use_link;
+use shell_ui_kit::hooks::use_service;
+use shell_ui_kit::hooks::use_services;
+use shell_ui_kit::links::ActionLink;
+use shell_ui_kit::links::LauncherLink;
+use shell_ui_kit::links::LauncherOpening;
+use shell_ui_kit::links::OpenSerial;
+use shell_ui_kit::links::Reveal;
 use shell_ui_kit::services::Services;
+use ui_components::components::menus::palette::palette_claim::FieldKey;
 use ui_components::components::menus::palette::palette_motion::PaletteHandle;
 use ui_components::components::menus::palette::palette_motion::use_palette_handle;
-use ui_components::focus::request::{FocusRequest, use_focus_request};
+use ui_components::focus::request::FocusRequest;
+use ui_components::focus::request::use_focus_request;
 use ui_components::prelude::*;
-
-use crate::launcher::activate::{
-    AfterEffect, LauncherEffect, LauncherProviders, effect_of, file_results, with_results,
-};
-use crate::launcher::entries::RowRef;
-use crate::launcher::follow::{use_follow_visibility, use_shown};
-use crate::launcher::groups::fresh;
-use crate::launcher::keymap::launcher_key;
-use crate::launcher::keys::{
-    ActionsMenu, Filter, LauncherKey, LauncherOut, LauncherState, behind_menu, next_filter,
-    previous_filter, step,
-};
-use crate::launcher::pane_session::{PaneSession, next_in_ring, ring_for};
-use crate::launcher::picking::Picking;
-use crate::launcher::preview::keys::{PreviewKey, PreviewState};
-use crate::launcher::run::{EffectFrom, run_effect};
-use crate::launcher::session::Session;
-use crate::launcher::view::{Expanded, View, toggled, view};
-use shell_ui_kit::hooks::{use_link, use_service, use_services};
-use shell_ui_kit::links::ActionLink;
-use shell_ui_kit::links::{LauncherLink, LauncherOpening, OpenSerial, Reveal};
 
 /// The stderr line for one opening: from the request's arrival (`bardo-shell launcher toggle|open`)
 /// to the first frame the compositor showed of the panel. The daemon's
@@ -529,5 +590,282 @@ impl PanelCtx {
             });
         }
         self.field.request();
+    }
+}
+
+impl PanelCtx {
+    /// Whether the opening on this output is in assistant mode.
+    pub(crate) fn in_assistant_mode(&self) -> bool {
+        self.opening()
+            .is_some_and(|opening| opening.mode == LauncherMode::Assistant)
+    }
+
+    /// Tell the assistant service something.
+    pub(crate) fn assistant_send(&self, command: AssistantCommand) {
+        if let Err(error) = self.services.assistant.control.send(command) {
+            eprintln!("bardo-shell: launcher: {error}");
+        }
+    }
+
+    /// The panel's mode changed in place (the same opening): becoming a prompt keeps the search
+    /// text aside and empties the field; going back puts it back. The rows follow the mode.
+    pub(crate) fn mode_changed(&self, opening: &LauncherOpening) {
+        let Some(session) = self.current() else {
+            return;
+        };
+        let keys = |keys: LauncherState| LauncherState {
+            filter: filter_for(opening.mode, opening.scope),
+            selected: 0,
+            ..keys
+        };
+        let next = match opening.mode {
+            LauncherMode::Assistant => Session {
+                kept: Some(session.query.clone()),
+                query: String::new(),
+                keys: keys(session.keys),
+                ..session
+            },
+            LauncherMode::Search => Session {
+                query: session.kept.clone().unwrap_or_default(),
+                kept: None,
+                keys: keys(session.keys),
+                ..session
+            },
+        };
+        let (query, filter) = (next.query.clone(), next.keys.filter);
+        let mut store = self.session;
+        store.set(next);
+        self.search(&query, filter);
+        self.field.request();
+        if opening.mode == LauncherMode::Assistant {
+            self.assistant_send(AssistantCommand::Open);
+        }
+    }
+
+    /// A key before the palette reads it, in assistant mode: Escape puts the assistant away,
+    /// Command-period stops the agent. `false` when it is not one of those or the mode is not the
+    /// assistant's.
+    pub(crate) fn assistant_claim(
+        &self,
+        key: &Key,
+        modifiers: Modifiers,
+        action: Option<&keymap::Action>,
+    ) -> bool {
+        if !self.in_assistant_mode() {
+            return false;
+        }
+        match assistant_key(key, modifiers, action) {
+            Some(AssistantKey::Escape) => {
+                // The summon decides whether Escape closes the panel or restores the search it
+                // came from; a panel nobody summoned has no summon to ask.
+                let summoned = matches!(
+                    self.services.assistant.state.borrow().summon,
+                    Summon::InLauncher { .. }
+                );
+                if summoned {
+                    self.assistant_send(AssistantCommand::Dismiss);
+                } else {
+                    self.link.close();
+                }
+                true
+            }
+            Some(AssistantKey::Stop) => {
+                self.assistant_send(AssistantCommand::Stop);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// The conversation moved (an update arrived, a question was asked): ask again for the rows it
+    /// makes, in assistant mode.
+    pub(crate) fn assistant_refresh(&self) {
+        if !self.in_assistant_mode() {
+            return;
+        }
+        if let Some(session) = self.current() {
+            self.search(&session.query, session.keys.filter);
+        }
+    }
+}
+
+impl PanelCtx {
+    /// The UI kit's key claim: a key the field got, before the palette, the field or `onkey`.
+    pub fn claim(&self, key: &FieldKey) -> bool {
+        let (pressed, modifiers) = (key.event.key(), key.event.modifiers());
+        let action = self.resolved(&pressed, modifiers);
+        if self.launcher_key_of(&key.event) == Some(LauncherKey::Actions) {
+            return false;
+        }
+        if self.assistant_claim(&pressed, modifiers, action.as_ref()) {
+            return true;
+        }
+        if let Some(action) = action {
+            return self.run_action(&action);
+        }
+        let Some(pane) = self.current_pane() else {
+            return false;
+        };
+        let place = KeyPlace {
+            pane: pane.preview.pane,
+            focus: pane.preview.focus,
+            layout: self.selected_layout(),
+        };
+        let Some(preview) = pane_key(&pressed, modifiers, caret_of(key.caret), place) else {
+            return false;
+        };
+        let outs = self.preview_key(preview);
+        !(outs.contains(&PreviewOut::PassToField) || outs.contains(&PreviewOut::CloseLauncher))
+    }
+
+    /// A key the palette's field got and nobody claimed, after the palette read it (it has moved
+    /// the selection on Up and Down): Tab's filter, ⌘K, and the moves that make Space Quick
+    /// Look.
+    pub fn field_key(&self, event: &KeyboardEvent) {
+        match self.launcher_key_of(event) {
+            Some(key @ (LauncherKey::Tab | LauncherKey::ShiftTab | LauncherKey::Actions)) => {
+                event.prevent_default();
+                self.press(key);
+            }
+            Some(LauncherKey::Up | LauncherKey::Down) => {
+                self.preview_key(PreviewKey::Moved);
+            }
+            // ← and → the claim passed on an emoji cell: the palette moved the cell.
+            None if matches!(
+                event.key(),
+                Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowRight)
+            ) && self.selected_layout() == Layout::Grid =>
+            {
+                self.preview_key(PreviewKey::Moved);
+            }
+            _ => {}
+        }
+    }
+
+    /// A press on the pane's control `index`: the selected row's action there.
+    pub(crate) fn run_pane_action(&self, index: usize) {
+        let Some(item) = self.selected_row() else {
+            return;
+        };
+        if let Some(action) = item.actions.get(index) {
+            self.pick(&RowRef::of(&item), Choice::Action(action.id.clone()));
+        }
+    }
+
+    /// The choice a pick of `item` makes: with the pane's control `n` holding the keyboard,
+    /// that control's action; else `choice`.
+    pub(crate) fn pane_choice(&self, item: &Item, choice: Choice) -> Choice {
+        let focus = self.current_pane().and_then(|pane| pane.preview.focus);
+        match (focus, choice) {
+            (Some(n), Choice::Primary) => item
+                .actions
+                .get(n)
+                .map_or(Choice::Primary, |action| Choice::Action(action.id.clone())),
+            (_, choice) => choice,
+        }
+    }
+
+    /// `key` through the pane's machine; returns what came out.
+    pub(crate) fn preview_key(&self, key: PreviewKey) -> Vec<PreviewOut> {
+        let (Some(session), Some(pane)) = (self.current(), self.current_pane()) else {
+            return Vec::new();
+        };
+        let (preview, outs) = self.step_pane(&pane, &session, key);
+        self.store_pane(PaneSession { preview, ..pane });
+        if outs.contains(&PreviewOut::FocusField) {
+            self.field.request();
+        }
+        outs
+    }
+
+    /// The machine's step for `key` over the selected row.
+    pub(crate) fn step_pane(
+        &self,
+        pane: &PaneSession,
+        session: &Session,
+        key: PreviewKey,
+    ) -> (PreviewState, Vec<PreviewOut>) {
+        let selected = self
+            .view_of(session, &pane.expanded)
+            .row(session.keys.selected);
+        let previewable = !matches!(
+            selected.as_ref().map(preview_for),
+            Some(Preview::None) | None
+        );
+        let controls = selected.map_or(0, |item| item.actions.len());
+        step_preview(pane.preview, key, previewable, controls)
+    }
+
+    /// How the selected line is laid out: a cell of the emoji grid, or a list line.
+    fn selected_layout(&self) -> Layout {
+        match (self.current(), self.current_pane()) {
+            (Some(session), Some(pane)) => self
+                .view_of(&session, &pane.expanded)
+                .layout(session.keys.selected),
+            _ => Layout::List,
+        }
+    }
+
+    /// The selected row, if the selection is on a row.
+    fn selected_row(&self) -> Option<Item> {
+        let (session, pane) = (self.current()?, self.current_pane()?);
+        self.view_of(&session, &pane.expanded)
+            .row(session.keys.selected)
+    }
+
+    /// An action the keymap made of a key: Quick Look and `shell.focus-pane` are the pane's; any
+    /// other runs the selected row's action bound to it (H5), and nothing else hears it.
+    fn run_action(&self, action: &keymap::Action) -> bool {
+        if *action == keymap::Action::Standard(keymap::StandardAction::QuickLook) {
+            self.preview_key(PreviewKey::QuickLook);
+            return true;
+        }
+        if OwnAction::of(action) == Some(OwnAction::FocusPane) {
+            self.preview_key(PreviewKey::CommandRight);
+            return true;
+        }
+        let Some(item) = self.selected_row() else {
+            return false;
+        };
+        match action_for_key(&item, action) {
+            Some(id) => {
+                self.pick(&RowRef::of(&item), Choice::Action(id.clone()));
+                true
+            }
+            None => false,
+        }
+    }
+}
+
+/// The UI kit's caret as the pane's machine reads it: a caret nobody could read is not at the end
+/// (→ moves it; ⌘Y and ⌘→ still reach the pane).
+fn caret_of(caret: ui_components::host::caret::Caret) -> Caret {
+    match caret {
+        ui_components::host::caret::Caret::AtEnd => Caret::AtEnd,
+        ui_components::host::caret::Caret::Inside | ui_components::host::caret::Caret::Unknown => {
+            Caret::Inside
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::caret_of;
+    use crate::launcher::preview::keys::Caret;
+
+    #[test]
+    fn only_a_caret_read_at_the_end_is_at_the_end() {
+        assert_eq!(
+            caret_of(ui_components::host::caret::Caret::AtEnd),
+            Caret::AtEnd
+        );
+        assert_eq!(
+            caret_of(ui_components::host::caret::Caret::Inside),
+            Caret::Inside
+        );
+        assert_eq!(
+            caret_of(ui_components::host::caret::Caret::Unknown),
+            Caret::Inside
+        );
     }
 }

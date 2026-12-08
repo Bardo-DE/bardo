@@ -4,13 +4,13 @@
 use super::event::{Event, TurnEnd};
 use super::handlers::{Screened, ok};
 use super::link::{FromAgent, Plain, Reply, Work};
-use super::session::{AcpSession, Asking, Phase, Seams, Staged};
+use super::state::{AcpSession, Asking, Phase, Seams, Staged};
 use agent_acp_core::call::AgentCall;
 use agent_acp_core::fault;
 use agent_acp_core::taint::{TaintSource, brought_in};
 use agent_client_protocol::schema::v1::{
-    CreateElicitationResponse, ElicitationAction, Error, RequestPermissionOutcome,
-    RequestPermissionResponse, SessionNotification,
+    CreateElicitationResponse, ElicitationAction, Error, PromptResponse, RequestPermissionOutcome,
+    RequestPermissionResponse, SessionNotification, StopReason,
 };
 use serde_json::Value;
 use std::time::Duration;
@@ -28,7 +28,45 @@ enum Next {
     Gone,
 }
 
+fn stop(reason: StopReason) -> TurnEnd {
+    match reason {
+        StopReason::EndTurn => TurnEnd::Done,
+        StopReason::Refusal => TurnEnd::Refused,
+        StopReason::Cancelled => TurnEnd::Cancelled,
+        _ => TurnEnd::Failed,
+    }
+}
+
 impl<X: Seams> AcpSession<X> {
+    /// A turn is over: the end event, after whatever the agent left open.
+    pub(super) fn turn_over(&mut self, outcome: Result<PromptResponse, Error>) {
+        let end = match (&self.pausing, outcome) {
+            (Some(trip), _) => TurnEnd::Paused(*trip),
+            (None, Ok(_)) if self.cancelling => TurnEnd::Cancelled,
+            (None, Ok(done)) => stop(done.stop_reason),
+            (None, Err(_)) => TurnEnd::Failed,
+        };
+        self.finish_turn(end);
+    }
+
+    pub(super) fn finish_turn(&mut self, end: TurnEnd) {
+        self.ready.push_back(Event::TurnEnded(end));
+        self.cancelling = false;
+        self.pausing = None;
+        self.drop_staged();
+        self.call_off_asks();
+        self.phase = Phase::Idle;
+    }
+
+    /// Answers every permission request still waiting "cancelled": the turn it was asked in is
+    /// over, and the agent must not be left waiting.
+    pub(super) fn call_off_asks(&mut self) {
+        for (_, asking) in std::mem::take(&mut self.asking) {
+            let cancelled = RequestPermissionResponse::new(RequestPermissionOutcome::Cancelled);
+            self.reply(asking.reply, ok(&cancelled));
+        }
+    }
+
     /// Answers `to`. An agent that can no longer be answered is dead.
     pub(super) fn reply(&mut self, to: Reply, answer: Result<Value, Error>) {
         if to.respond_with_result(answer).is_err() {
@@ -262,24 +300,6 @@ impl<X: Seams> AcpSession<X> {
         if let Some(stage) = self.staged.take().and_then(|s| s.stage) {
             self.performer.drop_stage(&stage);
         }
-    }
-
-    /// The host's hold on the staged request: made now if this is its first run, the same one
-    /// if the run is being repeated.
-    pub(super) fn stage_once(
-        &mut self,
-        make: impl FnOnce(
-            &super::performer::Performer<X::Files, X::Sandbox>,
-        ) -> agent_acp_core::call::StageId,
-    ) -> agent_acp_core::call::StageId {
-        if let Some(stage) = self.staged.as_ref().and_then(|s| s.stage.clone()) {
-            return stage;
-        }
-        let stage = make(&self.performer);
-        if let Some(staged) = self.staged.as_mut() {
-            staged.stage = Some(stage.clone());
-        }
-        stage
     }
 
     /// Stops the turn in progress: a call that is staged and has not run never will, the agent

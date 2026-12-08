@@ -14,7 +14,7 @@ use action_context::session::{
 use action_context::spacing::relation_of;
 use action_context::state::{RouterState, SessionRecord};
 use action_context::who::Who;
-use action_core::{CallRefusal, GoalKey, repeated};
+use action_core::{CallRefusal, GoalKey};
 use action_gate::argcheck::{check_call, target_name};
 use action_gate::consent::consent_for;
 use action_gate::facts::{RunFacts, run_facts, taint_fact};
@@ -264,7 +264,7 @@ impl<S: Seams> Router<S> {
         };
         let digest = digest(&request.target, &request.args);
         let run = run_facts(&st.kill, &space, &limited);
-        let repeat = repeated(&record.breaker, &goal, digest);
+        let repeat = record.repeats(&goal, digest);
         let presets = self.presets();
         let ruled = presets.pdp().decide_checked(&self.policy_request(&Facts {
             who,
@@ -298,7 +298,7 @@ impl<S: Seams> Router<S> {
         let (pending, standing) = match limited {
             Limited::Free => ctx.lifted(
                 &self.seams.grants().standing(),
-                &record.approvals,
+                record.approved_calls(),
                 &decl,
                 gated,
             ),

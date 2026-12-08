@@ -4,8 +4,22 @@
 
 use action_vocab::{Millis, Seconds};
 use base_ids::Count;
-use permission_core::{Mode, RowSets};
+use permission_core::{Mode, ModeRows, RowSets};
+use serde::de::value::{Error as DeError, StrDeserializer};
+use serde::de::{DeserializeOwned, IntoDeserializer};
 use serde::{Deserialize, Serialize};
+
+/// Reads `word` into `slot` by the type's serde name; whether it was one.
+fn parse_into<T: DeserializeOwned>(slot: &mut T, word: &str) -> bool {
+    let de: StrDeserializer<'_, DeError> = word.into_deserializer();
+    match <T as Deserialize<'_>>::deserialize(de) {
+        Ok(value) => {
+            *slot = value;
+            true
+        }
+        Err(_) => false,
+    }
+}
 
 /// When the breaker trips (`agent.breaker.*`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -115,6 +129,33 @@ pub const SETTING_ROWS: &[SettingRow] = &[
 ];
 
 impl AgentConfig {
+    /// The mode a new session starts in.
+    #[must_use]
+    pub fn starts_in(&self) -> Mode {
+        self.start_mode
+    }
+
+    /// What `mode` does without asking.
+    #[must_use]
+    pub fn rows_of(&self, mode: Mode) -> ModeRows {
+        self.rows.of(mode)
+    }
+
+    /// Sets the start mode or one of the six rows of the two modes from its settings word;
+    /// whether `key` is one of those and `word` one of its words.
+    pub fn set_word(&mut self, key: &str, word: &str) -> bool {
+        match key {
+            "agent.start_mode" => parse_into(&mut self.start_mode, word),
+            "agent.auto.inside" => parse_into(&mut self.rows.auto.inside, word),
+            "agent.auto.send" => parse_into(&mut self.rows.auto.send, word),
+            "agent.auto.delete" => parse_into(&mut self.rows.auto.delete, word),
+            "agent.manual.inside" => parse_into(&mut self.rows.manual.inside, word),
+            "agent.manual.send" => parse_into(&mut self.rows.manual.send, word),
+            "agent.manual.delete" => parse_into(&mut self.rows.manual.delete, word),
+            _ => false,
+        }
+    }
+
     /// What this configuration holds for `key`, in the row's unit; none for an unknown key.
     #[must_use]
     pub fn value(&self, key: &str) -> Option<SettingValue> {

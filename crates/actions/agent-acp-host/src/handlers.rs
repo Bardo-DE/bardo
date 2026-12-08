@@ -12,10 +12,11 @@
 
 use super::link::Work;
 use super::own_edge::{OwnEdge, claim};
-use super::session::{AcpSession, Seams};
+use super::performer::Performer;
+use super::state::{AcpSession, Seams};
 use action_core::{CallRefusal, Outcome};
 use action_vocab::Value;
-use agent_acp_core::call::{AgentCall, Command, RunFacts};
+use agent_acp_core::call::{AgentCall, Command, RunFacts, StageId};
 use agent_acp_core::confine::{Confined, confine, named};
 use agent_acp_core::court::{Court, Ruled};
 use agent_acp_core::fault;
@@ -71,6 +72,22 @@ fn text_of(outcome: &Outcome) -> Option<&str> {
 }
 
 impl<X: Seams> AcpSession<X> {
+    /// The host's hold on the staged request: made now if this is its first run, the same one
+    /// if the run is being repeated.
+    pub(super) fn stage_once(
+        &mut self,
+        make: impl FnOnce(&Performer<X::Files, X::Sandbox>) -> StageId,
+    ) -> StageId {
+        if let Some(stage) = self.staged.as_ref().and_then(|s| s.stage.clone()) {
+            return stage;
+        }
+        let stage = make(&self.performer);
+        if let Some(staged) = self.staged.as_mut() {
+            staged.stage = Some(stage.clone());
+        }
+        stage
+    }
+
     pub(super) async fn run(&mut self, work: &Work, n: u64) -> Screened {
         match work {
             Work::Read(request) => Screened::Ran(self.read(n, request).await),

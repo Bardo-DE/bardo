@@ -6,9 +6,7 @@
 
 use crate::router::Router;
 use crate::seams::Seams;
-use action_context::session::{SessionEvent, session_step};
 use action_context::who::Who;
-use action_core::Breaker;
 use action_gate::prepared::Prepared;
 use action_vocab::{ActionRef, CallerRole};
 use permission_policy::TerminalGrant;
@@ -107,9 +105,7 @@ impl<S: Seams> Router<S> {
             if !covered {
                 continue;
             }
-            let (state, _) = session_step(record.state, SessionEvent::UserTurn);
-            record.state = state;
-            record.breaker = Breaker::new();
+            record.person_spoke();
         }
     }
 

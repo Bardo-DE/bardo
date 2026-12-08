@@ -7,10 +7,13 @@ use crate::journal::UndoJournal;
 use crate::registry::Registry;
 use crate::session::{SessionEffect, SessionEvent, SessionState, session_step};
 use account_core::AppName;
-use action_core::{Breaker, ConfirmId, Halt, IndexEntry, IndexState, KillSwitch};
+use action_core::{
+    ArgDigest, Breaker, BreakerLimits, ConfirmId, DecisionMark, GoalKey, Halt, IndexEntry,
+    IndexState, KillSwitch, note, repeated,
+};
 use action_vocab::CallerRole;
 use base_ids::Count;
-use permission_core::{CallFacts, Mode, SessionSaw};
+use permission_core::{BreakerTrip, CallFacts, Mode, SessionSaw};
 use provenance::{Actor, EntityKey, EntityKind, SessionId, SpaceId};
 use std::collections::BTreeMap;
 
@@ -56,6 +59,76 @@ impl SessionRecord {
             },
             cwd: None,
             approvals: Vec::new(),
+        }
+    }
+
+    /// The session starting in `mode`: a program that opened no session acts in one that starts
+    /// in the start mode.
+    #[must_use]
+    pub fn starting_in(self, mode: Mode) -> Self {
+        Self { mode, ..self }
+    }
+
+    /// Takes in what a value it was served carried: what it has seen can only grow, and an
+    /// untrusted one taints the session for good.
+    pub fn saw_more(&mut self, untrusted: bool, private: bool) {
+        if untrusted {
+            self.saw.untrusted = true;
+            self.apply(SessionEvent::UntrustedReveal);
+        }
+        if private {
+            self.saw.private = true;
+        }
+    }
+
+    /// Whether the session already holds a denial of this goal with these arguments.
+    #[must_use]
+    pub fn repeats(&self, goal: &GoalKey, args: ArgDigest) -> bool {
+        repeated(&self.breaker, goal, args)
+    }
+
+    /// Notes a decision on the breaker. When it trips, the session pauses and the trip is
+    /// returned, to be told to the person.
+    pub fn note_decision(
+        &mut self,
+        mark: DecisionMark,
+        limits: &BreakerLimits,
+    ) -> Option<BreakerTrip> {
+        let (next, trip) = note(std::mem::take(&mut self.breaker), mark, limits);
+        self.breaker = next;
+        let effects = self.apply(SessionEvent::BreakerTrip(trip?));
+        effects.into_iter().find_map(|effect| match effect {
+            SessionEffect::EmitBreakerTripped(trip) => Some(trip),
+            _ => None,
+        })
+    }
+
+    /// The person spoke in the session again: a paused one opens and the breaker starts afresh.
+    pub fn person_spoke(&mut self) {
+        let (state, _) = session_step(self.state, SessionEvent::UserTurn);
+        self.state = state;
+        self.breaker = Breaker::new();
+    }
+
+    /// The permission requests the person said yes to, each good for one matching call.
+    #[must_use]
+    pub fn approved_calls(&self) -> &[CallFacts] {
+        &self.approvals
+    }
+
+    /// Holds the person's yes to the call `facts` describe, good once.
+    pub fn approve(&mut self, facts: CallFacts) {
+        self.approvals.push(facts);
+    }
+
+    /// Spends the approval for `facts`: false when none is held.
+    pub fn spend_approval(&mut self, facts: &CallFacts) -> bool {
+        match self.approvals.iter().position(|held| held == facts) {
+            Some(at) => {
+                self.approvals.remove(at);
+                true
+            }
+            None => false,
         }
     }
 

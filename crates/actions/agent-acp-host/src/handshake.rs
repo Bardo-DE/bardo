@@ -7,8 +7,8 @@ use super::auth::{SignInHow, SignInWay, TerminalLogin};
 use super::edge::ToolsEdge;
 use super::link::{Link, LinkGoneError};
 use super::models::Models;
-use super::session::{AcpSession, Live, Phase, Seams};
 use super::spawn::{AgentChild, LaunchPlan, Spawn, Spawned};
+use super::state::{AcpSession, Live, Phase, Seams};
 use agent_acp_core::cause::{AgentError, Choice, Choices, Step};
 use agent_client_protocol::schema::ProtocolVersion;
 use agent_client_protocol::schema::v1::{

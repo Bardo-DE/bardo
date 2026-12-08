@@ -12,7 +12,6 @@
 use crate::fault::HostError;
 use crate::host::{Host, Session};
 use action_dbus::BusConnection;
-use action_dbus::callers::{SHELL, require};
 use agent_acp_dbus::{AGENT_NAME, AGENT_PATH};
 use agent_acp_host::{Event, TurnEnd};
 use agent_client_protocol::schema::v1::PermissionOptionId;
@@ -60,7 +59,7 @@ impl AgentObject {
     /// The unique name of the caller, when it is the shell.
     async fn shell(&self, header: &Header<'_>) -> fdo::Result<String> {
         let sender = header.sender().map(zbus::names::UniqueName::as_str);
-        require(&*self.host.callers, sender, &[SHELL]).await?;
+        self.host.require_shell(sender).await?;
         sender
             .map(str::to_owned)
             .ok_or_else(|| fdo::Error::AccessDenied("no sender".to_owned()))

@@ -53,6 +53,7 @@ mod performer;
 mod serve;
 mod session;
 mod spawn;
+mod state;
 mod terminals;
 mod workdir;
 
@@ -63,10 +64,10 @@ pub use files::{FileError, Files, MAX_READ, MAX_WRITE, OsFiles};
 pub use intents_court::IntentsCourt;
 pub use models::{ModelId, ModelIdError, Models};
 pub use performer::{Performer, UndoNote};
-pub use session::{AcpSession, Parts, Seams};
 pub use spawn::{
     AgentChild, FaultSource, LaunchPlan, SandboxStepError, SessionMeta, SignIn, SignInError, Spawn,
     SpawnError, Spawned,
 };
+pub use state::{AcpSession, Parts, Seams};
 pub use terminals::Terminals;
 pub use workdir::{Workdir, WorkdirError};

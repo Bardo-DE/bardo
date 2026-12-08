@@ -55,9 +55,10 @@ pub async fn run(
             }
             eprintln!("bardo-agent: {words}");
             match fault {
-                HostError::Usage | HostError::Off | HostError::NoAgentsFile(_) | HostError::Agents(_) => {
-                    ExitCode::from(2)
-                }
+                HostError::Usage
+                | HostError::Off
+                | HostError::NoAgentsFile(_)
+                | HostError::Agents(_) => ExitCode::from(2),
                 _ => ExitCode::FAILURE,
             }
         }

@@ -15,6 +15,7 @@ mod pane_view;
 mod setup;
 mod switch;
 mod sync_read;
+mod watch;
 
 pub(crate) use link::AccountLink;
 pub(crate) use pane_view::AccountsPane;

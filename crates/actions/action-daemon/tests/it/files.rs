@@ -1,31 +1,12 @@
 //! What the daemon reads and writes on disk: the person's consent file, the installed manifests
 //! and the environment that says where they are.
 
-use account_core::consent::{Decision, Grant, GrantScope, Usage};
-use account_core::{AppName, DataClass, GrantId};
+use account_core::AppName;
 use action_daemon::{FileGrants, Setup, load_manifests};
 use action_fake::check_grant_file_contract;
 use action_router::GrantStore;
-use permission_core::{ActionGrant, ActionGrantKey, GrantCaller, GrantTarget};
-use provenance::{ActionName, SpaceScope, UnixSeconds};
+use provenance::{SpaceScope, UnixSeconds};
 use std::path::{Path, PathBuf};
-
-fn grant(id: &str, action: &str, scope: GrantScope) -> ActionGrant {
-    Grant {
-        id: GrantId::parse(id).expect("id"),
-        key: ActionGrantKey {
-            caller: GrantCaller::Cli,
-            owner: AppName::parse("org.bardo.Mail").expect("app"),
-            target: GrantTarget::Action(ActionName::parse(action).expect("action")),
-            class: DataClass::Mail,
-            usage: Usage::Interactive,
-            space: SpaceScope::Any,
-        },
-        decision: Decision::Allow,
-        scope,
-        at: UnixSeconds(1),
-    }
-}
 
 fn write(dir: &Path, name: &str, text: &str) {
     let folder = dir.join("bardo/intents");

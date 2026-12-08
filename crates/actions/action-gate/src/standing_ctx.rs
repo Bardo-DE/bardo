@@ -91,7 +91,7 @@ impl StandingCtx {
     pub fn lifted(
         mut self,
         grants: &[StandingGrant],
-        approvals: &[CallFacts],
+        approved: &[CallFacts],
         decl: &ActionDecl,
         pending: Pending,
     ) -> (Pending, Self) {
@@ -109,7 +109,7 @@ impl StandingCtx {
         // once, unless the breaker says no (a yes is not a way round either). It is the person's
         // own answer to this call, so the call runs as it would on the sheet's yes.
         let open = !self.breaker_tripped;
-        match approvals.iter().find(|a| covers_approval(a, &self.facts)) {
+        match approved.iter().find(|a| covers_approval(a, &self.facts)) {
             Some(approval) if open => {
                 self.approved = Some(approval.clone());
                 (Pending::Run, self)

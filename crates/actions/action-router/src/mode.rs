@@ -27,9 +27,9 @@ impl<S: Seams> Router<S> {
         let mode = self.floor.clamp_mode(
             session
                 .and_then(|id| st.mode_of(id))
-                .unwrap_or_else(|| self.agent_config().start_mode),
+                .unwrap_or_else(|| self.agent_config().starts_in()),
         );
-        let rows = self.floor.clamp_rows(self.agent_config().rows.of(mode));
+        let rows = self.floor.clamp_rows(self.agent_config().rows_of(mode));
         (mode, rows)
     }
 }

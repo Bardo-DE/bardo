@@ -97,9 +97,9 @@ impl RouterState {
                 tracing::warn!(error = %error, "a minted session id is not a session id");
                 WireRefusal::Malformed
             })?;
-            let mut record = SessionRecord::new(actor.clone(), app, provenance::SpaceId::desktop());
             // A program that opened no session acts in one that starts in the start mode.
-            record.mode = start;
+            let record = SessionRecord::new(actor.clone(), app, provenance::SpaceId::desktop())
+                .starting_in(start);
             self.sessions.insert(session.clone(), record);
             self.implicit.insert(key, session.clone());
             session

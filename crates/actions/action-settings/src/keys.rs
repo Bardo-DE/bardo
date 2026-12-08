@@ -3,22 +3,7 @@
 //! tables to each other, so a row without a reader or a reader without a row fails.
 
 use crate::AgentSettings;
-use serde::Deserialize;
-use serde::de::value::{Error as DeError, StrDeserializer};
-use serde::de::{DeserializeOwned, IntoDeserializer};
 use settings_store::rules::{RuleKey, toggle, word};
-
-/// Reads `word` into `slot` by the type's serde name; whether it was one.
-fn parse_into<T: DeserializeOwned>(slot: &mut T, word: &str) -> bool {
-    let de: StrDeserializer<'_, DeError> = word.into_deserializer();
-    match <T as Deserialize<'_>>::deserialize(de) {
-        Ok(value) => {
-            *slot = value;
-            true
-        }
-        Err(_) => false,
-    }
-}
 
 /// The start mode and the six rows of the two modes.
 fn mode_keys() -> Vec<RuleKey<AgentSettings>> {
@@ -26,25 +11,25 @@ fn mode_keys() -> Vec<RuleKey<AgentSettings>> {
     let ask_or_runs: &[&str] = &["asks", "runs"];
     vec![
         word("agent.start_mode", &["auto", "manual"], |s, w| {
-            parse_into(&mut s.agent.start_mode, w)
+            s.agent.set_word("agent.start_mode", w)
         }),
         word("agent.auto.inside", inside, |s, w| {
-            parse_into(&mut s.agent.rows.auto.inside, w)
+            s.agent.set_word("agent.auto.inside", w)
         }),
         word("agent.auto.send", ask_or_runs, |s, w| {
-            parse_into(&mut s.agent.rows.auto.send, w)
+            s.agent.set_word("agent.auto.send", w)
         }),
         word("agent.auto.delete", ask_or_runs, |s, w| {
-            parse_into(&mut s.agent.rows.auto.delete, w)
+            s.agent.set_word("agent.auto.delete", w)
         }),
         word("agent.manual.inside", inside, |s, w| {
-            parse_into(&mut s.agent.rows.manual.inside, w)
+            s.agent.set_word("agent.manual.inside", w)
         }),
         word("agent.manual.send", ask_or_runs, |s, w| {
-            parse_into(&mut s.agent.rows.manual.send, w)
+            s.agent.set_word("agent.manual.send", w)
         }),
         word("agent.manual.delete", ask_or_runs, |s, w| {
-            parse_into(&mut s.agent.rows.manual.delete, w)
+            s.agent.set_word("agent.manual.delete", w)
         }),
     ]
 }

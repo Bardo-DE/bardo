@@ -25,6 +25,7 @@ use tokio::task::JoinHandle;
 use tokio::time::Instant;
 use zbus::Connection;
 
+use super::msg::Msg;
 use super::{acp, intents};
 use crate::assistant::AssistantLinks;
 use crate::deadline::{BUS_CALL, within};
@@ -52,14 +53,6 @@ impl Reach {
             home: env.dirs.home.clone(),
         }
     }
-}
-
-/// What the loop's tasks tell it.
-pub(super) enum Msg {
-    /// Something happened: step it.
-    Event(AssistantEvent),
-    /// The conversation's session is open: this is where prompts go.
-    Session(AgentSessionProxy<'static>),
 }
 
 /// The conversation's task and, once it is open, its session.

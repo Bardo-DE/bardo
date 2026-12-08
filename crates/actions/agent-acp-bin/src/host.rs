@@ -9,10 +9,9 @@ use crate::places::Places;
 use crate::provider::{PerformerProvider, Quiet};
 use action_client::DbusTransport;
 use action_dbus::BusConnection;
-use action_dbus::callers::Identity;
+use action_dbus::callers::{Identity, SHELL, require};
 use action_manifest::ValidManifest;
 use action_provider::serve_on_with;
-use action_settings::AgentSettings;
 use agent_acp_core::command_deadline::CommandDeadline;
 use agent_acp_host::{AcpSession, IntentsCourt, OsFiles, Parts, Performer, Seams, ToolsOffer};
 use agent_launch::dbus::DbusAccounts;
@@ -61,7 +60,7 @@ pub(crate) struct Host {
     tools: Option<ToolsOffer>,
     performer: Performer<OsFiles, Detected>,
     /// Who the callers table says is calling the host's objects.
-    pub(crate) callers: Arc<Identity>,
+    callers: Arc<Identity>,
 }
 
 impl Host {
@@ -73,10 +72,7 @@ impl Host {
     /// [`HostError`] when agents are switched off, a file is wrong, there is no sandbox, or the bus or
     /// the accounts service does not answer.
     pub(crate) async fn start(bus: BusConnection, places: &Places) -> Result<Self, HostError> {
-        let loaded = places
-            .locator()
-            .read(AgentSettings::default(), action_settings::read);
-        if !loaded.value.agents {
+        if !places.agent_settings().agents {
             return Err(HostError::Off);
         }
         let text = std::fs::read_to_string(places.config_dir().join("actions/agents.toml"))
@@ -162,6 +158,17 @@ impl Host {
             performer,
             callers,
         })
+    }
+
+    /// Whether the connection that sent a call is the shell: the only caller the host's objects
+    /// answer.
+    ///
+    /// # Errors
+    ///
+    /// `AccessDenied` when it is not.
+    pub(crate) async fn require_shell(&self, sender: Option<&str>) -> zbus::fdo::Result<()> {
+        require(&*self.callers, sender, &[SHELL]).await?;
+        Ok(())
     }
 
     /// The listed programs as `(id, name the person reads)`.

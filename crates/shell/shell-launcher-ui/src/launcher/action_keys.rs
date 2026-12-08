@@ -3,7 +3,7 @@
 //! A standard action shows the chord this desktop's keymap really binds it to (the UI kit's `Shortcut`
 //! is written in Mac terms and drawn through the keymap); the launcher's own actions show their
 //! default chord. The panel never reads a modifier to know which row action a key means: the keymap
-//! resolves the key to the action and the row that carries it runs (`pane_keys.rs`). Pure.
+//! resolves the key to the action and the row that carries it runs (`events.rs`). Pure.
 
 use keymap::Action;
 use shell_launcher::{ActionKeys, OwnAction};

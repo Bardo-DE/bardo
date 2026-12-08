@@ -21,13 +21,10 @@ impl<S: Seams> Router<S> {
                 .session
                 .as_ref()
                 .and_then(|s| st.sessions.get_mut(s))
-                .and_then(|r| {
-                    let at = r.approvals.iter().position(|a| a == approval)?;
-                    Some(r.approvals.remove(at))
-                })
+                .is_some_and(|r| r.spend_approval(approval))
         };
         spent
-            .map(|_| {
+            .then(|| {
                 self.seams.sink().append(AuditRecord::ApprovalUsed {
                     at: self.seams.clock().now(),
                     call: p.id,

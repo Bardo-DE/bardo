@@ -3,6 +3,7 @@
 //! Read once from the environment the program's `main` passes in, so nothing below `main` reads
 //! the environment.
 
+use action_settings::AgentSettings;
 use agent_launch::login::VisibleLogin;
 use agent_registry::dirs::AgentsDir;
 use base_xdg::Xdg;
@@ -71,10 +72,12 @@ impl Places {
         (*self.env)(name)
     }
 
-    /// The settings locator.
+    /// The actions settings, read from the configuration directories.
     #[must_use]
-    pub fn locator(&self) -> &Locator {
-        &self.locator
+    pub fn agent_settings(&self) -> AgentSettings {
+        self.locator
+            .read(AgentSettings::default(), action_settings::read)
+            .value
     }
 
     /// The first configuration directory (the person's own).

@@ -4,10 +4,7 @@
 use crate::router::Router;
 use crate::seams::Seams;
 use action_context::labels::absorb;
-use action_context::session::{SessionEffect, SessionEvent};
-use action_core::{
-    AuditRecord, CallEnd, CallRefusal, DecidedBy, EventSink, Outcome, Undoable, note,
-};
+use action_core::{AuditRecord, CallEnd, CallRefusal, DecidedBy, EventSink, Outcome, Undoable};
 use action_gate::driven::{Driven, decision_of};
 use action_gate::prepared::{Early, Prepared};
 use base_time::Clock as _;
@@ -34,19 +31,7 @@ impl<S: Seams> Router<S> {
             let tripped = {
                 let mut st = self.locked();
                 st.sessions.get_mut(session).and_then(|record| {
-                    let mut tripped = None;
-                    if let Some(mark) = mark {
-                        let (next, trip) =
-                            note(std::mem::take(&mut record.breaker), mark, &breaker);
-                        record.breaker = next;
-                        if let Some(trip) = trip {
-                            let effects = record.apply(SessionEvent::BreakerTrip(trip));
-                            tripped = effects.into_iter().find_map(|e| match e {
-                                SessionEffect::EmitBreakerTripped(t) => Some(t),
-                                _ => None,
-                            });
-                        }
-                    }
+                    let tripped = mark.and_then(|mark| record.note_decision(mark, &breaker));
                     if let Some(value) = driven.outcome.as_ref().and_then(|o| o.value.as_ref()) {
                         absorb(record, &value.label);
                         self.taint.absorb(session, &value.label);
@@ -56,7 +41,7 @@ impl<S: Seams> Router<S> {
                     if matches!(driven.end, CallEnd::Done)
                         && let Some(held) = p.standing.as_ref().and_then(|s| approves(&s.facts))
                     {
-                        record.approvals.push(held);
+                        record.approve(held);
                     }
                     tripped
                 })

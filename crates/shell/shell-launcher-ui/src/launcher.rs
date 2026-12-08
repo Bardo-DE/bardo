@@ -11,7 +11,6 @@
 
 pub mod action_keys;
 pub mod activate;
-pub mod assistant;
 pub mod entries;
 pub mod groups;
 pub mod hit;
@@ -33,7 +32,6 @@ mod contact;
 mod events;
 mod follow;
 mod layer;
-mod pane_keys;
 pub(crate) mod panel;
 mod picking;
 mod run;

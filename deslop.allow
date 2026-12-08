@@ -14,20 +14,10 @@ module-cycle account_keyring_chunked::credential,account_keyring_chunked::store
 module-cycle account_provider::spec::auth,account_provider::spec::issuer
 module-cycle account_settings::accounts,account_settings::ai_rows,account_settings::identity_rows,account_settings::rows
 module-cycle account_sheet::fields,account_sheet::manual,account_sheet::progress,account_sheet::view
-module-cycle action_cli::args,action_cli::exec,action_cli::sessions
 module-cycle action_client::awaiting,action_client::bus,action_client::intents,action_client::transport,action_client::watch,action_client::watch_bus,action_client::watch_in_process
-module-cycle action_context::asks,action_context::state,action_context::tasks
-module-cycle action_core::brief,action_core::call,action_core::confirm
-module-cycle action_core::budget,action_core::spend
-module-cycle action_core::planner,action_core::reader,action_core::roster
 module-cycle action_daemon::reach,action_daemon::signals
-module-cycle action_dbus::agent_host,action_dbus::answer,action_dbus::checkpoint,action_dbus::companion,action_dbus::confirm,action_dbus::context,action_dbus::control,action_dbus::gate,action_dbus::helpers,action_dbus::helpers2,action_dbus::index,action_dbus::introspect,action_dbus::message,action_dbus::provider,action_dbus::reader,action_dbus::registry,action_dbus::request,action_dbus::run,action_dbus::search,action_dbus::session,action_dbus::terminals
-module-cycle action_router::assess,action_router::brief,action_router::checkpoint_read,action_router::checkpoint_restore,action_router::checkpoint_turn,action_router::control,action_router::conversation,action_router::dryrun,action_router::durable,action_router::filled,action_router::finish,action_router::gatecheck,action_router::handover,action_router::limits,action_router::messaging,action_router::mode,action_router::notes,action_router::opening,action_router::perform,action_router::perform_call,action_router::perform_sheet,action_router::policy,action_router::prepare,action_router::reading,action_router::recall,action_router::related,action_router::restore,action_router::router,action_router::search,action_router::standing,action_router::stored,action_router::terminal,action_router::turn_running,action_router::watched
-module-cycle agent_acp_bin::agent::host,agent_acp_bin::agent::live
-module-cycle agent_acp_host::backend,agent_acp_host::handlers,agent_acp_host::handshake,agent_acp_host::serve
 module-cycle agent_install::install,agent_install::uv
 module-cycle agent_launch::config,agent_launch::reach
-module-cycle agent_session::backend,agent_session::desk
 module-cycle anyview_archive::extract,anyview_archive::list,anyview_archive::sevenz
 module-cycle anyview_core::action::reach,anyview_core::action::spec
 module-cycle anyview_core::peek::budget,anyview_core::peek::deadline
@@ -104,7 +94,6 @@ module-cycle mouse_gestures_core::action,mouse_gestures_core::config,mouse_gestu
 module-cycle mouse_gestures_daemon::daemon::hidraw,mouse_gestures_daemon::daemon::source
 module-cycle permission_core::agent_app,permission_core::standing_match
 module-cycle permission_core::limit,permission_core::standing
-module-cycle permission_core::pattern,permission_core::policy_change,permission_core::reach_menu,permission_core::task_policy
 module-cycle permission_policy::layered,permission_policy::layers,permission_policy::pdp
 module-cycle plugin_host::discover::scan,plugin_host::discover::search
 module-cycle portal_daemon::access,portal_daemon::app_proof,portal_daemon::chooser,portal_daemon::inhibit,portal_daemon::link,portal_daemon::names,portal_daemon::peers,portal_daemon::remote_desktop,portal_daemon::response,portal_daemon::screencast,portal_daemon::shell,portal_daemon::table
@@ -116,7 +105,6 @@ module-cycle sandbox_core::agent,sandbox_core::enter
 module-cycle settings_app_intents::application,settings_app_intents::serve
 module-cycle settings_app_model::accounts::grant,settings_app_model::accounts::model,settings_app_model::accounts::module,settings_app_model::accounts::pane,settings_app_model::accounts::rows,settings_app_model::accounts::sign_in_client
 module-cycle settings_app_model::catalogue,settings_app_model::page,settings_app_model::page_kind,settings_app_model::page_traits,settings_app_model::sidebar_group
-module-cycle settings_app_model::spaces::removal,settings_app_model::spaces::step
 module-cycle settings_app_model::updates::limits,settings_app_model::updates::model
 module-cycle settings_app_model::wifi::join,settings_app_model::wifi::model
 module-cycle settings_app_ui::hot_corners::ask,settings_app_ui::hot_corners::cell,settings_app_ui::hot_corners::sheet
@@ -220,7 +208,6 @@ tangle account_keyring_chunked::credential::ChunkedCredential,account_keyring_ch
 tangle account_provider::spec::auth::Issuer,account_provider::spec::issuer::TABLE
 tangle account_service_accounts::Accounts,account_service_accounts::add_flow::Add,account_service_accounts::add_flow::EditServers,account_service_accounts::add_flow::Extend,account_service_accounts::add_flow::Job,account_service_accounts::add_flow::Reauthenticate,account_service_accounts::add_flow::RunOf,account_service_accounts::add_flow::finish
 tangle action_manifest::manifest::Manifest,action_manifest::validate::ValidManifest,action_manifest::validate::check_opens,action_manifest::validate::validate,action_manifest::validate::with_related
-tangle action_router::checkpoint_turn::Stepping,action_router::router::Router
 tangle anyview_core::peek::budget::PeekBudget,anyview_core::peek::deadline::Deadline
 tangle anyview_core::units::media::Volume,anyview_core::units::ratio::Percent,anyview_core::units::ratio::Quality
 tangle anyview_image::edit::adjust::adjusted,anyview_image::edit::adjust::turned_only,anyview_image::edit::edited
@@ -291,6 +278,11 @@ tangle ui_style::kit::kits::Kits,ui_style::kit::model::Kit,ui_style::kit::model:
 tangle ui_style::space::list::wire::clamp_look,ui_style::space::look::SpaceLook
 tangle ui_style::tokens::accent_band::derive::roles_around,ui_style::tokens::accent_band::derive::system_roles,ui_style::tokens::accent_band::grounds::card_grounds,ui_style::tokens::accent_band::grounds::card_ink,ui_style::tokens::accent_band::text_grounds::text_grounds,ui_style::tokens::accent_table::accent_in,ui_style::tokens::accent_table::accent_of,ui_style::tokens::colour::ColourToken,ui_style::tokens::colour::colour_css
 tangle updater_daemon::service::engine::Engine,updater_daemon::service::object::Updates
+# The caller table row is the stored and shipped row format (serde); the table reads its fields.
+field-leak account_callers::CallerRow::app
+field-leak account_callers::CallerRow::name
+field-leak account_callers::CallerRow::role
+field-leak account_callers::CallerRow::unit
 field-leak account_capability::agent::AgentCap::program
 field-leak account_capability::agent::AgentCap::protocols
 field-leak account_client_dbus::credential::ProcessCredential::id
@@ -317,7 +309,6 @@ field-leak account_fake_servers::tailscale::FakePeer::addresses
 field-leak account_family_oauth::oauth::env::OAuthEnv::http
 field-leak account_family_oauth::oauth::session::OAuthSession::env
 field-leak account_family_oauth::oauth::session::OAuthSession::spec
-field-leak account_match::need::ai::LlmNeed::features
 field-leak account_oauth::exchange::TokenResponse::access_token
 field-leak account_oauth::exchange::TokenResponse::refresh_token
 field-leak account_provider::spec::ProviderSpec::ai
@@ -340,26 +331,15 @@ field-leak account_service_core::ctx::Ctx::sheets
 field-leak account_service_core::flight::Flight::gate
 field-leak action_context::state::RouterState::asks
 field-leak action_context::state::RouterState::implicit
-field-leak action_context::state::RouterState::inboxes
 field-leak action_context::state::RouterState::index
 field-leak action_context::state::RouterState::journal
 field-leak action_context::state::RouterState::kill
-field-leak action_context::state::RouterState::lanes
 field-leak action_context::state::RouterState::pending
 field-leak action_context::state::RouterState::registry
-field-leak action_context::state::RouterState::running
 field-leak action_context::state::RouterState::sessions
 field-leak action_context::state::RouterState::shadow
 field-leak action_context::state::RouterState::shipped
-field-leak action_context::state::RouterState::skills
-field-leak action_context::state::RouterState::stepping
-field-leak action_context::state::RouterState::tasks
-field-leak action_daemon::config::ActiondConfig::reviewers
 field-leak action_daemon::daemon::Duties::set
-field-leak action_fake::seams::FakeLink::companion
-field-leak action_fake::seams::FakeLink::files
-field-leak action_fake::seams::FakeLink::mail
-field-leak action_fake::seams::FakeLink::window
 field-leak action_gate::standing_ctx::StandingCtx::applied
 field-leak action_gate::standing_ctx::StandingCtx::approved
 field-leak action_gate::standing_ctx::StandingCtx::facts
@@ -373,14 +353,8 @@ field-leak action_manifest::manifest::Manifest::visibility
 field-leak action_router::router::Router::floor
 field-leak action_router::router::Router::seams
 field-leak action_router::router::Router::state
-field-leak agent_acp_bin::agent::live::Live::agents
-field-leak agent_acp_bin::agent::live::Live::places
-field-leak agent_acp_bin::agent::places::Places::locator
-field-leak agent_acp_bin::agent::serve::Service::caller
 field-leak agent_acp_host::edge::serve::ToolsEdge::bind
 field-leak agent_acp_host::edge::serve::ToolsEdge::token
-field-leak agent_acp_host::host::AgentHost::backend
-field-leak agent_acp_host::models::Models::available
 field-leak agent_acp_host::models::Models::current
 field-leak agent_acp_host::terminals::Terminals::deadline
 field-leak anyview_core::source::input::Input::bytes
@@ -461,7 +435,6 @@ field-leak compositor_testclient::manage::output_management::Roster::answers
 field-leak compositor_testclient::manage::output_management::Roster::heads
 field-leak compositor_testclient::seat::pointer::Pointer::device
 field-leak compositor_testclient::seat::pointer::Pointer::seat
-field-leak compositor_testclient::session::Session::client
 field-leak compositor_testclient::surface::popup::Popup::log
 field-leak compositor_testclient::surface::popup::Popup::surface
 field-leak compositor_testclient::surface::toplevel::WmBase::base
@@ -696,7 +669,6 @@ field-leak shell_services::desktop_wl::bardo::arm::BardoArm::desktop
 field-leak shell_services::env::buses::Bus::route
 field-leak shell_services::machine::Machine::state
 field-leak shell_services::polkit_agent::backend::live::Live::replies
-field-leak shell_testkit::Manager::blocked
 field-leak shell_ui_kit::harness::surface::SurfaceHarness::harness
 field-leak shell_ui_kit::links::display_trial::DisplayTrialLink::sheets
 field-leak shell_ui_kit::links::edge::EdgeFeed::full_screen
@@ -727,9 +699,6 @@ field-leak sync_storage::drive::files::LiveDrive::path
 field-leak sync_xdg::Paths::callers_system
 field-leak sync_xdg::Paths::cloud
 field-leak sync_xdg::Paths::mirrors
-field-leak tailscale_types::status::Status::me
-field-leak tailscale_types::status::Status::peers
-field-leak tailscale_types::whois::WhoIs::node
 field-leak ui_blitz::clipboard::System::shell
 field-leak ui_blitz::pdf_thumb::cache::Cache::pages
 field-leak ui_blitz::phase::book::Book::carets
@@ -786,19 +755,14 @@ shallow-module account_core::endpoint
 shallow-module account_fake_servers::http
 shallow-module account_family_kit
 shallow-module account_generic_proto
-shallow-module account_match
-shallow-module account_match::need
 shallow-module account_provider
 shallow-module account_provider::spec
 shallow-module account_service
 shallow-module account_service_core
 shallow-module action_context
-shallow-module action_core
 shallow-module action_gate
-shallow-module action_vocab
 shallow-module agent_acp_core
 shallow-module agent_registry
-shallow-module agent_session
 shallow-module base_ids
 shallow-module base_machine
 shallow-module base_machine::time
@@ -837,11 +801,8 @@ shallow-module layer_shell_host::input::pointer
 shallow-module layer_shell_host::scroll::surface
 shallow-module layer_shell_host::stats
 shallow-module layer_shell_types
-shallow-module permission_core
 shallow-module portal_core
-shallow-module provenance
 shallow-module settings_app_link
-shallow-module settings_app_link::bus
 shallow-module settings_app_model::bluetooth
 shallow-module settings_app_model::displays
 shallow-module settings_app_model::hot_corners
@@ -849,6 +810,8 @@ shallow-module settings_app_model::wifi
 shallow-module settings_app_system::bus
 shallow-module settings_app_ui::copy
 shallow-module settings_store_fs
+# One export per start-up task of the daemon (store, watches, focus task, styles): a flat list the run loop reads, not one concept.
+shallow-module shell_app::daemon::settings
 shallow-module shell_launcher
 shallow-module shell_launcher::rank
 shallow-module shell_model::accounts
@@ -858,8 +821,9 @@ shallow-module shell_model::key_remap
 shallow-module shell_model::launch
 shallow-module shell_model::night_shift
 shallow-module shell_model::session
-shallow-module shell_model::windows
 shallow-module shell_services::env
+# The shell kit is the vocabulary the surfaces share (links, feeds, the Surface trait, hooks): many small types is its job.
+shallow-module shell_ui_kit
 shallow-module shell_ui_kit::harness::fake
 shallow-module shell_ui_kit::hooks
 shallow-module shell_ui_kit::links
@@ -896,19 +860,13 @@ wide-directory crates/accounts/account-proxy/src/
 wide-directory crates/accounts/account-service-accounts/src/
 wide-directory crates/accounts/account-sheet/src/
 wide-directory crates/actions/
-wide-directory crates/actions/action-cli/src/
-wide-directory crates/actions/action-cli/tests/it/
-wide-directory crates/actions/action-context/src/
-wide-directory crates/actions/action-core/src/
 wide-directory crates/actions/action-daemon/src/
 wide-directory crates/actions/action-daemon/tests/it/
 wide-directory crates/actions/action-dbus/src/
 wide-directory crates/actions/action-gate/src/
 wide-directory crates/actions/action-router/src/
 wide-directory crates/actions/action-router/tests/it/
-wide-directory crates/actions/agent-acp-bin/src/agent/
 wide-directory crates/actions/agent-acp-host/src/
-wide-directory crates/actions/agent-acp-host/tests/it/client/
 wide-directory crates/actions/agent-launch/src/
 wide-directory crates/actions/permission-core/src/
 wide-directory crates/anyview/crates/anyview-core/src/
@@ -958,11 +916,9 @@ wide-directory crates/layer-shell/layer-shell-host/src/ctx/
 wide-directory crates/layer-shell/layer-shell-host/src/handlers/
 wide-directory crates/layer-shell/layer-shell-types/src/
 wide-directory crates/portal/portal-daemon/src/
-wide-directory crates/portal/portal-daemon/tests/it/
 wide-directory crates/sandbox/sandbox-core/src/
 wide-directory crates/settings-app/settings-app-client/src/
 wide-directory crates/settings-app/settings-app-files/src/
-wide-directory crates/settings-app/settings-app-files/tests/it/
 wide-directory crates/settings-app/settings-app-link/src/
 wide-directory crates/settings-app/settings-app-model/src/
 wide-directory crates/settings-app/settings-app-model/src/accounts/
@@ -970,7 +926,6 @@ wide-directory crates/settings-app/settings-app-system/src/
 wide-directory crates/settings-app/settings-app-ui/src/
 wide-directory crates/settings-app/settings-app-ui/src/copy/
 wide-directory crates/settings-app/settings-app-ui/tests/it/
-wide-directory crates/settings-app/settings-app-ui/tests/it/support/
 wide-directory crates/settings/settings-types/src/schema/
 wide-directory crates/shell/
 wide-directory crates/shell/shell-app/src/
@@ -982,7 +937,6 @@ wide-directory crates/shell/shell-dock/src/dock/
 wide-directory crates/shell/shell-kit/src/
 wide-directory crates/shell/shell-kit/tests/it/
 wide-directory crates/shell/shell-launcher-ui/src/launcher/
-wide-directory crates/shell/shell-launcher-ui/tests/it/
 wide-directory crates/shell/shell-launcher/src/
 wide-directory crates/shell/shell-model/src/
 wide-directory crates/shell/shell-model/src/desktop/
@@ -1037,3 +991,9 @@ wide-directory crates/wayland/desktop-client/src/
 wide-directory crates/wayland/desktop-client/src/client/
 wide-directory xtask/src/tasks/
 long-file xtask/src/tasks/layers.rs
+
+field-leak compositor_testclient::session::Session::client
+field-leak shell_testkit::Manager::blocked
+module-cycle action_context::asks,action_context::state
+module-cycle action_dbus::confirm,action_dbus::context,action_dbus::control,action_dbus::index,action_dbus::introspect,action_dbus::provider,action_dbus::registry,action_dbus::request,action_dbus::run,action_dbus::search
+module-cycle action_router::assess,action_router::control,action_router::dryrun,action_router::finish,action_router::limits,action_router::mode,action_router::perform,action_router::perform_call,action_router::perform_sheet,action_router::prepare,action_router::related,action_router::router,action_router::search,action_router::standing,action_router::terminal

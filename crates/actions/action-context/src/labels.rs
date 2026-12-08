@@ -3,7 +3,6 @@
 //! An agent never vouches for what it passes: what a caller supplies earns the label its voice
 //! earns.
 
-use crate::session::SessionEvent;
 use crate::state::SessionRecord;
 use account_core::AppName;
 use action_core::ArgFault;
@@ -193,13 +192,10 @@ pub fn args_confidentiality(args: &Args) -> Confidentiality {
 /// Takes `label` into the session: what it now has seen can only grow, and a plain untrusted
 /// reveal taints it for good.
 pub fn absorb(session: &mut SessionRecord, label: &Label) {
-    if label.integrity == Integrity::Untrusted {
-        session.saw.untrusted = true;
-        session.apply(SessionEvent::UntrustedReveal);
-    }
-    if private(&label.confidentiality) {
-        session.saw.private = true;
-    }
+    session.saw_more(
+        label.integrity == Integrity::Untrusted,
+        private(&label.confidentiality),
+    );
 }
 
 #[cfg(test)]

@@ -12,7 +12,7 @@ use shell_model::assistant::{AssistantEvent, Opener, openers_of};
 use tokio::sync::mpsc::UnboundedSender;
 use zbus::Connection;
 
-use super::run::Msg;
+use super::msg::Msg;
 use crate::call_error::CallError;
 use crate::stream::next;
 
