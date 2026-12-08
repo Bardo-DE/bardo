@@ -560,10 +560,8 @@ anyrender_vello_gpu = "0.12"
 apple-native-keyring-store = "1"
 arboard = { version = "3.6", default-features = false }
 async-trait = "0.1"
-atspi = { version = "0.30", default-features = false }
 base64 = "0.23"
 bitflags = "2"
-blake3 = "1"
 blitz-dom = { git = "https://github.com/Bardo-DE/blitz", rev = "dffe9454b2e7dad22b381bfdc1c333e21f1565ee", default-features = false }
 blitz-html = { git = "https://github.com/Bardo-DE/blitz", rev = "dffe9454b2e7dad22b381bfdc1c333e21f1565ee" }
 blitz-paint = { git = "https://github.com/Bardo-DE/blitz", rev = "dffe9454b2e7dad22b381bfdc1c333e21f1565ee" }
@@ -575,7 +573,6 @@ calloop = "0.14"
 calloop-wayland-source = "0.4"
 cargo_metadata = "0.23"
 cedar-policy = "4.13"
-chacha20poly1305 = "0.10"
 chardetng = "1"
 clap = { version = "4", default-features = false }
 const-hex = "1.19"
@@ -594,7 +591,6 @@ dioxus-ssr = "0.8.0-alpha.3"
 dirs = "6"
 emojis = "0.9"
 encoding_rs = "0.8"
-fast_image_resize = "6.1.0"
 fend-core = "1.5.8"
 flate2 = { version = "1.1.10", default-features = false }
 fnv = "1"
@@ -630,7 +626,6 @@ keyring-core = "1"
 landlock = "0.4"
 lexopt = "0.3"
 libc = "0.2"
-libfuzzer-sys = "0.4"
 libpulse-binding = "2.30"
 listenfd = "1"
 log = "0.4"
@@ -670,7 +665,6 @@ quote = "1"
 rangemap = "1.8"
 ravif = { version = "0.13", default-features = false }
 raw-window-handle = "0.6"
-rcgen = { version = "0.13", default-features = false }
 regex = { version = "1", default-features = false }
 reis = "0.7"
 reqwest = { version = "0.13", default-features = false }
@@ -712,7 +706,6 @@ toml_edit = "0.25"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false }
 trash = "5"
-ulid = { version = "3", default-features = false }
 unicode-segmentation = "1"
 upower_dbus = { git = "https://github.com/pop-os/dbus-settings-bindings", rev = "eed01dd3609e90e3c8cd043656734c500956c793" }
 url = "2.5"

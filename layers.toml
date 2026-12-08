@@ -3275,17 +3275,58 @@ why = "the crate's direct dependencies on workspace crates are exactly the ones 
 [[edges]]
 crate = "shell-services"
 features = "all"
-exactly = ["account-client", "account-client-dbus", "account-core", "account-dbus",
-  "account-sheet", "account-wire", "action-client", "action-core",
-  "action-dbus", "action-manifest", "action-provider", "agent-acp-dbus", "action-vocab", "action-wire",
-  "anyview-core", "anyview-platform", "base-clock", "base-fs", "base-ids", "base-machine",
-  "base-secret", "base-time", "base-words", "bluez-proxy", "caller-identity-dbus",
-  "caller-identity-dev", "caller-roles", "compositor-dbus",
-  "dbus-kit", "desktop-client",
-  "desktop-protocols", "http-core", "http-reqwest", "key-remap-proto", "networkmanager-proxy",
-  "outputs-dbus", "peers-callers", "permission-core", "portal-dbus", "provenance",
-  "settings-store", "settings-store-fs", "settings-types", "shell-dbus", "shell-desktop-fs",
-  "shell-launcher", "shell-model", "sync-bus", "ui-core", "xdg-core", "xdg-fs"]
+exactly = [
+  "account-client",
+  "account-client-dbus",
+  "account-core",
+  "account-dbus",
+  "account-sheet",
+  "account-wire",
+  "action-client",
+  "action-core",
+  "action-dbus",
+  "action-manifest",
+  "action-provider",
+  "action-vocab",
+  "action-wire",
+  "agent-acp-dbus",
+  "anyview-core",
+  "anyview-platform",
+  "base-clock",
+  "base-fs",
+  "base-ids",
+  "base-machine",
+  "base-secret",
+  "base-time",
+  "base-words",
+  "bluez-proxy",
+  "caller-identity-dbus",
+  "caller-identity-dev",
+  "caller-roles",
+  "compositor-dbus",
+  "dbus-kit",
+  "desktop-client",
+  "desktop-protocols",
+  "http-core",
+  "http-reqwest",
+  "key-remap-proto",
+  "networkmanager-proxy",
+  "outputs-dbus",
+  "peers-callers",
+  "permission-core",
+  "portal-dbus",
+  "provenance",
+  "settings-store",
+  "settings-store-fs",
+  "settings-types",
+  "shell-dbus",
+  "shell-desktop-fs",
+  "shell-launcher",
+  "shell-model",
+  "sync-bus",
+  "xdg-core",
+  "xdg-fs",
+]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
@@ -3297,19 +3338,18 @@ exactly = [
     "action-vocab",
     "anyview-core",
     "anyview-store",
+    "base-clock",
     "base-fs",
     "base-time",
     "base-words",
     "file-types",
     "http-reqwest",
-    "permission-core",
     "provenance",
     "settings-types",
     "shell-launcher",
     "shell-model",
     "shell-services",
     "ui-core",
-    "base-clock",
 ]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
@@ -3317,21 +3357,18 @@ why = "the crate's direct dependencies on workspace crates are exactly the ones 
 crate = "shell-ui-kit"
 features = "all"
 exactly = [
-    "appearance-settings",
-    "account-capability",
     "account-core",
-    "action-core",
-    "action-manifest",
-    "action-vocab",
+    "appearance-settings",
+    "base-clock",
     "base-fs",
-    "base-machine", "base-words",
+    "base-machine",
+    "base-time",
+    "base-words",
     "base-xdg",
     "key-remap-client",
     "keymap",
     "layer-shell-hooks",
     "layer-shell-types",
-    "permission-core",
-    "provenance",
     "settings-store-fs",
     "settings-types",
     "shell-desktop-fs",
@@ -3345,8 +3382,6 @@ exactly = [
     "ui-harness",
     "ui-host-hooks",
     "ui-settings",
-    "base-clock",
-    "base-time",
 ]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
@@ -3368,28 +3403,25 @@ why = "the crate's direct dependencies on workspace crates are exactly the ones 
 crate = "shell-launcher-ui"
 features = "all"
 exactly = [
-    "action-core",
     "action-vocab",
     "anyview-core",
     "anyview-fs",
     "anyview-image",
     "anyview-peek",
     "anyview-platform",
-    "base-machine", "base-time",
+    "base-clock",
+    "base-machine",
+    "base-time",
     "base-xdg",
     "keymap",
     "layer-shell-hooks",
     "layer-shell-types",
-    "permission-core",
-    "provenance",
     "shell-kit",
     "shell-launcher",
     "shell-model",
     "shell-settings",
     "shell-ui-kit",
-    "ui-behaviour",
     "ui-components",
-    "base-clock",
 ]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
@@ -4756,24 +4788,11 @@ why = "the removed compositor stack and its maker's crates are never a dependenc
 # They are reported but do not fail the check; a name that matches no finding fails it, so the list only
 # shrinks. Removing them is refactor work (plan phases 3 onwards).
 
-[[known]]
-findings = [
-  "layers.toml action-client reaches toml:",
-  "layers.toml action-core reaches toml:",
-  "layers.toml action-procroot reaches toml:",
-  "layers.toml action-provider reaches toml:",
-  "layers.toml action-tools reaches toml:",
-  "layers.toml action-wire reaches toml:",
-  "layers.toml agent-acp-core reaches toml:",
-  "layers.toml permission-policy reaches toml:",
-]
-why = "the pure and client crates reach toml through a crate below them that parses a file itself; moving the parse to an edge crate removes these"
 
 [[known]]
 findings = [
   "layers.toml action-mcp reaches notify:",
   "layers.toml agent-acp-bin reaches notify:",
-  "layers.toml agent-launch reaches notify:",
 ]
 why = "notify (file watches) comes in through settings-store-fs: the actions edges take the watched settings store; a watch seam they are given removes these"
 
