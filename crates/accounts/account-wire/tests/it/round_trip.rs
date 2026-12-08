@@ -66,14 +66,14 @@ fn every_request_and_reply_round_trips() {
     let requests = [
         AccountsRequest::Choose {
             need: need.clone(),
-            class: DataClass::Photos,
+            class: DataClass::Files,
             usage: Usage::Interactive,
             window: window.clone(),
             account: None,
         },
         AccountsRequest::Choose {
             need,
-            class: DataClass::Photos,
+            class: DataClass::Files,
             usage: Usage::Interactive,
             window: ParentWindow::Unparented,
             account: Some(AccountId::parse("b").expect("id")),

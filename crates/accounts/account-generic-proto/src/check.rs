@@ -7,9 +7,9 @@ use account_core::{Credential, EndpointProtocol, Reach, RelayAuth, RelayPlan, Se
 /// The endpoint the account reads mail from.
 #[must_use]
 pub fn incoming(endpoints: &[ServiceEndpoint]) -> Option<&ServiceEndpoint> {
-    endpoints.iter().find(|e| {
-        matches!(e.protocol(), Some(EndpointProtocol::Imap))
-    })
+    endpoints
+        .iter()
+        .find(|e| matches!(e.protocol(), Some(EndpointProtocol::Imap)))
 }
 
 /// The relay plan that tries `credential` at the first incoming mail server of `endpoints`.

@@ -106,7 +106,6 @@ pub(super) fn waiting_on(row: Option<&ProviderRow>) -> WorkingFor {
 pub(super) fn request_phrase(kind: CapabilityKind, class: DataClass, usage: Usage) -> String {
     let what = match (kind, class) {
         (CapabilityKind::Storage, DataClass::AppOwn) => "keep its data in your files",
-        (CapabilityKind::Photos, DataClass::AppOwn) => "keep its library in your photos",
         (CapabilityKind::Identity, _) => "know who you are",
         (CapabilityKind::Mail, _) => "use your email",
         (CapabilityKind::Calendar, _) => "use your calendars",
@@ -114,7 +113,6 @@ pub(super) fn request_phrase(kind: CapabilityKind, class: DataClass, usage: Usag
         (CapabilityKind::Tasks, _) => "use your tasks",
         (CapabilityKind::Notes, _) => "use your notes",
         (CapabilityKind::Storage, _) => "use your files",
-        (CapabilityKind::Photos, _) => "use your photos",
         (CapabilityKind::Llm, _) => "use an AI model",
         (CapabilityKind::KeyValue, _) => "keep small settings in sync",
         (CapabilityKind::Push, _) => "send you notifications",
@@ -129,8 +127,6 @@ pub(super) fn request_phrase(kind: CapabilityKind, class: DataClass, usage: Usag
 /// The review's secondary line for a service the provider offers but limits.
 pub(super) fn limit_of(reason: LimitReason) -> Limitation {
     match reason {
-        LimitReason::AppendOnly => Limitation::AppendOnly,
-        LimitReason::PickerOnly => Limitation::PickerOnly,
         LimitReason::AppFolderOnly => Limitation::AppFolderOnly,
         LimitReason::ProviderOffersNone => Limitation::ProviderOffersNone,
     }
@@ -209,7 +205,6 @@ pub(super) fn service_of(key: &str) -> Option<CapabilityKind> {
 pub(super) fn choice_label(slug: &str) -> &str {
     match slug {
         "imap" => "Most servers (IMAP)",
-        "pop3" => "Older servers (POP)",
         "jmap" => "Newer servers (JMAP)",
         "tls" => "Secure from the start (SSL/TLS)",
         "starttls" => "Secure after connecting (STARTTLS)",
@@ -220,13 +215,11 @@ pub(super) fn choice_label(slug: &str) -> &str {
 /// The port a server usually listens on, the hint in an empty port entry. The accounts service keeps its own
 /// table private (`usual_port` in `account-core/src/sheet/manual.rs`); this one repeats it, and
 /// a test pins the two together through `refit`'s prefill: outgoing 465 for TLS and 587 for
-/// STARTTLS; POP3 995 for TLS and 110 for STARTTLS; IMAP (and JMAP, which has no port) 993 and 143.
+/// STARTTLS; IMAP (and JMAP, which has no port) 993 and 143.
 pub(super) fn usual_port(protocol: &str, outgoing: bool, security: &str) -> u16 {
     match (outgoing, protocol, security) {
         (true, _, "tls") => 465,
         (true, _, _) => 587,
-        (false, "pop3", "tls") => 995,
-        (false, "pop3", _) => 110,
         (false, _, "tls") => 993,
         (false, _, _) => 143,
     }

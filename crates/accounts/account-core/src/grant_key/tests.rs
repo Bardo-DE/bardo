@@ -13,7 +13,7 @@ fn key(app: &str, usage: Usage) -> GrantKey {
         },
         account: AccountId::parse("cloud").expect("account id"),
         kind: CapabilityKind::Storage,
-        class: DataClass::Photos,
+        class: DataClass::Files,
         usage,
         space: SpaceScope::Any,
         reach: account_capability::StorageScope::AppFolder,

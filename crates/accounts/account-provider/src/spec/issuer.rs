@@ -407,14 +407,7 @@ mod tests {
         assert!(
             !google
                 .sign_in_scopes(
-                    &[
-                        K::Mail,
-                        K::Calendar,
-                        K::Contacts,
-                        K::Tasks,
-                        K::Storage,
-                        K::Photos
-                    ],
+                    &[K::Mail, K::Calendar, K::Contacts, K::Tasks, K::Storage],
                     true
                 )
                 .contains(&"https://www.googleapis.com/auth/drive".to_owned())
@@ -447,16 +440,6 @@ mod tests {
                 K::Storage,
                 Family::GoogleDrive,
                 &["https://www.googleapis.com/auth/drive.appdata"],
-            ),
-            (
-                K::Photos,
-                Family::GooglePhotosUpload,
-                &["https://www.googleapis.com/auth/photoslibrary.appendonly"],
-            ),
-            (
-                K::Photos,
-                Family::GooglePhotosPicker,
-                &["https://www.googleapis.com/auth/photospicker.mediaitems.readonly"],
             ),
             (K::Mail, Family::Imap, &[MAIL]),
             (K::Mail, Family::Smtp, &[MAIL]),
@@ -500,18 +483,11 @@ mod tests {
         );
         assert_eq!(class("https://mail.google.com/"), ScopeClass::Restricted);
         assert_eq!(class("something-new"), ScopeClass::Restricted);
-        let restricted: Vec<&str> = [
-            K::Mail,
-            K::Calendar,
-            K::Contacts,
-            K::Tasks,
-            K::Storage,
-            K::Photos,
-        ]
-        .into_iter()
-        .flat_map(|k| data.kind_scopes(k))
-        .filter(|s| class(s) == ScopeClass::Restricted)
-        .collect();
+        let restricted: Vec<&str> = [K::Mail, K::Calendar, K::Contacts, K::Tasks, K::Storage]
+            .into_iter()
+            .flat_map(|k| data.kind_scopes(k))
+            .filter(|s| class(s) == ScopeClass::Restricted)
+            .collect();
         assert_eq!(
             restricted,
             ["https://mail.google.com/"],

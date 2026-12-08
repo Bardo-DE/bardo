@@ -50,7 +50,6 @@ fn the_sync_switches_are_syncds_and_set_on_and_off_in_syncds_module() {
     let mut w = world("accounts-sync");
     open(&mut w, SYNC);
     let html = w.harness.html();
-    assert!(html.contains("Upload new photos from a folder on this computer to Google Photos"));
     assert!(
         html.contains("never reads or deletes anything else"),
         "the sync rows keep their help text"
@@ -64,7 +63,7 @@ fn the_sync_switches_are_syncds_and_set_on_and_off_in_syncds_module() {
         h.attr(KEEP_FILES, "aria-checked").as_deref() == Some("true")
     });
     settle_on_threads(&mut w.harness, "the pane to be free", |h| {
-        h.attr(UPLOAD_PHOTOS, "data-availability").as_deref() != Some("disabled")
+        h.attr(KEEP_FILES, "data-availability").as_deref() != Some("disabled")
     });
     click(&mut w.harness, KEEP_FILES);
     settle_on_threads(&mut w.harness, "the second set", |_| {

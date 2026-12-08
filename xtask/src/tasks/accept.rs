@@ -385,7 +385,7 @@ why = "end to end"
 [[suite.agent.prebuild]]
 package = "account-daemon"
 bin = "bardo-accountd"
-features = ["test-proc-root", "test-keys"]
+features = ["test-proc-root", "extra"]
 
 [suite.gpu]
 kind = "live"
@@ -397,7 +397,7 @@ why = "renders"
         Prebuild {
             package: "account-daemon".into(),
             bin: "bardo-accountd".into(),
-            features: vec!["test-proc-root".into(), "test-keys".into()],
+            features: vec!["test-proc-root".into(), "extra".into()],
         }
     }
 
@@ -435,11 +435,11 @@ why = "renders"
         let target = Path::new("/t");
         assert_eq!(
             prebuild_dir(target, &accountd()),
-            Path::new("/t/accept/account-daemon-test-proc-root+test-keys")
+            Path::new("/t/accept/account-daemon-test-proc-root+extra")
         );
         assert_eq!(
             prebuilt_path(target, &accountd()),
-            Path::new("/t/accept/account-daemon-test-proc-root+test-keys/debug/bardo-accountd")
+            Path::new("/t/accept/account-daemon-test-proc-root+extra/debug/bardo-accountd")
         );
         let plain = Prebuild {
             features: vec![],
@@ -463,9 +463,9 @@ why = "renders"
                 "--bin",
                 "bardo-accountd",
                 "--target-dir",
-                "/t/accept/account-daemon-test-proc-root+test-keys",
+                "/t/accept/account-daemon-test-proc-root+extra",
                 "--features",
-                "test-proc-root,test-keys",
+                "test-proc-root,extra",
             ]
         );
         let plain = Prebuild {

@@ -60,7 +60,7 @@ use zbus::zvariant::OwnedValue;
 
 const GRANT: &str = "sync-grant";
 const ACCOUNT: &str = "graph-acct";
-const PHOTOS: &str = "org.bardo.Photos";
+const NOTES: &str = "org.bardo.Notes";
 /// What the fake provider mints for the audience of this account's endpoint (its family's slug).
 const BEARER: &str = "fake:graph-acct:graph";
 
@@ -178,7 +178,7 @@ async fn rig() -> Rig {
             app: sync_app(),
             account: account.id.clone(),
             kind: CapabilityKind::Storage,
-            class: DataClass::Photos,
+            class: DataClass::Files,
             usage: Usage::Interactive,
             space: SpaceScope::Any,
             reach: StorageScope::AppFolder,
@@ -252,16 +252,13 @@ fn uploads(graph: &GraphHandle) -> usize {
 )]
 async fn a_folder_syncs_against_graph_through_the_relay_and_status_shows_the_quota() {
     let rig = rig().await;
-    let dataset = Arc::new(MemoryDataset::new(
-        "photos_originals",
-        ConflictRule::Impossible,
-    ));
+    let dataset = Arc::new(MemoryDataset::new("documents", ConflictRule::Impossible));
     // Files past 100 bytes go in an upload session, in chunks of one unit.
     let replica = graph_replica(
         Arc::clone(&rig.accounts),
         rig.grant.clone(),
         rig.endpoint.clone(),
-        "Photos",
+        "Documents",
         Clock::new(SystemClock),
     )
     .expect("replica")
@@ -270,22 +267,22 @@ async fn a_folder_syncs_against_graph_through_the_relay_and_status_shows_the_quo
     let engine = Engine::new(
         replica,
         Arc::clone(&dataset),
-        Journal::open(&journal.join("photos_originals.sqlite")).expect("journal"),
+        Journal::open(&journal.join("documents.sqlite")).expect("journal"),
         Wall::scaled(quick().time_scale),
     );
-    let name = DatasetName::parse("a1/photos_originals").expect("name");
+    let name = DatasetName::parse("a1/documents").expect("name");
     let handle = rig.hub.register(
         name,
         Visible {
-            owners: BTreeSet::from([AppName::parse(PHOTOS).expect("app")]),
+            owners: BTreeSet::from([AppName::parse(NOTES).expect("app")]),
         },
     );
     let (_net, network) = watch::channel(Network::Unmetered);
     let driver = Driver::new(engine, handle, quick(), network, Arc::new(Notify::new()), 3);
     let running = tokio::spawn(driver.run());
 
-    let photos = client(&rig.bus, &rig.known, PHOTOS, CallerRole::App).await;
-    let sync = SyncProxy::new(&photos).await.expect("proxy");
+    let docs = client(&rig.bus, &rig.known, NOTES, CallerRole::App).await;
+    let sync = SyncProxy::new(&docs).await.expect("proxy");
 
     // Up: a small file is one PUT, a large one a session; Status carries the quota the drive
     // reports.
@@ -295,17 +292,15 @@ async fn a_folder_syncs_against_graph_through_the_relay_and_status_shows_the_quo
     dataset.put("2026/IMG_1.HEIC", b"abcdef");
     dataset.put("2026/BIG.MOV", &large);
     eventually(&rig, "both files are on the drive", || {
-        rig.graph.file("Photos/2026/IMG_1.HEIC").as_deref() == Some(b"abcdef".as_slice())
-            && rig.graph.file("Photos/2026/BIG.MOV").as_deref() == Some(large.as_slice())
+        rig.graph.file("Documents/2026/IMG_1.HEIC").as_deref() == Some(b"abcdef".as_slice())
+            && rig.graph.file("Documents/2026/BIG.MOV").as_deref() == Some(large.as_slice())
     })
     .await;
     let used = 6 + large.len() as u64;
     common::until_alive(
         "Status carries the quota",
         || rig.pulse(),
-        || async {
-            status_quota(&sync, "a1/photos_originals").await == Some((used, Some(1_000_000)))
-        },
+        || async { status_quota(&sync, "a1/documents").await == Some((used, Some(1_000_000))) },
     )
     .await;
     let link_hits = rig.graph.link_hits();
@@ -324,7 +319,7 @@ async fn a_folder_syncs_against_graph_through_the_relay_and_status_shows_the_quo
     );
 
     // Down: a file put on the drive by another device arrives locally.
-    rig.graph.put_file("Photos/from-phone.jpg", b"xyz");
+    rig.graph.put_file("Documents/from-phone.jpg", b"xyz");
     eventually(&rig, "the remote file arrives", || {
         dataset.get("from-phone.jpg").as_deref() == Some(b"xyz".as_slice())
     })
@@ -358,7 +353,7 @@ async fn a_folder_syncs_against_graph_through_the_relay_and_status_shows_the_quo
     // An expired delta token: the next cycle lists again and uploads nothing.
     let before = uploads(&rig.graph);
     rig.graph.expire_delta_tokens();
-    rig.graph.put_file("Photos/poke.txt", b"p");
+    rig.graph.put_file("Documents/poke.txt", b"p");
     eventually(&rig, "the poke arrives", || {
         dataset.get("poke.txt").is_some()
     })

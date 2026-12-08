@@ -38,24 +38,24 @@ pub(super) fn run(
             return;
         }
     };
-    let mut wlr = Wlr {
+    let mut arm = StandardArm {
         client,
         publish,
         recency: Toplevels::default(),
     };
-    wlr.sync();
-    follow(wlr, commands);
+    arm.sync();
+    follow(arm, commands);
 }
 
 /// What the loop dispatches into.
-struct Wlr {
+struct StandardArm {
     client: DesktopClient,
     publish: Publish,
     /// Windows in recency order; the protocols give none, so the projection keeps it.
     recency: Toplevels,
 }
 
-impl Wlr {
+impl StandardArm {
     /// Publish the client's state, projected.
     fn sync(&mut self) {
         let _events_are_reduced_into_the_state = self.client.drain_events();
@@ -116,12 +116,12 @@ fn desktop_of_state(state: &DesktopState) -> DesktopView {
     }
 }
 
-fn follow(mut wlr: Wlr, commands: UnboundedReceiver<WlCommand>) {
-    let mut event_loop = match EventLoop::<Wlr>::try_new() {
+fn follow(mut arm: StandardArm, commands: UnboundedReceiver<WlCommand>) {
+    let mut event_loop = match EventLoop::<StandardArm>::try_new() {
         Ok(event_loop) => event_loop,
         Err(error) => {
             eprintln!("bardo-shell: desktop_wl: {error}; toplevels and workspaces are now empty");
-            wlr.publish.clear();
+            arm.publish.clear();
             park_commands(commands);
             return;
         }
@@ -137,44 +137,47 @@ fn follow(mut wlr: Wlr, commands: UnboundedReceiver<WlCommand>) {
             return;
         }
     };
-    if let Err(error) = drive(&mut event_loop, &mut wlr, from_forwarder) {
+    if let Err(error) = drive(&mut event_loop, &mut arm, from_forwarder) {
         eprintln!("bardo-shell: desktop_wl: {error}; toplevels and workspaces are now empty");
     }
-    wlr.publish.clear();
-    // The watch senders live in `wlr`: keep them until the forwarder has seen every Control go,
+    arm.publish.clear();
+    // The watch senders live in `arm`: keep them until the forwarder has seen every Control go,
     // so receivers read empty values rather than a closed channel.
     let _finished = forwarder.join();
 }
 
-/// Dispatch the socket and the command channel into `wlr` until the channel closes or the
+/// Dispatch the socket and the command channel into `arm` until the channel closes or the
 /// connection fails.
 fn drive(
-    event_loop: &mut EventLoop<'static, Wlr>,
-    wlr: &mut Wlr,
+    event_loop: &mut EventLoop<'static, StandardArm>,
+    arm: &mut StandardArm,
     commands: channel::Channel<WlCommand>,
 ) -> Result<(), calloop::Error> {
     let signal = event_loop.get_signal();
     let handle = event_loop.handle();
     handle
-        .insert_source(socket_source(wlr)?, |_, _, wlr: &mut Wlr| {
-            wlr.read().map(|()| PostAction::Continue)
+        .insert_source(socket_source(arm)?, |_, _, arm: &mut StandardArm| {
+            arm.read().map(|()| PostAction::Continue)
         })
         .map_err(|error| error.error)?;
     handle
-        .insert_source(commands, move |event, (), wlr: &mut Wlr| match event {
-            channel::Event::Msg(command) => {
-                wlr.execute(&command);
-                wlr.sync();
-            }
-            channel::Event::Closed => signal.stop(),
-        })
+        .insert_source(
+            commands,
+            move |event, (), arm: &mut StandardArm| match event {
+                channel::Event::Msg(command) => {
+                    arm.execute(&command);
+                    arm.sync();
+                }
+                channel::Event::Closed => signal.stop(),
+            },
+        )
         .map_err(|error| error.error)?;
-    event_loop.run(None, wlr, |_| {})
+    event_loop.run(None, arm, |_| {})
 }
 
 /// The connection's socket as a loop source, on a duplicate of its descriptor.
-fn socket_source(wlr: &Wlr) -> io::Result<Generic<std::os::fd::OwnedFd, io::Error>> {
-    let fd = wlr
+fn socket_source(arm: &StandardArm) -> io::Result<Generic<std::os::fd::OwnedFd, io::Error>> {
+    let fd = arm
         .client
         .connection()
         .backend()

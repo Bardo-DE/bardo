@@ -1,8 +1,8 @@
 //! What a Google token shows: which of the account's services answer.
 //!
 //! One small read per service
-//! that has one; a service whose scope the person unticked is absent without asking, and Photos,
-//! which has no read that is not the person's whole library, is shown by the scope alone.
+//! that has one; a service whose scope the person unticked is absent without asking, and Mail,
+//! which has no cheap read, is shown by the scope alone.
 //!
 //! A 403 is one of three things, told apart by what Google writes in the error: the API is not
 //! switched on in the owner's Cloud project (`UnverifiedBuild`: the build cannot use it, and the
@@ -57,7 +57,7 @@ pub fn settled(
             Provenance::Discovered,
         ));
     }
-    // Mail is IMAP and Photos has no cheap read: the token's grant is what shows them.
+    // Mail is IMAP and has no cheap read: the token's grant is what shows it.
     (!has_read).then(|| claim(Offer::Present(granted.clone()), Provenance::Discovered))
 }
 
@@ -215,7 +215,7 @@ mod tests {
         ));
         // A kind with no cheap read is shown by the grant.
         assert!(matches!(
-            offer(settled(CapabilityKind::Photos, (false, true, false), &cap)),
+            offer(settled(CapabilityKind::Mail, (true, true, false), &cap)),
             Some(Offer::Present(_))
         ));
         // A kind with a read is asked.

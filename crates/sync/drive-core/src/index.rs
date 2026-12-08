@@ -1,8 +1,10 @@
-//! The cache's index as data (drive-cache keeps it as `index.json` in the cache directory):
-//! per item the version cached, its size, the ranges that are there and when it was last
-//! opened; the items kept downloaded; and the changes made on this computer that the drive does
-//! not have yet ([`Edit`]: files and folders made here, new bytes, new names and places,
-//! removals), which are the queue of what is sent.
+//! The cache's index as data.
+//!
+//! drive-cache keeps it as `index.json` in the cache directory. It holds, per item, the version
+//! cached, its size, the ranges that are there and when it was last opened; the items kept
+//! downloaded; and the changes made on this computer that the drive does not have yet ([`Edit`]:
+//! files and folders made here, new bytes, new names and places, removals), which are the queue of
+//! what is sent.
 //!
 //! The aliases and the conflict pairs are changed only through the operations of [`Index`], which
 //! keep each side of a pair and each number's name in step.
@@ -84,6 +86,7 @@ pub struct Awaiting {
 }
 
 /// One item changed or made on this computer, as it is here and as the drive last had it.
+///
 /// Changes coalesce: an item has one edit whatever was done to it, and what is sent is the
 /// difference between the two.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

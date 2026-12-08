@@ -120,7 +120,7 @@ fn review() -> SheetView {
                 row(CapabilityKind::Mail, ServiceState::Offered(true)),
                 row(CapabilityKind::Calendar, ServiceState::Offered(true)),
                 row(
-                    CapabilityKind::Photos,
+                    CapabilityKind::Tasks,
                     ServiceState::Absent(account_capability::AbsentReason::ProviderOffersNone),
                 ),
             ],
@@ -339,7 +339,7 @@ fn what_the_person_does_is_what_accountd_is_told() {
         case(
             "a service the provider lacks has no switch",
             review(),
-            vec![Do::Toggle(CapabilityKind::Photos, true), Do::Confirm],
+            vec![Do::Toggle(CapabilityKind::Tasks, true), Do::Confirm],
             vec![SheetInput::Confirm(vec![
                 KindToggle {
                     kind: CapabilityKind::Mail,
@@ -640,11 +640,11 @@ fn the_protocol_reshapes_the_server_form_and_keeps_what_survives() {
 
     // And back: the server fields return, the guessed host follows the protocol, a port that
     // was not typed again is empty, and the login stays.
-    let (sheets, _) = act(sheets, vec![typed(FieldKind::Protocol, "pop3")]);
+    let (sheets, _) = act(sheets, vec![typed(FieldKind::Protocol, "imap")]);
     assert!(kinds(&sheets).contains(&FieldKind::OutgoingServer));
     assert_eq!(
         text_of(&sheets, FieldKind::Server).as_deref(),
-        Some("pop.example.org")
+        Some("imap.example.org")
     );
     assert_eq!(text_of(&sheets, FieldKind::Port).as_deref(), Some(""));
     assert_eq!(

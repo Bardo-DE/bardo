@@ -92,10 +92,6 @@ pub(super) fn described() -> Described {
             "accounts.home.sync.files",
             "Keep this account's files on this computer",
         ),
-        toggle(
-            "accounts.home.sync.photos",
-            "Upload new photos from a folder on this computer to Google Photos",
-        ),
         toggle("accounts.home.sync.other", "other"),
         grant(),
         action("accounts.home.reauth", "Sign in again", ActionWeight::Plain),
@@ -121,7 +117,7 @@ pub(super) fn described() -> Described {
     let values: BTreeMap<KeyPath, String> = [
         ("accounts.home.service.storage", "true"),
         ("accounts.home.service.calendar", "false"),
-        ("accounts.home.sync.photos", "true"),
+        ("accounts.home.sync.files", "true"),
         ("accounts.work.example.service.mail", "true"),
         ("accounts.clients.microsoft", "abc"),
     ]

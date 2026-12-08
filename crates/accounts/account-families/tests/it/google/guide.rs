@@ -14,14 +14,7 @@ fn guide() -> String {
 #[test]
 fn every_scope_the_code_asks_is_in_the_guide_with_its_class() {
     let text = guide();
-    for kind in [
-        K::Mail,
-        K::Calendar,
-        K::Contacts,
-        K::Tasks,
-        K::Storage,
-        K::Photos,
-    ] {
+    for kind in [K::Mail, K::Calendar, K::Contacts, K::Tasks, K::Storage] {
         let data = Issuer::Google.data();
         for scope in data
             .kind_scopes(kind)
@@ -94,11 +87,7 @@ fn the_guide_says_what_accounts_service_does_with_each_google_service() {
     for word in [
         "Calendar, Contacts, Tasks",
         "Drive",
-        "Photos, upload",
-        "Photos, picker",
         "Mail",
-        "Upload new photos from a folder on this computer to Google Photos",
-        "lh3.googleusercontent.com",
         "Google signs this account out on",
         "Show in Files",
     ] {

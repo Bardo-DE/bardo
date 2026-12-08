@@ -1,4 +1,4 @@
-//! The dock on a scripted ext/wlr session (desktop-client's fake): the windows the standard
+//! The dock on a scripted ext session (desktop-client's fake): the windows the standard
 //! protocols report become the running apps' tiles and dots, and a window that closes takes its
 //! dot with it.
 
@@ -66,9 +66,7 @@ fn dots(html: &str) -> usize {
 
 #[test]
 fn windows_from_the_standard_protocols_draw_running_dots_and_closing_removes_them() {
-    let mut desktop = FakeDesktop::new(
-        ProtocolSet::empty().with(Protocol::ExtForeignToplevelList),
-    );
+    let mut desktop = FakeDesktop::new(ProtocolSet::empty().with(Protocol::ExtForeignToplevelList));
     script(
         &mut desktop,
         opens(10, fake::dock::TERM, &[ToplevelFlag::Activated]),

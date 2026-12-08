@@ -167,7 +167,7 @@ holds the frozen interface as tables (every message with its arguments, every er
 
 The workspace has three members: `desktop-protocols` (the repo root), `desktop-client` and `shell-verbs` (section 9). The
 second is the one typed Wayland desktop client (amendment A3 of the P1 library plan): the
-standard wlroots-style protocols plus Bardo arm (`bardo_desktop_v1`, `bardo_shell_v1`,
+standard protocols (the ext list, ext workspace, wlr output management) plus Bardo arm (`bardo_desktop_v1`, `bardo_shell_v1`,
 filled at P2-Z-dc). It is a separate package so a consumer that wants only toplevels and
 outputs on a stock compositor does not take the private bindings: its core takes
 `desktop-protocols` with default features (the pure vocab, serde and thiserror only), and its
@@ -196,9 +196,8 @@ Core, one concept per file:
 
 **Choosing the arm.** `backend_for(&ProtocolSet)` reads the offered globals only (never a
 name or the environment): Bardo when `bardo_desktop_manager_v1` and the ext list are both
-offered, else wlr, else the ext list alone. On Bardo arm the plain window commands
-(`Activate`, `Close`, `Minimise`, ...) go to `bardo_desktop_window_v1`, the wlr manager is not
-bound, and a window is the ext handle (title, app id, identifier) plus Bardo window
+offered, else the ext list alone. On Bardo arm the plain window commands
+(`Activate`, `Close`, `Minimise`, ...) go to `bardo_desktop_window_v1`, and a window is the ext handle (title, app id, identifier) plus Bardo window
 (everything else) under one `ToplevelKey`: `Linker` matches the manager's window object to the
 ext handle by identifier, whichever arrives first, and resends the manager's `active` once its
 key window links, so a window that is focused before its handle arrives still becomes key. The reducer projects Bardo state onto

@@ -59,16 +59,6 @@ scopes = ["https://www.googleapis.com/auth/tasks"]
 kind = "storage"
 scopes = ["https://www.googleapis.com/auth/drive.appdata"]
 
-[[google.scope]]
-kind = "photos"
-family = "google_photos_upload"
-scopes = ["https://www.googleapis.com/auth/photoslibrary.appendonly"]
-
-[[google.scope]]
-kind = "photos"
-family = "google_photos_picker"
-scopes = ["https://www.googleapis.com/auth/photospicker.mediaitems.readonly"]
-
 # The whole of the person's Drive. Restricted, like Mail's: asked only on use.
 [[google.scope]]
 kind = "storage"
@@ -92,14 +82,6 @@ family = "google_drive"
 url = "https://www.googleapis.com/drive/v3"
 
 [[google.api]]
-family = "google_photos_upload"
-url = "https://photoslibrary.googleapis.com/v1"
-
-[[google.api]]
-family = "google_photos_picker"
-url = "https://photospicker.googleapis.com/v1"
-
-[[google.api]]
 family = "imap"
 url = "imaps://imap.gmail.com:993"
 
@@ -109,8 +91,7 @@ family = "smtp"
 url = "smtp://smtp.gmail.com:587"
 
 # A `[[<issuer>.probe]]` row is the read that shows an account has a service: the path, with its
-# query, under the API of `family`. A kind with no row has no cheap read (Mail is IMAP, Photos'
-# is the person's whole library), so the grant alone shows it.
+# query, under the API of `family`. A kind with no row has no cheap read (Mail is IMAP), so the grant alone shows it.
 [[google.probe]]
 kind = "calendar"
 family = "google_calendar"
@@ -144,8 +125,6 @@ sensitive = [
   "https://www.googleapis.com/auth/calendar",
   "https://www.googleapis.com/auth/contacts",
   "https://www.googleapis.com/auth/tasks",
-  "https://www.googleapis.com/auth/photoslibrary.appendonly",
-  "https://www.googleapis.com/auth/photospicker.mediaitems.readonly",
 ]
 
 [microsoft]

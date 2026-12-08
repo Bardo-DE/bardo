@@ -2,7 +2,7 @@
 //! the owner registers (docs/google.md). Sign-in is PKCE through a loopback redirect (the
 //! installed-app flow) asking offline access and one set of scopes per capability (the scope
 //! catalogue is `issuers.toml`); Calendar, People, Tasks and the Drive app folder are probed at
-//! add time, Photos is shown by its scope, and Gmail over IMAP and SMTP with XOAUTH2 is there only
+//! add time, and Gmail over IMAP and SMTP with XOAUTH2 is there only
 //! for a client that is the person's own (`byo = true` in its row), since its scope is restricted.
 //!
 //! With no client row the provider is still served: signing in answers `NeedsClientId`, which the
@@ -371,7 +371,7 @@ fn grant_target<H>(
 }
 
 /// What limits the account: a client in testing is unverified (100 users, and a sign-in that
-/// lasts seven days), and the Drive and Photos scopes are narrow by design (R3, R4).
+/// lasts seven days), and the Drive scope is narrow by design (R3, R4).
 /// What the sign-in read of the account: who answered, what the probes found, and what the
 /// token holds.
 struct Seen {
@@ -413,9 +413,6 @@ fn restriction_for(testing: bool, claims: &[Claim], now: UnixSeconds) -> Restric
             CapabilityKind::Storage,
             LimitReason::AppFolderOnly,
         ));
-    }
-    if present(CapabilityKind::Photos) {
-        limits.push(Limit::new(CapabilityKind::Photos, LimitReason::PickerOnly));
     }
     let (verification, token_lifetime) = if testing {
         (

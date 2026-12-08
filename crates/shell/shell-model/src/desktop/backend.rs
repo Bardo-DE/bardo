@@ -8,8 +8,9 @@ use std::collections::BTreeMap;
 pub enum DesktopBackend {
     /// The desktop's own compositor and its `bardo_desktop_v1` protocol.
     Bardo,
-    /// Standard protocols: ext toplevel list, wlr toplevel management, ext workspace.
-    Wlr,
+    /// The ext toplevel list alone: it names windows (identity, title, app id) and carries no
+    /// state and no commands.
+    Ext,
     /// No window protocol at all: no window list, the empty desktop.
     Bare,
 }

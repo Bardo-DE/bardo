@@ -57,7 +57,7 @@ fn filled() -> Persisted {
                 },
                 account: AccountId::parse("cloud").expect("id"),
                 kind: CapabilityKind::Storage,
-                class: DataClass::Photos,
+                class: DataClass::Files,
                 usage: Usage::Interactive,
                 space: SpaceScope::Any,
                 reach: account_capability::StorageScope::AppFolder,
@@ -173,7 +173,7 @@ const AT_SEVEN: &str = r#"{
   "vocab": 7,
   "accounts": [],
   "grants": [
-    {"id": "g-once", "key": {"app": {"name": "org.bardo.Photos", "isolation": "flatpak"}, "account": "cloud", "kind": "storage", "class": "photos", "usage": "interactive", "space": {"kind": "any"}}, "decision": "allow", "scope": "once", "at": 1790000000},
+    {"id": "g-once", "key": {"app": {"name": "org.bardo.Photos", "isolation": "flatpak"}, "account": "cloud", "kind": "storage", "class": "files", "usage": "interactive", "space": {"kind": "any"}}, "decision": "allow", "scope": "once", "at": 1790000000},
     {"id": "g-always", "key": {"app": {"name": "org.bardo.Agent.claude-code", "isolation": "unsandboxed"}, "account": "cloud", "kind": "llm", "class": "prompt", "usage": "background", "space": {"kind": "any"}}, "decision": "deny", "scope": "always", "at": 1790000001}
   ],
   "toggles": []
@@ -206,7 +206,7 @@ const AT_THREE: &str = r#"{
     {"id": "mail", "provider": "generic-imap", "label": "ada@example.org", "state": "ok", "auth": "password", "capabilities": [], "restriction": {"verification": {"kind": "not_needed"}, "token_lifetime": "standard", "consent": "user", "limits": []}, "endpoints": [{"family": "imap", "url": "imaps://imap.example.org:993", "tls": "implicit", "login": "ada"}]}
   ],
   "grants": [
-    {"id": "g-once", "key": {"app": {"name": "org.bardo.Photos", "isolation": "flatpak"}, "account": "cloud", "kind": "storage", "class": "photos", "usage": "interactive", "space": {"kind": "any"}}, "decision": "allow", "scope": "once", "at": 1790000000}
+    {"id": "g-once", "key": {"app": {"name": "org.bardo.Photos", "isolation": "flatpak"}, "account": "cloud", "kind": "storage", "class": "files", "usage": "interactive", "space": {"kind": "any"}}, "decision": "allow", "scope": "once", "at": 1790000000}
   ],
   "toggles": [{"account": "cloud", "kind": "notes", "toggle": false}]
 }"#;
@@ -218,7 +218,7 @@ const AT_FOUR: &str = r#"{
     {"id": "mail", "provider": "generic-imap", "label": "ada@example.org", "state": "ok", "auth": "password", "capabilities": [], "restriction": {"verification": {"kind": "not_needed"}, "token_lifetime": "standard", "consent": "user", "limits": []}, "endpoints": [{"family": "imap", "url": "imaps://imap.example.org:993", "tls": "implicit", "login": "ada"}]}
   ],
   "grants": [
-    {"id": "g-once", "key": {"app": {"name": "org.bardo.Photos", "isolation": "flatpak"}, "account": "cloud", "kind": "storage", "class": "photos", "usage": "interactive", "space": {"kind": "any"}}, "decision": "allow", "scope": "once", "at": 1790000000}
+    {"id": "g-once", "key": {"app": {"name": "org.bardo.Photos", "isolation": "flatpak"}, "account": "cloud", "kind": "storage", "class": "files", "usage": "interactive", "space": {"kind": "any"}}, "decision": "allow", "scope": "once", "at": 1790000000}
   ],
   "toggles": [{"account": "cloud", "kind": "notes", "toggle": false}]
 }"#;
@@ -230,7 +230,7 @@ const AT_FIVE: &str = r#"{
     {"id": "claude-code", "provider": "claude-code", "label": "Claude Code", "state": "needs_login", "auth": "agent_login", "capabilities": [], "restriction": {"verification": {"kind": "not_needed"}, "token_lifetime": "standard", "consent": "user", "limits": []}, "endpoints": []}
   ],
   "grants": [
-    {"id": "g-once", "key": {"app": {"name": "org.bardo.Photos", "isolation": "flatpak"}, "account": "cloud", "kind": "storage", "class": "photos", "usage": "interactive", "space": {"kind": "any"}}, "decision": "allow", "scope": "once", "at": 1790000000}
+    {"id": "g-once", "key": {"app": {"name": "org.bardo.Photos", "isolation": "flatpak"}, "account": "cloud", "kind": "storage", "class": "files", "usage": "interactive", "space": {"kind": "any"}}, "decision": "allow", "scope": "once", "at": 1790000000}
   ],
   "toggles": [{"account": "cloud", "kind": "notes", "toggle": false}]
 }"#;
@@ -241,7 +241,7 @@ const AT_SIX: &str = r#"{
     {"id": "cloud", "provider": "nextcloud", "label": "ada@example.org", "state": "ok", "auth": "login_flow_v2", "capabilities": [{"subject": {"kind": "account"}, "offer": {"kind": "absent", "v": {"kind": "notes", "reason": "not_on_server"}}, "provenance": "probed"}], "restriction": {"verification": {"kind": "not_needed"}, "token_lifetime": "standard", "consent": "user", "limits": []}, "endpoints": [{"family": "webdav", "url": "https://cloud.example.org/remote.php/dav/", "tls": "implicit", "login": "ada"}]}
   ],
   "grants": [
-    {"id": "g-once", "key": {"app": {"name": "org.bardo.Photos", "isolation": "flatpak"}, "account": "cloud", "kind": "storage", "class": "photos", "usage": "interactive", "space": {"kind": "any"}}, "decision": "allow", "scope": "once", "at": 1790000000},
+    {"id": "g-once", "key": {"app": {"name": "org.bardo.Photos", "isolation": "flatpak"}, "account": "cloud", "kind": "storage", "class": "files", "usage": "interactive", "space": {"kind": "any"}}, "decision": "allow", "scope": "once", "at": 1790000000},
     {"id": "g-tasks", "key": {"app": {"name": "org.bardo.Tasks", "isolation": "flatpak"}, "account": "cloud", "kind": "tasks", "class": "tasks", "usage": "interactive", "space": {"kind": "any"}}, "decision": "allow", "scope": "always", "at": 1790000002}
   ],
   "toggles": []
@@ -387,7 +387,6 @@ fn a_document_frozen_at_each_vocabulary_since_the_first_stored_one_reads() {
 /// What each version's bump added reads as itself in the frozen documents.
 #[test]
 fn what_a_version_added_reads_as_what_it_was() {
-    let four = Persisted::from_json(AT_FOUR).expect("four");
     let five = Persisted::from_json(AT_FIVE).expect("five");
     assert_eq!(five.accounts[1].auth, AuthKind::AgentLogin);
     assert_eq!(five.accounts[1].state, AccountState::NeedsLogin);

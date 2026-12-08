@@ -104,7 +104,7 @@ impl Draft {
 
     /// The draft with the form reshaped to its answers: the fields the accounts service's `refit` of `specs`
     /// gives, each keeping what was typed. A typed host follows the protocol (the accounts service retargets a
-    /// guessed `imap.` or `pop.` name); a port keeps only what was typed, since empty means the
+    /// guessed `imap.` name); a port keeps only what was typed, since empty means the
     /// usual one; a secret does not survive, as everywhere.
     pub(super) fn refitted(self, specs: &[FieldSpec]) -> Draft {
         let shaped = refit(specs, &self.answers());

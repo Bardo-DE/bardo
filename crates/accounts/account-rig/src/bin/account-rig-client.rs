@@ -16,7 +16,7 @@
 //! - `reauthenticate <account>`: the same for signing an account in again.
 //! - `write-identity --pid N`: only writes the identity fixture for process N (it is kept).
 //!
-//! `C` is a wire word (`files`, `photos`, `mail`, `public`, ...). Exit status 0 when the command
+//! `C` is a wire word (`files`, `mail`, `public`, ...). Exit status 0 when the command
 //! did what it was asked, 1 otherwise.
 //!
 //! Identity: see `account_rig::fixture`. Test tooling, never installed.

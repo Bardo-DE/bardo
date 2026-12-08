@@ -1,9 +1,8 @@
-//! The test's side of the fake Google's Drive and Photos: another device writing, moving or
-//! deleting a file, a person picking photos, and what the fake holds now.
+//! The test's side of the fake Google's Drive: another device writing, moving or
+//! deleting a file, and what the fake holds now.
 
 use super::GoogleHandle;
 use super::drive::{MY_DRIVE, Node, SHORTCUT};
-use super::photos::{Album, MediaItem, Pick, Session};
 use crate::seen::lock;
 
 fn names_of(path: &str) -> Vec<String> {
@@ -311,30 +310,5 @@ impl GoogleHandle {
     /// Gives the drive room for `total` bytes.
     pub fn drive_set_limit(&self, total: u64) {
         lock(&self.shared.state).drive.set_limit(total);
-    }
-
-    /// What uploads to Photos made, oldest first.
-    #[must_use]
-    pub fn photos_items(&self) -> Vec<MediaItem> {
-        lock(&self.shared.state).photos.items.clone()
-    }
-
-    /// The albums created, oldest first.
-    #[must_use]
-    pub fn photos_albums(&self) -> Vec<Album> {
-        lock(&self.shared.state).photos.albums.clone()
-    }
-
-    /// The Picker sessions, oldest first (a deleted one stays, marked).
-    #[must_use]
-    pub fn picker_sessions(&self) -> Vec<Session> {
-        lock(&self.shared.state).photos.sessions.clone()
-    }
-
-    /// The person finishes picking in `session`: these are what they picked. `false` when the
-    /// session is unknown or deleted.
-    #[must_use]
-    pub fn picker_pick(&self, session: &str, picks: Vec<Pick>) -> bool {
-        lock(&self.shared.state).photos.pick(session, picks)
     }
 }

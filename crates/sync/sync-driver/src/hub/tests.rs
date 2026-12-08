@@ -33,11 +33,11 @@ fn a_dataset_name_is_an_account_segment_a_slash_and_a_slug() {
 
 #[test]
 fn who_sees_a_dataset_by_role_and_ownership() {
-    let access = owned_by("org.bardo.Photos");
+    let access = owned_by("org.bardo.Notes");
     let cases = [
         (
             "the owner",
-            caller("org.bardo.Photos", CallerRole::App),
+            caller("org.bardo.Notes", CallerRole::App),
             true,
         ),
         (
@@ -57,7 +57,7 @@ fn who_sees_a_dataset_by_role_and_ownership() {
         ),
         (
             "an agent",
-            caller("org.bardo.Photos", CallerRole::Agent),
+            caller("org.bardo.Notes", CallerRole::Agent),
             false,
         ),
     ];
@@ -69,31 +69,31 @@ fn who_sees_a_dataset_by_role_and_ownership() {
 #[test]
 fn a_hub_lists_shows_pauses_and_forgets_only_what_a_caller_may_see() {
     let hub = Hub::default();
-    let mine = hub.register(name("a1/photos_originals"), owned_by("org.bardo.Photos"));
+    let mine = hub.register(name("a1/documents"), owned_by("org.bardo.Notes"));
     let _theirs = hub.register(name("a2/pim"), owned_by("org.bardo.Shell"));
-    let photos = caller("org.bardo.Photos", CallerRole::App);
+    let docs = caller("org.bardo.Notes", CallerRole::App);
     let settings = caller("org.bardo.Settings", CallerRole::Settings);
-    assert_eq!(hub.names_for(&photos), ["a1/photos_originals"]);
-    assert_eq!(hub.names_for(&settings), ["a1/photos_originals", "a2/pim"]);
+    assert_eq!(hub.names_for(&docs), ["a1/documents"]);
+    assert_eq!(hub.names_for(&settings), ["a1/documents", "a2/pim"]);
 
     mine.publish(StatusSnapshot {
         pending: 3,
         ..StatusSnapshot::default()
     });
     let status = hub
-        .status_for(&photos, &name("a1/photos_originals"))
+        .status_for(&docs, &name("a1/documents"))
         .expect("visible");
     assert_eq!((status.pending, status.pausing), (3, Pausing::Running));
-    assert_eq!(hub.status_for(&photos, &name("a2/pim")), None);
+    assert_eq!(hub.status_for(&docs, &name("a2/pim")), None);
 
     assert!(
-        !hub.set_pausing(&photos, &name("a2/pim"), Pausing::Paused),
+        !hub.set_pausing(&docs, &name("a2/pim"), Pausing::Paused),
         "not theirs"
     );
-    assert!(hub.set_pausing(&photos, &name("a1/photos_originals"), Pausing::Paused));
+    assert!(hub.set_pausing(&docs, &name("a1/documents"), Pausing::Paused));
     assert_eq!(mine.pausing(), Pausing::Paused);
     let status = hub
-        .status_for(&settings, &name("a1/photos_originals"))
+        .status_for(&settings, &name("a1/documents"))
         .expect("status");
     assert_eq!(
         status.pausing,
@@ -102,10 +102,7 @@ fn a_hub_lists_shows_pauses_and_forgets_only_what_a_caller_may_see() {
     );
 
     let account = AccountDir::parse("a1").expect("account");
-    assert_eq!(
-        hub.forget_account(&account),
-        vec![name("a1/photos_originals")]
-    );
+    assert_eq!(hub.forget_account(&account), vec![name("a1/documents")]);
     assert!(!mine.is_registered());
     assert_eq!(hub.names_for(&settings), ["a2/pim"]);
 }

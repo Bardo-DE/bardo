@@ -78,7 +78,7 @@ impl<E: Ports> Grants<'_, E> {
                     (target.kind, target.reach),
                 ),
                 // Not one of the account's endpoints: perhaps an origin its provider file names
-                // as one that wants the bearer (picked photos' bytes).
+                // as one that wants the bearer (a download host).
                 Err(Refusal::EndpointNotGranted) => {
                     self.auth_origin_target(&registry, caller, grant, endpoint)?
                 }

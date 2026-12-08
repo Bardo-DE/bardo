@@ -155,7 +155,6 @@ fn origins_compare_whole_hosts_not_suffixes() {
 }
 
 #[test]
-#[expect(clippy::too_many_lines, reason = "a table of cases, one row each")]
 fn an_endpoint_must_be_coherent() {
     type Case = (
         &'static str,

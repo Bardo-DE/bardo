@@ -54,8 +54,6 @@ const WORK: Acct = Acct {
 };
 const LLM: &str = "[aria-label=\"Llm\"] .ds-toggle";
 const KEEP_FILES: &str = "[aria-label=\"Keep this account's files on this computer\"] .ds-toggle";
-const UPLOAD_PHOTOS: &str =
-    "[aria-label=\"Upload new photos from a folder on this computer to Google Photos\"] .ds-toggle";
 const REVOKE: &str = "[aria-label=\"Revoke Photos allowed: llm\"]";
 const SIGN_IN: &str = "[aria-label=\"Sign in again\"] .ds-field-row-control .ds-button";
 const REMOVE: &str = "[aria-label=\"Remove account\"] .ds-field-row-control .ds-button";

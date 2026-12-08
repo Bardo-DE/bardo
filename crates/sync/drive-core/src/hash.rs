@@ -1,7 +1,8 @@
-//! A content's hash in the form its drive reports one (sync-core's `ContentHash`,
-//! lowercase hex): MD5 for Google Drive, `QuickXorHash` for `OneDrive`, SHA-256 where a drive
-//! reports that. Other kinds are not computed here; a fetch of such a drive is checked by its
-//! version instead.
+//! A content's hash in the form its drive reports one.
+//!
+//! The form is sync-core's `ContentHash`, lowercase hex: MD5 for Google Drive, `QuickXorHash` for
+//! `OneDrive`, SHA-256 where a drive reports that. Other kinds are not computed here; a fetch of
+//! such a drive is checked by its version instead.
 
 use account_capability::HashKind;
 use quickxorhash::QuickXorHash;

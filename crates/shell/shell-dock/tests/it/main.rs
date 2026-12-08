@@ -3,5 +3,5 @@
 
 mod dark_contrast;
 mod dock;
-mod dock_wlr;
+mod dock_ext;
 mod magnification;

@@ -100,23 +100,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "account-calendar"
-version = "0.1.0"
-dependencies = [
- "account-dav-proto",
- "account-fake-servers",
- "base-url",
- "base64",
- "http-core",
- "http-relay",
- "jiff",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "zbus",
-]
-
-[[package]]
 name = "account-callers"
 version = "0.1.0"
 dependencies = [
@@ -197,6 +180,7 @@ dependencies = [
  "account-match",
  "account-provider",
  "account-proxy",
+ "account-proxy-io",
  "account-secrets",
  "account-service",
  "account-service-accounts",
@@ -239,26 +223,22 @@ dependencies = [
  "account-client-dbus",
  "account-core",
  "account-daemon",
- "account-daemon-support",
  "account-dbus",
  "account-fake",
  "account-fake-servers",
  "account-families",
  "account-family-oauth",
- "account-identities",
  "account-match",
  "account-oauth",
  "account-provider",
  "account-proxy",
+ "account-proxy-io",
  "account-secrets",
  "account-service",
  "account-service-accounts",
  "account-service-core",
  "account-settings",
  "account-sheet",
- "account-sheets",
- "account-spaces",
- "account-store",
  "account-wire",
  "base-clock",
  "base-fs",
@@ -283,10 +263,6 @@ dependencies = [
  "toml",
  "zbus",
 ]
-
-[[package]]
-name = "account-daemon-support"
-version = "0.1.0"
 
 [[package]]
 name = "account-dav-proto"
@@ -323,7 +299,6 @@ dependencies = [
  "account-core",
  "account-provider",
  "base-url",
- "hickory-resolver",
  "http-core",
  "roxmltree 0.21.1",
  "serde",
@@ -331,6 +306,15 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "toml",
+]
+
+[[package]]
+name = "account-discover-dns"
+version = "0.1.0"
+dependencies = [
+ "account-discover",
+ "account-provider",
+ "hickory-resolver",
 ]
 
 [[package]]
@@ -399,6 +383,7 @@ dependencies = [
  "account-capability",
  "account-core",
  "account-discover",
+ "account-discover-dns",
  "account-fake",
  "account-fake-servers",
  "account-family-generic",
@@ -409,6 +394,7 @@ dependencies = [
  "account-oauth",
  "account-provider",
  "account-proxy",
+ "account-proxy-io",
  "account-secrets",
  "account-service",
  "account-service-accounts",
@@ -441,6 +427,7 @@ dependencies = [
  "account-generic-proto",
  "account-provider",
  "account-proxy",
+ "account-proxy-io",
  "account-sheet",
  "base-clock",
  "base-stream",
@@ -484,6 +471,7 @@ dependencies = [
  "account-core",
  "account-family-kit",
  "account-oauth",
+ "account-oauth-io",
  "account-oauth-probe-proto",
  "account-provider",
  "account-sheet",
@@ -512,24 +500,6 @@ dependencies = [
  "base-url",
  "http",
  "thiserror 2.0.21",
-]
-
-[[package]]
-name = "account-identities"
-version = "0.1.0"
-dependencies = [
- "account-core",
- "account-secrets",
- "account-service-core",
- "account-sheet",
- "account-wire",
- "base-fs",
- "base-testkit",
- "base-time",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
@@ -567,7 +537,6 @@ name = "account-oauth"
 version = "0.1.0"
 dependencies = [
  "account-core",
- "account-fake-servers",
  "account-provider",
  "base-testkit",
  "base-time",
@@ -582,6 +551,19 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "toml",
+]
+
+[[package]]
+name = "account-oauth-io"
+version = "0.1.0"
+dependencies = [
+ "account-core",
+ "account-fake-servers",
+ "account-oauth",
+ "account-provider",
+ "base-time",
+ "http-core",
+ "tokio",
 ]
 
 [[package]]
@@ -618,14 +600,24 @@ version = "0.1.0"
 dependencies = [
  "account-capability",
  "account-core",
+ "base-stream",
+ "base-url",
+ "base64",
+ "httparse",
+]
+
+[[package]]
+name = "account-proxy-io"
+version = "0.1.0"
+dependencies = [
+ "account-capability",
+ "account-core",
  "account-fake",
  "account-fake-servers",
  "account-proxy",
  "base-stream",
  "base-testkit",
  "base-url",
- "base64",
- "httparse",
  "rustls-native-certs",
  "rustls-pki-types",
  "tokio",
@@ -672,7 +664,6 @@ dependencies = [
  "account-keyring-chunked",
  "account-secrets",
  "apple-native-keyring-store",
- "base-fs",
  "base-testkit",
  "base-time",
  "keyring-core",
@@ -785,52 +776,6 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
-]
-
-[[package]]
-name = "account-sheets"
-version = "0.1.0"
-dependencies = [
- "account-callers",
- "account-capability",
- "account-core",
- "account-dbus",
- "account-provider",
- "account-sheet",
- "account-wire",
- "base-testkit",
- "caller-role-types",
- "dbus-kit",
- "serde_json",
- "tokio",
- "zbus",
-]
-
-[[package]]
-name = "account-spaces"
-version = "0.1.0"
-dependencies = [
- "account-core",
- "base-fs",
- "base-testkit",
- "base-time",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
-]
-
-[[package]]
-name = "account-store"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "account-fake",
- "base-fs",
- "base-testkit",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
@@ -8089,7 +8034,6 @@ dependencies = [
  "mouse-gestures-proto",
  "seat-guard-core",
  "serde",
- "serde_json",
  "thiserror 2.0.21",
  "toml",
 ]

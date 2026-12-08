@@ -91,10 +91,7 @@ async fn a_wrong_password_is_a_typed_refusal_and_no_session() {
 
 #[tokio::test]
 async fn an_access_token_authenticates_with_xoauth2() {
-    for (proto, tls) in [
-        (Proto::Imap, Tls::Implicit),
-        (Proto::Smtp, Tls::StartTls),
-    ] {
+    for (proto, tls) in [(Proto::Imap, Tls::Implicit), (Proto::Smtp, Tls::StartTls)] {
         let (fake, port) = proto.fake(tls).await;
         let mut app = start(proto.plan(tls, port, token()), trusting_fakes());
         let greeting = app.read_until("\r\n").await;

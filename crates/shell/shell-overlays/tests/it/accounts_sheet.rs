@@ -58,7 +58,7 @@ const REVIEW: &str = r#"{"kind":"review","v":{"provider":"nextcloud","allow":{"n
   ,"review":{"label":"ada@example.org","endpoints":[],"services":[
   {"kind":"mail","state":{"kind":"offered","v":true},"limit":null},
   {"kind":"calendar","state":{"kind":"offered","v":true},"limit":null},
-  {"kind":"photos","state":{"kind":"absent","v":"provider_offers_none"},"limit":null}]}}}"#;
+  {"kind":"tasks","state":{"kind":"absent","v":"provider_offers_none"},"limit":null}]}}}"#;
 const CONSENT: &str = r#"{"kind":"consent","v":{"app":{"name":"org.bardo.Photos","isolation":"flatpak"},
   "kind":"storage","class":"app_own","usage":"interactive","accounts":[
   {"account":"home","label":"ada@home.example","provider":"nextcloud"},
@@ -425,16 +425,16 @@ fn protocol_held(run: &Run) -> Option<&'static str> {
         .open
         .first()
         .map(|sheet| format!("{:?}", sheet.draft))?;
-    ["imap", "pop3", "jmap"].into_iter().find(|slug| {
+    ["imap", "jmap"].into_iter().find(|slug| {
         draft.contains(&format!(
             "kind: Protocol, entry: Plain, required: true, value: Plain(\"{slug}\")"
         ))
     })
 }
 
-/// Choose POP3 in the protocol pop-up from the keyboard: Tab to it, Down to open (the highlight
-/// starts on the chosen IMAP), Down to POP3 and Enter.
-fn choose_pop3_by_keys(run: &mut Run) {
+/// Choose JMAP in the protocol pop-up from the keyboard: Tab to it, Down to open (the highlight
+/// starts on the chosen IMAP), Down to JMAP and Enter.
+fn choose_jmap_by_keys(run: &mut Run) {
     run.key(ShortcutKey::Tab);
     run.key(ShortcutKey::Down);
     assert_eq!(run.count(".ds-menu"), 1, "{}", run.running.harness.html());
@@ -449,13 +449,13 @@ fn choose_pop3_by_keys(run: &mut Run) {
 /// takes the typing.
 fn tab_and_type_after_choosing(mut run: Run) {
     run.open(MANUAL);
-    choose_pop3_by_keys(&mut run);
+    choose_jmap_by_keys(&mut run);
     assert_eq!(run.count(".ds-menu"), 0, "the menu closed");
-    assert_eq!(protocol_held(&run), Some("pop3"));
+    assert_eq!(protocol_held(&run), Some("jmap"));
     run.key(ShortcutKey::Tab);
-    run.text("pop.example.org");
+    run.text("mail.example.org");
     let held = format!("{:?}", run.sheets.open.first().map(|sheet| &sheet.draft));
-    assert!(held.contains("Plain(\"pop.example.org\")"), "{held}");
+    assert!(held.contains("Plain(\"mail.example.org\")"), "{held}");
 }
 
 #[test]
@@ -475,7 +475,7 @@ fn after_a_pop_up_choice_by_keys_on_the_hosts_wiring_tab_and_typing_go_to_the_ne
     ));
 }
 
-/// A press on the POP3 item `frames` frames after the pop-up opened, at the place the item
+/// A press on the JMAP item `frames` frames after the pop-up opened, at the place the item
 /// settles; the protocol the sheet then holds.
 fn pressed_after(frames: u64) -> Option<&'static str> {
     let mut probe = start();
@@ -506,7 +506,7 @@ fn pressed_after(frames: u64) -> Option<&'static str> {
 
 #[test]
 fn a_press_on_a_pop_up_item_once_it_has_settled_chooses_it() {
-    assert_eq!(pressed_after(8), Some("pop3"));
+    assert_eq!(pressed_after(8), Some("jmap"));
 }
 
 /// Bardo places a pop-up's menu at its button in the frame it opens (and hides and shields it
@@ -514,7 +514,7 @@ fn a_press_on_a_pop_up_item_once_it_has_settled_chooses_it() {
 #[test]
 fn a_press_on_a_pop_up_item_right_after_it_opens_chooses_it() {
     for frames in 0..8 {
-        assert_eq!(pressed_after(frames), Some("pop3"), "{frames} frames in");
+        assert_eq!(pressed_after(frames), Some("jmap"), "{frames} frames in");
     }
 }
 

@@ -89,7 +89,6 @@ module-cycle layer_shell_host::handlers::devices,layer_shell_host::handlers::sea
 module-cycle layer_shell_host::inject::command,layer_shell_host::inject::key_spec
 module-cycle layer_shell_types::geometry,layer_shell_types::region
 module-cycle mouse_gestures_core::action,mouse_gestures_core::config,mouse_gestures_core::gestures,mouse_gestures_core::outputs,mouse_gestures_core::sensor
-module-cycle mouse_gestures_daemon::daemon::hidraw,mouse_gestures_daemon::daemon::source
 module-cycle permission_core::agent_app,permission_core::standing_match
 module-cycle permission_core::limit,permission_core::standing
 module-cycle permission_policy::layered,permission_policy::layers,permission_policy::pdp
@@ -289,12 +288,6 @@ field-leak account_fake_servers::dav::Tree::limit
 field-leak account_fake_servers::dav::Tree::quota
 field-leak account_fake_servers::google::drive::Drive::cut_after
 field-leak account_fake_servers::google::drive::Drive::limit
-field-leak account_fake_servers::google::photos::Photos::albums
-field-leak account_fake_servers::google::photos::Photos::items
-field-leak account_fake_servers::google::photos::Photos::media_base
-field-leak account_fake_servers::google::photos::Photos::picks
-field-leak account_fake_servers::google::photos::Photos::sessions
-field-leak account_fake_servers::google::photos::Photos::tokens
 field-leak account_fake_servers::mail::MailCtx::handle
 field-leak account_fake_servers::net::Listener::address
 field-leak account_fake_servers::nextcloud::login::Logins::policy
@@ -424,7 +417,6 @@ field-leak compositor_testclient::conn::tap::Tap::server
 field-leak compositor_testclient::conn::tap::Tap::transcript
 field-leak compositor_testclient::manage::output_management::Roster::answers
 field-leak compositor_testclient::manage::output_management::Roster::heads
-field-leak compositor_testclient::seat::pointer::Pointer::device
 field-leak compositor_testclient::seat::pointer::Pointer::seat
 field-leak compositor_testclient::surface::popup::Popup::log
 field-leak compositor_testclient::surface::popup::Popup::surface
@@ -506,12 +498,6 @@ field-leak desktop_client::capture::frame::Frame::presented
 field-leak desktop_client::capture::frame::Frame::transform
 field-leak desktop_client::client::DesktopClient::connection
 field-leak desktop_client::client::shm::ShmFile::file
-field-leak desktop_client::client::wire::Wire::config
-field-leak desktop_client::client::wire::Wire::events
-field-leak desktop_client::client::wire::Wire::handles
-field-leak desktop_client::client::wire::Wire::linker
-field-leak desktop_client::client::wire::Wire::qh
-field-leak desktop_client::client::wire::Wire::state
 field-leak drive_core::index::Index::clock
 field-leak drive_core::index::Index::edits
 field-leak drive_core::index::Index::format
@@ -770,7 +756,6 @@ shallow-module desktop_client::output
 shallow-module desktop_client::workspace
 shallow-module files_core
 shallow-module files_ui::words
-shallow-module http_core
 shallow-module key_remap_daemon::daemon::devices
 shallow-module key_remap_evdev
 shallow-module layer_shell_hooks
@@ -814,7 +799,6 @@ shallow-module shell_ui_kit::status
 shallow-module shell_ui_kit::surface
 shallow-module sync_core
 shallow-module sync_storage::drive
-shallow-module sync_xdg
 shallow-module tailscale_types
 shallow-module ui_components::components::controls::scroller
 shallow-module ui_components::components::lists::marquee
@@ -874,7 +858,6 @@ wide-directory crates/compositor/compositor-core/tests/it/
 wide-directory crates/compositor/compositor-ipc/src/
 wide-directory crates/compositor/compositor-render/src/element/
 wide-directory crates/compositor/compositor-testclient/src/
-wide-directory crates/compositor/compositor-testclient/src/misc/
 wide-directory crates/compositor/compositor-testkit/src/
 wide-directory crates/compositor/compositor-testkit/src/fakes/
 wide-directory crates/compositor/compositor-testkit/tests/it/
@@ -890,7 +873,6 @@ wide-directory crates/files/files-ui/tests/it/
 wide-directory crates/input/key-remap-core/src/
 wide-directory crates/input/key-remap-daemon/src/daemon/
 wide-directory crates/input/mouse-gestures-core/src/
-wide-directory crates/input/mouse-gestures-daemon/src/daemon/
 wide-directory crates/keymap/keymap/src/
 wide-directory crates/layer-shell/layer-shell-host/examples/
 wide-directory crates/layer-shell/layer-shell-host/src/
@@ -970,7 +952,6 @@ wide-directory crates/ui/ui-style/src/tokens/
 wide-directory crates/updater/updater-core/src/
 wide-directory crates/updater/updater-daemon/src/
 wide-directory crates/wayland/desktop-client/src/
-wide-directory crates/wayland/desktop-client/src/client/
 wide-directory xtask/src/tasks/
 long-file xtask/src/tasks/layers.rs
 
@@ -985,3 +966,12 @@ module-cycle compositor_core::model::apps,compositor_core::model::commands,compo
 # provenance is the vocabulary of labels, actors and consent receipts: types the router, gate and
 # shell read, with the few constructors and joins they need (DESLOP-POLICY Keep #2).
 shallow-module provenance
+# drive-core is the drive's pure vocabulary (listing entries, the index, the shown tree, states, names):
+# the cache, the FUSE adapter and the journal read its types and rules (DESLOP-POLICY Keep #2).
+shallow-module drive_core
+# The cache index is a stored row (index.json, serde) with the few operations that keep its pairs in step
+# (DESLOP-POLICY Keep #1).
+shallow-module drive_core::index
+# The grant keys and checks are what the daemon stores in accountd and its settings and bus tests read:
+# one small function per key, beside the Keep handle that uses them.
+shallow-module sync_daemon::keep

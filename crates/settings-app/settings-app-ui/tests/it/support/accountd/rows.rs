@@ -99,10 +99,7 @@ pub(super) fn rows_of(held: &Held) -> Vec<KeySpec> {
         ));
     }
     for (leaf, _) in &held.sync {
-        let label = match leaf.as_str() {
-            "files" => "Keep this account's files on this computer",
-            _ => "Upload new photos from a folder on this computer to Google Photos",
-        };
+        let label = "Keep this account's files on this computer";
         let mut row = spec(
             format!("accounts.{id}.sync.{leaf}"),
             section,
@@ -110,13 +107,11 @@ pub(super) fn rows_of(held: &Held) -> Vec<KeySpec> {
             KeyKind::Toggle,
             toml::Value::Boolean(false),
         );
-        if leaf == "photos" {
-            row.help = Help(
-                "Sends each new photo you put in the upload folder to an album in Google Photos. \
-                 It never reads or deletes anything else in your Google Photos."
-                    .to_owned(),
-            );
-        }
+        row.help = Help(
+            "Keeps a copy of this account's files on this computer. \
+             It never reads or deletes anything else."
+                .to_owned(),
+        );
         rows.push(row);
     }
     if let Some((_, help)) = &held.show_in_files {

@@ -20,5 +20,5 @@ mod spaces_bar;
 mod split_picker;
 mod styles;
 mod switcher;
-mod switcher_wlr;
+mod switcher_ext;
 mod wallpaper;

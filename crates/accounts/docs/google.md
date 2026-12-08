@@ -20,7 +20,6 @@ buttons may have moved. Where a step is marked **(check)**, confirm it against t
 | Contacts | People API |
 | Tasks | Google Tasks API |
 | Drive app folder | Google Drive API |
-| Photos upload and picker | Photos Library API and Photos Picker API |
 | Mail (only with `byo = true`, below) | Gmail API (IMAP itself needs no API, but Google asks the project to have it) **(check)** |
 
 An API left off shows in the accounts service as a service the account lacks, for *this build*, not for the
@@ -62,8 +61,6 @@ The accounts service asks one set of scopes per service and only for services yo
 | Tasks | `https://www.googleapis.com/auth/tasks` | sensitive |
 | Drive, the app folder | `https://www.googleapis.com/auth/drive.appdata` | non-sensitive |
 | Drive, all of it (asked only when you turn on **Show in Files**) | `https://www.googleapis.com/auth/drive` | **restricted** |
-| Photos, upload | `https://www.googleapis.com/auth/photoslibrary.appendonly` | sensitive |
-| Photos, picker import | `https://www.googleapis.com/auth/photospicker.mediaitems.readonly` | sensitive |
 | Mail (Gmail IMAP and SMTP) | `https://mail.google.com/` | **restricted** |
 
 *Sensitive* scopes show a warning screen ("Google hasn't verified this app") to a client in
@@ -83,8 +80,7 @@ nothing in the browser. Google's own
 documents (Docs, Sheets, Slides, Forms) show as documents that open in the browser, and Files'
 Save a Copy (served from the next step) saves a Doc, Sheet, Slides or Drawing next to it as an
 Office file. A grant made before Show in
-Files existed reaches the app folder only. The accounts service never asks for the Photos library (Google removed its read scopes
-in 2025): Photos is upload plus the picker you drive in Google's own window.
+Files existed reaches the app folder only.
 
 ## 4. The client
 
@@ -138,11 +134,10 @@ service shows as off), and return. The review lists what the account can do.
 ## What has not been tried against Google
 
 Everything below is built: the sign-in and the grant, the calendar, contacts and tasks mirror,
-the Drive app folder, Photos upload and the picker, and Gmail. All of it has so far run only
+the Drive app folder, and Gmail. All of it has so far run only
 against the accounts service's own stand-in for Google, never against Google itself, because no client of yours
 existed to try it with. Expect to find a detail or two that Google answers differently: the first
-sign-in with your client is the first real test. Photos stays off until its row is turned on for
-the account in Settings.
+sign-in with your client is the first real test.
 
 ## What the accounts service does with each Google service
 
@@ -150,15 +145,7 @@ the account in Settings.
 | --- | --- | --- |
 | Calendar, Contacts, Tasks | Mirrors them for apps that hold a grant (Calendar, Contacts, Tasks apps read and change them through the accounts service). | Share them with any app that holds no grant. |
 | Drive | Keeps one hidden **app data folder** that only the accounts service can see, and mirrors it to a folder on this computer so apps can keep files there. With **Show in Files** on, lists all of your Drive in Files. | Read or list the rest of your Drive unless you turn on Show in Files: until then the scope is `drive.appdata` only. |
-| Photos, upload | Sends each **new photo or video you put in this account's upload folder** (`$XDG_DATA_HOME/bardo/sync/photos/<account>/upload`) to Google Photos, once, into an album the accounts service makes. Settings > Accounts > the account > *Upload new photos from a folder on this computer to Google Photos* turns it on. | Read your library, delete a photo at Google, or delete a local file when it uploads. |
-| Photos, picker | The Photos app opens Google's own picker in your browser; what you pick is downloaded into `$XDG_DATA_HOME/bardo/sync/photos/<account>/picked/<session>/`. | See anything you did not pick. |
 | Mail | With `byo = true` only: IMAP and SMTP to Gmail, signed in with XOAUTH2 (the token never reaches the mail app). | Ask for the mailbox scope otherwise. |
-
-Granting is per service. If you tick only the picker on Google's consent page, the accounts service offers
-the picker alone: no upload row appears in Settings and nothing is sent. If you tick only the
-upload, there is no picker. Picked photos are downloaded from Google's image host
-(`lh3.googleusercontent.com`) with the same sign-in, and the accounts service's account service will connect
-only to that host (the provider file names it), never to a host a response names.
 
 An account for a client in testing is signed out by Google 7 days after it signed in. Settings
 shows the date on the account (*Google signs this account out on ...*, and *Signed out by Google

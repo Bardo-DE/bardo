@@ -27,16 +27,10 @@ const USAGE: &str = "usage:
 /// One invocation of the command.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Command {
-    Daemon {
-        origin: Origin,
-    },
-    CheckUinput {
-        origin: Origin,
-    },
+    Daemon { origin: Origin },
+    CheckUinput { origin: Origin },
     PrintConfig,
-    WriteSchema {
-        dir: PathBuf,
-    },
+    WriteSchema { dir: PathBuf },
     Version,
 }
 

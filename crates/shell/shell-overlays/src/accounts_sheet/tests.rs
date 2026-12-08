@@ -198,7 +198,7 @@ fn every_sheet_view_becomes_the_props_of_its_part() {
                     Some(LimitReason::AppFolderOnly),
                 ),
                 row(
-                    CapabilityKind::Photos,
+                    CapabilityKind::Tasks,
                     ServiceState::Absent(AbsentReason::UnverifiedBuild),
                     None,
                 ),
@@ -318,8 +318,8 @@ fn every_sheet_view_becomes_the_props_of_its_part() {
                         Some(Limitation::AppFolderOnly),
                     ),
                     line(
-                        "photos",
-                        "Photos",
+                        "tasks",
+                        "Tasks",
                         ServiceOffer::Absent(Limitation::UnverifiedBuild),
                         None,
                     ),
@@ -664,7 +664,6 @@ fn the_server_form_becomes_choices_hints_and_parts() {
         of(FieldRole::Protocol).choices,
         Some(vec![
             Choice::new("imap", "Most servers (IMAP)"),
-            Choice::new("pop3", "Older servers (POP)"),
             Choice::new("jmap", "Newer servers (JMAP)"),
         ])
     );
@@ -692,7 +691,6 @@ fn the_server_form_becomes_choices_hints_and_parts() {
     let Some(Step::SignIn(props)) = shown(
         view(Protocol::Imap),
         vec![
-            SheetAction::Type(FieldKind::Protocol, FieldValue::Plain("pop3".to_owned())),
             SheetAction::Type(
                 FieldKind::Security,
                 FieldValue::Plain("starttls".to_owned()),
@@ -712,7 +710,7 @@ fn the_server_form_becomes_choices_hints_and_parts() {
             .find(|f| f.role == role)
             .and_then(|f| f.hint.clone())
     };
-    assert_eq!(hint(FieldRole::Port).as_deref(), Some("110"));
+    assert_eq!(hint(FieldRole::Port).as_deref(), Some("143"));
     assert_eq!(hint(FieldRole::OutgoingPort).as_deref(), Some("587"));
 
     // JMAP has no outgoing fields.
@@ -782,32 +780,29 @@ fn every_role_and_kind_pair_up() {
 fn the_port_hints_are_porters_usual_ports() {
     use super::words::usual_port;
     use account_sheet::{FieldSpec, Protocol, manual_form, refit};
-    for (protocol, slug) in [(Protocol::Imap, "imap"), (Protocol::Pop3, "pop3")] {
-        let fields: Vec<FieldSpec> = manual_form(protocol, None);
-        for (security, outgoing_kind, kind) in [
-            ("tls", FieldKind::OutgoingSecurity, FieldKind::Security),
-            ("starttls", FieldKind::OutgoingSecurity, FieldKind::Security),
-        ] {
-            let answers = [kind, outgoing_kind].map(|kind| account_sheet::FieldAnswer {
+    let fields: Vec<FieldSpec> = manual_form(Protocol::Imap, None);
+    for security in ["tls", "starttls"] {
+        let answers = [FieldKind::Security, FieldKind::OutgoingSecurity].map(|kind| {
+            account_sheet::FieldAnswer {
                 kind,
                 value: FieldValue::Plain(security.to_owned()),
-            });
-            let shaped = refit(&fields, &answers);
-            let prefill = |kind| {
-                shaped
-                    .iter()
-                    .find(|f| f.kind == kind)
-                    .and_then(|f| f.prefill.clone())
-            };
-            assert_eq!(
-                prefill(FieldKind::Port),
-                Some(usual_port(slug, false, security).to_string())
-            );
-            assert_eq!(
-                prefill(FieldKind::OutgoingPort),
-                Some(usual_port(slug, true, security).to_string())
-            );
-        }
+            }
+        });
+        let shaped = refit(&fields, &answers);
+        let prefill = |kind| {
+            shaped
+                .iter()
+                .find(|f| f.kind == kind)
+                .and_then(|f| f.prefill.clone())
+        };
+        assert_eq!(
+            prefill(FieldKind::Port),
+            Some(usual_port("imap", false, security).to_string())
+        );
+        assert_eq!(
+            prefill(FieldKind::OutgoingPort),
+            Some(usual_port("imap", true, security).to_string())
+        );
     }
 }
 

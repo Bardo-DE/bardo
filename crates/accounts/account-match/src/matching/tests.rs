@@ -1,10 +1,8 @@
 use super::*;
 use crate::need::AgentNeed;
-use crate::need::{LlmNeed, MailNeed, PhotosNeed, StorageNeed};
+use crate::need::{LlmNeed, MailNeed, StorageNeed};
 use account_capability::LlmWire;
-use account_capability::{
-    Access, Albums, CapabilityKind, Delta, LibraryRead, LlmFeature, PhotosCap, StorageScope,
-};
+use account_capability::{Access, CapabilityKind, Delta, LlmFeature, StorageScope};
 use account_capability::{AgentCap, AgentProgram, EnvName};
 use account_capability::{HashKind, LabelModel, LlmCap, MailCap, MailTransport, StorageCap};
 use base_ids::Tokens;
@@ -67,16 +65,6 @@ fn storage_need(access: Access, delta: Delta, scope: StorageScope) -> Need {
 
 fn present(capability: Capability) -> Offer {
     Offer::Present(capability)
-}
-
-fn google_photos() -> Offer {
-    present(Capability::Photos(PhotosCap {
-        library_read: LibraryRead::PickerOnly,
-        upload: true,
-        albums: Albums::AppCreated,
-        video: true,
-        delta: Delta::None,
-    }))
 }
 
 #[expect(
@@ -157,30 +145,6 @@ fn cases() -> Vec<(&'static str, Need, Offer, Match)> {
             }),
             present(mail(false)),
             Match::Short(Shortfall::Send),
-        ),
-        (
-            "google photos cannot mirror a library",
-            Need::Photos(PhotosNeed {
-                library_read: LibraryRead::Full,
-                upload: false,
-                albums: Albums::None,
-                video: false,
-                delta: Delta::None,
-            }),
-            google_photos(),
-            Match::Short(Shortfall::LibraryRead),
-        ),
-        (
-            "google photos is an upload target",
-            Need::Photos(PhotosNeed {
-                library_read: LibraryRead::None,
-                upload: true,
-                albums: Albums::AppCreated,
-                video: false,
-                delta: Delta::None,
-            }),
-            google_photos(),
-            Match::Fits,
         ),
         (
             "llm with the features and window fits",

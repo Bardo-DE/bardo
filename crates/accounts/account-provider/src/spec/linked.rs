@@ -112,8 +112,8 @@ impl From<LinkedOrigin> for String {
 
 /// One origin a service hands out links to that need the account's bearer.
 ///
-/// Google Photos' picked items on `lh3.googleusercontent.com` are one, as the file writes it: an
-/// exact `host` or `host:port`.
+/// A download host such as `media.cloud.invalid` is one, as the file writes it: an exact `host` or
+/// `host:port`.
 ///
 /// Never a wildcard: the daemon adds the account's credential to what it dials, so
 /// every host is named. The scheme is the home endpoint's (a relay never goes to a less secure

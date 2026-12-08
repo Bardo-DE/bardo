@@ -12,12 +12,12 @@
 //! use account_match::Need;
 //! use account_wire::ParentWindow;
 //!
-//! async fn photos_account<T: GrantsLink>(
+//! async fn files_account<T: GrantsLink>(
 //!     grants: &Grants<T>,
 //!     need: &Need,
 //!     window: &ParentWindow,
 //! ) -> Result<Option<Candidate>, GrantsError> {
-//!     Ok(match grants.find(need, DataClass::Photos, Usage::Interactive).await? {
+//!     Ok(match grants.find(need, DataClass::Files, Usage::Interactive).await? {
 //!         Found::One(candidate) => Some(candidate),
 //!         Found::Several(list) => list.into_iter().next(), // Bardo's AccountPicker lets the person pick
 //!         Found::NeedsConsent(offer) => Some(grants.request_grant(&offer, window).await?),

@@ -2,8 +2,7 @@
 //! and the agent launcher), portal-shaped (a method that shows UI returns a Request object
 //! whose `Response` signal carries the answer). No bus carries a token or a grant: the app that
 //! wants an identity asks `Identities1`, and the key of an agent goes only to the launcher, which
-//! hands it to the agent's process on a sealed descriptor. The interfaces of the sync service's syncd (`Sync1`, `Storage1`, the
-//! Photos Picker) are in the sync repo, written under the same `#[bus_interface]`.
+//! hands it to the agent's process on a sealed descriptor. The interfaces of the sync service's syncd (`Sync1`, `Storage1`) are in the sync repo, written under the same `#[bus_interface]`.
 //!
 //! Each interface is written once, as the trait its callers use, under `#[bus_interface]`
 //! (`dbus-kit`). The same trait gives the caller's `<Name>Proxy`, the `<Name>Server`

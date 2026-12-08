@@ -27,10 +27,7 @@ pub async fn wipe(paths: &Paths, hub: &Hub, account: &AccountDir) -> std::io::Re
     let dirs: Vec<_> = paths
         .account_dirs(account)
         .into_iter()
-        .chain([
-            paths.storage_dir(account),
-            paths.drive_cache_dir(account),
-        ])
+        .chain([paths.storage_dir(account), paths.drive_cache_dir(account)])
         .collect();
     // Mirrors hold many files: removing them blocks, so it runs off the async
     // threads (the daemon's other accounts keep being served meanwhile).

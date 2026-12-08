@@ -13,9 +13,9 @@
 //! by [`FakeServer::rewrite`] keeps each row's path and only moves its origin.
 //!
 //! Drive's app data folder and My Drive (`drive`, `drive_routes`: files, folders, Google's own
-//! documents and shortcuts, `changes.list`, multipart and resumable uploads, the quota) and Google Photos (`photos`: the Library API's
-//! append-only upload and the Picker API's sessions) are served beside them, with control levers
-//! on [`GoogleHandle`] (another device writes or deletes a file, a person picks photos). A fake
+//! documents and shortcuts, `changes.list`, multipart and resumable uploads, the quota) are
+//! served beside them, with control levers
+//! on [`GoogleHandle`] (another device writes or deletes a file). A fake
 //! made with [`FakeGoogle::bind_fixed`] accepts fixed bearers (what accountd's relay adds in a
 //! bus test) instead of an issuer's tokens.
 //!
@@ -25,13 +25,9 @@
 mod drive;
 mod drive_routes;
 mod levers;
-mod media;
-mod photos;
 
 pub use drive::{ALIAS, CHUNK_UNIT, FOLDER, MY_DRIVE, SHORTCUT, md5_hex};
 pub use drive_routes::DriveKnobs;
-pub use media::MediaOrigin;
-pub use photos::{Album, MediaItem, Pick, Session};
 
 use crate::http::{Hit, Request, Response, serve};
 use crate::net::{Bind, Listener};
@@ -59,8 +55,6 @@ pub const DEFAULT_ADDRESS: &str = "ada@gmail.com";
 
 const APPDATA: &str = "https://www.googleapis.com/auth/drive.appdata";
 const DRIVE: &str = "https://www.googleapis.com/auth/drive";
-const PHOTOS_UPLOAD: &str = "https://www.googleapis.com/auth/photoslibrary.appendonly";
-const PHOTOS_PICKER: &str = "https://www.googleapis.com/auth/photospicker.mediaitems.readonly";
 
 /// The scopes (any one of) a request wants, or none for a path this fake does not serve.
 fn wants(request: &Request) -> Option<&'static [&'static str]> {
@@ -68,16 +62,6 @@ fn wants(request: &Request) -> Option<&'static [&'static str]> {
     if path.starts_with("/drive/v3/") || path.starts_with("/upload/drive/v3/") {
         // Either reaches the API; which files a token may see is not checked here.
         return Some(&[APPDATA, DRIVE]);
-    }
-    match path {
-        "/v1/uploads" | "/v1/mediaItems:batchCreate" | "/v1/albums" => {
-            return Some(&[PHOTOS_UPLOAD]);
-        }
-        "/v1/sessions" | "/v1/mediaItems" => return Some(&[PHOTOS_PICKER]),
-        _ => {}
-    }
-    if path.starts_with("/v1/sessions/") || path.starts_with("/dl/") {
-        return Some(&[PHOTOS_PICKER]);
     }
     match path {
         "/v1/userinfo" => Some(&[
@@ -106,8 +90,6 @@ struct State {
     drive: drive::Drive,
     /// How the Drive answers.
     drive_knobs: DriveKnobs,
-    /// Google Photos: the library and the picker.
-    photos: photos::Photos,
     /// How many requests are still to be answered `429`, and their `Retry-After`.
     throttle: Option<(u32, u32)>,
     /// Calendar, People and Tasks content (`pim`).
@@ -272,8 +254,6 @@ fn point_at(base: &str, spec: &ProviderSpec) -> ProviderSpec {
                 | Family::GooglePeople
                 | Family::GoogleTasks
                 | Family::GoogleDrive
-                | Family::GooglePhotosUpload
-                | Family::GooglePhotosPicker
         )
     }) {
         if let Some(endpoint) = &row.endpoint {
@@ -352,10 +332,13 @@ fn answer(shared: &Shared, request: &Request) -> Response {
             json!({"kind": "tasks#taskLists", "items": [{"id": "list-1", "title": "My Tasks"}]})
         }
         _ => {
-            let drive =
-                drive_routes::answer(&mut state.drive, state.drive_knobs, &shared.base, request);
-            let other = || photos::answer(&mut state.photos, &shared.base, request);
-            return drive.or_else(other).unwrap_or_else(|| Response::new(404));
+            return drive_routes::answer(
+                &mut state.drive,
+                state.drive_knobs,
+                &shared.base,
+                request,
+            )
+            .unwrap_or_else(|| Response::new(404));
         }
     };
     Response::json(200, &body)

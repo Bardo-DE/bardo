@@ -9,7 +9,7 @@ use crate::{AccountId, ProviderId};
 use account_capability::CapabilityKind;
 use serde::{Deserialize, Serialize};
 
-/// One consent question: "Photos wants to keep its library in your files", with the fitting
+/// One consent question: "Notes wants to keep its data in your files", with the fitting
 /// accounts to choose from (design/31 §4.5: by capability, not by provider).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ConsentAsk {

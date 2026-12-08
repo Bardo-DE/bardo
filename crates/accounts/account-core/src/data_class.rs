@@ -20,8 +20,6 @@ pub enum DataClass {
     Notes,
     /// The user's files.
     Files,
-    /// Photos.
-    Photos,
     /// The clipboard.
     Clipboard,
     /// What is on screen.

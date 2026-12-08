@@ -157,7 +157,7 @@ fn an_assistant_that_needs_login_signs_in_and_is_signed_out_only_when_signed_in(
 
 #[test]
 fn a_sync_row_keeps_the_modules_help_text() {
-    let mut row = toggle("accounts.a.sync.photos");
+    let mut row = toggle("accounts.a.sync.files");
     row.help = Help("It never reads or deletes anything else.".to_owned());
     let account = account_in("ok", vec![row]);
     assert_eq!(

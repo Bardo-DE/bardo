@@ -153,26 +153,13 @@ pub enum DesktopCommand {
 /// Whether `backend` can carry `command`; when it cannot, a surface leaves the control out.
 ///
 /// Bardo carries every command (the shell ones only on a connection that holds the shell role;
-/// the arm refuses them otherwise). Wlr cannot place a window or move it between Spaces (no
-/// standard protocol does), cannot hide or quit an app, and cannot take a minimise target on the
-/// connection the arm runs on: the protocol needs the dock's own `wl_surface`, which lives on
-/// the shell host's connection. Bare has no windows to carry anything.
+/// the arm refuses them otherwise). Ext, the ext list alone, names windows and cannot act on
+/// them: every window and Space command needs the desktop's own protocol. Bare has no windows to
+/// carry anything.
 #[must_use]
-pub fn supports(backend: DesktopBackend, command: &DesktopCommand) -> bool {
+pub fn supports(backend: DesktopBackend, _command: &DesktopCommand) -> bool {
     match backend {
         DesktopBackend::Bardo => true,
-        DesktopBackend::Wlr => wlr_carries(command),
-        DesktopBackend::Bare => false,
+        DesktopBackend::Ext | DesktopBackend::Bare => false,
     }
-}
-
-fn wlr_carries(command: &DesktopCommand) -> bool {
-    matches!(
-        command,
-        DesktopCommand::Activate(_)
-            | DesktopCommand::Close(_)
-            | DesktopCommand::Minimise(_)
-            | DesktopCommand::Unminimise(_)
-            | DesktopCommand::SwitchSpace(_)
-    )
 }

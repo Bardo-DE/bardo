@@ -2,6 +2,7 @@ use super::*;
 use base_testkit::{Scratch, eventually};
 use drive_core::ItemState;
 use drive_fake::{MemoryListing, MemorySource};
+use sync_core::ItemKind;
 
 struct Rig {
     dir: Scratch,

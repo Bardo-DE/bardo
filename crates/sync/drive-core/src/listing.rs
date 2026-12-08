@@ -22,8 +22,8 @@ pub struct Entry {
     pub size: Bytes,
     /// The drive's version of it: a cached copy of another version is stale.
     pub version: RemoteVersion,
-    /// The drive's hash of that version's bytes ([`Source::hashes`](crate::Source::hashes) says of which kind),
-    /// when it reports one: a download is checked against it.
+    /// The drive's hash of that version's bytes ([`Source::hashes`](crate::Source::hashes) says of
+    /// which kind), when it reports one: a download is checked against it.
     pub hash: Option<ContentHash>,
     /// When it last changed, when the drive says.
     pub modified: Option<UnixSeconds>,

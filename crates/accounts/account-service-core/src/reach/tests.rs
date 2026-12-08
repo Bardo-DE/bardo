@@ -78,11 +78,6 @@ fn a_family_that_is_per_token_or_names_its_own_urls_reaches_the_origin() {
             "https://www.googleapis.com/drive/v3",
         ),
         (
-            "google photos: the picker's sessions",
-            Family::GooglePhotosPicker,
-            "https://photospicker.googleapis.com/v1/picker",
-        ),
-        (
             "graph is per token, not per path",
             Family::Graph,
             "https://graph.microsoft.com",

@@ -253,10 +253,7 @@ async fn switching_files_on_in_settings_starts_the_mirror_and_off_drops_it_but_k
         word(true)
     );
     let held = grants(&rig);
-    assert!(sync_allowed(
-        &held,
-        &AccountId::parse(ACCOUNT).expect("id")
-    ));
+    assert!(sync_allowed(&held, &AccountId::parse(ACCOUNT).expect("id")));
     assert_eq!(held.len(), 1, "only the files grant");
     assert_eq!(
         rig.hosted.consents.load(Ordering::SeqCst),

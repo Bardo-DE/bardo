@@ -79,7 +79,6 @@ fn classify_tells_a_service_from_a_sync_switch_and_drops_an_unknown_leaf() {
     let table = [
         ("accounts.home.service.storage", Some("service")),
         ("accounts.home.sync.files", Some("sync")),
-        ("accounts.work.example.sync.photos", Some("sync")),
         ("accounts.work.example.storage.files", Some("files")),
         ("accounts.home.sync.other", None),
         ("accounts.home.mystery", None),
@@ -97,16 +96,7 @@ fn an_account_carries_the_modules_label_for_each_sync_switch() {
         .iter()
         .map(|s| (s.label.as_str(), s.on))
         .collect();
-    assert_eq!(
-        sync,
-        [
-            ("Keep this account's files on this computer", false),
-            (
-                "Upload new photos from a folder on this computer to Google Photos",
-                true
-            )
-        ]
-    );
+    assert_eq!(sync, [("Keep this account's files on this computer", true)]);
     assert!(pane.accounts[1].sync.is_empty());
 }
 
@@ -176,6 +166,6 @@ fn a_missing_or_unknown_sign_in_row_is_no_way_to_sign_in() {
 #[test]
 fn an_account_names_the_datasets_the_sync_service_runs_for_it() {
     let pane = AccountsPane::of(ModuleId::Accountd, &described());
-    // Photos sync is on; the calendar service is off and storage is not a mirrored service.
-    assert_eq!(pane.datasets(), [DatasetName("home/photos".to_owned())]);
+    // Files sync is on; the calendar service is off and storage is not a mirrored service.
+    assert_eq!(pane.datasets(), [DatasetName("home/files".to_owned())]);
 }

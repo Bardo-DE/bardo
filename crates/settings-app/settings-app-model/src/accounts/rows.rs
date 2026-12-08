@@ -16,14 +16,14 @@ pub(super) const CLIENTS: &str = "clients.";
 /// Between an account's id and a service's kind in a row's path.
 const SERVICE: &str = ".service.";
 
-/// After an account's id, in the path of a sync switch: `accounts.<id>.sync.files`, `.sync.photos`.
+/// After an account's id, in the path of a sync switch: `accounts.<id>.sync.files`.
 const SYNC: &str = ".sync.";
 
 /// The path of an account's "Show in Files" switch, after its id: `accounts.<id>.storage.files`.
 const SHOW_IN_FILES: &str = ".storage.files";
 
-/// The leaves a sync switch ends in.
-const SYNC_LEAVES: [&str; 2] = ["files", "photos"];
+/// The leaf a sync switch ends in.
+const SYNC_LEAF: &str = "files";
 
 /// Between an account's id and an app's number in the path of a row that names an app using it.
 const USED_BY: &str = ".used_by.";
@@ -73,9 +73,7 @@ pub(super) fn classify<'a>(
                 return Some((key(id), Row::ShowInFiles(held(&spec.path))));
             }
             let (id, leaf) = rest.rsplit_once(SYNC)?;
-            SYNC_LEAVES
-                .contains(&leaf)
-                .then(|| (key(id), Row::Sync(held(&spec.path))))
+            (leaf == SYNC_LEAF).then(|| (key(id), Row::Sync(held(&spec.path))))
         }
         KeyKind::Fixed { variant } => {
             if let Some((id, tail)) = rest.split_once(GRANT) {

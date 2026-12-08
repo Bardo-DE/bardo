@@ -14,7 +14,7 @@ pub struct Restriction {
     pub token_lifetime: TokenLifetime,
     /// Whether the organisation must consent.
     pub consent: TenantConsent,
-    /// Per-kind limits (Google: Photos picker only, Drive app folder only).
+    /// Per-kind limits (Google: Drive app folder only).
     pub limits: Vec<Limit>,
     /// When the person last signed in, set by the family for a sign-in that expires
     /// (`TokenLifetime::SevenDays`); `None` where it does not matter or is not known (a
@@ -180,10 +180,6 @@ impl Limit {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum LimitReason {
-    /// Uploads only; existing items are not readable.
-    AppendOnly,
-    /// Existing items only through a provider-drawn picker.
-    PickerOnly,
     /// Only files this desktop created.
     AppFolderOnly,
     /// The provider offers no access.

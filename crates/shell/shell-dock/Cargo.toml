@@ -23,7 +23,7 @@ layer-shell-types = {path = "../../layer-shell/layer-shell-types"}
 layer-shell-hooks = {path = "../../layer-shell/layer-shell-hooks"}
 
 [dev-dependencies]
-# `desktop_wl::project_*`, which `tests/it/dock_wlr.rs` feeds from a fake compositor.
+# `desktop_wl::project_*`, which `tests/it/dock_ext.rs` feeds from a fake compositor.
 shell-services = {path = "../shell-services"}
 desktop-client = {path = "../../wayland/desktop-client", features = ["fake"]}
 ui-harness = {path = "../../ui/ui-harness"}

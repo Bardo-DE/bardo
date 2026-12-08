@@ -41,8 +41,7 @@ use sync_engine::scheduler::{Network, Settings};
 use sync_fake_graph::{FakeGraph, GraphHandle};
 use sync_pim_mirror::{AccountdUnavailableError, Wiring};
 use sync_storage::storage::{
-    ClientStorageGrants, FILES_APP, StorageConfig, StorageGrants, StorageKind,
-    StorageSupervisor,
+    ClientStorageGrants, FILES_APP, StorageConfig, StorageGrants, StorageKind, StorageSupervisor,
 };
 use sync_xdg::{AccountDir, Paths};
 use tokio::sync::watch;

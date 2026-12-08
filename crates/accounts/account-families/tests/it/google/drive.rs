@@ -1,7 +1,7 @@
-//! The scopes the family asks are the ones syncd's Drive and Photos calls need: the token a
+//! The scopes the family asks are the ones syncd's Drive calls need: the token a
 //! sign-in gets (for exactly the scopes the authorize request named) is accepted by every call
-//! the Drive replica, the Photos upload and the Picker make, and a token without the scope of a
-//! service is refused by the fake as Google refuses it.
+//! the Drive replica makes, and a token without the scope of a service is refused by the fake as
+//! Google refuses it.
 
 use super::rig::*;
 use account_core::AccountId;
@@ -95,7 +95,7 @@ async fn the_scopes_asked_cover_every_drive_call_the_replica_makes() {
     assert!(scope.contains("auth/drive.appdata"), "{scope}");
     let token = bearer_for(&rig, &scope, "google_drive").await;
     let json = [("Content-Type", "application/json")];
-    let root = r#"{"name":"Photos","mimeType":"application/vnd.google-apps.folder","parents":["appDataFolder"]}"#;
+    let root = r#"{"name":"Notes","mimeType":"application/vnd.google-apps.folder","parents":["appDataFolder"]}"#;
     let call_of =
         |name: &'static str, method: Method, path: &'static str, body: &'static str| Call {
             name,
@@ -168,117 +168,5 @@ async fn the_scopes_asked_cover_every_drive_call_the_replica_makes() {
         )
         .await,
         403
-    );
-}
-
-#[tokio::test]
-#[expect(
-    clippy::too_many_lines,
-    reason = "one long scenario read top to bottom; splitting it would hide the order of its steps"
-)]
-async fn the_scopes_asked_cover_the_photos_upload_and_the_picker_and_each_alone_covers_its_own() {
-    let rig = Rig::new(PLAIN).await;
-    let scope = asked(&rig).await;
-    let upload = bearer_for(&rig, &scope, "google_photos_upload").await;
-    let picker = bearer_for(&rig, &scope, "google_photos_picker").await;
-    let raw = [
-        ("X-Goog-Upload-Protocol", "raw"),
-        ("Content-Type", "application/octet-stream"),
-    ];
-    let json = [("Content-Type", "application/json")];
-    assert_eq!(
-        call(&rig, Method::POST, "/v1/uploads", &upload, "bytes", &raw).await,
-        200
-    );
-    assert_eq!(
-        call(
-            &rig,
-            Method::POST,
-            "/v1/albums",
-            &upload,
-            r#"{"album":{"title":"Bardo"}}"#,
-            &json
-        )
-        .await,
-        200
-    );
-    assert_eq!(
-        call(
-            &rig,
-            Method::POST,
-            "/v1/mediaItems:batchCreate",
-            &upload,
-            r#"{"newMediaItems":[]}"#,
-            &json
-        )
-        .await,
-        200
-    );
-    assert_eq!(
-        call(&rig, Method::POST, "/v1/sessions", &picker, "{}", &json).await,
-        200
-    );
-    assert_eq!(
-        call(
-            &rig,
-            Method::GET,
-            "/v1/mediaItems?sessionId=none",
-            &picker,
-            "",
-            &[]
-        )
-        .await,
-        404
-    );
-
-    // Each scope is for its own API only: the Photos upload scope does not open the Picker, nor
-    // the Picker scope the upload.
-    let only_upload = bearer_for(
-        &rig,
-        "openid https://www.googleapis.com/auth/photoslibrary.appendonly",
-        "google_photos_upload",
-    )
-    .await;
-    assert_eq!(
-        call(
-            &rig,
-            Method::POST,
-            "/v1/sessions",
-            &only_upload,
-            "{}",
-            &json
-        )
-        .await,
-        403
-    );
-    let only_picker = bearer_for(
-        &rig,
-        "openid https://www.googleapis.com/auth/photospicker.mediaitems.readonly",
-        "google_photos_picker",
-    )
-    .await;
-    assert_eq!(
-        call(
-            &rig,
-            Method::POST,
-            "/v1/uploads",
-            &only_picker,
-            "bytes",
-            &raw
-        )
-        .await,
-        403
-    );
-    assert_eq!(
-        call(
-            &rig,
-            Method::POST,
-            "/v1/sessions",
-            &only_picker,
-            "{}",
-            &json
-        )
-        .await,
-        200
     );
 }

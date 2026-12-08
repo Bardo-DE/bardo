@@ -408,9 +408,9 @@ async fn a_google_account_is_added_with_its_capabilities_and_no_secret_on_the_bu
     assert_eq!(account.provider.as_str(), "google");
     assert_eq!(account.label.0, "ada@gmail.com");
     assert_eq!(account.state, AccountState::Ok);
-    // A client in testing is unverified and signs out in seven days; Drive and Photos are narrow.
+    // A client in testing is unverified and signs out in seven days; Drive is narrow.
     assert_eq!(account.restriction.token_lifetime, TokenLifetime::SevenDays);
-    assert_eq!(account.restriction.limits.len(), 2);
+    assert_eq!(account.restriction.limits.len(), 1);
     let present: Vec<CapabilityKind> = account
         .capabilities
         .iter()
@@ -423,8 +423,7 @@ async fn a_google_account_is_added_with_its_capabilities_and_no_secret_on_the_bu
             CapabilityKind::Calendar,
             CapabilityKind::Contacts,
             CapabilityKind::Tasks,
-            CapabilityKind::Storage,
-            CapabilityKind::Photos
+            CapabilityKind::Storage
         ]
     );
     let refresh = world.refresh_of(&id).await;

@@ -13,9 +13,9 @@
 //!   keeps an app to one open sheet of each kind.
 
 mod app_names;
-mod request;
 mod link;
+mod request;
 
 pub use app_names::AppNames;
-pub use request::{OpenSheets, RequestObjects, SheetClaim};
 pub use link::{BusLink, BusSheets};
+pub use request::{OpenSheets, RequestObjects, SheetClaim};

@@ -59,11 +59,10 @@ fn open_hidraw() -> Result<Opened, Error> {
             d.model, d.vendor, d.product
         );
     }
-    let (fd, writable) =
-        hidraw::open(&found.node).map_err(|source| Error::HidrawOpen {
-            node: found.node.clone(),
-            source,
-        })?;
+    let (fd, writable) = hidraw::open(&found.node).map_err(|source| Error::HidrawOpen {
+        node: found.node.clone(),
+        source,
+    })?;
     if writable {
         if let Err(e) = hidraw::enable_multitouch(&fd) {
             eprintln!("bardo-mouse-gestures: enabling multitouch failed: {e}");

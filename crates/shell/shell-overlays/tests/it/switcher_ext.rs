@@ -1,4 +1,4 @@
-//! The switcher on a scripted ext/wlr session (desktop-client's fake): the apps it lists come
+//! The switcher on a scripted ext session (desktop-client's fake): the apps it lists come
 //! from the windows the standard protocols report, in the order the windows were last active.
 
 use std::time::Duration;
@@ -71,9 +71,7 @@ fn tiles(html: &str) -> (Vec<String>, Option<String>) {
 
 #[test]
 fn the_list_is_the_apps_of_the_reported_windows_most_recently_active_first() {
-    let mut desktop = FakeDesktop::new(
-        ProtocolSet::empty().with(Protocol::ExtForeignToplevelList),
-    );
+    let mut desktop = FakeDesktop::new(ProtocolSet::empty().with(Protocol::ExtForeignToplevelList));
     for (key, app) in [(1, "term"), (2, "calc"), (3, "edit"), (4, "calc")] {
         for event in opens(key, app) {
             desktop.script(event);

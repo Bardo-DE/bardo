@@ -32,7 +32,7 @@ fn need() -> Need {
 fn offer() -> ConsentOffer {
     ConsentOffer {
         need: need(),
-        class: DataClass::Photos,
+        class: DataClass::Files,
         usage: Usage::Interactive,
         account: None,
     }
@@ -49,7 +49,7 @@ async fn a_grant_is_asked_for_once_found_again_opened_as_a_descriptor_and_revoke
 
     assert!(matches!(
         grants
-            .find(&need(), DataClass::Photos, Usage::Interactive)
+            .find(&need(), DataClass::Files, Usage::Interactive)
             .await,
         Ok(Found::NeedsConsent(_))
     ));
@@ -65,7 +65,7 @@ async fn a_grant_is_asked_for_once_found_again_opened_as_a_descriptor_and_revoke
 
     // The answer is kept: the app finds the grant and is asked no more.
     match grants
-        .find(&need(), DataClass::Photos, Usage::Interactive)
+        .find(&need(), DataClass::Files, Usage::Interactive)
         .await
         .expect("find")
     {
@@ -87,7 +87,7 @@ async fn a_grant_is_asked_for_once_found_again_opened_as_a_descriptor_and_revoke
     grants.revoke(&chosen.grant).await.expect("revoked");
     assert!(matches!(
         grants
-            .find(&need(), DataClass::Photos, Usage::Interactive)
+            .find(&need(), DataClass::Files, Usage::Interactive)
             .await,
         Ok(Found::NeedsConsent(_))
     ));
@@ -109,7 +109,7 @@ async fn a_refusal_sticks_and_says_so() {
     );
     assert_eq!(
         grants
-            .find(&need(), DataClass::Photos, Usage::Interactive)
+            .find(&need(), DataClass::Files, Usage::Interactive)
             .await,
         Ok(Found::None(NoAccount::Denied))
     );
@@ -173,7 +173,7 @@ async fn an_accounts_service_daemon_lists_the_accounts_and_an_app_or_a_stranger_
     let stranger = AccountClient::over(Bus::over(daemon.stranger().await)).grants();
     assert_eq!(
         stranger
-            .find(&need(), DataClass::Photos, Usage::Interactive)
+            .find(&need(), DataClass::Files, Usage::Interactive)
             .await,
         Err(GrantsError::Link(LinkError::Denied))
     );

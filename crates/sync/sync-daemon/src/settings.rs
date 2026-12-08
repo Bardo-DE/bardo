@@ -24,8 +24,8 @@ use crate::keep::{
 };
 use account_callers::Callers;
 use account_client::{AccountsLink, GrantsLink};
-use account_core::AccountId;
 use account_core::Account;
+use account_core::AccountId;
 use account_wire::ParentWindow;
 use caller_role_types::CallerRole;
 use drive_core::CacheLimit;
@@ -517,13 +517,10 @@ impl<T: GrantsLink + AccountsLink, C: Callers> LiveModule for SyncSettings<T, C>
                         "this account's files are in Files".into(),
                     ));
                 }
-                self.keep
-                    .set_sync(&id, toggle)
-                    .await
-                    .map_err(|why| {
-                        eprintln!("syncd: a Settings change was refused: {why}");
-                        failed("That could not be done.")
-                    })?;
+                self.keep.set_sync(&id, toggle).await.map_err(|why| {
+                    eprintln!("syncd: a Settings change was refused: {why}");
+                    failed("That could not be done.")
+                })?;
             }
             Key::Files(id) => {
                 let toggle = toggle_of(&value)

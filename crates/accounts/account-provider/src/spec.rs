@@ -88,7 +88,7 @@ pub struct CapabilityRow {
     #[serde(default)]
     pub linked_origins: Vec<LinkedOrigin>,
     /// The other origins this row's service hands out links to that want the account's bearer
-    /// (Google Photos' `baseUrl` on `lh3.googleusercontent.com`): `OpenAuthenticated` accepts
+    /// (a file service's download host): `OpenAuthenticated` accepts
     /// each as an endpoint of the grant's kind and relays to it WITH the bearer of this row's
     /// family. Exact hosts, no wildcard, same scheme as the row's endpoint.
     #[serde(default)]

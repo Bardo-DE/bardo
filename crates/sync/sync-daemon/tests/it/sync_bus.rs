@@ -92,7 +92,7 @@ async fn with_no_dataset_every_name_answers_the_refusal_and_a_bad_name_is_invali
     let me = client(&rig.bus, &rig.known, "org.example.App", CallerRole::App).await;
     let sync = proxy(&me).await;
     assert!(sync.datasets().await.expect("datasets").is_empty());
-    for dataset in ["acct/pim", "a1/photos_originals"] {
+    for dataset in ["acct/pim", "a1/documents"] {
         for err in [
             sync.status(dataset).await.map(drop).expect_err("status"),
             sync.pause(dataset).await.expect_err("pause"),
@@ -115,13 +115,13 @@ async fn with_no_dataset_every_name_answers_the_refusal_and_a_bad_name_is_invali
 )]
 async fn a_caller_sees_what_it_owns_settings_sees_all_and_status_carries_quota_and_the_pause() {
     let rig = rig().await;
-    let photos = rig
+    let docs = rig
         .hub
-        .register(name("a1/photos_originals"), owned_by("org.bardo.Photos"));
+        .register(name("a1/documents"), owned_by("org.bardo.Notes"));
     let _pim = rig
         .hub
         .register(name("a1/pim"), owned_by("org.bardo.Shell"));
-    photos.publish(StatusSnapshot {
+    docs.publish(StatusSnapshot {
         anchor_age: Some(12),
         pending: 3,
         conflicts: 1,
@@ -131,7 +131,7 @@ async fn a_caller_sees_what_it_owns_settings_sees_all_and_status_carries_quota_a
         }),
         ..StatusSnapshot::default()
     });
-    let app = client(&rig.bus, &rig.known, "org.bardo.Photos", CallerRole::App).await;
+    let app = client(&rig.bus, &rig.known, "org.bardo.Notes", CallerRole::App).await;
     let settings = client(
         &rig.bus,
         &rig.known,
@@ -141,16 +141,16 @@ async fn a_caller_sees_what_it_owns_settings_sees_all_and_status_carries_quota_a
     .await;
     assert_eq!(
         proxy(&app).await.datasets().await.expect("datasets"),
-        ["a1/photos_originals"]
+        ["a1/documents"]
     );
     assert_eq!(
         proxy(&settings).await.datasets().await.expect("datasets"),
-        ["a1/photos_originals", "a1/pim"]
+        ["a1/documents", "a1/pim"]
     );
 
     let status = proxy(&app)
         .await
-        .status("a1/photos_originals")
+        .status("a1/documents")
         .await
         .expect("status");
     assert_eq!(u64::try_from(&status["pending"]).ok(), Some(3));
@@ -192,43 +192,43 @@ async fn a_caller_sees_what_it_owns_settings_sees_all_and_status_carries_quota_a
     for who in [&app, &settings] {
         proxy(who)
             .await
-            .sync_now("a1/photos_originals")
+            .sync_now("a1/documents")
             .await
             .expect("sync now");
     }
     let err = proxy(&app)
         .await
-        .sync_now("photos")
+        .sync_now("docs")
         .await
         .expect_err("a bad name");
     assert_eq!(error_name(&err), INVALID_ARGS);
 
     proxy(&app)
         .await
-        .pause("a1/photos_originals")
+        .pause("a1/documents")
         .await
         .expect("pause");
     for who in [&app, &settings] {
         let err = proxy(who)
             .await
-            .sync_now("a1/photos_originals")
+            .sync_now("a1/documents")
             .await
             .expect_err("paused");
         assert_eq!(error_name(&err), SYNC_ERROR_PAUSED);
     }
-    assert_eq!(photos.pausing(), sync_engine::scheduler::Pausing::Paused);
+    assert_eq!(docs.pausing(), sync_engine::scheduler::Pausing::Paused);
     let status = proxy(&settings)
         .await
-        .status("a1/photos_originals")
+        .status("a1/documents")
         .await
         .expect("status");
     assert_eq!(bool::try_from(&status["paused"]).ok(), Some(true));
     proxy(&settings)
         .await
-        .resume("a1/photos_originals")
+        .resume("a1/documents")
         .await
         .expect("resume");
-    assert_eq!(photos.pausing(), sync_engine::scheduler::Pausing::Running);
+    assert_eq!(docs.pausing(), sync_engine::scheduler::Pausing::Running);
 }
 
 async fn next<S: Stream + Unpin>(stream: &mut S) -> S::Item {
@@ -244,13 +244,13 @@ async fn next<S: Stream + Unpin>(stream: &mut S) -> S::Item {
 #[tokio::test(flavor = "multi_thread")]
 async fn progress_and_conflict_go_only_to_callers_who_may_see_the_dataset() {
     let rig = rig().await;
-    let photos = rig
+    let docs = rig
         .hub
-        .register(name("a1/photos_originals"), owned_by("org.bardo.Photos"));
+        .register(name("a1/documents"), owned_by("org.bardo.Notes"));
     let pim = rig
         .hub
         .register(name("a1/pim"), owned_by("org.bardo.Shell"));
-    let app = client(&rig.bus, &rig.known, "org.bardo.Photos", CallerRole::App).await;
+    let app = client(&rig.bus, &rig.known, "org.bardo.Notes", CallerRole::App).await;
     let shell = client(&rig.bus, &rig.known, "org.bardo.Shell", CallerRole::App).await;
     let (app_proxy, shell_proxy) = (proxy(&app).await, proxy(&shell).await);
     let mut app_progress = app_proxy.receive_progress().await.expect("stream");
@@ -260,8 +260,8 @@ async fn progress_and_conflict_go_only_to_callers_who_may_see_the_dataset() {
     app_proxy.datasets().await.expect("datasets");
     shell_proxy.datasets().await.expect("datasets");
 
-    photos.tell(Event::Progress {
-        dataset: name("a1/photos_originals"),
+    docs.tell(Event::Progress {
+        dataset: name("a1/documents"),
         fetched: 2,
         uploaded: 1,
     });
@@ -270,8 +270,8 @@ async fn progress_and_conflict_go_only_to_callers_who_may_see_the_dataset() {
         fetched: 7,
         uploaded: 0,
     });
-    photos.tell(Event::Conflict {
-        dataset: name("a1/photos_originals"),
+    docs.tell(Event::Conflict {
+        dataset: name("a1/documents"),
         conflict: Box::new(StoredConflict {
             number: Some(1),
             conflict: Conflict {
@@ -286,19 +286,16 @@ async fn progress_and_conflict_go_only_to_callers_who_may_see_the_dataset() {
     });
 
     let signal = next(&mut app_progress).await;
-    assert_eq!(
-        signal.args().expect("args").dataset(),
-        &"a1/photos_originals"
-    );
+    assert_eq!(signal.args().expect("args").dataset(), &"a1/documents");
     let signal = next(&mut shell_progress).await;
     assert_eq!(
         signal.args().expect("args").dataset(),
         &"a1/pim",
-        "Shell never hears of the Photos dataset"
+        "Shell never hears of the Documents dataset"
     );
     let conflict = next(&mut app_conflict).await;
     let args = conflict.args().expect("args");
-    assert_eq!(args.dataset(), &"a1/photos_originals");
+    assert_eq!(args.dataset(), &"a1/documents");
     assert!(args.conflict().contains_key("remote"));
 }
 
@@ -343,62 +340,52 @@ async fn used_reaches(sync: &SyncProxy<'_>, dataset: &str, want: u64) {
 async fn a_running_engine_syncs_to_its_replica_and_the_bus_shows_it_until_it_is_paused() {
     let rig = rig().await;
     let dir = rig.bus.scratch().join("journal");
-    let dataset = Arc::new(MemoryDataset::new(
-        "photos_originals",
-        ConflictRule::Impossible,
-    ));
+    let dataset = Arc::new(MemoryDataset::new("documents", ConflictRule::Impossible));
     let engine = Engine::new(
         MemoryReplica::new(storage(), 10, UnixSeconds(1)),
         Arc::clone(&dataset),
-        Journal::open(&dir.join("photos_originals.sqlite")).expect("journal"),
+        Journal::open(&dir.join("documents.sqlite")).expect("journal"),
         Wall::scaled(quick().time_scale),
     );
     let handle = rig
         .hub
-        .register(name("a1/photos_originals"), owned_by("org.bardo.Photos"));
+        .register(name("a1/documents"), owned_by("org.bardo.Notes"));
     let (_net, network) = watch::channel(Network::Unmetered);
     let driver = Driver::new(engine, handle, quick(), network, Arc::new(Notify::new()), 7);
     let running = tokio::spawn(driver.run());
 
-    let app = client(&rig.bus, &rig.known, "org.bardo.Photos", CallerRole::App).await;
+    let app = client(&rig.bus, &rig.known, "org.bardo.Notes", CallerRole::App).await;
     let sync = proxy(&app).await;
     dataset.put("IMG_1.HEIC", b"abc");
-    sync.sync_now("a1/photos_originals")
-        .await
-        .expect("sync now");
-    used_reaches(&sync, "a1/photos_originals", 3).await;
-    let status = sync.status("a1/photos_originals").await.expect("status");
+    sync.sync_now("a1/documents").await.expect("sync now");
+    used_reaches(&sync, "a1/documents", 3).await;
+    let status = sync.status("a1/documents").await.expect("status");
     assert_eq!(u64::try_from(&status["pending"]).ok(), Some(0));
     assert!(status.contains_key("anchor_age"));
 
-    sync.pause("a1/photos_originals").await.expect("pause");
+    sync.pause("a1/documents").await.expect("pause");
     // A cycle that began before the pause finishes (the pause is read between cycles): wait for
     // it to end, not for a time. One that was only waiting to begin sees the pause and skips.
     drop(
         rig.hub
-            .hold_cycles(&name("a1/photos_originals"))
+            .hold_cycles(&name("a1/documents"))
             .await
             .expect("the dataset is running"),
     );
     dataset.put("IMG_2.HEIC", b"defg");
     // Sync now does not get past the pause; it says so.
-    let err = sync
-        .sync_now("a1/photos_originals")
-        .await
-        .expect_err("paused");
+    let err = sync.sync_now("a1/documents").await.expect_err("paused");
     assert_eq!(error_name(&err), SYNC_ERROR_PAUSED);
     tokio::time::sleep(common::poll_time(1500)).await;
     assert_eq!(
-        used(&sync, "a1/photos_originals").await,
+        used(&sync, "a1/documents").await,
         Some(3),
         "paused: nothing went up"
     );
-    sync.resume("a1/photos_originals").await.expect("resume");
-    // Sync now starts the cycle that sends the second photo without waiting for a look.
-    sync.sync_now("a1/photos_originals")
-        .await
-        .expect("sync now");
-    used_reaches(&sync, "a1/photos_originals", 7).await;
+    sync.resume("a1/documents").await.expect("resume");
+    // Sync now starts the cycle that sends the second file without waiting for a look.
+    sync.sync_now("a1/documents").await.expect("sync now");
+    used_reaches(&sync, "a1/documents", 7).await;
 
     // Removing the account's datasets from the hub ends the driver.
     assert!(

@@ -28,8 +28,7 @@ pub fn now() -> Mono {
 /// multitouch can be enabled, is the second half of the result.
 pub fn open(path: &Path) -> io::Result<(OwnedFd, bool)> {
     let flags = OFlags::CLOEXEC | OFlags::NONBLOCK;
-    if let Ok(fd) = rustix::fs::open(path, flags | OFlags::RDWR, Mode::empty())
-    {
+    if let Ok(fd) = rustix::fs::open(path, flags | OFlags::RDWR, Mode::empty()) {
         return Ok((fd, true));
     }
     Ok((

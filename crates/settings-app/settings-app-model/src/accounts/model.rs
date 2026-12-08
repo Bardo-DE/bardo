@@ -80,10 +80,10 @@ pub struct AccountService {
     pub on: bool,
 }
 
-/// One sync switch of an account: whether this computer keeps its files, or backs up its photos.
+/// One sync switch of an account: whether this computer keeps its files.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AccountSync {
-    /// The row, `accounts.<id>.sync.<files|photos>`.
+    /// The row, `accounts.<id>.sync.files`.
     pub path: KeyPath,
     /// The module's own words for it.
     pub label: String,

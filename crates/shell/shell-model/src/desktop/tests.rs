@@ -44,7 +44,7 @@ fn each_backend_carries_what_its_protocols_can() {
             DesktopBackend::Bardo,
             [YES, YES, YES, YES, YES, YES, YES, YES],
         ),
-        (DesktopBackend::Wlr, [YES, YES, YES, YES, NO, NO, YES, NO]),
+        (DesktopBackend::Ext, [NO, NO, NO, NO, NO, NO, NO, NO]),
         (DesktopBackend::Bare, [NO, NO, NO, NO, NO, NO, NO, NO]),
     ];
     for (backend, row) in table {
@@ -109,7 +109,7 @@ fn what_only_the_desktops_own_compositor_can_do_is_bardo_only() {
     ];
     for command in &commands {
         assert!(supports(DesktopBackend::Bardo, command));
-        assert!(!supports(DesktopBackend::Wlr, command));
+        assert!(!supports(DesktopBackend::Ext, command));
         assert!(!supports(DesktopBackend::Bare, command));
     }
 }

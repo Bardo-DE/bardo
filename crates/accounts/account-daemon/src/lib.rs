@@ -101,8 +101,6 @@ mod tailnet_object;
 
 #[doc(inline)]
 pub use account_families::set::ProviderNames;
-#[doc(inline)]
-pub use sheet_host::{AppNames, BusLink, BusSheets};
 pub use audit::FileAudit;
 pub use callers::{Callers, TableCallers};
 pub use core::{Options, serve, serve_with};
@@ -111,5 +109,7 @@ pub use errors::RefusedError;
 pub use host::Host;
 pub use relay::Relays;
 pub use settings::settings_path;
+#[doc(inline)]
+pub use sheet_host::{AppNames, BusLink, BusSheets};
 pub use store::EXIT_REGISTRY_REFUSED;
 pub use tailnet::TailnetWatch;

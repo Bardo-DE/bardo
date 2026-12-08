@@ -62,7 +62,7 @@ fn candidates() -> Vec<Candidate> {
                 .with_consent(TenantConsent::AdminRequired)
                 .with_limits(vec![Limit::new(
                     CapabilityKind::Llm,
-                    LimitReason::PickerOnly,
+                    LimitReason::AppFolderOnly,
                 )]),
             GrantId::parse("g2").expect("grant"),
         ),

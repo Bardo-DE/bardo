@@ -1,4 +1,6 @@
-//! The tree as shown, as pure rules: the listing's entries with what was changed here and not on
+//! The tree as shown, as pure rules.
+//!
+//! The listing's entries with what was changed here and not on
 //! the drive yet laid over them. An item moved, renamed or removed here is shown where it is
 //! here; one made here is shown by its number until the drive gives it an id.
 
@@ -87,9 +89,11 @@ pub fn attrs_of_made(edit: &Edit) -> Attrs {
     }
 }
 
-/// The nodes of `folder` with their shown names: the drive's items in it as they are here
-/// (`remote`), then the ones made here (`made`), each in id order, named by [`naming::assign`]
-/// so the same names come out of the same items every time.
+/// The nodes of `folder` with their shown names.
+///
+/// The drive's items in it as they are here (`remote`) come first, then the ones made here
+/// (`made`), each in id order, named by [`naming::assign`] so the same names come out of the same
+/// items every time.
 #[must_use]
 pub fn lay_out(folder: &NodeId, mut remote: Vec<Entry>, mut made: Vec<Edit>) -> Vec<Node> {
     remote.sort_by(|a, b| a.id.cmp(&b.id));

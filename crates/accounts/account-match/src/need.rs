@@ -8,9 +8,7 @@ mod data;
 
 pub use agent::AgentNeed;
 pub use ai::{LlmNeed, llm_need};
-pub use data::{
-    IdentityNeed, KeyValueNeed, MailNeed, NotesNeed, PhotosNeed, PimNeed, PushNeed, StorageNeed,
-};
+pub use data::{IdentityNeed, KeyValueNeed, MailNeed, NotesNeed, PimNeed, PushNeed, StorageNeed};
 
 use account_capability::{CapabilityKind, Service, StorageScope, service};
 use serde::{Deserialize, Serialize};

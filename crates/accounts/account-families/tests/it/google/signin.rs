@@ -100,14 +100,7 @@ async fn a_loopback_sign_in_reviews_what_google_allows_then_hands_over_the_crede
     let kinds: Vec<K> = claims.iter().map(|c| c.offer.kind()).collect();
     assert_eq!(
         kinds,
-        [
-            K::Mail,
-            K::Calendar,
-            K::Contacts,
-            K::Tasks,
-            K::Storage,
-            K::Photos
-        ]
+        [K::Mail, K::Calendar, K::Contacts, K::Tasks, K::Storage]
     );
     // Mail's restricted scope is not asked of a client that is not the person's own.
     assert_eq!(
@@ -118,11 +111,7 @@ async fn a_loopback_sign_in_reviews_what_google_allows_then_hands_over_the_crede
         }
     );
     for claim in claims.iter().filter(|c| c.offer.kind() != K::Mail) {
-        let want = match claim.offer.kind() {
-            K::Photos => Provenance::Discovered,
-            _ => Provenance::Probed,
-        };
-        assert_eq!(claim.provenance, want, "{claim:?}");
+        assert_eq!(claim.provenance, Provenance::Probed, "{claim:?}");
         assert!(matches!(claim.offer, Offer::Present(_)), "{claim:?}");
     }
     let servers: Vec<(Family, String)> = endpoints
@@ -136,13 +125,11 @@ async fn a_loopback_sign_in_reviews_what_google_allows_then_hands_over_the_crede
             (Family::GooglePeople, "/v1".to_owned()),
             (Family::GoogleTasks, "/tasks/v1".to_owned()),
             (Family::GoogleDrive, "/drive/v3".to_owned()),
-            (Family::GooglePhotosUpload, "/v1".to_owned()),
-            (Family::GooglePhotosPicker, "/v1".to_owned()),
         ]
     );
     assert!(endpoints.iter().all(|e| e.check().is_ok()));
     assert!(endpoints.iter().all(|e| e.login.0 == label.0));
-    // The scopes narrow Drive and Photos, and a verified client has no cap or expiry.
+    // The scopes narrow Drive, and a verified client has no cap or expiry.
     assert_eq!(restriction.verification, Verification::Verified);
     assert_eq!(restriction.token_lifetime, TokenLifetime::Standard);
     let limits: Vec<_> = restriction
@@ -150,13 +137,7 @@ async fn a_loopback_sign_in_reviews_what_google_allows_then_hands_over_the_crede
         .iter()
         .map(|l| (l.kind, l.reason))
         .collect();
-    assert_eq!(
-        limits,
-        [
-            (K::Storage, LimitReason::AppFolderOnly),
-            (K::Photos, LimitReason::PickerOnly)
-        ]
-    );
+    assert_eq!(limits, [(K::Storage, LimitReason::AppFolderOnly)]);
 
     // Nothing is handed over before the person confirms.
     assert!(matches!(
@@ -247,8 +228,6 @@ async fn the_authorize_url_asks_offline_access_with_consent_and_one_scope_per_se
         "https://www.googleapis.com/auth/contacts",
         "https://www.googleapis.com/auth/tasks",
         "https://www.googleapis.com/auth/drive.appdata",
-        "https://www.googleapis.com/auth/photoslibrary.appendonly",
-        "https://www.googleapis.com/auth/photospicker.mediaitems.readonly",
     ] {
         assert!(scope.split(' ').any(|s| s == want), "{want} in {scope}");
     }
@@ -406,68 +385,6 @@ async fn a_person_who_says_no_cancels_and_cancel_frees_the_listener() {
         signin.next(SignInInput::Cancel).await,
         SignInStep::Failed(SignInFault::Cancelled)
     );
-}
-
-const UPLOAD_SCOPE: &str = "https://www.googleapis.com/auth/photoslibrary.appendonly";
-const PICKER_SCOPE: &str = "https://www.googleapis.com/auth/photospicker.mediaitems.readonly";
-
-/// What a sign-in where the person unticked `unticked` offers of Photos: whether it uploads,
-/// what it reads, and the Photos endpoints it holds.
-async fn photos_after_unticking(unticked: &[&str]) -> (account_capability::PhotosCap, Vec<Family>) {
-    let rig = Rig::new(PLAIN).await;
-    rig.google.issuer.untick(unticked);
-    let (_, step) = to_review(&rig).await;
-    let (claims, endpoints) = review(step);
-    let Offer::Present(account_capability::Capability::Photos(photos)) =
-        offer_of(&claims, K::Photos).clone()
-    else {
-        panic!("Photos should be present")
-    };
-    let families = endpoints
-        .iter()
-        .map(|e| e.family)
-        .filter(|f| matches!(f, Family::GooglePhotosUpload | Family::GooglePhotosPicker))
-        .collect();
-    (photos, families)
-}
-
-#[tokio::test]
-async fn a_person_who_grants_only_the_picker_gets_no_upload_to_offer() {
-    use account_capability::{Albums, LibraryRead};
-    let (photos, families) = photos_after_unticking(&[UPLOAD_SCOPE]).await;
-    assert!(!photos.upload);
-    assert_eq!(photos.albums, Albums::None);
-    assert_eq!(photos.library_read, LibraryRead::PickerOnly);
-    assert_eq!(families, [Family::GooglePhotosPicker]);
-}
-
-#[tokio::test]
-async fn a_person_who_grants_only_the_upload_gets_no_picker_to_offer() {
-    use account_capability::{Albums, LibraryRead};
-    let (photos, families) = photos_after_unticking(&[PICKER_SCOPE]).await;
-    assert!(photos.upload);
-    assert_eq!(photos.albums, Albums::AppCreated);
-    assert_eq!(photos.library_read, LibraryRead::None);
-    assert_eq!(families, [Family::GooglePhotosUpload]);
-}
-
-#[tokio::test]
-async fn both_photos_scopes_offer_both_and_neither_turns_photos_off() {
-    let (photos, families) = photos_after_unticking(&[]).await;
-    assert!(photos.upload);
-    assert_eq!(
-        families,
-        [Family::GooglePhotosUpload, Family::GooglePhotosPicker]
-    );
-    let rig = Rig::new(PLAIN).await;
-    rig.google.issuer.untick(&[UPLOAD_SCOPE, PICKER_SCOPE]);
-    let (_, step) = to_review(&rig).await;
-    let (claims, endpoints) = review(step);
-    assert!(matches!(offer_of(&claims, K::Photos), Offer::Absent { .. }));
-    assert!(!endpoints.iter().any(|e| matches!(
-        e.family,
-        Family::GooglePhotosUpload | Family::GooglePhotosPicker
-    )));
 }
 
 const DRIVE: &str = "https://www.googleapis.com/auth/drive";

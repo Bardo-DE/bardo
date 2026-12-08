@@ -1,4 +1,4 @@
-//! The standard-protocol arm over desktop-client's fake: a scripted ext/wlr session becomes the
+//! The standard-protocol arm over desktop-client's fake: a scripted ext session becomes the
 //! windows and workspaces the shell draws (recency, sizing, workspaces), the desktop view
 //! (apps, Spaces, what is active), the requests the shell's commands become, the displays'
 //! heads, and the arm the globals choose.
@@ -19,7 +19,7 @@ use desktop_client::{
 use desktop_protocols::vocab::{PlaceTarget, Shown};
 use shell_launcher::WindowKey;
 use shell_model::apps::AppIndex;
-use shell_model::desktop::{DesktopBackend, DesktopCommand, GlobalOffer, SpacePlaceView, supports};
+use shell_model::desktop::{DesktopBackend, DesktopCommand, GlobalOffer, SpacePlaceView};
 use shell_model::displays::randr::Enablement;
 use shell_model::displays::scale::DisplayScale;
 use shell_model::ids::{OutputName, WorkspaceKey};
@@ -349,7 +349,7 @@ fn the_view_ranks_apps_by_recency_and_names_what_is_active() {
         view.windows
             .iter()
             .all(|w| w.space == SpacePlaceView::Unknown),
-        "wlr cannot say"
+        "the standard protocols cannot say"
     );
     let spaces: Vec<(String, u32, Shown)> = view
         .spaces
@@ -469,7 +469,7 @@ fn the_shells_commands_become_the_wire_requests_the_protocols_carry() {
 }
 
 #[test]
-fn what_shell_says_a_backend_supports_is_what_the_wire_client_accepts() {
+fn the_standard_arm_sends_what_the_wire_client_accepts_and_refuses_the_rest() {
     let mut session = Session::new();
     session
         .say(group_with(
@@ -515,7 +515,15 @@ fn what_shell_says_a_backend_supports_is_what_the_wire_client_accepts() {
                 .into_iter()
                 .try_for_each(|request| session.desktop.send(request).map(drop))
         });
-        if supports(DesktopBackend::Wlr, command) {
+        let carried = matches!(
+            command,
+            DesktopCommand::Activate(_)
+                | DesktopCommand::Close(_)
+                | DesktopCommand::Minimise(_)
+                | DesktopCommand::Unminimise(_)
+                | DesktopCommand::SwitchSpace(_)
+        );
+        if carried {
             assert_eq!(sent, Ok(Ok(())), "{command:?} is offered and sent");
         } else {
             assert_eq!(
@@ -535,17 +543,17 @@ fn the_offered_protocols_choose_the_arm() {
         (
             "the list, workspaces and outputs",
             offer_of_protocols(&full_offer()),
-            DesktopBackend::Wlr,
+            DesktopBackend::Ext,
         ),
         (
             "the list and workspaces alone",
             named(&list_and_workspaces),
-            DesktopBackend::Wlr,
+            DesktopBackend::Ext,
         ),
         (
             "the list alone",
             named(&list_and_workspaces[..1]),
-            DesktopBackend::Wlr,
+            DesktopBackend::Ext,
         ),
         (
             "the old toplevel manager alone",

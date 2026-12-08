@@ -2,7 +2,6 @@
 //! others by id.
 
 use account_provider::{ProviderSet, ProviderSpec, parse_provider};
-use base_ids::word::word as word_of;
 use std::path::PathBuf;
 
 fn shipped() -> Vec<(PathBuf, ProviderSpec)> {
@@ -405,32 +404,4 @@ fn no_shipped_provider_label_uses_a_developer_word() {
     ] {
         assert_eq!(labels[id], label, "{id}");
     }
-}
-
-#[test]
-fn only_googles_picker_row_lists_an_authenticated_origin_and_it_is_one_exact_host() {
-    let listed: Vec<(String, String, Vec<String>)> = shipped()
-        .iter()
-        .flat_map(|(_, spec)| {
-            spec.capabilities
-                .iter()
-                .filter(|row| !row.auth_origins.is_empty())
-                .map(|row| {
-                    (
-                        spec.id.as_str().to_owned(),
-                        word_of(&row.family).to_owned(),
-                        row.auth_origins.iter().map(ToString::to_string).collect(),
-                    )
-                })
-                .collect::<Vec<_>>()
-        })
-        .collect();
-    assert_eq!(
-        listed,
-        [(
-            "google".to_owned(),
-            "google_photos_picker".to_owned(),
-            vec!["lh3.googleusercontent.com".to_owned()]
-        )]
-    );
 }

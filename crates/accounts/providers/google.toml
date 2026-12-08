@@ -1,5 +1,5 @@
 # Google with this build's non-restricted scopes at sign-in (design/31 R1-R5): Drive is the app
-# folder, Photos is an upload target and a picker import, never a library mirror. The whole of
+# folder. The whole of
 # Drive is asked later, and only when the person turns on "Show in Files" (its row is `on_use`).
 # The sign-in is the installed-app flow of a Google Cloud OAuth client the owner registers
 # (docs/google.md); with no client row in clients.toml the provider is listed and adding says it
@@ -93,24 +93,3 @@ scope = "full"
 hashes = "md5"
 ranges = "present"
 chunked_upload = "present"
-
-[[capability]]
-family = "google_photos_upload"
-endpoint = "https://photoslibrary.googleapis.com/v1"
-kind = "photos"
-library_read = "picker_only"
-upload = "present"
-albums = "app_created"
-video = "present"
-delta = "none"
-
-[[capability]]
-family = "google_photos_picker"
-endpoint = "https://photospicker.googleapis.com/v1"
-auth_origins = ["lh3.googleusercontent.com"]
-kind = "photos"
-library_read = "picker_only"
-upload = "present"
-albums = "app_created"
-video = "present"
-delta = "none"

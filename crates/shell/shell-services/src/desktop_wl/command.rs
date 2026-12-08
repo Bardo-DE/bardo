@@ -6,7 +6,7 @@ use desktop_client::toplevel::ToplevelFlag;
 use desktop_client::workspace::WorkspaceAbility;
 use desktop_client::{DesktopCommand as Wire, DesktopState};
 use desktop_protocols::vocab::ShellRole;
-use shell_model::desktop::{DesktopBackend, DesktopCommand, supports};
+use shell_model::desktop::DesktopCommand;
 use shell_model::windows::WlCommand;
 
 use super::ids::{space_id, toplevel_key, wire_workspace_key};
@@ -56,12 +56,9 @@ pub fn desktop_of(command: &WlCommand, state: &DesktopState) -> Option<DesktopCo
 /// it first; showing a Space is the workspace request and the commit that applies it.
 ///
 /// # Errors
-/// A [`Refusal`] when the Wlr arm cannot carry `command`, or when it names a window or Space the
-/// state does not have.
+/// A [`CommandError`] when the standard protocols cannot carry `command`, or when it names a window
+/// or Space the state does not have.
 pub fn wire_of(command: &DesktopCommand, state: &DesktopState) -> Result<Vec<Wire>, CommandError> {
-    if !supports(DesktopBackend::Wlr, command) {
-        return Err(CommandError::Unsupported);
-    }
     match command {
         DesktopCommand::Activate(id) => {
             let key = find_window(state, id)?;

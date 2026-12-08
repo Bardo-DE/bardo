@@ -9,8 +9,8 @@ use account_core::consent::{
 use account_core::*;
 use account_match::Need;
 use account_match::{
-    AgentNeed, IdentityNeed, KeyValueNeed, LlmNeed, MailNeed, NotesNeed, PhotosNeed, PimNeed,
-    PushNeed, StorageNeed,
+    AgentNeed, IdentityNeed, KeyValueNeed, LlmNeed, MailNeed, NotesNeed, PimNeed, PushNeed,
+    StorageNeed,
 };
 use base_ids::word::word as word_of;
 use base_ids::*;
@@ -81,13 +81,6 @@ fn every_capability() -> Vec<Capability> {
             ranges: true,
             chunked_upload: true,
         }),
-        Capability::Photos(PhotosCap {
-            library_read: LibraryRead::PickerOnly,
-            upload: true,
-            albums: Albums::AppCreated,
-            video: true,
-            delta: Delta::None,
-        }),
         Capability::Llm(LlmCap {
             features: [LlmFeature::Chat, LlmFeature::Tools].into(),
             context: Tokens(128_000),
@@ -131,13 +124,6 @@ fn every_need() -> Vec<Need> {
             StorageScope::AppFolder,
             false,
         )),
-        Need::Photos(PhotosNeed::new(
-            LibraryRead::None,
-            true,
-            Albums::None,
-            false,
-            Delta::None,
-        )),
         Need::Llm(LlmNeed::new([LlmFeature::Vision].into(), Tokens(32_000))),
         Need::KeyValue(KeyValueNeed::new(Delta::Poll, Bytes(1024))),
         Need::Push(PushNeed::new()),
@@ -179,8 +165,8 @@ fn restriction() -> Restriction {
         .with_token_lifetime(TokenLifetime::SevenDays)
         .with_consent(TenantConsent::AdminRequired)
         .with_limits(vec![Limit::new(
-            CapabilityKind::Photos,
-            LimitReason::PickerOnly,
+            CapabilityKind::Storage,
+            LimitReason::AppFolderOnly,
         )])
         .with_signed_in(UnixSeconds(1_700_000_000))
 }
@@ -205,7 +191,7 @@ fn grant() -> Grant {
             app: app(),
             account: account_id("cloud"),
             kind: CapabilityKind::Storage,
-            class: DataClass::Photos,
+            class: DataClass::Files,
             usage: Usage::Background,
             space: SpaceScope::Only(SpaceId::parse("work").expect("space")),
             reach: StorageScope::AppFolder,

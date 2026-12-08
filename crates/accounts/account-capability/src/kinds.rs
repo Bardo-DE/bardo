@@ -11,7 +11,6 @@
 use crate::agent::AgentCap;
 use crate::ai::LlmCap;
 use crate::mail::{IdentityCap, MailCap};
-use crate::photos::PhotosCap;
 use crate::pim::{NotesCap, PimCap};
 use crate::storage::StorageCap;
 use crate::sync_kinds::{KeyValueCap, PushCap};
@@ -40,8 +39,6 @@ macro_rules! capability_kinds {
             Notes(NotesCap, NotesNeed, "Notes"),
             /// Files.
             Storage(StorageCap, StorageNeed, "Files"),
-            /// A provider photo library.
-            Photos(PhotosCap, PhotosNeed, "Photos"),
             /// A language model.
             Llm(LlmCap, LlmNeed, "Language model"),
             /// Small synced items.

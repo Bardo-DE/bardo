@@ -37,10 +37,6 @@ pub enum Family {
     GoogleTasks,
     /// Google Drive.
     GoogleDrive,
-    /// Google Photos, upload only.
-    GooglePhotosUpload,
-    /// Google Photos, the Picker API.
-    GooglePhotosPicker,
     /// Dropbox.
     Dropbox,
     /// S3 and compatible stores.
@@ -76,8 +72,6 @@ impl Family {
             | Family::NextcloudNotes
             | Family::Graph
             | Family::GoogleDrive
-            | Family::GooglePhotosUpload
-            | Family::GooglePhotosPicker
             | Family::GoogleCalendar
             | Family::GooglePeople
             | Family::GoogleTasks => Some(EndpointProtocol::Http),
@@ -95,9 +89,9 @@ impl Family {
 
 impl Family {
     /// Whether an endpoint of this family is one a grant for `kind` may reach: mail reaches
-    /// IMAP, SMTP and JMAP; files and photos `WebDAV`; calendars and tasks `CalDAV` (or JMAP);
-    /// contacts `CardDAV` (or JMAP); notes the Nextcloud Notes API; Graph files and photos; the
-    /// Google Drive API files; the Google Photos APIs photos. Every other family is reached
+    /// IMAP, SMTP and JMAP; files `WebDAV`; calendars and tasks `CalDAV` (or JMAP);
+    /// contacts `CardDAV` (or JMAP); notes the Nextcloud Notes API; Graph files; the
+    /// Google Drive API files. Every other family is reached
     /// through its own client, not through an endpoint a candidate lists.
     #[must_use]
     pub fn serves(self, kind: CapabilityKind) -> bool {
@@ -107,26 +101,18 @@ impl Family {
                 Family::Imap | Family::Smtp | Family::Jmap,
                 CapabilityKind::Mail
             ) | (
-                Family::WebDav | Family::Graph,
-                CapabilityKind::Storage | CapabilityKind::Photos
-            ) | (Family::GoogleDrive, CapabilityKind::Storage)
-                | (
-                    Family::GooglePhotosUpload | Family::GooglePhotosPicker,
-                    CapabilityKind::Photos
-                )
-                | (
-                    Family::CalDav,
-                    CapabilityKind::Calendar | CapabilityKind::Tasks
-                )
-                | (
-                    Family::CardDav | Family::GooglePeople,
-                    CapabilityKind::Contacts
-                )
-                | (
-                    Family::Graph,
-                    CapabilityKind::Calendar | CapabilityKind::Contacts | CapabilityKind::Tasks
-                )
-                | (Family::NextcloudNotes, CapabilityKind::Notes)
+                Family::WebDav | Family::Graph | Family::GoogleDrive,
+                CapabilityKind::Storage
+            ) | (
+                Family::CalDav,
+                CapabilityKind::Calendar | CapabilityKind::Tasks
+            ) | (
+                Family::CardDav | Family::GooglePeople,
+                CapabilityKind::Contacts
+            ) | (
+                Family::Graph,
+                CapabilityKind::Calendar | CapabilityKind::Contacts | CapabilityKind::Tasks
+            ) | (Family::NextcloudNotes, CapabilityKind::Notes)
                 | (
                     Family::Jmap,
                     CapabilityKind::Calendar | CapabilityKind::Contacts
@@ -173,18 +159,6 @@ mod tests {
             "google drive is a relayed http api",
             Family::GoogleDrive,
             "google_drive",
-            Some(EndpointProtocol::Http),
-        ),
-        (
-            "google photos upload is a relayed http api",
-            Family::GooglePhotosUpload,
-            "google_photos_upload",
-            Some(EndpointProtocol::Http),
-        ),
-        (
-            "google photos picker is a relayed http api",
-            Family::GooglePhotosPicker,
-            "google_photos_picker",
             Some(EndpointProtocol::Http),
         ),
         (
@@ -250,12 +224,6 @@ mod tests {
                 true,
             ),
             (
-                "graph for photos",
-                Family::Graph,
-                CapabilityKind::Photos,
-                true,
-            ),
-            (
                 "graph for calendars",
                 Family::Graph,
                 CapabilityKind::Calendar,
@@ -278,36 +246,6 @@ mod tests {
                 Family::GoogleDrive,
                 CapabilityKind::Storage,
                 true,
-            ),
-            (
-                "google drive not for photos",
-                Family::GoogleDrive,
-                CapabilityKind::Photos,
-                false,
-            ),
-            (
-                "google photos upload for photos",
-                Family::GooglePhotosUpload,
-                CapabilityKind::Photos,
-                true,
-            ),
-            (
-                "google photos picker for photos",
-                Family::GooglePhotosPicker,
-                CapabilityKind::Photos,
-                true,
-            ),
-            (
-                "google photos not for files",
-                Family::GooglePhotosUpload,
-                CapabilityKind::Storage,
-                false,
-            ),
-            (
-                "google photos not for mail",
-                Family::GooglePhotosUpload,
-                CapabilityKind::Mail,
-                false,
             ),
             (
                 "google calendar api for calendars",

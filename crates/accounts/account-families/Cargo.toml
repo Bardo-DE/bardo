@@ -62,7 +62,7 @@ nextcloud = ["dep:account-family-nextcloud"]
 generic = ["dep:account-family-generic"]
 # OAuth (account-family-oauth): PKCE through a loopback redirect, one family for every issuer (the
 # rules of Google and Microsoft, and any issuer whose data in account-provider's `issuers.toml`
-# says who answered). Google: Calendar, People, Tasks, the Drive app folder, Photos, and Gmail
+# says who answered). Google: Calendar, People, Tasks, the Drive app folder, and Gmail
 # IMAP/SMTP XOAUTH2 for a client of the person's own. Microsoft: IMAP/SMTP XOAUTH2 and Graph.
 oauth = ["dep:account-family-oauth"]
 # AI providers with a pasted API key (Anthropic, OpenAI).

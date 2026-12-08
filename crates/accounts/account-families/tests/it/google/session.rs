@@ -151,21 +151,6 @@ async fn a_grants_refresh_carries_its_own_kinds_scope_alone() {
             "{name} {kind:?}"
         );
     }
-    // Photos asks for the one scope its API takes: a person may have ticked only the picker.
-    let fresh = open(&rig).await;
-    let _ = fresh
-        .access_token_for(
-            &audience("google_photos_picker"),
-            K::Photos,
-            StorageScope::AppFolder,
-        )
-        .await;
-    assert_eq!(
-        rig.wire.refresh_scopes().last(),
-        Some(&Some(
-            "https://www.googleapis.com/auth/photospicker.mediaitems.readonly".to_owned()
-        ))
-    );
 }
 
 #[tokio::test]

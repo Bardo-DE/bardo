@@ -4,8 +4,8 @@
 
 use crate::short::{Shortfall, Wants, first_short};
 use account_capability::{
-    Access, Albums, Delta, IdentityCap, KeyValueCap, LibraryRead, MailCap, NotesCap, PhotosCap,
-    PimCap, PushCap, StorageCap, StorageScope,
+    Access, Delta, IdentityCap, KeyValueCap, MailCap, NotesCap, PimCap, PushCap, StorageCap,
+    StorageScope,
 };
 use base_ids::Bytes;
 use serde::{Deserialize, Serialize};
@@ -138,44 +138,6 @@ impl StorageNeed {
     }
 }
 
-/// A provider photo library.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct PhotosNeed {
-    /// At least this much of the existing library.
-    pub library_read: LibraryRead,
-    /// Upload, if set.
-    #[serde(with = "account_capability::present")]
-    pub upload: bool,
-    /// At least these albums.
-    pub albums: Albums,
-    /// Video, if set.
-    #[serde(with = "account_capability::present")]
-    pub video: bool,
-    /// At least this change feed.
-    pub delta: Delta,
-}
-
-impl PhotosNeed {
-    /// A photo library with at least this much read, albums and change feed, and upload and
-    /// video where those are set.
-    #[must_use]
-    pub fn new(
-        library_read: LibraryRead,
-        upload: bool,
-        albums: Albums,
-        video: bool,
-        delta: Delta,
-    ) -> Self {
-        Self {
-            library_read,
-            upload,
-            albums,
-            video,
-            delta,
-        }
-    }
-}
-
 /// Small synced items.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct KeyValueNeed {
@@ -257,21 +219,6 @@ impl Wants<StorageCap> for StorageNeed {
             (offer.delta >= self.delta, Shortfall::Delta),
             (offer.scope >= self.scope, Shortfall::Scope),
             (offer.quota >= self.quota, Shortfall::Quota),
-        ])
-    }
-}
-
-impl Wants<PhotosCap> for PhotosNeed {
-    fn short_of(&self, offer: &PhotosCap) -> Option<Shortfall> {
-        first_short(&[
-            (
-                offer.library_read >= self.library_read,
-                Shortfall::LibraryRead,
-            ),
-            (offer.upload >= self.upload, Shortfall::Upload),
-            (offer.albums >= self.albums, Shortfall::Albums),
-            (offer.video >= self.video, Shortfall::Video),
-            (offer.delta >= self.delta, Shortfall::Delta),
         ])
     }
 }

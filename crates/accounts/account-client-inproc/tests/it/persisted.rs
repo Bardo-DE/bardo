@@ -59,7 +59,7 @@ async fn a_rebuilt_host_loads_the_account_and_the_grant_the_last_one_saved() {
     ));
     let Found::NeedsConsent(offer) = first
         .grants()
-        .find(&need, DataClass::Photos, Usage::Interactive)
+        .find(&need, DataClass::Files, Usage::Interactive)
         .await
         .expect("find")
     else {

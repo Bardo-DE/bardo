@@ -198,9 +198,7 @@ pub async fn rig() -> Rig {
             })
             .collect(),
         restriction: Restriction::none(),
-        endpoints: vec![
-            endpoint(Family::GoogleDrive, &format!("{base}/drive/v3")),
-        ],
+        endpoints: vec![endpoint(Family::GoogleDrive, &format!("{base}/drive/v3"))],
     };
     let secrets = MemorySecrets::default();
     secrets

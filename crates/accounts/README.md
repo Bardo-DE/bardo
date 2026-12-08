@@ -1,7 +1,7 @@
 # The accounts service
 
 The accounts service keeps the accounts on your computer in one place. You sign in to a service once (mail,
-calendar, contacts, files, photos, an AI company's key), and the apps you choose can then use that
+calendar, contacts, files, an AI company's key), and the apps you choose can then use that
 account without ever seeing your password or key. Every app asks first, you decide what each one
 may do, and you can take it back at any time.
 
@@ -20,7 +20,7 @@ nothing does.
 | `accountd` | `org.bardo.Accounts1` | Holds the accounts, the consent you gave each app and the audit trail. Signs you in, keeps the passwords and keys in your keyring, and gives apps a short-lived pass or a connection already signed in, never the secret itself. |
 
 The windows you see (the sign-in sheet, the Settings pages) belong to the desktop, not to the accounts service.
-The accounts service supplies what they show. The sync daemon (`org.bardo.Sync1`) is not its own: it keeps copies of calendars, contacts, tasks, files and photos in step with the service: it lives in the sync service repository, which depends on the accounts service.
+The accounts service supplies what they show. The sync daemon (`org.bardo.Sync1`) is not its own: it keeps copies of calendars, contacts, tasks and files in step with the service: it lives in the sync service repository, which depends on the accounts service.
 
 ## Install
 

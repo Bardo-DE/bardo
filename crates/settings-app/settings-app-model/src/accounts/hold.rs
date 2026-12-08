@@ -31,7 +31,7 @@ impl DatasetName {
         self.parts().0
     }
 
-    /// The dataset part (`files`, `photos`, ...).
+    /// The dataset part (`files`).
     fn leaf(&self) -> &str {
         self.parts().1
     }
@@ -62,15 +62,9 @@ impl SyncHold {
     }
 
     /// Whether the hold is on the dataset a sync switch at `row` (`...sync.files`) controls: its
-    /// dataset is the switch's leaf or one that starts with it (`photos_originals`).
+    /// dataset is the switch's leaf.
     pub(super) fn is_on_switch(&self, row: &KeyPath) -> bool {
-        let leaf = self.dataset.leaf();
-        row.0.rsplit('.').next().is_some_and(|switch| {
-            leaf == switch
-                || leaf
-                    .strip_prefix(switch)
-                    .is_some_and(|r| r.starts_with('_'))
-        })
+        row.0.rsplit('.').next() == Some(self.dataset.leaf())
     }
 }
 

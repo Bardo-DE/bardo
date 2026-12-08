@@ -263,7 +263,7 @@ async fn with_no_content_set_the_probe_paths_admit_a_planted_bearer_as_every_rou
         "/calendar/v3/users/me/calendarList",
         "/tasks/v1/users/@me/lists",
     ] {
-        // A bearer planted with `accept_bearer` is let in on every route (Drive, Photos and the
+        // A bearer planted with `accept_bearer` is let in on every route (Drive and the
         // probes alike); with no PIM content set the probe's own answer is the one given.
         assert_eq!(get_as(&rig, path, Some(TOKEN)).await.status, 200, "{path}");
         assert_eq!(

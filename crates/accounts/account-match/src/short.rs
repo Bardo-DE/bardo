@@ -21,14 +21,6 @@ pub enum Shortfall {
     Scope,
     /// No quota report.
     Quota,
-    /// Less of the photo library than asked (Google Photos: picker only).
-    LibraryRead,
-    /// No upload.
-    Upload,
-    /// Fewer albums than asked.
-    Albums,
-    /// No video.
-    Video,
     /// A model feature is missing.
     Features,
     /// The context window is smaller.

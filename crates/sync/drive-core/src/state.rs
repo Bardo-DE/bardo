@@ -83,7 +83,9 @@ impl Part {
     }
 }
 
-/// A folder's state from its files': a conflict or an error when any is, then uploading or
+/// A folder's state from its files'.
+///
+/// A conflict or an error when any is, then uploading or
 /// downloading (with the share of the moving bytes that moved) while any is, waiting while any
 /// waits, downloaded when all are, else cloud.
 #[must_use]

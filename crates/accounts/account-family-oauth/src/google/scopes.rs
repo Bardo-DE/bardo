@@ -3,7 +3,7 @@
 //! it unknown and everything sign-in asks is taken as granted (nothing asked on use is). The
 //! scopes themselves, and which capability kind each serves, are Google's row of `issuers.toml`.
 
-use account_capability::{Albums, Ask, Capability, CapabilityKind, LibraryRead};
+use account_capability::{Ask, CapabilityKind};
 use account_core::{Family, GrantedScopes};
 use account_provider::Issuer;
 
@@ -29,8 +29,7 @@ impl Granted {
         }
     }
 
-    /// Whether the scopes `kind` needs were granted: one of its rows is held whole (either one
-    /// of Photos' two is enough: the picker alone still imports, an upload alone still uploads).
+    /// Whether the scopes `kind` needs were granted: one of its rows is held whole.
     pub(super) fn covers(&self, kind: CapabilityKind) -> bool {
         let Some(granted) = &self.0 else {
             return true;
@@ -62,30 +61,9 @@ impl Granted {
             .is_none_or(|granted| granted.iter().any(|g| g == scope))
     }
 
-    /// Whether the scope the API of `family` needs was granted. Only the two Photos APIs differ
-    /// by scope within a kind: a person who ticks the picker alone has no upload API, and the
-    /// other way round.
+    /// Whether the scope the API of `family` needs was granted.
     pub(super) fn allows(&self, family: Family) -> bool {
         self.holds_all(&Issuer::Google.data().family_scopes(family))
-    }
-
-    /// `cap` as far as the granted scopes reach: Photos without the append-only scope does not
-    /// upload (nor make albums), without the picker scope reads nothing.
-    pub(super) fn narrow(&self, cap: &Capability) -> Capability {
-        match cap {
-            Capability::Photos(photos) => {
-                let mut photos = photos.clone();
-                if !self.allows(Family::GooglePhotosUpload) {
-                    photos.upload = false;
-                    photos.albums = Albums::None;
-                }
-                if !self.allows(Family::GooglePhotosPicker) {
-                    photos.library_read = LibraryRead::None;
-                }
-                Capability::Photos(photos)
-            }
-            other => other.clone(),
-        }
     }
 }
 
@@ -99,8 +77,6 @@ mod tests {
     const TASKS: &str = "https://www.googleapis.com/auth/tasks";
     const DRIVE_APP_FOLDER: &str = "https://www.googleapis.com/auth/drive.appdata";
     const DRIVE: &str = "https://www.googleapis.com/auth/drive";
-    const PHOTOS_UPLOAD: &str = "https://www.googleapis.com/auth/photoslibrary.appendonly";
-    const PHOTOS_PICKER: &str = "https://www.googleapis.com/auth/photospicker.mediaitems.readonly";
 
     fn granted(scopes: &[&str]) -> Granted {
         Granted::of(scopes.iter().map(|s| (*s).to_owned()).collect())
@@ -108,10 +84,10 @@ mod tests {
 
     #[test]
     fn what_a_grant_holds_decides_a_refresh_and_the_whole_drive_is_never_taken_unasked() {
-        let some = granted(&[OPENID, CALENDAR, PHOTOS_PICKER]);
+        let some = granted(&[OPENID, CALENDAR, DRIVE_APP_FOLDER]);
         assert!(some.holds_all(&[CALENDAR]));
-        assert!(some.holds_all(&[PHOTOS_PICKER]));
-        assert!(!some.holds_all(&[PHOTOS_UPLOAD]));
+        assert!(some.holds_all(&[DRIVE_APP_FOLDER]));
+        assert!(!some.holds_all(&[DRIVE]));
         assert!(!some.holds_all(&[CALENDAR, TASKS]));
         assert!(granted(&[]).holds_all(&[TASKS]), "unknown is not a refusal");
 
@@ -128,10 +104,9 @@ mod tests {
 
     #[test]
     fn granular_consent_drops_what_the_person_unticked() {
-        let some = granted(&[OPENID, CALENDAR, PHOTOS_PICKER]);
+        let some = granted(&[OPENID, CALENDAR]);
         assert!(some.covers(K::Calendar));
         assert!(!some.covers(K::Tasks));
-        assert!(some.covers(K::Photos), "the picker alone is still photos");
         assert!(!some.covers(K::Storage));
         assert!(
             Granted::of(Vec::new()).covers(K::Tasks),

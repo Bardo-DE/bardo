@@ -211,10 +211,9 @@ pub fn edit_form(auth: AuthKind, current: &Manual, name: Option<&str>) -> Vec<Fi
         ));
     }
     let hop_of = |kind: FieldKind| match (current, kind) {
-        (
-            Manual::Imap(m),
-            FieldKind::Server | FieldKind::Security | FieldKind::Port,
-        ) => Some(&m.incoming),
+        (Manual::Imap(m), FieldKind::Server | FieldKind::Security | FieldKind::Port) => {
+            Some(&m.incoming)
+        }
         (Manual::Imap(m), _) => Some(&m.outgoing),
         (Manual::Jmap(_), _) => None,
     };

@@ -96,7 +96,7 @@ fn a_hold_belongs_to_its_account_and_sits_on_its_sync_row() {
         });
         pane.accounts.remove(0)
     };
-    let both = account(vec![sync("files"), sync("photos")]);
+    let account = account(vec![sync("files")]);
     let holds = Holds(vec![
         SyncHold {
             dataset: DatasetName("work_example/files".to_owned()),
@@ -106,7 +106,7 @@ fn a_hold_belongs_to_its_account_and_sits_on_its_sync_row() {
             },
         },
         SyncHold {
-            dataset: DatasetName("work_example/photos_originals".to_owned()),
+            dataset: DatasetName("work_example/documents".to_owned()),
             counts: HoldCounts {
                 discard: 2,
                 held: 2,
@@ -120,18 +120,11 @@ fn a_hold_belongs_to_its_account_and_sits_on_its_sync_row() {
             },
         },
     ]);
-    assert!(holds.any_of(&both));
-    let on = |row: &AccountSync| holds.on_switch(&both, &row.path).count();
-    assert_eq!(on(&both.sync[0]), 1, "files");
+    assert!(holds.any_of(&account));
+    let on = |row: &AccountSync| holds.on_switch(&account, &row.path).count();
+    assert_eq!(on(&account.sync[0]), 1, "files");
     assert_eq!(
-        on(&both.sync[1]),
-        1,
-        "photos_originals sits on the photos row"
-    );
-    assert_eq!(holds.on_no_switch(&both).count(), 0);
-    let files_only = account(vec![sync("files")]);
-    assert_eq!(
-        holds.on_no_switch(&files_only).count(),
+        holds.on_no_switch(&account).count(),
         1,
         "a dataset no row controls is shown after the rows"
     );

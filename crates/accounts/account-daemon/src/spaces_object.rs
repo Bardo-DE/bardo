@@ -16,12 +16,12 @@
 use crate::callers::Callers;
 use crate::errors::RefusedError;
 use crate::host::Host;
+use crate::spaces::{CREATES_PER_WINDOW, SpaceError};
 use crate::state::{Core, Standing};
 use account_core::{DesktopSpace, SpaceChange, SpaceLook, SpaceName};
 use account_dbus::Details;
 use account_dbus::accounts::{SpacesServed, SpacesServer};
 use account_service_core::audit::AuditEvent;
-use crate::spaces::{CREATES_PER_WINDOW, SpaceError};
 use account_wire::names::SPACES_PATH;
 use base_ids::word::word as word_of;
 use base_time::Clock;

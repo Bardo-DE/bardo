@@ -105,7 +105,7 @@ async fn request(
         options.insert(ACCOUNT_OPTION.to_owned(), named);
     }
     let path = proxy
-        .request_grant(&to_text(&need()), "photos", "interactive", "", &options)
+        .request_grant(&to_text(&need()), "files", "interactive", "", &options)
         .await?;
     let (code, results) = sheet.response(&path).await.expect("response");
     Ok(reply_of(SheetKind::Choose, code, results).expect("a reply"))
@@ -121,7 +121,7 @@ async fn an_app_is_asked_once_and_then_reaches_the_server_through_a_descriptor()
     let rig = rig(&dav).await;
     let connection = rig.client("org.bardo.Photos").await;
     let proxy = grants_of(&connection).await;
-    let (need_text, class, usage) = (to_text(&need()), "photos", "interactive");
+    let (need_text, class, usage) = (to_text(&need()), "files", "interactive");
 
     // Nothing is granted yet, and the app learns only that it may ask.
     assert!(
@@ -276,7 +276,7 @@ async fn a_grant_is_the_apps_own_and_an_endpoint_outside_it_is_refused() {
     // Words and texts that are none are refused as bad arguments, not guessed.
     for bad in [
         proxy
-            .candidates("not json", "photos", "interactive")
+            .candidates("not json", "files", "interactive")
             .await
             .map(drop),
         proxy
@@ -284,7 +284,7 @@ async fn a_grant_is_the_apps_own_and_an_endpoint_outside_it_is_refused() {
             .await
             .map(drop),
         proxy
-            .availability(&to_text(&need()), "photos", "not a usage")
+            .availability(&to_text(&need()), "files", "not a usage")
             .await
             .map(drop),
         proxy.revoke("Not A Grant").await,

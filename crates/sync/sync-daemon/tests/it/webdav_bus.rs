@@ -49,7 +49,7 @@ use zbus::zvariant::OwnedValue;
 
 const PASSWORD: &str = "S3CRET-NEXTCLOUD-APP-PASSWORD";
 const GRANT: &str = "sync-grant";
-const PHOTOS: &str = "org.bardo.Photos";
+const NOTES: &str = "org.bardo.Notes";
 
 fn quick() -> Settings {
     sync_engine_fake::quick_settings()
@@ -94,7 +94,7 @@ async fn eventually(rig: &Rig, what: &str, check: impl FnMut() -> bool) {
 async fn rig() -> Rig {
     let nextcloud = FakeNextcloud::start("alice").await.expect("nextcloud");
     nextcloud.seed_app_password(PASSWORD);
-    nextcloud.mkdir("Photos");
+    nextcloud.mkdir("Documents");
     nextcloud.set_limit(1_000_000);
     let url = format!("{}/remote.php/dav/files/alice/", nextcloud.base_url());
 
@@ -111,7 +111,7 @@ async fn rig() -> Rig {
             app: sync_app(),
             account: account.id.clone(),
             kind: CapabilityKind::Storage,
-            class: DataClass::Photos,
+            class: DataClass::Files,
             usage: Usage::Interactive,
             space: SpaceScope::Any,
             reach: StorageScope::AppFolder,
@@ -175,15 +175,12 @@ async fn a_folder_syncs_against_nextcloud_through_the_relay_and_status_shows_the
     use base64::Engine as _;
 
     let rig = rig().await;
-    let dataset = Arc::new(MemoryDataset::new(
-        "photos_originals",
-        ConflictRule::Impossible,
-    ));
+    let dataset = Arc::new(MemoryDataset::new("documents", ConflictRule::Impossible));
     let replica = webdav_replica(
         Arc::clone(&rig.accounts),
         rig.grant.clone(),
         rig.endpoint.clone(),
-        "Photos",
+        "Documents",
         Clock::new(SystemClock),
         "t1",
     )
@@ -192,22 +189,22 @@ async fn a_folder_syncs_against_nextcloud_through_the_relay_and_status_shows_the
     let engine = Engine::new(
         replica,
         Arc::clone(&dataset),
-        Journal::open(&journal.join("photos_originals.sqlite")).expect("journal"),
+        Journal::open(&journal.join("documents.sqlite")).expect("journal"),
         Wall::scaled(quick().time_scale),
     );
-    let name = DatasetName::parse("a1/photos_originals").expect("name");
+    let name = DatasetName::parse("a1/documents").expect("name");
     let handle = rig.hub.register(
         name,
         Visible {
-            owners: BTreeSet::from([AppName::parse(PHOTOS).expect("app")]),
+            owners: BTreeSet::from([AppName::parse(NOTES).expect("app")]),
         },
     );
     let (_net, network) = watch::channel(Network::Unmetered);
     let driver = Driver::new(engine, handle, quick(), network, Arc::new(Notify::new()), 3);
     let running = tokio::spawn(driver.run());
 
-    let photos = client(&rig.bus, &rig.known, PHOTOS, CallerRole::App).await;
-    let sync = SyncProxy::new(&photos).await.expect("proxy");
+    let docs = client(&rig.bus, &rig.known, NOTES, CallerRole::App).await;
+    let sync = SyncProxy::new(&docs).await.expect("proxy");
 
     // Up: a local file reaches the server, and Status carries the quota the server reports.
     dataset.put("2026/IMG_1.HEIC", b"abcdef");
@@ -218,12 +215,12 @@ async fn a_folder_syncs_against_nextcloud_through_the_relay_and_status_shows_the
     common::until_alive(
         "Status carries the quota",
         || rig.pulse(),
-        || async { status_quota(&sync, "a1/photos_originals").await == Some((6, Some(1_000_000))) },
+        || async { status_quota(&sync, "a1/documents").await == Some((6, Some(1_000_000))) },
     )
     .await;
 
     // Down: a file put on the server arrives locally.
-    rig.nextcloud.put_file("Photos/from-phone.jpg", b"xyz");
+    rig.nextcloud.put_file("Documents/from-phone.jpg", b"xyz");
     eventually(&rig, "the remote file arrives", || {
         dataset.get("from-phone.jpg").as_deref() == Some(b"xyz".as_slice())
     })
@@ -250,7 +247,7 @@ async fn a_folder_syncs_against_nextcloud_through_the_relay_and_status_shows_the
     // An expired sync token: the next cycle lists again and uploads nothing.
     let before = puts(&rig.nextcloud);
     rig.nextcloud.expire_sync_tokens();
-    rig.nextcloud.put_file("Photos/poke.txt", b"p");
+    rig.nextcloud.put_file("Documents/poke.txt", b"p");
     eventually(&rig, "the poke arrives", || {
         dataset.get("poke.txt").is_some()
     })

@@ -57,7 +57,7 @@ pub struct Held {
     pub state: String,
     pub services: Vec<(String, bool)>,
     pub grants: Vec<(String, String)>,
-    /// The sync toggles (`files`, `photos`) with their state: only for an account syncd mirrors.
+    /// The sync toggle (`files`) with its state: only for an account syncd mirrors.
     pub sync: Vec<(String, bool)>,
     /// The "Show in Files" switch with its state and help line: only for an account whose drive
     /// syncd can show.
@@ -101,9 +101,9 @@ impl Held {
         self
     }
 
-    /// An account syncd can mirror: both sync toggles, off.
+    /// An account syncd can mirror: the sync toggle, off.
     pub fn syncing(mut self) -> Held {
-        self.sync = vec![("files".to_owned(), false), ("photos".to_owned(), false)];
+        self.sync = vec![("files".to_owned(), false)];
         self
     }
 

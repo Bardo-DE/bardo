@@ -53,7 +53,7 @@ async fn a_storage_need_finds_the_fake_cloud_after_consent() {
     let offer = needs_consent(
         photos
             .grants()
-            .find(&need, DataClass::Photos, Usage::Interactive)
+            .find(&need, DataClass::Files, Usage::Interactive)
             .await
             .expect("find"),
     );
@@ -78,7 +78,7 @@ async fn a_storage_need_finds_the_fake_cloud_after_consent() {
 
     match photos
         .grants()
-        .find(&need, DataClass::Photos, Usage::Interactive)
+        .find(&need, DataClass::Files, Usage::Interactive)
         .await
         .expect("find")
     {
@@ -102,7 +102,7 @@ async fn a_storage_need_finds_the_fake_cloud_after_consent() {
     let files = app(&service, "org.bardo.Files");
     let other = files
         .grants()
-        .find(&need, DataClass::Photos, Usage::Interactive)
+        .find(&need, DataClass::Files, Usage::Interactive)
         .await
         .expect("find");
     assert!(
@@ -119,7 +119,7 @@ async fn a_refusal_sticks_for_that_app() {
     let offer = needs_consent(
         photos
             .grants()
-            .find(&need, DataClass::Photos, Usage::Interactive)
+            .find(&need, DataClass::Files, Usage::Interactive)
             .await
             .expect("find"),
     );
@@ -130,7 +130,7 @@ async fn a_refusal_sticks_for_that_app() {
     assert_eq!(refused, Err(GrantsError::Refused(Refusal::Denied)));
     let after = photos
         .grants()
-        .find(&need, DataClass::Photos, Usage::Interactive)
+        .find(&need, DataClass::Files, Usage::Interactive)
         .await
         .expect("find");
     assert_eq!(after, Found::None(NoAccount::Denied));
@@ -142,7 +142,7 @@ async fn a_need_no_provider_meets_is_unsupported() {
     let photos = app(&service, "org.bardo.Photos");
     let found = photos
         .grants()
-        .find(&storage(Delta::Push), DataClass::Photos, Usage::Interactive)
+        .find(&storage(Delta::Push), DataClass::Files, Usage::Interactive)
         .await
         .expect("find");
     assert_eq!(found, Found::None(NoAccount::Unsupported));
@@ -196,7 +196,7 @@ async fn revoking_a_grant_ends_it() {
     let offer = needs_consent(
         photos
             .grants()
-            .find(&need, DataClass::Photos, Usage::Interactive)
+            .find(&need, DataClass::Files, Usage::Interactive)
             .await
             .expect("find"),
     );

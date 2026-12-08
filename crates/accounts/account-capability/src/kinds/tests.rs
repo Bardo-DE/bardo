@@ -11,7 +11,6 @@ const KINDS: &[(CapabilityKind, &str, &str)] = &[
     (CapabilityKind::Tasks, "tasks", "Tasks"),
     (CapabilityKind::Notes, "notes", "Notes"),
     (CapabilityKind::Storage, "storage", "Files"),
-    (CapabilityKind::Photos, "photos", "Photos"),
     (CapabilityKind::Llm, "llm", "Language model"),
     (CapabilityKind::KeyValue, "key_value", "Small synced items"),
     (CapabilityKind::Push, "push", "Notifications"),

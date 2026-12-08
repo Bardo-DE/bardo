@@ -69,7 +69,7 @@ fn open(endpoint: &WaylandRoute) -> Result<Connection, ThreadError> {
         // as the standard arm reads them (the client projects Bardo window state onto the
         // toplevels' flags); its shell role lives on the shell host's connection
         // (`desktop_wl::bardo`).
-        DesktopBackend::Bardo | DesktopBackend::Wlr => Ok(connection),
+        DesktopBackend::Bardo | DesktopBackend::Ext => Ok(connection),
         DesktopBackend::Bare => Err(ThreadError::NoWindowProtocol),
     }
 }

@@ -56,7 +56,7 @@ fn seed(state: &Path) {
             app: probe(),
             account: key.id.clone(),
             kind: account_capability::CapabilityKind::Llm,
-            class: DataClass::Photos,
+            class: DataClass::Files,
             usage: Usage::Interactive,
             space: SpaceScope::Any,
             reach: StorageScope::AppFolder,
