@@ -62,8 +62,6 @@ kind = "unclassified"
 kind = "unclassified"
 [crate.account-daemon]
 kind = "unclassified"
-[crate.account-dav-proto]
-kind = "unclassified"
 [crate.account-dbus]
 kind = "unclassified"
 lints = "baseline"
@@ -849,11 +847,6 @@ forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyri
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, settings)"
 
 [[reach]]
-crate = "account-dav-proto"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings"]
-why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, settings)"
-
-[[reach]]
 crate = "account-nextcloud-proto"
 forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings"]
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, settings)"
@@ -1232,7 +1225,7 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "account-fake-servers"
 features = "all"
-exactly = ["account-core", "account-dav-proto", "account-discover", "account-fake", "account-provider", "base-testkit", "base-url"]
+exactly = ["account-core", "account-discover", "account-fake", "account-provider", "base-testkit", "base-url"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -1302,12 +1295,6 @@ exactly = ["tailscale-types"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
-crate = "account-dav-proto"
-features = "all"
-exactly = []
-why = "the table of allowed direct edges between workspace crates"
-
-[[edges]]
 crate = "account-nextcloud-proto"
 features = "all"
 exactly = ["account-capability", "account-core", "base-ids", "base-url"]
@@ -1322,7 +1309,7 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "account-generic-proto"
 features = "all"
-exactly = ["account-capability", "account-core", "account-dav-proto", "account-provider", "account-sheet", "base-url"]
+exactly = ["account-capability", "account-core", "account-provider", "account-sheet", "base-url"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -1340,7 +1327,7 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "account-family-nextcloud"
 features = "all"
-exactly = ["account-family-kit", "account-nextcloud-proto", "account-dav-proto", "account-core", "account-capability", "account-sheet", "account-provider", "http-core", "base-time"]
+exactly = ["account-family-kit", "account-nextcloud-proto", "account-core", "account-capability", "account-sheet", "account-provider", "http-core", "base-time"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -3644,7 +3631,7 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "replica-webdav"
 features = "all"
-exactly = ["account-capability", "account-dav-proto", "base-ids", "base-time", "base-url", "http-core", "replica-http", "sync-core"]
+exactly = ["account-capability", "base-ids", "base-time", "base-url", "http-core", "replica-http", "sync-core"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -3752,7 +3739,7 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "sync-pim-feed"
 features = "all"
-exactly = ["account-capability", "account-client", "account-core", "account-dav-proto", "base-ids", "base-time", "base-url", "http-core", "http-relay", "replica-http", "replica-webdav", "sync-core", "sync-engine", "sync-relay"]
+exactly = ["account-capability", "account-client", "account-core", "base-ids", "base-time", "base-url", "http-core", "http-relay", "replica-http", "replica-webdav", "sync-core", "sync-engine", "sync-relay"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]

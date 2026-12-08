@@ -11,7 +11,6 @@ publish.workspace = true
 [dependencies]
 base-testkit = {path = "../../base/base-testkit"}
 base64 = { workspace = true }
-account-dav-proto = {path = "../account-dav-proto"}
 account-core = {path = "../account-core"}
 base-url = { path = "../../base/base-url" }
 account-discover = {path = "../account-discover"}

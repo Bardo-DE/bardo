@@ -1,33 +1,45 @@
 //! The requests the replica sends, as values. Each is `Malformed` when the URL is not one the
 //! `http` crate takes as a URI.
 
-use crate::entry::CONTENT_LENGTH;
-use account_dav_proto::http::bytes;
-use account_dav_proto::{Depth, SyncLevel, names};
 use base_url::WebUrl;
+use dav_proto::{Depth, PropertyName, Propfind, SyncCollection, SyncLevel};
+use http_core::HttpError;
 use http_core::http::Request;
-use http_core::{HttpError, uri};
 
-fn propfind(url: &WebUrl, depth: Depth, props: &[&str]) -> Result<Request<Vec<u8>>, HttpError> {
-    Ok(bytes::propfind(uri(url)?, depth, props))
+/// `request` as the `http` crate's type, which the seam sends.
+fn sendable(request: dav_proto::Request) -> Result<Request<Vec<u8>>, HttpError> {
+    let request = Request::try_from(request).map_err(HttpError::malformed)?;
+    Ok(request.map(String::into_bytes))
 }
+
+fn propfind(
+    url: &WebUrl,
+    depth: Depth,
+    props: impl IntoIterator<Item = PropertyName>,
+) -> Result<Request<Vec<u8>>, HttpError> {
+    sendable(
+        Propfind::new(url.as_str())
+            .depth(depth)
+            .properties(props)
+            .build(),
+    )
+}
+
+/// What a listing reads of each resource.
+const LISTED: [PropertyName; 3] = [
+    PropertyName::GETETAG,
+    PropertyName::RESOURCETYPE,
+    PropertyName::GETCONTENTLENGTH,
+];
 
 /// A PROPFIND at depth 1 of what a listing needs.
 pub fn list(url: &WebUrl) -> Result<Request<Vec<u8>>, HttpError> {
-    propfind(
-        url,
-        Depth::One,
-        &[names::GETETAG, names::RESOURCETYPE, CONTENT_LENGTH],
-    )
+    propfind(url, Depth::One, LISTED)
 }
 
 /// A PROPFIND at depth 0 of what a listing needs, for one resource.
 pub fn stat(url: &WebUrl) -> Result<Request<Vec<u8>>, HttpError> {
-    propfind(
-        url,
-        Depth::Zero,
-        &[names::GETETAG, names::RESOURCETYPE, CONTENT_LENGTH],
-    )
+    propfind(url, Depth::Zero, LISTED)
 }
 
 /// A PROPFIND of the quota properties (RFC 4331).
@@ -35,19 +47,23 @@ pub fn quota(url: &WebUrl) -> Result<Request<Vec<u8>>, HttpError> {
     propfind(
         url,
         Depth::Zero,
-        &[names::QUOTA_USED, names::QUOTA_AVAILABLE],
+        [
+            PropertyName::QUOTA_USED_BYTES,
+            PropertyName::QUOTA_AVAILABLE_BYTES,
+        ],
     )
 }
 
 /// A sync-collection REPORT from `token` (empty for the first listing) over everything below
 /// the folder (RFC 6578 section 3.3, `sync-level` `infinite`), asking for what a listing reads.
 pub fn sync(url: &WebUrl, token: &str) -> Result<Request<Vec<u8>>, HttpError> {
-    Ok(bytes::sync_collection(
-        uri(url)?,
-        token,
-        SyncLevel::Infinite,
-        &[names::GETETAG, CONTENT_LENGTH, names::RESOURCETYPE],
-    ))
+    sendable(
+        SyncCollection::new(url.as_str())
+            .token(token)
+            .level(SyncLevel::Infinite)
+            .properties(LISTED)
+            .build(),
+    )
 }
 
 #[cfg(test)]

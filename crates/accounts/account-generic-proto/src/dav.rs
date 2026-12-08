@@ -2,13 +2,13 @@
 //!
 //! That is `.well-known/caldav` and `.well-known/carddav` on a bare server, or the address itself
 //! when it names a path, and a `PROPFIND` with the password at each to see that it is accepted
-//! (account-dav-proto's walk to the principal).
+//! (dav-proto's discovery as far as the principal).
 
 use crate::{Error, bodiless, web};
 use account_capability::{AbsentReason, CapabilityKind, Claim, Offer, Provenance, Subject};
 use account_core::{EndpointUrl, Family};
-use account_dav_proto::discover::{Error as WalkError, Reach, Scope, Walk};
 use account_provider::ProviderSpec;
+use dav_proto::discovery::{Discovery, Error as DiscoveryError, Step, Until};
 use http::header::AUTHORIZATION;
 use http::{HeaderValue, Method, Request, Response, Uri};
 
@@ -70,19 +70,27 @@ pub fn well_known_request(url: &EndpointUrl) -> Result<Request<Vec<u8>>, Error> 
 }
 
 /// The PROPFIND that asks `url` for its principal with the account's `authorization`, and the
-/// walk that reads the answer ([`accepted`]).
+/// discovery that reads the answer ([`accepted`]).
 ///
 /// # Errors
 ///
-/// As [`well_known_request`]: the URL is insecure or not a web address.
+/// As [`well_known_request`]: the URL is insecure or not a web address. [`Error::Request`] when
+/// the request cannot be built.
 pub fn probe(
     url: &EndpointUrl,
     authorization: HeaderValue,
-) -> Result<(Walk, Request<Vec<u8>>), Error> {
+) -> Result<(Discovery, Request<Vec<u8>>), Error> {
     let uri: Uri = web(url)?.as_str().parse().map_err(Error::Uri)?;
-    let (walk, mut request) = Walk::start(uri, Reach::Principal, &[], Scope::SameOrigin);
+    let mut discovery = Discovery::new(uri).until(Until::Principal);
+    // A discovery that has not begun always has a request to send.
+    let Step::Send(request) = discovery.poll() else {
+        return Err(Error::Unreadable);
+    };
+    let mut request = Request::try_from(request)
+        .map_err(Error::Request)?
+        .map(String::into_bytes);
     request.headers_mut().insert(AUTHORIZATION, authorization);
-    Ok((walk, request))
+    Ok((discovery, request))
 }
 
 /// Whether the server answered the probe: `true` for a success (whatever it put in the body),
@@ -92,11 +100,11 @@ pub fn probe(
 ///
 /// [`Error::Refused`] when the server refused the credential and [`Error::Unreachable`] when it
 /// failed with a 5xx.
-pub fn accepted(walk: &mut Walk, response: &Response<Vec<u8>>) -> Result<bool, Error> {
-    match walk.advance(response) {
-        Ok(_) | Err(WalkError::Unreadable(_)) => Ok(true),
-        Err(WalkError::Unauthorized) => Err(Error::Refused),
-        Err(WalkError::Status(500..=599)) => Err(Error::Unreachable),
+pub fn accepted(discovery: &mut Discovery, response: &Response<Vec<u8>>) -> Result<bool, Error> {
+    match discovery.handle_response(response.status().as_u16(), response.body()) {
+        Ok(()) | Err(DiscoveryError::InvalidResponse(_)) => Ok(true),
+        Err(DiscoveryError::Unauthorized | DiscoveryError::Forbidden) => Err(Error::Refused),
+        Err(DiscoveryError::Status(500..=599)) => Err(Error::Unreachable),
         Err(_) => Ok(false),
     }
 }

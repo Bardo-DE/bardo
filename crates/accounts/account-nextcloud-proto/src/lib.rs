@@ -7,7 +7,7 @@
 //! - [`revoke`]: taking the app password back.
 //! - [`paths`]: where a server keeps things, and the account's endpoints ([`endpoints`]).
 //!
-//! The `WebDAV` walk (the principal, the home sets) is account-dav-proto's. The credential is the caller's:
+//! The `WebDAV` walk (the principal, the home sets) is dav-proto's. The credential is the caller's:
 //! each request takes the `Authorization` value it carries, already marked sensitive.
 
 #![warn(missing_docs)]

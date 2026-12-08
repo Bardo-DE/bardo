@@ -282,7 +282,6 @@ field-leak account_callers::CallerRow::unit
 field-leak account_client_dbus::credential::ProcessCredential::id
 field-leak account_daemon::paths::Paths::callers_system
 field-leak account_daemon::paths::Paths::clients_user
-field-leak account_dav_proto::discover::Walk::principal
 field-leak account_fake_servers::dav::Tree::behaviour
 field-leak account_fake_servers::dav::Tree::limit
 field-leak account_fake_servers::dav::Tree::quota

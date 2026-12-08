@@ -12,7 +12,7 @@ publish.workspace = true
 account-capability = {path = "../../accounts/account-capability"}
 account-client = {path = "../../accounts/account-client"}
 account-core = {path = "../../accounts/account-core"}
-account-dav-proto = {features = ["discover"], path = "../../accounts/account-dav-proto"}
+dav-proto = { workspace = true, features = ["discovery"] }
 base-ids = { path = "../../base/base-ids" }
 base-time = { path = "../../base/base-time" }
 base-url = { path = "../../base/base-url" }

@@ -16,10 +16,8 @@
 use crate::entry::{Entry, Kind, entries};
 use crate::replica::WebDavReplica;
 use crate::requests;
-use account_dav_proto::{
-    Multistatus, SyncEnd, parse_multistatus, parse_sync_collection, token_expired,
-};
 use base_ids::Bytes;
+use dav_proto::{Multistatus, SyncChange, SyncEnd, SyncReport};
 use http_core::Http;
 use http_core::http::Response;
 use replica_http::{read_error, unreached};
@@ -76,7 +74,7 @@ enum Report {
     /// The server does not serve this report (or not at this level): use the tree.
     Unsupported,
     /// The server answered with a body that is no report: use the tree.
-    Unparsed(account_dav_proto::Error),
+    Unparsed(dav_proto::Error),
     /// The token is no longer good.
     Expired,
     /// The read failed in a way the caller reports.
@@ -340,10 +338,9 @@ impl<H: Http> WebDavReplica<H> {
             .send(requests::sync(&url, token).map_err(|e| Report::Failed(unreached(e)))?)
             .await
             .map_err(Report::Failed)?;
-        let body = String::from_utf8_lossy(response.body()).into_owned();
         match response.status().as_u16() {
-            207 => self.reported(&body),
-            code if token_expired(code, &body) => Err(Report::Expired),
+            207 => self.reported(response.body()),
+            code if SyncReport::is_invalid_token(code, response.body()) => Err(Report::Expired),
             401 | 429 | 500 | 502..=599 => {
                 Err(Report::Failed(read_error(&response, self.clock.now())))
             }
@@ -351,22 +348,29 @@ impl<H: Http> WebDavReplica<H> {
         }
     }
 
-    fn reported(&self, body: &str) -> Result<Reported, Report> {
-        let status: Multistatus = parse_multistatus(body).map_err(Report::Unparsed)?;
-        let reply = parse_sync_collection(&status);
+    fn reported(&self, body: &[u8]) -> Result<Reported, Report> {
+        let status = Multistatus::from_bytes(body).map_err(Report::Unparsed)?;
+        let reply = SyncReport::from(&status);
         // A reply with no token cannot be continued: the server does not stand behind it.
-        // A cut-short report that listed nothing made no progress: asking again at once could
-        // go on forever, so it waits for the next poll like a complete one.
+        // A cut-short report that changed nothing made no progress (rows the server could not
+        // read this time are not progress): asking again at once could go on forever, so it
+        // waits for the next poll like a complete one.
+        let progressed = reply.changes.iter().any(|change| {
+            matches!(
+                change,
+                SyncChange::Changed { .. } | SyncChange::Removed { .. }
+            )
+        });
         let (token, truncated) = match reply.end {
-            SyncEnd::Complete(token) => (token, false),
-            SyncEnd::Truncated(token) => (token, !reply.changes.is_empty()),
-            SyncEnd::Missing => return Err(Report::Expired),
+            SyncEnd::Complete(token) => (String::from(token), false),
+            SyncEnd::Truncated(token) => (String::from(token), progressed),
+            SyncEnd::NoToken => return Err(Report::Expired),
+            _ => return Err(Report::Unsupported),
         };
         let removed = status
-            .responses
             .iter()
-            .filter(|r| r.status == Some(404))
-            .filter_map(|r| self.root.id_of(&r.href))
+            .filter(|r| r.status() == Some(404))
+            .filter_map(|r| self.root.id_of(r.href()))
             .collect();
         let files = entries(&self.root, &status)
             .into_iter()
@@ -415,8 +419,7 @@ impl<H: Http> WebDavReplica<H> {
     ) -> Result<Vec<Entry>, ReplicaError> {
         match response.status().as_u16() {
             207 => {
-                let text = String::from_utf8_lossy(response.body());
-                let status = parse_multistatus(&text)
+                let status = Multistatus::from_bytes(response.body())
                     .map_err(|error| ReplicaError::failed(RetryAfter(30), error))?;
                 Ok(entries(&self.root, &status))
             }

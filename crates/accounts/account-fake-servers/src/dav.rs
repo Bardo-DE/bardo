@@ -100,6 +100,14 @@ const NAMESPACES: &str = "xmlns:d=\"DAV:\" xmlns:s=\"http://sabredav.org/ns\" xm
     xmlns:nc=\"http://nextcloud.org/ns\" xmlns:cal=\"urn:ietf:params:xml:ns:caldav\" \
     xmlns:card=\"urn:ietf:params:xml:ns:carddav\" xmlns:cs=\"http://calendarserver.org/ns/\" xmlns:ic=\"http://apple.com/ns/ical/\"";
 
+/// `text` as XML character data or an attribute value.
+fn escape(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
 fn unescape(text: &str) -> String {
     text.replace("&lt;", "<")
         .replace("&gt;", ">")
@@ -425,11 +433,7 @@ impl Tree {
                 .and_then(|m| m.displayname.as_deref())
                 .unwrap_or_else(|| path.rsplit('/').next().unwrap_or(""));
             if wants("displayname") {
-                let _ = write!(
-                    out,
-                    "<d:displayname>{}</d:displayname>",
-                    account_dav_proto::escape(name)
-                );
+                let _ = write!(out, "<d:displayname>{}</d:displayname>", escape(name));
             }
             if let (Some(color), Kind::Calendar(_), true) = (
                 meta.and_then(|m| m.color.as_deref()),
@@ -439,7 +443,7 @@ impl Tree {
                 let _ = write!(
                     out,
                     "<ic:calendar-color>{}</ic:calendar-color>",
-                    account_dav_proto::escape(color)
+                    escape(color)
                 );
             }
             if let Some(principal) = &self.principal {
@@ -507,7 +511,7 @@ impl Tree {
             let _ = write!(
                 out,
                 "<d:current-user-principal><d:href>{}/</d:href></d:current-user-principal>",
-                account_dav_proto::escape(&principal.path)
+                escape(&principal.path)
             );
         }
         if path == principal.path {
@@ -515,14 +519,14 @@ impl Tree {
                 let _ = write!(
                     out,
                     "<cal:calendar-home-set><d:href>{}/</d:href></cal:calendar-home-set>",
-                    account_dav_proto::escape(&principal.calendar_home)
+                    escape(&principal.calendar_home)
                 );
             }
             if asked("addressbook-home-set") {
                 let _ = write!(
                     out,
                     "<card:addressbook-home-set><d:href>{}/</d:href></card:addressbook-home-set>",
-                    account_dav_proto::escape(&principal.addressbook_home)
+                    escape(&principal.addressbook_home)
                 );
             }
         }
@@ -533,7 +537,7 @@ impl Tree {
         let slash = if node.kind == Kind::Item { "" } else { "/" };
         format!(
             "<d:response><d:href>{}{slash}</d:href><d:propstat><d:prop>{}</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>",
-            account_dav_proto::escape(path),
+            escape(path),
             self.props(path, node, requested)
         )
     }
@@ -578,9 +582,9 @@ impl Tree {
                 let _ = write!(
                     out,
                     "<d:response><d:href>{}</d:href><d:propstat><d:prop><d:getetag>&quot;{:x}&quot;</d:getetag><cal:calendar-data>{}</cal:calendar-data></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>",
-                    account_dav_proto::escape(child_path),
+                    escape(child_path),
                     child.changed,
-                    account_dav_proto::escape(&text)
+                    escape(&text)
                 );
             }
         }
@@ -662,7 +666,7 @@ impl Tree {
                 let _ = write!(
                     out,
                     "<d:response><d:href>{}</d:href><d:status>HTTP/1.1 404 Not Found</d:status></d:response>",
-                    account_dav_proto::escape(gone)
+                    escape(gone)
                 );
             }
         }

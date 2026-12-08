@@ -4,7 +4,7 @@
 //!
 //! - [`mail`]: the mail servers a person typed, or a provider file names, as endpoints and claims.
 //! - [`dav`]: finding `CalDAV` and `CardDAV` at a server: `.well-known`, then a PROPFIND with the
-//!   password (account-dav-proto's walk).
+//!   password (dav-proto's discovery).
 //! - [`jmap`]: the session request of a JMAP server typed by hand.
 //! - [`check`]: what the password is tried against at the incoming mail server.
 //!
