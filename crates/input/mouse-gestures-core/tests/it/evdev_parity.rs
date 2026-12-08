@@ -1,4 +1,4 @@
-//! The evdev sensor against the hidraw one: every fixture's reports, re-expressed as the
+//! The evdev sensor against the hidraw one: every scenario's reports, re-expressed as the
 //! `ABS_MT_*` events the kernel driver would send for them, replay to the same outputs through
 //! `EvdevMultitouch` as the raw bytes do through `MagicMouseHid`, except where the Magic
 //! Mouse's contact size and major axis decide (P1, P3), which evdev does not carry.
@@ -116,48 +116,39 @@ fn timed(steps: &[Step]) -> Vec<(Mono, String)> {
         .collect()
 }
 
-/// Fixtures whose outcome rests on the Magic Mouse's size or major axis, which evdev does not
-/// carry: a palm landing mid-scroll (P3) cancels on hidraw and scrolls on through evdev, and the
-/// real recordings' light lift-off frames (P1) end strokes on hidraw only.
-const SHAPE_DEPENDENT: &[&str] = &["palm_during_scroll", "recorded_rest", "recorded_scroll"];
+/// Scenarios whose outcome rests on the Magic Mouse's size or major axis, which evdev does not
+/// carry: a palm landing mid-scroll (P3) cancels on hidraw and scrolls on through evdev.
+const SHAPE_DEPENDENT: &[&str] = &["palm_during_scroll"];
 
 #[test]
-fn every_fixture_replays_the_same_through_evdev() {
-    let dir = crate::support::fixture_path("x");
-    let mut names: Vec<String> = std::fs::read_dir(dir.parent().unwrap())
-        .unwrap()
-        .filter_map(|e| {
-            let p = e.ok()?.path();
-            (p.extension()? == "bin").then(|| p.file_stem()?.to_str().map(str::to_owned))?
-        })
-        .collect();
-    names.sort();
-    assert!(names.len() > 30, "found the fixtures");
+fn every_scenario_replays_the_same_through_evdev() {
+    let mut scenarios = crate::support::scenarios::all();
+    scenarios.sort_by_key(|(name, _)| *name);
+    assert!(scenarios.len() > 30, "found the scenarios");
     let mut differ = Vec::new();
     let mut compared = 0;
-    for name in &names {
-        let hid = crate::support::load(name);
+    for (name, hid) in &scenarios {
         let cfg = Config::default();
         let (_, a) = replay_from(
             &RecordedSource::MagicMouseHid,
-            &hid,
+            hid,
             cfg.clone(),
             Timing::Arrival,
         );
         let (_, b) = replay_from(
             &RecordedSource::Evdev(spec()),
-            &as_evdev(&hid),
+            &as_evdev(hid),
             cfg,
             Timing::Arrival,
         );
         compared += timed(&a).len();
         if timed(&a) != timed(&b) {
-            differ.push(name.as_str());
+            differ.push(*name);
         }
     }
     assert_eq!(differ, SHAPE_DEPENDENT);
     assert!(
         compared > 500,
-        "the fixtures produce outputs to compare ({compared})"
+        "the scenarios produce outputs to compare ({compared})"
     );
 }

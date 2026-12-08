@@ -1,7 +1,6 @@
 //! The mouse's hidraw node: opening it, enabling multitouch, reading one report. `read_up_to`
 //! also serves the evdev node, whose reads are runs of events.
 
-use super::source::Purpose;
 use mouse_gestures_core::time::Mono;
 use rustix::event::{PollFd, PollFlags, poll};
 use rustix::fd::OwnedFd;
@@ -25,13 +24,11 @@ pub fn now() -> Mono {
     )
 }
 
-/// Opens the node for `purpose`: a run opens it read-write (falling back to read-only), a
-/// recording read-only. Whether it came out writable, so multitouch can be enabled, is the second
-/// half of the result.
-pub fn open(path: &Path, purpose: Purpose) -> io::Result<(OwnedFd, bool)> {
+/// Opens the node read-write, falling back to read-only. Whether it came out writable, so
+/// multitouch can be enabled, is the second half of the result.
+pub fn open(path: &Path) -> io::Result<(OwnedFd, bool)> {
     let flags = OFlags::CLOEXEC | OFlags::NONBLOCK;
-    if purpose == Purpose::Run
-        && let Ok(fd) = rustix::fs::open(path, flags | OFlags::RDWR, Mode::empty())
+    if let Ok(fd) = rustix::fs::open(path, flags | OFlags::RDWR, Mode::empty())
     {
         return Ok((fd, true));
     }

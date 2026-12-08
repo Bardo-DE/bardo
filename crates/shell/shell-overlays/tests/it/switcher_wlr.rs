@@ -72,9 +72,7 @@ fn tiles(html: &str) -> (Vec<String>, Option<String>) {
 #[test]
 fn the_list_is_the_apps_of_the_reported_windows_most_recently_active_first() {
     let mut desktop = FakeDesktop::new(
-        ProtocolSet::empty()
-            .with(Protocol::ExtForeignToplevelList)
-            .with(Protocol::WlrForeignToplevelManagement),
+        ProtocolSet::empty().with(Protocol::ExtForeignToplevelList),
     );
     for (key, app) in [(1, "term"), (2, "calc"), (3, "edit"), (4, "calc")] {
         for event in opens(key, app) {

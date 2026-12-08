@@ -1,9 +1,9 @@
-//! One typed Wayland desktop client, portable to any wlroots-style compositor.
+//! One typed Wayland desktop client for the desktop's own compositor.
 //!
 //! It tracks five things the desktop shell needs:
 //!
-//! - toplevels: identity from `ext-foreign-toplevel-list-v1`, state and actions from
-//!   `zwlr-foreign-toplevel-management-v1` ([`toplevel`]);
+//! - toplevels: identity from `ext-foreign-toplevel-list-v1`, state and actions from the Bardo
+//!   window objects ([`toplevel`]);
 //! - workspaces: `ext-workspace-v1` ([`workspace`]);
 //! - outputs: `zwlr-output-management-v1`, including applying and testing a configuration
 //!   ([`output`]);
@@ -12,8 +12,8 @@
 //! - Bardo arm: apps, windows (role, place, geometry, emphasis, placement), Spaces and the
 //!   shell's notes (modifiers, switcher, overview, hot corners, reveals) from
 //!   `bardo_desktop_v1` and `bardo_shell_v1` ([`bardo`]). [`backend_for`] picks it from the
-//!   offered globals when `bardo_desktop_v1` and the ext list are both there; otherwise the
-//!   wlr arm serves the toplevels, and Bardo commands are refused by [`supports`].
+//!   offered globals when `bardo_desktop_v1` and the ext list are both there; otherwise only
+//!   the ext list serves the toplevels, and window commands are refused by [`supports`].
 //!
 //! # Layers
 //!
@@ -40,7 +40,7 @@
 //!
 //! let offered = ProtocolSet::from_interfaces([
 //!     "ext_foreign_toplevel_list_v1",
-//!     "zwlr_foreign_toplevel_manager_v1",
+//!     "bardo_desktop_manager_v1",
 //! ]);
 //! let close = DesktopCommand::Close(ToplevelKey::new(1));
 //! assert!(supports(&offered, &close));
@@ -90,4 +90,4 @@ pub use names::{AppId, AppSubject, OutputName, SpaceId, ToplevelIdentifier};
 pub use protocol::{Protocol, ProtocolSet};
 pub use reduce::reduce;
 pub use state::DesktopState;
-pub use supports::{missing, requires, requires_on, supports};
+pub use supports::{missing, requires, supports};

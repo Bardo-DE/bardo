@@ -40,15 +40,7 @@ pub(super) fn bind_all(
     if offered.contains(Protocol::ExtForeignToplevelList) {
         wire.handles.toplevel_list = Some(globals.bind(qh, 1..=1, ())?);
     }
-    // On Bardo arm the toplevels come from the ext list and `bardo_desktop_v1`; the wlr
-    // manager is left unbound so one window is not reported twice.
-    let backend = backend_for(&offered);
-    if offered.contains(Protocol::WlrForeignToplevelManagement)
-        && backend != Some(DesktopBackend::Bardo)
-    {
-        wire.handles.toplevel_manager = Some(globals.bind(qh, 1..=3, ())?);
-    }
-    if backend == Some(DesktopBackend::Bardo) {
+    if backend_for(&offered) == Some(DesktopBackend::Bardo) {
         wire.handles.bardo_manager = Some(globals.bind(qh, 1..=2, ())?);
     }
     if offered.contains(Protocol::BardoShell) && wire.config.shell == ShellBinding::Bind {

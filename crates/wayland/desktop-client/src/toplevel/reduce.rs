@@ -5,8 +5,7 @@ use super::model::{Announcement, Toplevel};
 use super::set::Toplevels;
 use crate::keys::ToplevelKey;
 
-/// `toplevels` after `event`. A change to an unknown key is ignored; `Merged` keeps the
-/// managed record's state and takes the identifier.
+/// `toplevels` after `event`. A change to an unknown key is ignored.
 pub(crate) fn reduce_toplevels(mut toplevels: Toplevels, event: ToplevelEvent) -> Toplevels {
     match event {
         ToplevelEvent::Opened(key) => {
@@ -22,10 +21,9 @@ pub(crate) fn reduce_toplevels(mut toplevels: Toplevels, event: ToplevelEvent) -
                 toplevel.announcement = Announcement::Announced;
             }
         }
-        ToplevelEvent::Merged { from, into } => merge(&mut toplevels, from, into),
         ToplevelEvent::Closed(key) => {
             toplevels.0.remove(&key);
-            forget_parent(&mut toplevels, key, None);
+            forget_parent(&mut toplevels, key);
         }
     }
     toplevels
@@ -47,25 +45,11 @@ fn apply(toplevel: &mut Toplevel, change: ToplevelChange) {
     }
 }
 
-/// `from` and `into` are one window. Nothing changes unless both exist.
-fn merge(toplevels: &mut Toplevels, from: ToplevelKey, into: ToplevelKey) {
-    if from == into || !toplevels.0.contains_key(&into) {
-        return;
-    }
-    let Some(listed) = toplevels.0.remove(&from) else {
-        return;
-    };
-    if let Some(target) = toplevels.0.get_mut(&into) {
-        target.identifier = listed.identifier;
-    }
-    forget_parent(toplevels, from, Some(into));
-}
-
-/// Points every parent link at `old` to `new` (or nowhere).
-fn forget_parent(toplevels: &mut Toplevels, old: ToplevelKey, new: Option<ToplevelKey>) {
+/// Clears every parent link to `old`.
+fn forget_parent(toplevels: &mut Toplevels, old: ToplevelKey) {
     for toplevel in toplevels.0.values_mut() {
         if toplevel.parent == Some(old) {
-            toplevel.parent = new;
+            toplevel.parent = None;
         }
     }
 }

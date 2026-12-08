@@ -1,4 +1,4 @@
-//! desktop-client's integration tests: the reducers, pairing, `supports`, configuration
+//! desktop-client's integration tests: the reducers, `supports`, configuration
 //! validation, frame conversion and the fake.
 //!
 //! One integration binary: every test file is a module here, and `support` is shared. The wire
@@ -13,7 +13,6 @@ mod capture;
 mod fake;
 mod frame;
 mod output;
-mod pairing;
 mod protocol;
 mod support;
 mod toplevel;

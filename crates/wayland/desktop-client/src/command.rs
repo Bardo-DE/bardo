@@ -14,9 +14,9 @@ use desktop_protocols::vocab::{
 
 /// A request to the compositor. Targets are keys from [`crate::DesktopState`].
 ///
-/// The commands from `Place` on are Bardo arm's: wlr cannot place a window, move it to a
-/// Space or tell an app to hide (FINDINGS). Which protocol carries each command is
-/// [`crate::requires_on`]'s table; [`crate::supports`] answers it for an offer.
+/// The commands from `Place` on place a window, move it to a Space or tell an app to hide
+/// (FINDINGS). Which protocol carries each command is [`crate::requires`]'s table;
+/// [`crate::supports`] answers it for an offer.
 #[derive(Debug, Clone, PartialEq)]
 pub enum DesktopCommand {
     /// Activate on the seat the client picked at bind time.
@@ -243,14 +243,13 @@ impl SpaceTarget {
 
 /// Which protocol family carries a [`DesktopCommand`]: the one place the commands are sorted.
 ///
-/// [`requires_on`](crate::requires_on) and the wire client read it, and [`CommandError`](
+/// [`requires`](crate::requires) and the wire client read it, and [`CommandError`](
 /// crate::CommandError) names it instead of the command.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CommandRoute {
-    /// The plain window commands: `zwlr-foreign-toplevel-management` or, on Bardo arm,
-    /// `bardo_desktop_window_v1`.
+    /// The plain window commands: `bardo_desktop_window_v1`.
     Toplevel,
-    /// The minimise target: the toplevel handle, or on Bardo arm `bardo_shell_v1`.
+    /// The minimise target: `bardo_shell_v1`.
     MinimiseTarget,
     /// `ext-workspace-v1`.
     Workspace,

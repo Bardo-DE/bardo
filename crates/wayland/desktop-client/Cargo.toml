@@ -1,6 +1,6 @@
 [package]
 name = "desktop-client"
-description = "One typed Wayland desktop client for wlroots-style compositors: toplevels, workspaces, outputs and output capture, as pure state plus a wire layer and a fake."
+description = "One typed Wayland desktop client for the desktop compositor: toplevels, workspaces, outputs and output capture, as pure state plus a wire layer and a fake."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

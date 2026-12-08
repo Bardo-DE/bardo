@@ -46,7 +46,7 @@ fn drain_events_returns_what_was_applied_once() {
 
 #[test]
 fn commands_are_checked_against_the_offer_and_recorded() {
-    let mut desktop = offering(&[Protocol::WlrForeignToplevelManagement]);
+    let mut desktop = offering(&[Protocol::BardoDesktop, Protocol::ExtForeignToplevelList]);
     assert_eq!(desktop.send(DesktopCommand::Close(tk(1))), Ok(Ticket::Sent));
     assert_eq!(desktop.sent(), &[DesktopCommand::Close(tk(1))]);
 
@@ -197,8 +197,8 @@ fn a_bardo_command_naming_nothing_is_refused_and_not_recorded() {
 }
 
 #[test]
-fn a_bardo_command_on_a_wlr_only_compositor_is_unsupported() {
-    let mut desktop = offering(&[Protocol::WlrForeignToplevelManagement]);
+fn a_bardo_command_on_a_list_only_compositor_is_unsupported() {
+    let mut desktop = offering(&[Protocol::ExtForeignToplevelList]);
     let refused = desktop.send(DesktopCommand::QuitApp(desktop_client::AppKey::new(1)));
     assert!(matches!(
         refused,

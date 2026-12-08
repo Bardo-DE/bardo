@@ -20,37 +20,13 @@ fn cases() -> Vec<(&'static str, ProtocolSet, Option<DesktopBackend>)> {
             Some(Ext),
         ),
         (
-            "wlr alone",
-            offering(&[WlrForeignToplevelManagement]),
-            Some(Wlr),
-        ),
-        (
-            "ext plus wlr",
-            offering(&[ExtForeignToplevelList, WlrForeignToplevelManagement]),
-            Some(Wlr),
-        ),
-        (
             "bardo desktop without the ext list",
             offering(&[BardoDesktop]),
             None,
         ),
         (
-            "bardo desktop and wlr without the ext list",
-            offering(&[BardoDesktop, WlrForeignToplevelManagement]),
-            Some(Wlr),
-        ),
-        (
             "bardo desktop and the ext list",
             offering(&[BardoDesktop, ExtForeignToplevelList]),
-            Some(Bardo),
-        ),
-        (
-            "bardo wins over wlr",
-            offering(&[
-                BardoDesktop,
-                ExtForeignToplevelList,
-                WlrForeignToplevelManagement,
-            ]),
             Some(Bardo),
         ),
         (

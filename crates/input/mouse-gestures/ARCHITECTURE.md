@@ -15,7 +15,7 @@ the next thing. The mouse gestures daemon depends on no shell crate and runs on 
 |---|---|---|---|
 | `mouse-gestures-proto` | `crates/mouse-gestures-protocol` | the socket contract with layer-shell-host: `ToHost`, `ToDaemon`, their field types, `PROTOCOL_VERSION`, `MAX_PACKET`, `encode`, `decode`, `compat` | `serde`, `serde_json`, `thiserror` |
 | `mouse-gestures-core` | `crates/mouse_gestures` (the pure layers) | the pure core: `sensor`, `touch`, `stamp`, `feel`, `gestures`, `tracker`, `action`, `outputs`, the settings (`config`: sections, units, layering, schema), `recording`, `replay`, and the socket's decisions (`socket`: who is served, what a subscriber is, the one transition over events and effects) | `mouse-gestures-proto`, `key-types`, `seat-guard-core`, `serde`, `serde_json`, `thiserror`, `toml` |
-| `mouse-gestures-daemon` | `crates/mouse_gestures` (the effects layer) | the daemon and the tools that record, replay and probe: hidraw and evdev reading, the uinput emitter over the input service, the socket thread, reading and watching `gestures.toml`; library plus the `bardo-mouse-gestures` binary | `mouse-gestures-core`, `mouse-gestures-proto`, `notify`, `rustix`, `input-broker-client` (its `fake` feature only as a dev dependency), `caller-identity-core`, `caller-identity-linux` (its `fake` feature only as a dev dependency), `seat-guard`, `seat-guard-core` |
+| `mouse-gestures-daemon` | `crates/mouse_gestures` (the effects layer) | the daemon and its probe and schema tools: hidraw and evdev reading, the uinput emitter over the input service, the socket thread, reading and watching `gestures.toml`; library plus the `bardo-mouse-gestures` binary | `mouse-gestures-core`, `mouse-gestures-proto`, `notify`, `rustix`, `input-broker-client` (its `fake` feature only as a dev dependency), `caller-identity-core`, `caller-identity-linux` (its `fake` feature only as a dev dependency), `seat-guard`, `seat-guard-core` |
 
 Edges: `mouse_gestures` -> `mouse-gestures-proto` only. `mouse-gestures-proto` depends on no other workspace
 crate, and has no `toml`, `notify` or `rustix`, so layer-shell-host takes it without pulling the
@@ -23,7 +23,7 @@ daemon. layer-shell-host imports `mouse-gestures-proto` as a path dependency; no
 leaves the repo. There is no boundary script; `cargo tree -p mouse-gestures-proto` showing only
 serde, serde_json and thiserror is the check, run in review.
 
-The library surface of `mouse_gestures` is the pure core plus the recording tools (section 2). The
+The library surface of `mouse_gestures` is the pure core (section 2). The
 daemon, `sys` and the CLI verbs are `pub(crate)`; the one public entry to them is
 `command::run`.
 
@@ -35,9 +35,9 @@ daemon, `sys` and the CLI verbs are `pub(crate)`; the one public entry to them i
 | `crates/mouse_gestures/src/lib.rs` re-export `pub use protocol::{ToDaemon, ToHost}` | deleted; callers import `mouse_gestures_protocol` |
 | `outputs/uinput.rs` | `daemon/uinput/` (`caps`, `direct`, `emitter`, `route`, `probe`) |
 | `sys.rs` | `daemon/sys.rs` (safe evdev and uinput ioctls); the hidraw ioctl is the `hidraw-ioctl` crate |
-| `main.rs` verbs (`record_cmd`, `replay_cmd`, `check_uinput`, usage, arguments) | `command/{mod.rs (Command, parse, run), record.rs, replay.rs, probe.rs}`; `main.rs` is `fn main() -> ExitCode { mouse_gestures::command::run(std::env::args()) }` |
+| `main.rs` verbs (`record_cmd`, `replay_cmd`, `check_uinput`, usage, arguments) | `command/{mod.rs (Command, parse, run), probe.rs, schema.rs}`; `main.rs` is `fn main() -> ExitCode { mouse_gestures::command::run(std::env::args()) }` |
 | `gestures/live.rs`, the seven `gestures.live_workspace_*` keys | deleted (section 8) |
-| `tests/socket.rs`, `tests/latency.rs` | unit tests beside `daemon/socket.rs` and `daemon/latency.rs` |
+| `tests/socket.rs`, `tests/latency.rs` | unit tests beside `daemon/socket.rs`; the latency test is deleted with the replay verb |
 
 ## 2. Modules and layers
 
@@ -51,12 +51,12 @@ daemon, `sys` and the CLI verbs are `pub(crate)`; the one public entry to them i
 | L3 feel and gestures | `feel` (`shell`, `pad`, `curve`), `gestures` (`contacts`, `bands`, `click`, `motion`, `stroke`, `swipe`, `one_swipe`, `tap`) | pure | `pub` |
 | L4 tracker and actions | `tracker` (`Tracker::step`, `Out`), `action` (`Gesture`, `Action`, `plan`) | pure composition: `Tracker::step(self, &Frame, now) -> (Self, Vec<Out>)` | `pub` |
 | L5 outputs model | `outputs` (`Emitter`, `RecordingEmitter`, `pad`, `events`) | the seam and the models of what is written | `pub` |
-| L6 tools | `recording`, `replay` (`replay`, `feed`, `outs`) | pure: feed recorded reads through the core | `pub` |
-| L7 effects | `daemon` (`reader`, `socket`, `discover`, `hidraw`, `evdev`, `devices`, `dispatch`, `record`, `latency`, `source`, `uinput`, `sys`) | threads, sockets, nodes, clocks, uinput, ioctls | `pub(crate)` |
+| L6 feed | `recording` (`Record`, `RecordedSource`), `replay` (`replay`, `feed`, `outs`) | pure: feed reads through the core | `pub` |
+| L7 effects | `daemon` (`reader`, `socket`, `discover`, `hidraw`, `evdev`, `devices`, `dispatch`, `source`, `uinput`, `sys`) | threads, sockets, nodes, clocks, uinput, ioctls | `pub(crate)` |
 | L8 entry | `command` | argument parsing, one `run(args)`; reads `std::env` once into `daemon::Env` | `pub` (one fn) |
 
-`recording` and `replay` stay public because the acceptance suite and the `mouse_gestures replay`
-verb are the same harness: a recording file in, the core's outputs out, no clock and no device.
+`recording` and `replay` stay public because the acceptance suite and the daemon's reader are
+the same harness: reads in, the core's outputs out, no clock and no device.
 `daemon` is where every thread, socket, device node and clock lives; the core never reaches
 into it.
 
@@ -100,8 +100,8 @@ out the effects it gets back.
 | The schema of the config for the Settings app (`mouse_gestures --write-schema`) | `config::schema` (table in `keys.rs`), `command::schema` |
 | Virtual device write seam | `outputs::Emitter` |
 | Touchpad frame model, evdev event encoding | `outputs::{pad, events}` |
-| Recording file format | `recording` |
-| Replaying recordings | `replay` |
+| Reads and their source | `recording` |
+| Feeding reads through the core | `replay` |
 | Threads, sockets, discovery, backoff, nodes | `daemon` |
 | Subscribers of the socket: ids, admission, caps, the joint claim and lock, what the reader is told and when | `daemon::socket::{model, step}` (the pure `Subscribers::step`; `admit`, `packet`, `deliver`, `publish`, `aggregate` hold its parts), `limits` (the caps and budgets) |
 | The socket thread: polling, reading, the peer facts (uid, vouch, seat file), carrying out effects | `daemon::socket::{io, conn}` |
@@ -148,8 +148,7 @@ environment (`daemon::Env`); it is a plain struct until a fake exists.
 5. If the host must see it: a `ToHost` variant in `mouse-gestures-proto` (the protocol changes:
    bump `PROTOCOL_VERSION`, update the round-trip test and layer-shell-host in the same change).
 6. Tests: a table test of the recogniser beside it; a scenario in `tests/support/scenarios.rs`
-   (a synthesised stroke), its fixture written by `BARDO_MOUSE_GESTURES_REGEN_FIXTURES=1 cargo test --test
-   fixtures_current`, and a replay assertion in `tests/mouse_gestures/gestures_replay.rs`; the same recording
+   (a synthesised stroke), and a replay assertion in `tests/it/gestures_replay.rs`; the same scenario
    replayed through `EvdevMultitouch` in `tests/evdev_parity.rs`.
 
 ### Add a sensor
@@ -160,9 +159,9 @@ environment (`daemon::Env`); it is a plain struct until a fake exists.
 2. `sensor/mod.rs`: declare and export it; add its variant to `Sensor` and `SensorError`.
 3. `daemon/source.rs`: a `RecordedSource` variant and its arm in `Opened::read_len`;
    `daemon/<family>.rs` for opening and identifying the node (node facts parsed, never
-   searched); `recording.rs`: its arm in `RecordedSource::sensor` and `header` so recordings replay.
-4. Tests: decode tables from bytes captured with `mouse_gestures record`; a parity test in
-   `tests/` replaying an existing fixture re-expressed through the new sensor to the same
+   searched); `recording.rs`: its arm in `RecordedSource::sensor`.
+4. Tests: decode tables from captured bytes; a parity test in
+   `tests/` replaying an existing scenario re-expressed through the new sensor to the same
    outputs.
 
 ### Add an output or emitter
@@ -211,11 +210,10 @@ tests above as the guard that it cannot drift from `Config`.
 | Kind of thing | Test |
 |---|---|
 | Codecs, feel, gestures, config, protocol | table tests beside the code |
-| Whole-core behaviour | replay: a recording through `replay::replay` with `RecordingEmitter`, asserting `Out`s and `Emitted`; strokes and fixtures from `tests/support` |
+| Whole-core behaviour | replay: a recording through `replay::replay` with `RecordingEmitter`, asserting `Out`s and `Emitted`; strokes and scenarios from `tests/support` |
 | Another sensor | the same recording re-expressed as evdev events, replayed to identical outputs (`tests/evdev_parity.rs`) |
-| Decoder | recorded reports in `tests/fixtures/` decoded to exact fields; the reference gesture cases in `tests/mouse_gestures/reference_cases.rs` |
+| Decoder | synthesised reports decoded to exact fields; the reference gesture cases in `tests/mouse_gestures/reference_cases.rs` |
 | Socket | decisions as pure `Subscribers::step` tests over events (`daemon/socket/tests/{step, packet, aggregate}.rs`); a private socket in a temp dir for the wiring (`tests/{wiring, passes}.rs`) |
-| Latency | ignored release test beside `daemon/latency.rs` |
 
 The one harness is `replay` plus `tests/support`. No test creates an input device, opens a real
 node for writing, or reads a real config directory or a running daemon.

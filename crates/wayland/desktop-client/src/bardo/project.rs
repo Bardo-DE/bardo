@@ -7,7 +7,7 @@ use desktop_protocols::vocab::WindowStateKind;
 
 /// `toplevels` with the flags, parent and output of every toplevel that has a Bardo window
 /// taken from that window, so a consumer that reads only toplevels sees Bardo arm's state
-/// as it sees wlr's: filled is maximised, and the key window is activated.
+/// as flags: filled is maximised, and the key window is activated.
 pub(crate) fn project_toplevels(mut toplevels: Toplevels, bardo: &Bardo) -> Toplevels {
     for (key, window) in &bardo.windows {
         if let Some(toplevel) = toplevels.0.get_mut(key) {
@@ -21,7 +21,7 @@ pub(crate) fn project_toplevels(mut toplevels: Toplevels, bardo: &Bardo) -> Topl
     toplevels
 }
 
-/// The wlr-style flags of a window; `key` says it is the key window.
+/// The flags of a window; `key` says it is the key window.
 fn flags_of(window: &BardoWindow, key: bool) -> ToplevelFlags {
     let from_state = match window.state {
         WindowStateKind::Floating | WindowStateKind::Tiled => None,

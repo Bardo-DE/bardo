@@ -33,7 +33,6 @@ use shell_services::desktop_wl::{
 fn full_offer() -> ProtocolSet {
     [
         Protocol::ExtForeignToplevelList,
-        Protocol::WlrForeignToplevelManagement,
         Protocol::ExtWorkspace,
         Protocol::WlrOutputManagement,
     ]
@@ -49,7 +48,7 @@ struct Session {
 impl Session {
     fn new() -> Session {
         Session {
-            desktop: FakeDesktop::new(full_offer()),
+            desktop: FakeDesktop::new(full_offer().with(Protocol::BardoDesktop)),
         }
     }
 
@@ -534,7 +533,7 @@ fn the_offered_protocols_choose_the_arm() {
     let list_and_workspaces = ["ext_foreign_toplevel_list_v1", "ext_workspace_manager_v1"];
     let cases = [
         (
-            "all four",
+            "the list, workspaces and outputs",
             offer_of_protocols(&full_offer()),
             DesktopBackend::Wlr,
         ),
@@ -549,9 +548,9 @@ fn the_offered_protocols_choose_the_arm() {
             DesktopBackend::Wlr,
         ),
         (
-            "the wlr manager alone",
+            "the old toplevel manager alone",
             named(&["zwlr_foreign_toplevel_manager_v1"]),
-            DesktopBackend::Wlr,
+            DesktopBackend::Bare,
         ),
         (
             "the desktop's own manager",

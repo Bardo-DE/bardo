@@ -16,7 +16,6 @@ mod commands;
 mod error;
 mod handles;
 mod output;
-mod pairing;
 mod passive;
 mod route;
 mod shell;
@@ -83,7 +82,7 @@ impl DesktopClient {
     /// `DesktopConfig::holding_shell()` it also binds `bardo_shell_v1` when that is offered.
     ///
     /// On Bardo arm (`bardo_desktop_v1` and the ext list offered) the toplevels come from
-    /// those and the wlr manager is left unbound.
+    /// those.
     ///
     /// # Errors
     ///

@@ -37,13 +37,6 @@ pub enum ToplevelEvent {
     },
     /// The compositor finished a batch of changes (`done`).
     Done(ToplevelKey),
-    /// `from` and `into` are one window: `from`'s identifier moves onto `into`, `from` goes.
-    Merged {
-        /// The record that held the identifier (from the list).
-        from: ToplevelKey,
-        /// The record that holds the state (from management).
-        into: ToplevelKey,
-    },
     /// The toplevel is gone (`closed`).
     Closed(ToplevelKey),
 }

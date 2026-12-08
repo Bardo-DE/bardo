@@ -19,7 +19,7 @@ pub enum Announcement {
 pub struct Toplevel {
     /// This client's key for it.
     pub key: ToplevelKey,
-    /// The compositor's stable identifier; `None` without the toplevel list or before pairing.
+    /// The compositor's stable identifier; `None` before the list names it.
     pub identifier: Option<ToplevelIdentifier>,
     /// The title.
     pub title: String,

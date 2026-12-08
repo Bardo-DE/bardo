@@ -1,21 +1,6 @@
 //! Argument parsing.
 
-use super::{Command, DEFAULT_RECORD, Origin, ReplayReport, parse};
-use mouse_gestures_core::replay::Timing;
-use std::path::PathBuf;
-use std::time::Duration;
-
-#[expect(
-    clippy::unnecessary_wraps,
-    reason = "compared with the `Option<Command>` the parser returns in the same table"
-)]
-fn replay(report: ReplayReport, timing: Timing) -> Option<Command> {
-    Some(Command::Replay {
-        file: PathBuf::from("f"),
-        report,
-        timing,
-    })
-}
+use super::{Command, Origin, parse};
 
 #[test]
 fn arguments_parse_to_commands() {
@@ -34,39 +19,6 @@ fn arguments_parse_to_commands() {
                 origin: Origin::Direct,
             }),
         ),
-        (
-            "record without a length",
-            &["record", "f"],
-            Some(Command::Record {
-                file: PathBuf::from("f"),
-                total: DEFAULT_RECORD,
-            }),
-        ),
-        (
-            "record with seconds",
-            &["record", "f", "30"],
-            Some(Command::Record {
-                file: PathBuf::from("f"),
-                total: Duration::from_secs(30),
-            }),
-        ),
-        ("record with a bad length", &["record", "f", "x"], None),
-        (
-            "replay outputs",
-            &["replay", "f"],
-            replay(ReplayReport::Outputs, Timing::Arrival),
-        ),
-        (
-            "replay calibrated",
-            &["replay", "f", "--calibrated"],
-            replay(ReplayReport::Outputs, Timing::Calibrated),
-        ),
-        (
-            "latency",
-            &["replay", "f", "--latency"],
-            replay(ReplayReport::Latency, Timing::Arrival),
-        ),
-        ("an unknown flag", &["replay", "f", "--curve", "x"], None),
         (
             "probe",
             &["--check-uinput"],

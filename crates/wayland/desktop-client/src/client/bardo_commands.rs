@@ -19,16 +19,6 @@ use crate::keys::{AppKey, SpaceKey, SurfaceKey, ToplevelKey};
 use crate::names::OutputName;
 use crate::protocol::Protocol;
 
-/// Whether `command` goes to Bardo objects: the Bardo-only commands always, the plain window
-/// commands and the minimise target when the offer chose Bardo arm.
-pub(super) fn carries(command: &DesktopCommand, bardo_arm: bool) -> bool {
-    match command.route() {
-        CommandRoute::Toplevel | CommandRoute::MinimiseTarget => bardo_arm,
-        CommandRoute::BardoWindow | CommandRoute::BardoDesktop | CommandRoute::BardoShell => true,
-        CommandRoute::Workspace | CommandRoute::Output | CommandRoute::Capture => false,
-    }
-}
-
 /// The generated enum with the vocab value's code (the two are tested to agree).
 fn generated<V: WireCode, G: TryFrom<u32>>(value: V) -> Result<G, CommandError> {
     // The generated enums' `TryFrom<u32>` has nothing to say beyond the code `Code` carries.
@@ -111,7 +101,7 @@ fn identifier(wire: &Wire, key: ToplevelKey) -> Result<String, CommandError> {
         .ok_or(CommandError::NoIdentifier(key))
 }
 
-/// Sends a command that [`carries`] says is Bardo arm's. A key with no object is
+/// Sends a window, Space, app or shell command. A key with no object is
 /// `CommandError::Unknown…`; the shell commands need `bardo_shell_v1` bound.
 ///
 /// Activation passes serial 0: Bardo arm's client is the shell, which the compositor trusts
@@ -266,7 +256,7 @@ fn send_shell(wire: &Wire, command: DesktopCommand) -> Result<(), CommandError> 
             shell_since(wire, route, 7)?.set_motion(generated(motion)?);
         }
         // The window, Space and app commands are `send`'s; the others are another family's
-        // (`carries` keeps these out of here).
+        // (`commands::send` keeps these out of here).
         DesktopCommand::Activate(_)
         | DesktopCommand::Close(_)
         | DesktopCommand::Minimise(_)
