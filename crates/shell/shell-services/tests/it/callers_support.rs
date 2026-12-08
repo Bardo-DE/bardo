@@ -23,8 +23,6 @@ pub(crate) enum Role {
     Portal,
     /// accountd.
     Accounts,
-    /// inferd.
-    Inference,
     /// syncd.
     Sync,
     /// The intent router.
@@ -42,7 +40,6 @@ impl Role {
         let (app, role) = match self {
             Role::Portal => ("org.bardo.Portal", "portal"),
             Role::Accounts => ("org.bardo.Accounts", "accounts"),
-            Role::Inference => ("org.bardo.Inference", "inference"),
             Role::Sync => ("org.bardo.Sync", "sync"),
             Role::Router => ("org.bardo.Intents", "router"),
             Role::Settings => ("org.bardo.Settings", "settings"),

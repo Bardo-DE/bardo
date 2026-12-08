@@ -276,11 +276,6 @@ impl AgentsFile {
         self.entries.get(program)
     }
 
-    /// Every entry, in the order of their programs.
-    pub(crate) fn entries(&self) -> impl Iterator<Item = &Entry> {
-        self.entries.values()
-    }
-
     /// The programs, for `Launcher::register`.
     #[must_use]
     pub fn programs(&self) -> Vec<AgentProgram> {

@@ -36,7 +36,6 @@ fn request(id: &str, expires: u32) -> ConfirmRequest {
         gesture: Gesture::Press,
         anchor: Anchor::Centre,
         expires: Seconds(expires),
-        editor: None,
     }
 }
 
@@ -51,7 +50,6 @@ fn receipt() -> ConfirmReceipt {
 
 fn yes() -> ConfirmAnswer {
     ConfirmAnswer::Allowed {
-        written: None,
         scope: GrantScope::Once,
         receipt: receipt(),
     }

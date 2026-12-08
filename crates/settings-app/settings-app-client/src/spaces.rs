@@ -51,8 +51,8 @@ impl Machine for Spaces {
                 Vec::new()
             }
             SpacesEffect::Reload => vec![SpacesInput::Found(self.link.list().await)],
-            SpacesEffect::Remove { space, removal } => {
-                vec![SpacesInput::Removed(self.link.remove(space, removal).await)]
+            SpacesEffect::Remove { space } => {
+                vec![SpacesInput::Removed(self.link.remove(space).await)]
             }
         }
     }

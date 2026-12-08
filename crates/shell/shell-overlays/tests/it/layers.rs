@@ -1,4 +1,4 @@
-//! The layer configuration of the thirteen full-output sheets, from their presets: one table in
+//! The layer configuration of the twelve full-output sheets, from their presets: one table in
 //! place of a test per surface.
 
 use layer_shell_types::{
@@ -32,7 +32,7 @@ type Case = (LayerOptions, &'static str, Region, Region);
 #[test]
 fn the_sheets_are_keyboard_exclusive_full_output_overlays() {
     let sheet = Region::Panel(PANEL_RADIUS);
-    let cases: [Case; 13] = [
+    let cases: [Case; 12] = [
         (layer_of::<ForceQuit>(), "force-quit", sheet, Region::Whole),
         (
             layer_of::<DisplayTrialSheet>(),

@@ -25,7 +25,6 @@ use action_gate::standing_ctx::StandingCtx;
 use action_manifest::ActionDecl;
 use action_vocab::{CallId, CallRequest, Classification, WindowKey};
 use base_ids::Count;
-use base_time::Clock as _;
 use permission_core::{
     ActionGrant, DenyCode, LimitCall, Limited, Mode, ModeRows, Ruling, SpaceAccess, space_access,
 };
@@ -226,7 +225,7 @@ impl<S: Seams> Router<S> {
                 why,
             })
         })?;
-        let args = label_args(record, &who.voice, request.args.clone())
+        let args = label_args(&who.voice, request.args.clone())
             .and_then(|a| check_call(&decl, &request.action.app, &target, a))
             .map_err(|(param, why)| end(CallRefusal::BadArgs { param, why }))?;
         let request = CallRequest {

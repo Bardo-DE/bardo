@@ -134,15 +134,9 @@ async fn desk(answers: usize) -> Desk {
     let manifest = action_fake::menu_manifest().expect("manifest");
     let menu = SharedMenu(Arc::new(FakeMenu::new(manifest.clone())));
     let who = crate::support::apps::answering_actiond(&app, &daemon, dir.path());
-    serve_on_with(
-        &app,
-        menu.clone(),
-        Blank(menu_app()),
-        Blank(menu_app()),
-        who,
-    )
-    .await
-    .expect("the menu serves");
+    serve_on_with(&app, menu.clone(), Blank(menu_app()), who)
+        .await
+        .expect("the menu serves");
     let receipt = provenance::ConfirmReceipt {
         id: provenance::ConfirmId::parse("c-1").expect("id"),
         input: provenance::InputProof::HardwareSeat,
@@ -150,7 +144,6 @@ async fn desk(answers: usize) -> Desk {
         covers: provenance::Confidentiality::Secret,
     };
     let yes = ConfirmAnswer::Allowed {
-        written: None,
         scope: GrantScope::Once,
         receipt,
     };

@@ -59,12 +59,11 @@ and `bardo-input-broker.conf` (loads `uinput`), with its `/usr/local/bin/bardo-i
 `/etc/bardo/desktop-callers.toml` (from `dist/`; the update service, the screen-sharing service and the input service refuse every caller
 without it),
 bardo-mouse-gestures's unit (a system service since 2026-10-17, like bardo-key-remap), its udev rule (the mouse's raw node to the `input` group, no person) and module options, bardo-shell's PAM service and its external-monitor brightness files (the udev rule
-`60-bardo-shell-ddc.rules` and the `i2c-dev` module list) the accounts', memory's, actions' and computer-use's caller tables (`/etc/bardo`) and the actions' default settings (`/etc/xdg/bardo`) there. The session component also
+`60-bardo-shell-ddc.rules` and the `i2c-dev` module list) the accounts' and actions' caller tables (`/etc/bardo`) and the actions' default settings (`/etc/xdg/bardo`) there. The session component also
 stages the colour emoji font at `share/fonts/bardo/Noto-COLRv1.ttf` (with its licence), which is exported to
 `/usr/share/fonts/bardo/`, a folder the desktop's emoji search reads.
 
-A unit that a row of `dist/desktop-callers.toml` names (the shell, the compositor, the portal backend, the accounts, intent, companion and memory services, Settings, the
-computer-use daemon) must be a **plain root-owned file**, not a link: a staged `lib/systemd/user/X.service` is exported as a link under `/usr/lib/systemd/user`, and the
+A unit that a row of `dist/desktop-callers.toml` names (the shell, the compositor, the portal backend, the accounts and intent services, Settings) must be a **plain root-owned file**, not a link: a staged `lib/systemd/user/X.service` is exported as a link under `/usr/lib/systemd/user`, and the
 unit manager's judge reads a link (mode 0777) as a fragment anyone could change, so the unit never proves `Full` and its callers are refused. `build.sh`'s `plain_units`
 therefore stages those units, with the `sandbox.conf` drop-ins appended to their text, as system files at `/usr/lib/systemd/user/X.service` (the rule `/usr/lib/systemd/user
 ending .service` of the list), and the portal frontend's drop-in at `/usr/lib/systemd/user/xdg-desktop-portal.service.d/10-bardo.conf`; the build stops if a named unit is
@@ -98,7 +97,7 @@ release/verify.sh /tmp/rel/out --pubkey release/release.pub
 ```
 
 The notes for the next release are kept in `docs/release-notes.md` while it is prepared; use them as the text. `build.sh --only NAMES`
-builds a part (compositor, shell, session, accounts, inference, sync, models, memory, actions, computer-use, settings, portal, input-broker, key-remap, mouse-gestures,
+builds a part (compositor, shell, session, accounts, sync, actions, settings, portal, input-broker, key-remap, mouse-gestures,
 files, bardo-updater, satellite); xwayland-satellite is built from its public repository at the commit in `build.sh`, `SATELLITE_REV`, the one
 `SATELLITE_TAG` names. anyview and mailo are separate repositories and are not built here.
 

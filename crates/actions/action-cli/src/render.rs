@@ -29,6 +29,7 @@ fn words(value: &Value) -> String {
         Value::Entity(e) => entity_word(e),
         Value::Entities(es) => es.iter().map(entity_word).collect::<Vec<_>>().join("\n"),
         Value::File(f) => f.to_string(),
+        Value::Handle(_) => "(held text)".to_owned(),
         Value::List(items) => items.iter().map(words).collect::<Vec<_>>().join("\n"),
         Value::Record(fields) => fields
             .iter()

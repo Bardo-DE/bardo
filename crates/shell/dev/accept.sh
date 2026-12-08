@@ -35,7 +35,6 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 # shellcheck source=dev/lib/compositor.sh
 source "$root/dev/lib/compositor.sh"
 
-BARDO_ACTIONS_TARGET="${BARDO_ACTIONS_TARGET:-$BARDO_SHELL_TARGET/actions-target}"
 compositor="" parallel=4 build=no out="" bound=${BARDO_ACCEPT_SCRIPT_TIMEOUT:-900} names=()
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -87,8 +86,6 @@ prebuild() {
     echo "== layer-shell-host's probe_toplevel (the maximised-window probe)"
     (cd "$BARDO_SHELL_TREE" && CARGO_TARGET_DIR="$BARDO_SHELL_TARGET" cargo build --release -p layer-shell-host \
       --features debug-inject --example probe_toplevel) || return 1
-    echo "== the actions service (confirm.sh's accept-actiond and bardo-do), into its own target dir"
-    (cd "$BARDO_SHELL_TREE" && CARGO_TARGET_DIR="$BARDO_ACTIONS_TARGET" cargo build -p action-accept --bin accept-actiond && CARGO_TARGET_DIR="$BARDO_ACTIONS_TARGET" cargo build -p action-cli --bins) || return 1
     echo "== compositor's tools"
     (cd "$BARDO_COMPOSITOR_REPO" && CARGO_TARGET_DIR="${BARDO_COMPOSITOR_TARGET:-$BARDO_SHELL_TARGET}" dev/bootstrap.sh --build-only) || return 1
   } >"$out/build.log" 2>&1 || { echo "accept.sh: the build failed (see $out/build.log)" >&2; return 1; }
@@ -108,7 +105,7 @@ if [ "$compositor" = bardo ]; then
   [ -x "$jail" ] || { echo "accept.sh: the jail script $jail is missing" >&2; exit 3; }
   jail_env=(
     --env BARDO_SHELL_COMPOSITOR=bardo --env BARDO_SHELL_PREBUILT=1 --env "BARDO_SHELL_PROFILE=$BARDO_SHELL_PROFILE"
-    --env "CARGO_TARGET_DIR=$BARDO_SHELL_TARGET" --env "BARDO_ACTIONS_TARGET=$BARDO_ACTIONS_TARGET"
+    --env "CARGO_TARGET_DIR=$BARDO_SHELL_TARGET"
     --env "BARDO_SHELL_PROBE=$BARDO_SHELL_TARGET/release/examples/probe_toplevel" --env "BARDO_COMPOSITOR_REPO=$BARDO_COMPOSITOR_REPO" --env "BARDO_COMPOSITOR_TOOLS=$BARDO_COMPOSITOR_TOOLS"
   )
   [ -z "${BARDO_COMPOSITOR_START_TENTHS:-}" ] || jail_env+=(--env "BARDO_COMPOSITOR_START_TENTHS=$BARDO_COMPOSITOR_START_TENTHS")

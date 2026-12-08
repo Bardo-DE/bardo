@@ -8,7 +8,7 @@
 # a new AI key). It reads /proc to know who is calling, so the unit must not hide other processes'
 # cgroups (no ProtectProc, no PrivatePID).
 #
-# A key goes to inferd, and to the launcher's processes, on a sealed memfd, so the unit needs no
+# A key goes to the launcher's processes on a sealed memfd, so the unit needs no
 # directory to put a key in.
 [Unit]
 Description=Bardo identities (org.bardo.Accounts1)

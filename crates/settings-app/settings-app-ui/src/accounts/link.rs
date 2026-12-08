@@ -41,7 +41,9 @@ impl AccountLink {
     fn show(mut self, wanted: AccountTarget) {
         self.query.set(String::new());
         self.wanted.set(Some(wanted));
-        self.page.set(PageSlug::of(&Page::Accounts));
+        if let Some(slug) = PageSlug::of(&Page::Accounts) {
+            self.page.set(slug);
+        }
     }
 
     /// The account the pane is to open, if a link asked for one.

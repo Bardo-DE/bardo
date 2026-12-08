@@ -1,7 +1,7 @@
 //! Manifest validation: pure, total, one error per rule a caller can act on.
 
 use crate::manifest::{
-    ActionDecl, AgentReach, ArgSink, Manifest, ParamDecl, ParamNeed, TargetKind, Visibility,
+    ActionDecl, AgentReach, ArgSink, Manifest, ParamNeed, TargetKind, Visibility,
 };
 use action_vocab::{IntentsVocab, ParamName, ParamType, RelationName, Value, action_prefix};
 use provenance::{ActionName, Effect, EntityKind};

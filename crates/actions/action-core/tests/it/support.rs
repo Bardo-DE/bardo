@@ -6,8 +6,8 @@
 
 use account_core::{AppName, DataClass};
 use action_manifest::{
-    ActionDecl, AgentReach, ArgSink, DryRun, KeyHint, Lasting, Latency, Manifest, ParamDecl,
-    ParamNeed, ResultShape, TargetKind, Visibility,
+    ActionDecl, AgentReach, ArgSink, DryRun, KeyHint, Latency, Manifest, ParamDecl, ParamNeed,
+    ResultShape, TargetKind, Visibility,
 };
 use action_vocab::{CharCount, IntentsVocab, LabelText, ParamName, ParamType};
 use base_ids::Count;
@@ -69,7 +69,6 @@ pub fn decl(name: &str, effect: Effect, undo: bool) -> ActionDecl {
         latency: Latency::Quick,
         result: ResultShape::Nothing,
         keys: KeyHint::None,
-        lasting: Lasting::No,
         dry_run: DryRun::None,
         classified: false,
     }
@@ -84,7 +83,6 @@ pub fn text_param(name: &str, sink: ArgSink, need: ParamNeed) -> ParamDecl {
         },
         need,
         sink,
-        filled: None,
     }
 }
 pub fn manifest(app_name: &str, actions: Vec<ActionDecl>) -> Manifest {

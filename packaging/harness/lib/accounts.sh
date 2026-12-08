@@ -1,16 +1,14 @@
-# What the accounts-* scenarios share: the accounts service's real bardo-accountd, the sync service's bardo-syncd, the inference service's bardo-inferd, the accounts service's test rig
+# What the accounts-* scenarios share: the accounts service's real bardo-accountd, the sync service's bardo-syncd, the accounts service's test rig
 # (account-rig-servers: the fakes, account-rig-secrets: a fake Secret Service, account-rig-client: an app), the sync service's test rig
-# (sync-rig-servers: the OAuth issuer and the Graph fake, sync-rig-client: an app talking to bardo-syncd) and inference-rig-client (an app opening an bardo-inferd session) on the
+# (sync-rig-servers: the OAuth issuer and the Graph fake, sync-rig-client: an app talking to bardo-syncd) on the
 # private bus bardo-compositor's dev/up.sh made, with bardo-shell drawing the sheets. Sourced after harness/lib/all.sh,
 # harness/lib/scenario.sh and bardo-shell's dev/lib/all.sh (it uses their in_env, bardo-shell, surface_named, capture ...).
 #
-# Identity. The daemons (bardo-inferd is the inference service's, from build/inference-target) are test-proc-root builds: they name the process behind a bus connection from
-# $PROC/<pid>/cgroup (BARDO_ACCOUNTD_PROC_ROOT, BARDO_SYNCD_PROC_ROOT, BARDO_INFERD_PROC_ROOT; bardo-syncd is the sync service's, from build/sync-target), because nothing in the jail runs
+# Identity. The daemons are test-proc-root builds: they name the process behind a bus connection from
+# $PROC/<pid>/cgroup (BARDO_ACCOUNTD_PROC_ROOT, BARDO_SYNCD_PROC_ROOT; bardo-syncd is the sync service's, from build/sync-target), because nothing in the jail runs
 # in a systemd scope; the role of each is the system caller table, the accounts service's dist copy at $ACC_SYSTEM_CALLERS
 # (BARDO_ACCOUNTD_SYSTEM_CALLERS: the jail cannot write /etc/bardo/accountd-callers.toml, and a person's own file gives no fixed role);
-# bardo-inferd's is $BARDO_INFERD_SYSTEM_CALLERS (BARDO_INFERD_CALLERS, in place of /etc/bardo/inferd-callers.toml: the accounts service
-# reads no [callers] from bardo-inferd.toml since CALLER-INFERD; the inference service's dist/inferd-callers.toml is its shipped copy).
-# `acc_identity UNIT PID` writes a unit's cgroup (bardo-shell.service, bardo-syncd.service, bardo-inferd.service) and, for a service
+# `acc_identity UNIT PID` writes a unit's cgroup (bardo-shell.service, bardo-syncd.service) and, for a service
 # unit, its main pid ($PROC/units/<unit>); `acc_app APP PID` names bardo-settings the Settings unit (org.bardo.Settings.service)
 # and any other app a Flatpak (its scope and $PROC/<pid>/root/.flatpak-info).
 #
@@ -18,7 +16,6 @@
 
 ACC_LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ARIG="$SCEN_BUILD/account-target/debug"
-ASTW="$SCEN_BUILD/inference-target/debug"
 AFER="$SCEN_BUILD/sync-target/debug"
 ACC_PIDS=()
 ACC_BG=()
@@ -26,8 +23,8 @@ ACC_BG=()
 # acc_need: the artefacts exist (exit 3 with the fix otherwise).
 acc_need() {
   scenario_need "$SCEN_TOOLS/bin/bardo-compositor" "$SCEN_TOOLS/bin/bardo-compositorctl" "$SCEN_TOOLS/bin/fake-logind" \
-    "$SCEN_BUILD/shell-probe-target/debug/bardo-shell" "$ARIG/bardo-accountd" "$AFER/bardo-syncd" "$ASTW/bardo-inferd" \
-    "$ARIG/account-rig-servers" "$ARIG/account-rig-client" "$ARIG/account-rig-secrets" "$ASTW/inference-rig-client" \
+    "$SCEN_BUILD/shell-probe-target/debug/bardo-shell" "$ARIG/bardo-accountd" "$AFER/bardo-syncd" \
+    "$ARIG/account-rig-servers" "$ARIG/account-rig-client" "$ARIG/account-rig-secrets" \
     "$AFER/sync-rig-servers" "$AFER/sync-rig-client" \
     "$SCEN_SIB/accounts/providers/microsoft.toml" "$SCEN_SIB/accounts/dist/callers.toml" "$@"
 }
@@ -41,15 +38,14 @@ acc_env() {
   # floor's only rows and nothing waits on a question (an unanswered ask stops the capture after ~29 s, and its dialog
   # covers the page). The caller list names bardo-shell (at its pin) as the shell, bardo-settings as Settings and the accounts service daemons by
   # their roles, for bardo-compositor and for bardo-shell (floor_shell_callers before launch_daemon).
-  FLOOR_SHELL_TARGET="$SCEN_BUILD/shell-probe-target" floor_shim accounts bardo-shell bardo-settings bardo-accountd bardo-inferd bardo-syncd bardo-compositor bardo-compositorctl || return 1
+  FLOOR_SHELL_TARGET="$SCEN_BUILD/shell-probe-target" floor_shim accounts bardo-shell bardo-settings bardo-accountd bardo-syncd bardo-compositor bardo-compositorctl || return 1
 }
 
 # Where the scenario keeps things; set by acc_dirs after scratch_new.
-RIG_DIR= PROC= PROV= BIN_DIR= ACC_SYSTEM_CALLERS= BARDO_INFERD_SYSTEM_CALLERS=
+RIG_DIR= PROC= PROV= BIN_DIR= ACC_SYSTEM_CALLERS=
 acc_dirs() {
   RIG_DIR="$OUT_DIR/rig"; PROC="$RIG_DIR/proc"; PROV="$RIG_DIR/providers"; BIN_DIR="$RIG_DIR/bin"
   ACC_SYSTEM_CALLERS="$RIG_DIR/system-callers.toml"
-  BARDO_INFERD_SYSTEM_CALLERS="$RIG_DIR/inferd-callers.toml"
   mkdir -p "$RIG_DIR" "$PROC" "$PROV" "$BIN_DIR" "$CONFIG/bardo/accounts" "$CONFIG/bardo" "$STATE/bardo/accounts"
 }
 
@@ -202,20 +198,17 @@ acc_providers_only() {
 }
 
 # --- the daemons ---------------------------------------------------------------------------------------------
-# Since the accounts service's step 5c bardo-accountd holds every account: the identities, the AI keys with their permits and switches (its
-# Keys interface), and the local runtimes bardo-inferd's probe reports to it (Broker.ReportLocal, a call only the `ai_broker`
-# role may make: bardo-inferd.service in dist/callers.toml). bardo-inferd (org.bardo.Inference1) holds no key; it serves the models
-# and the spend rows (`accounts.<id>.spend.*`) of the accounts bardo-accountd lists. bardo-syncd (the sync service's) has no accounts of
+# Since the accounts service's step 5c bardo-accountd holds every account: the identities and the AI keys with their permits and switches (its
+# Keys interface). bardo-syncd (the sync service's) has no accounts of
 # its own: it uses bardo-accountd's through account-client over org.bardo.Grants1. A page that reads a daemon never starts it (bardo-settings's live/io.rs answers NotRunning), so a scenario
 # starts every daemon its page reads before opening the page.
-# Each daemon reads its caller table at startup only: acc_config installs callers.toml before bardo-accountd and bardo-syncd start,
-# inferd_write_config writes bardo-inferd's own system table ($BARDO_INFERD_SYSTEM_CALLERS) before bardo-inferd starts.
+# Each daemon reads its caller table at startup only: acc_config installs callers.toml before bardo-accountd and bardo-syncd start.
 
 # acc_ca_env: SSL_CERT_FILE=<the rig's CA> when the rig made one, else nothing (one word per line, for `env`).
 acc_ca_env() { [ ! -f "$RIG_DIR/servers/ca.pem" ] || echo "SSL_CERT_FILE=$RIG_DIR/servers/ca.pem"; }
 
 # acc_ship_providers: the provider files of $PROV (the pin's, with the rig's brand and fake-host files) into the jail's
-# /usr/share overlay, the Shipped layer. bardo-inferd and bardo-syncd have no --providers: they read the first XDG_DATA_DIRS entry
+# /usr/share overlay, the Shipped layer. bardo-syncd has no --providers: it reads the first XDG_DATA_DIRS entry
 # that has accounts/providers (the jail pins XDG_DATA_DIRS to /usr/share, so a host install under /usr/local/share
 # cannot shadow it) and $XDG_DATA_HOME/bardo/accounts/providers, and a person's layer may not point a shipped provider at
 # another server.
@@ -245,31 +238,6 @@ syncd_start() {
   acc_wait 20 bus_has_owner org.bardo.Sync1 || { echo "bardo-syncd never took org.bardo.Sync1:" >&2; cat "$OUT_DIR/bardo-syncd.log" >&2; return 1; }
 }
 syncd_stop() { [ -z "$BARDO_SYNCD_PID" ] || acc_kill "$BARDO_SYNCD_PID"; BARDO_SYNCD_PID=; }
-
-# inferd_write_config: $CONFIG/bardo/inference/inferd.toml is what is on stdin (tables of the scenario: [probe], [ai] ...), and
-# $BARDO_INFERD_SYSTEM_CALLERS is bardo-inferd's caller table, in the shape of the accounts service's dist/inferd-callers.toml: bardo-inferd serves its
-# settings module (the spend rows) to the unit org.bardo.Settings.service and its places to the shell (bardo-shell.service); an
-# app in a Flatpak or app scope needs no row. The file is bardo-inferd's own folder's, where Settings looks for it. Call it
-# before inferd_start.
-inferd_write_config() {
-  mkdir -p "$CONFIG/bardo/inference"
-  cat >"$CONFIG/bardo/inference/inferd.toml"
-  printf 'settings = ["%s"]\nshell = ["bardo-shell.service"]\n' "$SETTINGS_UNIT" >"$BARDO_INFERD_SYSTEM_CALLERS"
-}
-
-BARDO_INFERD_PID=
-inferd_start() { # needs $CONFIG/bardo/inference/inferd.toml and $BARDO_INFERD_SYSTEM_CALLERS (inferd_write_config)
-  # The model catalog of this tree's model layer, where bardo-inferd reads it ($XDG_DATA_HOME/bardo/models/catalog): without
-  # it no hosted model is known, so a turn on an AI key is refused before the key is ever read.
-  mkdir -p "$DATA/bardo/models/catalog"
-  cp "$SCEN_SIB"/models/catalog/*.toml "$DATA/bardo/models/catalog/"
-  local ca; ca=$(acc_ca_env)
-  acc_ship_providers
-  acc_bg "$OUT_DIR/bardo-inferd.log" env BARDO_INFERD_PROC_ROOT="$PROC" BARDO_INFERD_CALLERS="$BARDO_INFERD_SYSTEM_CALLERS" ${ca:+"$ca"} "$ASTW/bardo-inferd"
-  BARDO_INFERD_PID=$ACC_LAST
-  acc_identity bardo-inferd.service "$BARDO_INFERD_PID"
-  acc_wait 20 bus_has_owner org.bardo.Inference1 || { echo "bardo-inferd never took org.bardo.Inference1:" >&2; cat "$OUT_DIR/bardo-inferd.log" >&2; return 1; }
-}
 
 # shell_start: bardo-shell (the sheet host) on the same bus; its pid is named bardo-shell.service (and is that unit's main pid), the sheet host's unit.
 shell_start() {
@@ -316,12 +284,6 @@ rigc_bg() {
   local log=$1 app=$2; shift 2
   acc_bg "$log" "$ARIG/account-rig-client" --app-id "$app" --proc-root "$PROC" "$@"
 }
-# rigo APP-ID NEED ARGS...: inference-rig-client as that app, opening an bardo-inferd session (the same identity fixture).
-rigo() {
-  local app=$1; shift
-  in_env "$ASTW/inference-rig-client" --app-id "$app" --proc-root "$PROC" open "$@"
-}
-
 # --- the sheet, as bardo-shell draws it -----------------------------------------------------------------------------
 # sheet_shown: the sheet's surface draws something now.
 sheet_shown() {
@@ -396,9 +358,8 @@ as_app() {
 }
 
 # settings_describe_at BUS PATH / settings_get_at BUS PATH KEY: a daemon's settings module (org.bardo.SettingsModule1), read
-# as the Settings app. Three daemons serve one: bardo-accountd (every account: identities, AI keys with their permits and
-# switches, local runtimes; /org/bardo/Accounts1/settings), bardo-inferd (only the spend rows, `accounts.<id>.spend.*`, of the
-# accounts bardo-accountd lists; /org/bardo/Inference1/settings) and bardo-syncd (the sync service's: what it keeps of bardo-accountd's accounts, /org/bardo/Sync1/settings).
+# as the Settings app. Two daemons serve one: bardo-accountd (every account: identities, AI keys with their permits and
+# switches; /org/bardo/Accounts1/settings) and bardo-syncd (the sync service's: what it keeps of bardo-accountd's accounts, /org/bardo/Sync1/settings).
 settings_describe_at() {
   as_app org.bardo.Settings busctl --address="$BUS" --json=short call "$1" "$2" \
     org.bardo.SettingsModule1 Describe | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["data"][0])'
@@ -435,8 +396,7 @@ has_row_of() { # DESCRIBE-FN ID
 }
 ai_has_account() { has_row_of ai_describe "$1"; }
 sync_has_account() { has_row_of sync_describe "$1"; }
-# app_title APP: what the person reads for the app: the `name` of its row in the system caller table ("Assistant" for
-# org.bardo.Companion), else its id.
+# app_title APP: what the person reads for the app: the `name` of its row in the system caller table, else its id.
 app_title() {
   python3 -I -c '
 import sys, tomllib
@@ -580,7 +540,7 @@ sheet_add_microsoft() {
 # checks it with its models list). Needs the rig started with --llm-api, acc_provider_openai_on_rig, bardo-accountd and bardo-shell.
 # Sets ACCOUNT to the new account.
 sheet_add_openai() {
-  acc_add_start org.bardo.Companion
+  acc_add_start org.bardo.Notes
   sheet_await || return 1; sheet_settled; sleep 1
   sheet_type OpenAI; sleep 0.5; sheet_key Enter; sleep 1
   sheet_type "$(rigj llm_api.api_key)"; sleep 0.5

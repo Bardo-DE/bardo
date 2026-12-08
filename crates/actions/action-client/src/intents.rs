@@ -53,7 +53,7 @@ impl From<TransportError> for ClientError {
 ///         name: AppName::parse("org.bardo.Shell")?,
 ///         isolation: Isolation::Unsandboxed,
 ///     },
-///     roles: BTreeSet::from([CallerRole::Editor]),
+///     roles: BTreeSet::from([CallerRole::Launcher]),
 /// };
 /// let link = Intents::over(InProcess::new(router, caller));
 /// assert!(!link.manifests().await?.is_empty());

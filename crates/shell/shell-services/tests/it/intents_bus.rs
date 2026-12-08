@@ -1,8 +1,7 @@
 //! bardo-shell's seat at actiond on a private bus: a stand-in actiond owns `org.bardo.Intents1`, asks the
 //! sheet through the actions service's own client (`ConfirmProxy` and `action_client::requested`, the calls
 //! actiond's `SheetConfirmer` makes), serves `Control`, and calls the shell's `IntentProvider1`.
-//! Never the person's session bus; a test skips, saying so, without a `dbus-daemon`. The same chain
-//! against the real actiond binary is `dev/accept/confirm.sh`.
+//! Never the person's session bus; a test skips, saying so, without a `dbus-daemon`.
 
 use std::collections::HashMap;
 use std::path::Path;

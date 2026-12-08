@@ -61,7 +61,7 @@ fn basic_keys_are_on_their_section_5_pages() {
         "scroll" => Page::MouseAndGestures,
         "notifications" | "sound" => Page::Notifications,
         "spaces" => Page::Spaces,
-        "assistant" => Page::Intelligence,
+        "assistant" => Page::declared("assistant"),
         "wallpaper" => Page::declared("wallpaper"),
         other => panic!("no §5 page for {other}"),
     };

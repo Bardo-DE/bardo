@@ -5,7 +5,7 @@
 # so a check reads the bus record (what bardo-accountd shows the sheet, what the keys made it send) or compares captures.
 #
 #   boot      bardo-compositor, recorded bus, rig, bardo-accountd with 14 filler providers (at least 24 rows: the shipped providers
-#             that can sign in, Fake Mail and its alias, the fillers) and an alias of Fake Mail, bardo-inferd, bardo-shell
+#             that can sign in, Fake Mail and its alias, the fillers) and an alias of Fake Mail, bardo-shell
 #   S4        20 or more provider rows: the card stays inside the surface, and a click at Cancel's place (relative to the card)
 #             sends Dismiss and closes the sheet [pixels + bus]
 #   S2        "Google" + Return picks `google`, not `google-ai` [bus: Input pick]
@@ -52,8 +52,6 @@ step_boot() {
   # 20 rows or more). Lettered, so "Filler A" matches one provider only.
   for n in a b c d e f g h i j k l m n; do provider_copy "filler-$n" "Filler ${n^^}" fake-mail; done
   accountd_start || return 1
-  inferd_write_config </dev/null
-  inferd_start || return 1
   shell_start || return 1
 }
 
@@ -201,7 +199,7 @@ step_scan() { scan_end; }
 run_steps step_boot step_s4_cancel_stays step_s2_google step_s1_other step_s5_titles step_s6_no_client step_add \
   step_s5_agent_id step_s3_long_id step_s7_browser_wait step_scan
 if [ "$STATUS" != 0 ]; then
-  for f in bardo-accountd bardo-inferd daemon rig-servers sync-rig-servers secrets add; do
+  for f in bardo-accountd daemon rig-servers sync-rig-servers secrets add; do
     [ -f "$OUT_DIR/$f.log" ] && { echo "--- $f.log (tail)" >&2; tail -15 "$OUT_DIR/$f.log" >&2; }
   done
 fi

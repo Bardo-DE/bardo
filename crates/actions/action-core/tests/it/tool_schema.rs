@@ -2,7 +2,7 @@
 
 use crate::support::*;
 use action_core::*;
-use action_manifest::{ActionDecl, ArgSink, Filled, ParamDecl, ParamNeed};
+use action_manifest::{ActionDecl, ArgSink, ParamDecl, ParamNeed};
 use action_vocab::{CharCount, ChoiceDecl, ChoiceId, ParamType, Value};
 use provenance::Effect;
 use serde_json::json;
@@ -14,7 +14,6 @@ fn param_of(name: &str, ty: ParamType, need: ParamNeed, sink: ArgSink) -> ParamD
         ty,
         need,
         sink,
-        filled: None,
     }
 }
 
@@ -222,23 +221,4 @@ fn an_action_with_no_parameters_takes_an_empty_object() {
             "additionalProperties": false
         })
     );
-}
-
-#[test]
-fn a_parameter_the_router_fills_is_not_in_the_offered_schema() {
-    let mut a = send();
-    let mut said = param_of(
-        "said",
-        ParamType::Text {
-            max: CharCount(500),
-            multiline: true,
-        },
-        ParamNeed::Optional,
-        ArgSink::Inert,
-    );
-    said.filled = Some(Filled::PersonWords);
-    a.params.push(said);
-    let schema = tool_schema(&a).0;
-    assert!(schema["properties"].get("said").is_none(), "{schema}");
-    assert_eq!(schema["properties"], tool_schema(&send()).0["properties"]);
 }

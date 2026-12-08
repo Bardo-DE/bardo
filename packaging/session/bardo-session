@@ -27,7 +27,7 @@
 # What runs beside it, once bardo-compositor's socket exists, and why each:
 #   bardo-shell run                      bar, dock, launcher, control centre, notifications, lock, polkit; as the
 #                                 installed user service bardo-shell.service (`systemctl --user start bardo-shell.service`,
-#                                 Type=exec): the accounts service's bardo-accountd, the companion's daemons (bardo-memoryd, bardo-actiond)
+#                                 Type=exec): the accounts service's bardo-accountd, the action daemon (bardo-actiond)
 #                                 and bardo-compositor admit the shell only as that unit's main process. A stale
 #                                 bardo-shell.service is stopped first; if the unit is missing or cannot start, the
 #                                 session stays up without a shell
@@ -364,7 +364,7 @@ wallet() {
 }
 
 # bardo-shell as the user service bardo-shell.service (installed root-held beside bardo-compositor.service, Type=exec, so it has a
-# real main process). The accounts service's bardo-accountd and the companion's daemons (bardo-memoryd, bardo-actiond) admit the shell, and
+# real main process). The accounts service's bardo-accountd and the action daemon (bardo-actiond) admit the shell, and
 # bardo-compositor gives it the Shell role, only as the main process of that unit; a scope has no main process
 # to check, so it could not be proved. A bardo-shell.service left over from a crashed session is stopped first;
 # if the unit is not installed or cannot be started that is logged and the session carries on without a shell:

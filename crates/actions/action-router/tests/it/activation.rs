@@ -57,7 +57,7 @@ async fn a_call_without_a_token_carries_none() {
     )
     .await;
     assert!(matches!(reply, IntentsReply::Performed(_)), "{reply:?}");
-    assert_eq!(performed(&router)[0].activation);
+    assert_eq!(performed(&router)[0].activation, None);
 }
 
 #[tokio::test]
@@ -67,8 +67,7 @@ async fn the_cli_and_the_field_have_the_token_dropped() {
         ("field", caller("org.bardo.Field", CallerRole::Field)),
     ] {
         let router = router();
-        let (who, request) =
-            perform_with(&who, from_cli("mail.thread.read", &["t2"], vec![]));
+        let (who, request) = perform_with(&who, from_cli("mail.thread.read", &["t2"], vec![]));
         let reply = ask(&router, &who, request).await;
         assert!(
             matches!(reply, IntentsReply::Performed(ref end) if end.is_ok()),
@@ -87,7 +86,6 @@ async fn mcp_has_the_token_dropped() {
         // An MCP client is asked, and the person allows it once.
         router.seams.confirmer =
             action_fake::ScriptedConfirmer::answering(vec![action_core::ConfirmAnswer::Allowed {
-                written: None,
                 scope: action_core::GrantScope::Once,
                 receipt: receipt(),
             }]);

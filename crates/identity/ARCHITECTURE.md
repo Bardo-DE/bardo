@@ -20,7 +20,7 @@ updater, a root input service) then say which roles a method accepts.
 | `caller-identity-dev` | dev only | `DevRows`: developer rows read from a file the person owns (section 8); never in a shipped program | caller-identity-core, caller-identity-linux |
 
 The other role names are constants in the crate of the service that owns them (`roles` modules of
-`account-wire`, `sync-bus`, `memory-dbus`, `updater-dbus`, `compositor-dbus`, `action-dbus`,
+`account-wire`, `sync-bus`, `updater-dbus`, `compositor-dbus`, `action-dbus`,
 `input-broker-wire`, `compositor-ipc`), each checked against `packaging/dist/desktop-callers.toml` by a test of its own.
 The five in `caller-roles` are named by services in layers below their owners, which may not depend on
 them.

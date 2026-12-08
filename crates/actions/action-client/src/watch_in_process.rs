@@ -4,9 +4,9 @@
 //! that proceeds or closes must keep reading the events for the router to see it.
 
 use crate::transport::TransportError;
-use crate::watch::{Boxed, Events, Said, Steering, Watched};
+use crate::watch::{Boxed, Events, Said, Settled, Watched};
 use action_core::CallProgress;
-use action_router::{Flag, Queue, Router, Seams, Watch};
+use action_router::{Queue, Router, Seams, Watch};
 use action_wire::{CallerId, IntentsReply, IntentsRequest};
 use std::pin::Pin;
 use std::sync::Arc;
@@ -41,23 +41,6 @@ impl Events for Driven {
     }
 }
 
-struct Flags {
-    proceed: Arc<Flag>,
-    closed: Arc<Flag>,
-}
-
-impl Steering for Flags {
-    fn proceed(&self) -> Boxed<'_, Result<(), TransportError>> {
-        self.proceed.raise();
-        Box::pin(std::future::ready(Ok(())))
-    }
-
-    fn close(&self) -> Boxed<'_, Result<(), TransportError>> {
-        self.closed.raise();
-        Box::pin(std::future::ready(Ok(())))
-    }
-}
-
 /// `request` handled by `router` as `caller`, watched.
 pub(crate) fn watched<S: Seams + 'static>(
     router: Arc<Router<S>>,
@@ -65,20 +48,11 @@ pub(crate) fn watched<S: Seams + 'static>(
     request: IntentsRequest,
 ) -> Watched {
     let progress = Queue::new();
-    let (proceed, closed) = (Flag::new(), Flag::new());
-    let (told, waited, withdrawn) = (
-        Arc::clone(&progress),
-        Arc::clone(&proceed),
-        Arc::clone(&closed),
-    );
-    let watch = Watch::new(
-        move |p| {
-            told.push(p);
-            Box::pin(std::future::ready(()))
-        },
-        move || Box::pin(waited.up()),
-        move || Box::pin(withdrawn.up()),
-    );
+    let told = Arc::clone(&progress);
+    let watch = Watch::listening(move |p| {
+        told.push(p);
+        Box::pin(std::future::ready(()))
+    });
     let handling: Handling =
         Box::pin(async move { router.handle_watched(&caller, request, watch).await });
     Watched {
@@ -87,6 +61,6 @@ pub(crate) fn watched<S: Seams + 'static>(
             answer: None,
             progress,
         }),
-        steering: Arc::new(Flags { proceed, closed }),
+        steering: Arc::new(Settled),
     }
 }

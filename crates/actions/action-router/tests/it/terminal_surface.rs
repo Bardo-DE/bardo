@@ -21,7 +21,6 @@ fn from_terminal() -> ConfirmAnswer {
 
 fn once() -> ConfirmAnswer {
     ConfirmAnswer::Allowed {
-        written: None,
         scope: GrantScope::Once,
         receipt: receipt(),
     }
@@ -58,14 +57,8 @@ fn archive() -> CallRequest {
 #[tokio::test]
 async fn a_dry_run_goes_through_the_same_gate_and_asks_nobody() {
     let router = router();
-    let dry = |call: CallRequest| async {
-        ask(
-            &router,
-            &cli(),
-            IntentsRequest::DryRun { call },
-        )
-        .await
-    };
+    let dry =
+        |call: CallRequest| async { ask(&router, &cli(), IntentsRequest::DryRun { call }).await };
     let contact = Value::Entity(provenance::EntityId {
         app: mail_app(),
         kind: provenance::EntityKind::parse("mail.contact").expect("kind"),
@@ -99,8 +92,7 @@ async fn a_dry_run_goes_through_the_same_gate_and_asks_nobody() {
         "{bad:?}"
     );
     // A hidden action is refused, not previewed.
-    let hidden = dry(from_cli("mail.thread.open", &["t2"], vec![]))
-    .await;
+    let hidden = dry(from_cli("mail.thread.open", &["t2"], vec![])).await;
     assert_eq!(
         hidden,
         IntentsReply::Refused(WireRefusal::Call(CallRefusal::Denied(DenyCode::NotAllowed)))

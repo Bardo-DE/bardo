@@ -229,15 +229,6 @@ impl Accountd {
         (connection, served)
     }
 
-    /// The account `id` is now in `state`; nobody is told until the daemon announces it.
-    pub fn stop(&self, id: &str, state: &str) {
-        for held in self.accounts.lock().expect("accounts").iter_mut() {
-            if held.id == id {
-                state.clone_into(&mut held.state);
-            }
-        }
-    }
-
     pub fn sets(&self) -> Vec<(String, toml::Value)> {
         self.sets.lock().expect("sets").clone()
     }

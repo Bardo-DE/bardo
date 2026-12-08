@@ -45,7 +45,7 @@ async fn desk() -> (World, Intents<DbusTransport>, action_dbus::BusConnection) {
 async fn a_watching_caller_hears_the_sheet_announced_and_then_the_end_of_its_call() {
     let (world, intents, _connection) = Box::pin(desk()).await;
     let mut watch = intents
-        .perform_watched(delete("t1"), None, None)
+        .perform_watched(delete("t1"), None)
         .await
         .expect("a watched perform");
     let mut heard = Vec::new();
@@ -71,7 +71,7 @@ async fn a_watching_caller_hears_the_sheet_announced_and_then_the_end_of_its_cal
 async fn an_unwatched_perform_answers_as_before() {
     let (_world, intents, _connection) = Box::pin(desk()).await;
     let end = intents
-        .perform(delete("t1"), None, None)
+        .perform(delete("t1"), None)
         .await
         .expect("an answer");
     assert!(matches!(end, Err(CallRefusal::Unconfirmed(_))), "{end:?}");

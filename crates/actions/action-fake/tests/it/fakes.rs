@@ -202,7 +202,6 @@ async fn the_scripted_confirmer_pops_in_order_and_records_requests() {
     };
     let confirmer = ScriptedConfirmer::answering(vec![
         ConfirmAnswer::Allowed {
-            written: None,
             scope: GrantScope::Once,
             receipt: receipt("c-1"),
         },
@@ -226,7 +225,6 @@ async fn the_scripted_confirmer_pops_in_order_and_records_requests() {
         gesture: Gesture::Press,
         anchor: Anchor::Centre,
         expires: Seconds(120),
-        editor: None,
     };
     assert!(matches!(
         confirmer.confirm(request("c-1")).await,

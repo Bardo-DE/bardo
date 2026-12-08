@@ -7,8 +7,7 @@ runtimes are accounts too and win by default. The design is Bardo's
 `design/31-ACCOUNTS.md` (the source of truth); this file is the map of the code that freezes its
 interfaces. `CONVENTIONS.md` holds the rules; `FINDINGS.md` the open items.
 
-The AI broker (inferd, its client and its routing, turns, lending crates) is in the inference repo, cut
-from e9e7cdcd; the inference service depends on the accounts service by git rev, the accounts service never on the inference service. The sync daemon (syncd),
+The desktop has no AI broker of its own: agents are outside programs reached over ACP and MCP. The sync daemon (syncd),
 the storage replicas, the drive and its mount helper are in the sync repo, which depends on the accounts service by
 git rev the same way; the rows for them moved there with their crates.
 
@@ -206,7 +205,7 @@ reaches `reqwest`, `hyper` and `tokio` (http-reqwest); `tailnet` reaches `hyper`
 | the wire protocol and its framing | `account-wire` |
 | a Space's id and scope | `account-core::space` |
 | who acted, labels, effects, the confirmation witness | `prov`, in its own repo (Bardo-DE/bardo) |
-| a message between agents (companion, worker, computer-use run, the person; across Spaces too), its thread, kind and typed parts | `prov::message` (there is no other return, result or report type) |
+| a message between agents (an agent, a worker, the person; across Spaces too), its thread, kind and typed parts | `prov::message` (there is no other return, result or report type) |
 | the roster's agent reference and a message's address | `prov::agent` |
 | how the `desktop` scope joins a Space's labels | `prov::scope` |
 | provider file format (a capability row is flat: `kind` and the capability's fields beside `family`; the list of shipped files is built from `providers/` by `account-provider`'s build script) | `account-provider::spec` + `parse` |
@@ -356,7 +355,7 @@ the interface other work builds on; a change is a vocabulary bump (section 6) or
 | D-Bus proxies, the server traits and the served objects (one definition each), introspection files in `dbus/` | built, introspection tested; the daemons implement the server traits |
 | D-Bus argument codec (needs, candidates, grants, tokens, refusal error names) | built, round-tripped over the wire signature |
 | `accountd` (the bus objects, as a library) | Phase B and step 5c: identities, Spaces, Tailscale and the AI keys. Built and tested on a private bus: `Manager` (`AddAccount`, `NeedingReauth`, the signals `AccountAdded`, `AccountRemoved`, unicast to the shell and Settings), `Account` (the properties and `Reauthenticate`, readable only by the shell and Settings), `Identities1`, `Spaces1`, `Tailnet1` (also read by the AI broker), `Keys` (`RequestKey`; roles App, Settings and SheetHost), `Launcher` (role `AgentLauncher` only, which can call nothing else of accountd and which `dist/callers.toml` never grants: `RegisterLauncher`, `BeginSession`, `EndSession`, `RequestAgentKey`, `ReportAgentLogin`, `ReportAgentLogout`, `IssueProcessCredential`, `RevokeProcessCredential` and the signals `AgentLoginRequested`, `AgentLogoutRequested`, `ProcessCredentialRevoked`, all unicast to the registrant ALONE; the login itself never reaches accountd or the bus: the launcher answers `ready`, `failed` plus a word of a closed set (`LoginFault`), or `cancelled`), `Broker` (role `AiBroker`, inferd, only), the Request objects (account-sheets), `org.bardo.SettingsModule1` (identity, Tailscale and AI rows, the apps using each identity as `used_by.<n>`, a switch for each AI service, a Revoke and the day, length, app and service of each permit, the client ids; `Snapshot` answers the schema and the values from one read of the registry; it broadcasts `Changed(row, word)` for a new state, a permit that came or went and an action's end) |
-| `accountd` (the binary) | built; `BARDO_ACCOUNTD_PROC_ROOT` is honoured only by a `test-proc-root` build; `BARDO_ACCOUNTD_KEYS=file:<absolute path>` (a 0600 plain-text key file instead of the Secret Service, in the format inferd's key variable named) only by a `test-keys` build (account-secrets' `keysel`), which refuses any other value and a loose-mode file at startup, while a shipped build ignores the variable and says so once; its keyring items are under `bardo.accountd`, all accounts' alike; `accountd add <provider> --allow <app>` adds an AI key from a terminal (it holds `org.bardo.Accounts1` while it runs); the registry is read as it is (nothing is pruned), and inferd's old key store is copied in at the start (`import`) and the daemon ends with status 75, which its unit restarts on, when the inferd that still kept its own keys is gone |
+| `accountd` (the binary) | built; `BARDO_ACCOUNTD_PROC_ROOT` is honoured only by a `test-proc-root` build; `BARDO_ACCOUNTD_KEYS=file:<absolute path>` (a 0600 plain-text key file instead of the Secret Service) only by a `test-keys` build (account-secrets' `keysel`), which refuses any other value and a loose-mode file at startup, while a shipped build ignores the variable and says so once; its keyring items are under `bardo.accountd`, all accounts' alike; `accountd add <provider> --allow <app>` adds an AI key from a terminal (it holds `org.bardo.Accounts1` while it runs); the registry is read as it is (nothing is pruned), and inferd's old key store is copied in at the start (`import`) and the daemon ends with status 75, which its unit restarts on, when the inferd that still kept its own keys is gone |
 | protocol families, wire adapters, the daemon's registry file and audit file | built (the registry is a JSON file with migrations, the audit a JSONL file) |
 
 ## 6. Recipes
@@ -409,7 +408,7 @@ export HOME=$S XDG_STATE_HOME=$S/state XDG_CONFIG_HOME=$S/config XDG_DATA_HOME=$
 export XDG_RUNTIME_DIR=$S BARDO_ACCOUNTD_KEYS=file:$S/keys.json   # absolute; created 0600
 mkdir -p $XDG_CONFIG_HOME/bardo/accounts $XDG_DATA_HOME/bardo/accounts/providers
 cp providers/openrouter.toml $XDG_DATA_HOME/bardo/accounts/providers/   # or pass --providers DIR
-printf '[[caller]]\napp = "org.bardo.Inference"\nrole = "account_daemon"\n' \
+printf '[[caller]]\napp = "org.bardo.Actions"\nrole = "account_daemon"\n' \
   > $XDG_CONFIG_HOME/bardo/accounts/callers.toml
 # the key on standard input (echo is off only on a tty), then `y` to "Add this account?"
 printf '%s\ny\n' "$(cat openrouter.key)" | accountd add openrouter --allow org.bardo.Actions
@@ -514,7 +513,7 @@ D-Bus on the desktop). Where each mailo piece lands:
   peer on another vocabulary is refused whole; a slug on the bus is read by `from_slug`, which is
   `None` for a word it does not know.
 - **A message carries no authority.** `prov::Message` is the one model for every exchange
-  between agents: a request from the companion to a worker, a worker's or a computer-use run's
+  between agents: a request from an agent to a worker, a worker's
   progress and final report, the person's direct turn to a subagent (the person is a sender,
   `AgentRef::User`), a note, and a message across Spaces. A message is input. Nothing in it
   grants the receiver a permission, a budget or a memory read; a `Request` is evaluated under

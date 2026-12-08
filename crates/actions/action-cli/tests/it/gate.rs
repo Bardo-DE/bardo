@@ -48,10 +48,6 @@ async fn a_cli_outbound_call_asks_and_the_sheet_says_it_came_from_the_terminal()
         desk.router.seams.link.mail.sent().is_empty(),
         "and nothing was sent"
     );
-    assert!(
-        desk.router.seams.reviewer.calls().is_empty(),
-        "no reviewer approves for a terminal"
-    );
 }
 
 #[tokio::test]

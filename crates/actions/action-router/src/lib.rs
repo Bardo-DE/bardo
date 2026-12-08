@@ -24,7 +24,7 @@
 //!         name: AppName::parse("org.bardo.Shell")?,
 //!         isolation: Isolation::Unsandboxed,
 //!     },
-//!     roles: BTreeSet::from([CallerRole::Editor]),
+//!     roles: BTreeSet::from([CallerRole::Launcher]),
 //! };
 //! let reply = router.handle(&caller, IntentsRequest::Manifests).await;
 //! assert!(matches!(reply, IntentsReply::Manifests(ref all) if !all.is_empty()));

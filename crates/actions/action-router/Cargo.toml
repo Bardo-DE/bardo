@@ -24,6 +24,7 @@ account-core = {path = "../../accounts/account-core"}
 tracing = { workspace = true }
 
 [dev-dependencies]
+serde_json = { workspace = true }
 base-path = { path = "../../base/base-path" }
 toml = { workspace = true }
 action-fake = {path = "../action-fake"}

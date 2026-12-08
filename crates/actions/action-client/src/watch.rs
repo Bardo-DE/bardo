@@ -69,9 +69,10 @@ impl Events for Once {
     }
 }
 
-/// Nothing to proceed or close: the request is already answered.
+/// Nothing to proceed or close: the request is already answered, or nobody on the other end
+/// takes the word.
 #[derive(Debug)]
-struct Settled;
+pub(crate) struct Settled;
 
 impl Steering for Settled {
     fn proceed(&self) -> Boxed<'_, Result<(), TransportError>> {

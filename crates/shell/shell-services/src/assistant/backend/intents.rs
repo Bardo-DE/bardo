@@ -59,7 +59,7 @@ async fn declared(connection: &Connection) -> Result<BTreeSet<Opener>, CallError
 /// Perform `call` as the person asked, on no session.
 pub(super) async fn perform(connection: &Connection, call: CallRequest) -> Result<(), CallError> {
     intents(connection)
-        .perform(call, None, None)
+        .perform(call, None)
         .await?
         .map(|_| ())
         .map_err(|refusal| CallError::Declined(format!("{refusal:?}")))

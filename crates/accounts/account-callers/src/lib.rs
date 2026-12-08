@@ -42,7 +42,7 @@
 //! [`CallerTable::layered`] drops a user row that claims a fixed role.
 //!
 //! Which files and which `/proc` a daemon reads its callers from is here too: the system's table
-//! under `/etc/bardo` ([`CALLERS`], [`INFERD_CALLERS`], found by [`SystemCallers`]) and the
+//! under `/etc/bardo` ([`CALLERS`], found by [`SystemCallers`]) and the
 //! `/proc` tree ([`ProcRoot`]). Both can be moved by a variable in a test build only, never in a
 //! shipped one ([`Override`]), because they decide who a caller is. The library reads no
 //! environment variable: the daemon passes in how it looks one up.
@@ -89,8 +89,8 @@ pub use images::{Install, installed};
 pub use proc::ProcCallers;
 pub use proc_root::{Override, ProcRoot, choose_proc_root, proc_notice, proc_path};
 pub use system::{
-    CALLERS, INFERD_CALLERS, SYSTEM_CALLERS, SYSTEM_CALLERS_VAR, SystemCallers, SystemFile,
-    TABLE_DIRS, held_by, held_under, root_held,
+    CALLERS, SYSTEM_CALLERS, SYSTEM_CALLERS_VAR, SystemCallers, SystemFile, TABLE_DIRS, held_by,
+    held_under, root_held,
 };
 
 use account_core::{AppId, AppName, Isolation};

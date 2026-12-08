@@ -26,12 +26,8 @@ STUB
   chmod +x "$f"
 }
 stub accounts/scripts/install.sh accounts
-stub inference/scripts/install.sh inference
 stub sync/scripts/install.sh sync
-stub models/scripts/install.sh models
-stub memory/scripts/install.sh memory
 stub actions/scripts/install.sh actions
-stub computer-use/scripts/install.sh computer-use
 stub settings-app/scripts/install.sh settings
 stub compositor/scripts/install.sh compositor
 stub shell/dist/install.sh shell
@@ -75,7 +71,7 @@ inst_build() { env -u PREFIX -u DESTDIR -u SYSCONFDIR -u RUSTFLAGS -u CARGO_TARG
 plan=$(inst --dry-run --destdir "$dest") || fail "dry run failed"
 [ ! -s "$log" ] || fail "the dry run ran an installer: $(cat "$log")"
 order=$(printf '%s\n' "$plan" | grep -E '^[0-9]+\.' | awk '{print $2}' | tr '\n' ' ')
-[ "$order" = "callers accounts inference sync models memory actions computer-use settings compositor shell portal input-broker key-remap files mouse-gestures session " ] || fail "plan order is: $order"
+[ "$order" = "callers accounts sync actions settings compositor shell portal input-broker key-remap files mouse-gestures session " ] || fail "plan order is: $order"
 printf '%s\n' "$plan" | grep -q 'callers .*runs .*install/system.sh callers --destdir' || fail "the callers table is not placed first, into the staging root: $plan"
 printf '%s\n' "$plan" | grep -q 'input-broker .*runs .*install/system.sh input-broker --prefix /usr/local --destdir' || fail "the input service does not run into a staging root: $plan"
 printf '%s\n' "$plan" | grep -q 'key-remap .*runs .*install/system.sh key-remap --prefix /usr/local --destdir' || fail "the keyboard map is not placed by the desktop's own script: $plan"
@@ -83,12 +79,9 @@ printf '%s\n' "$plan" | grep -q 'mouse-gestures .*runs .*install/system.sh mouse
 ! printf '%s\n' "$plan" | grep -i 'mouse-gestures' | grep -q 'your home' || fail "mouse-gestures is still said to be installed under the home: $plan"
 printf '%s\n' "$plan" | grep -q 'shell .*yourself' || fail "shell is not left to the person"
 printf '%s\n' "$plan" | grep -q 'accounts .*runs .*scripts/install.sh --prefix /usr/local --sysconfdir /etc --no-build --destdir' || fail "accounts does not get the desktop prefix and /etc: $plan"
-printf '%s\n' "$plan" | grep -q 'models .*runs .*scripts/install.sh --prefix /usr/local --sysconfdir /etc --no-build --destdir' || fail "models does not get the desktop prefix, /etc and the destdir: $plan"
 ! printf '%s\n' "$plan" | grep -q 'note: .* is not on the session' || fail "the default prefix got the search-path note: $plan"
-printf '%s\n' "$plan" | grep -q 'memory .*runs .*scripts/install.sh --prefix /usr/local --no-build --destdir' || fail "memory does not run into a staging root: $plan"
 printf '%s\n' "$plan" | grep -q 'actions .*runs .*scripts/install.sh --prefix /usr/local --no-build --destdir' || fail "actions does not run into a staging root: $plan"
-printf '%s\n' "$plan" | grep -q 'computer-use .*runs .*scripts/install.sh --prefix /usr/local --no-build --destdir' || fail "computer-use does not run into a staging root: $plan"
-! printf '%s\n' "$plan" | grep -E 'memory|actions|computer-use ' | grep -q -- '--sysconfdir' || fail "memory, actions or computer-use was given --sysconfdir (their tables are read from /etc/bardo only)"
+! printf '%s\n' "$plan" | grep -E 'actions' | grep -q -- '--sysconfdir' || fail "actions was given --sysconfdir (its tables are read from /etc/bardo only)"
 printf '%s\n' "$plan" | grep -q 'session .*runs' || fail "the session step does not run into a staging root"
 
 # 2. a system prefix without root is left to the person, not attempted.
@@ -102,20 +95,15 @@ printf '%s\n' "$plan" | grep -q '&& asroot .*install/system.sh callers *$' || fa
 printf '%s\n' "$plan" | grep -q '&& asroot .*install/system.sh input-broker --prefix /usr --tree' || fail "the input service root command is missing: $plan"
 printf '%s\n' "$plan" | grep -q '&& asroot .*install/system.sh mouse-gestures --prefix /usr --tree' || fail "the touchpad service root command is missing: $plan"
 
-# 2b. without a staging root memory, actions and computer-use are left to the person, as themselves: their installers refuse to
+# 2b. without a staging root actions is left to the person, as itself: its installer refuses to
 # run as root and ask for sudo for /etc/bardo themselves, so no root command is printed for them.
 plan=$(inst --dry-run --prefix "$tmp/user-prefix") || fail "user prefix dry run failed"
-declare -A domain=([memory]=memory [actions]=actions [computer-use]=computer-use [models]=models)
-for c in memory actions computer-use; do
+declare -A domain=([actions]=actions)
+for c in actions; do
   printf '%s\n' "$plan" | grep -q "$c .*yourself (its caller table" || fail "$c was not left to the person: $plan"
   printf '%s\n' "$plan" | grep -q "cd .*${domain[$c]} && .*scripts/install.sh --prefix $tmp/user-prefix --no-build *\$" || fail "$c command is missing: $plan"
   ! printf '%s\n' "$plan" | grep -q "asroot .*${domain[$c]}/scripts/install.sh" || fail "$c was offered as a root command: $plan"
 done
-
-# 2c. without a staging root models is left to the person, as themselves (its installer asks for sudo itself).
-plan=$(inst --dry-run --prefix "$tmp/user-prefix") || fail "user prefix dry run failed"
-printf '%s\n' "$plan" | grep -q 'models .*yourself (its installer asks for sudo' || fail "models was not left to the person: $plan"
-! printf '%s\n' "$plan" | grep -q "asroot .*${domain[models]}/scripts/install.sh" || fail "models was offered as a root command: $plan"
 
 # 2d. a prefix off the session's search paths prints, never writes, how to tell the session: the data dirs line and the unit links.
 for p in /opt/d "$tmp/user-prefix"; do
@@ -156,7 +144,6 @@ inst --destdir "$dest" --prefix /opt/d >"$tmp/out.log" 2>&1 || { cat "$tmp/out.l
 # accounts goes under the same prefix as everything else (its daemons find what they ship under XDG_DATA_DIRS),
 # with the caller tables in --sysconfdir.
 grep -q "^accounts/scripts/install.sh --prefix /opt/d --sysconfdir /etc --no-build --destdir $dest" "$log" || fail "accounts did not get the prefix, /etc and the destdir: $(cat "$log")"
-grep -q "^models/scripts/install.sh --prefix /opt/d --sysconfdir /etc --no-build --destdir $dest" "$log" || fail "models did not get the prefix, /etc and the destdir: $(cat "$log")"
 grep -q "^compositor/scripts/install.sh --prefix /opt/d --locked --no-build --destdir $dest" "$log" || fail "compositor did not get the prefix and destdir: $(cat "$log")"
 ! grep -q 'note: accounts goes to' "$tmp/out.log" || fail "a accounts prefix note is still printed: $(cat "$tmp/out.log")"
 # the session step is this repo's own installer: really run, into the staging root
@@ -175,9 +162,7 @@ grep -q '^Wants=bardo-updater.service$' "$dest/etc/systemd/user/bardo-session.ta
 grep -q '^ExecStart=/opt/d/bin/bardo-compositor \$BARDO_COMPOSITOR_SESSION_ARGS$' "$dest/etc/systemd/user/bardo-compositor.service" || fail "bardo-compositor.service was not staged with the prefix and the session arguments: $(cat "$dest/etc/systemd/user/bardo-compositor.service" 2>&1)"
 grep -q '^ExecStart=/opt/d/bin/bardo-shell run$' "$dest/etc/systemd/user/bardo-shell.service" || fail "bardo-shell.service was not staged with the prefix: $(cat "$dest/etc/systemd/user/bardo-shell.service" 2>&1)"
 [ "$(stat -c %a "$dest/etc/systemd/user/bardo-compositor.service")" = 644 ] || fail "bardo-compositor.service is not mode 644"
-grep -q "^memory/scripts/install.sh --prefix /opt/d --no-build --destdir $dest" "$log" || fail "memory did not get the prefix and destdir: $(cat "$log")"
 grep -q "^actions/scripts/install.sh --prefix /opt/d --no-build --destdir $dest" "$log" || fail "actions did not get the prefix and destdir: $(cat "$log")"
-grep -q "^computer-use/scripts/install.sh --prefix /opt/d --no-build --destdir $dest" "$log" || fail "computer-use did not get the prefix and destdir: $(cat "$log")"
 grep -q "^settings-app/scripts/install.sh  PREFIX=/opt/d DESTDIR=$dest" "$log" || fail "settings did not get PREFIX and DESTDIR"
 grep -q "^portal/scripts/install.sh --prefix /opt/d --no-build --destdir $dest" "$log" || fail "portal did not get the prefix and destdir"
 grep -q "^accounts/scripts/install.sh .*CTD=$sib/target " "$log" || fail "accounts was not told where the one target directory is: $(cat "$log")"

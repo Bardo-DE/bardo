@@ -106,7 +106,7 @@ dependencies = [
  "account-dav-proto",
  "account-fake-servers",
  "base-url",
- "base64 0.23.1",
+ "base64",
  "http-core",
  "http-relay",
  "jiff",
@@ -381,7 +381,7 @@ dependencies = [
  "base-ids",
  "base-testkit",
  "base-url",
- "base64 0.23.1",
+ "base64",
  "form_urlencoded",
  "hex",
  "http",
@@ -422,7 +422,7 @@ dependencies = [
  "base-testkit",
  "base-time",
  "base-url",
- "base64 0.23.1",
+ "base64",
  "http-core",
  "http-reqwest",
  "serde_json",
@@ -458,7 +458,7 @@ dependencies = [
  "account-provider",
  "account-sheet",
  "base-time",
- "base64 0.23.1",
+ "base64",
  "http-core",
  "tokio",
 ]
@@ -573,7 +573,7 @@ dependencies = [
  "account-provider",
  "base-testkit",
  "base-time",
- "base64 0.23.1",
+ "base64",
  "form_urlencoded",
  "http-core",
  "httparse",
@@ -626,7 +626,7 @@ dependencies = [
  "base-stream",
  "base-testkit",
  "base-url",
- "base64 0.23.1",
+ "base64",
  "httparse",
  "rustls-native-certs",
  "rustls-pki-types",
@@ -851,85 +851,9 @@ dependencies = [
 ]
 
 [[package]]
-name = "action-accept"
-version = "0.1.0"
-dependencies = [
- "accept-kit",
- "account-callers",
- "account-core",
- "action-cli",
- "action-client",
- "action-core",
- "action-daemon",
- "action-dbus",
- "action-log",
- "action-manifest",
- "action-mcp",
- "action-provider",
- "action-trace",
- "action-vocab",
- "action-wire",
- "agent-acp-bin",
- "agent-reader-daemon",
- "agent-session",
- "base-clock",
- "base-ids",
- "base-testkit",
- "base-time",
- "companion-daemon",
- "companion-wire",
- "dbus-kit",
- "futures-util",
- "inference-core",
- "memory-client",
- "memory-core",
- "permission-core",
- "provenance",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "zbus",
-]
-
-[[package]]
-name = "action-checkpoint"
-version = "0.1.0"
-dependencies = [
- "action-core",
- "action-vocab",
- "base-ids",
- "base-path",
- "base-time",
- "const-hex",
- "provenance",
- "sha2 0.11.0",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "action-checkpoint-git"
-version = "0.1.0"
-dependencies = [
- "action-checkpoint",
- "action-core",
- "base-ids",
- "base-path",
- "base-testkit",
- "base-time",
- "percent-encoding",
- "provenance",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
-]
-
-[[package]]
 name = "action-cli"
 version = "0.1.0"
 dependencies = [
- "account-capability",
  "account-core",
  "action-client",
  "action-core",
@@ -941,22 +865,11 @@ dependencies = [
  "action-router",
  "action-vocab",
  "action-wire",
- "agent-session",
- "agent-skills",
- "agent-skills-disk",
- "base-clock",
  "base-ids",
  "base-testkit",
- "base-time",
  "caller-role-types",
- "companion-client",
- "companion-wire",
  "dbus-kit",
  "futures-util",
- "inference-core",
- "memory-core",
- "memory-dbus",
- "model-types",
  "permission-core",
  "provenance",
  "serde",
@@ -976,14 +889,10 @@ dependencies = [
  "action-core",
  "action-dbus",
  "action-fake",
- "action-gate-wire",
  "action-manifest",
  "action-router",
  "action-vocab",
  "action-wire",
- "companion-model",
- "computer-use-action",
- "computer-use-geometry",
  "futures-util",
  "permission-core",
  "provenance",
@@ -1001,21 +910,13 @@ dependencies = [
  "account-core",
  "action-core",
  "action-manifest",
- "action-review",
  "action-vocab",
  "action-wire",
- "agent-session",
- "agent-skills",
  "base-ids",
- "companion-model",
  "futures-channel",
- "futures-util",
- "memory-core",
  "permission-core",
  "permission-policy",
  "provenance",
- "serde_json",
- "thiserror 2.0.21",
  "tracing",
 ]
 
@@ -1023,23 +924,16 @@ dependencies = [
 name = "action-core"
 version = "0.1.0"
 dependencies = [
- "account-capability",
  "account-core",
  "action-manifest",
  "action-vocab",
  "base-ids",
  "base-secret",
- "base-time",
- "companion-model",
- "inference-core",
- "memory-core",
- "model-types",
  "permission-core",
  "provenance",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
- "tracing",
 ]
 
 [[package]]
@@ -1047,64 +941,39 @@ name = "action-daemon"
 version = "0.1.0"
 dependencies = [
  "account-callers",
- "account-capability",
  "account-client",
  "account-client-dbus",
  "account-core",
  "account-dbus",
- "account-match",
  "account-wire",
- "action-checkpoint-git",
  "action-client",
  "action-context",
  "action-core",
  "action-daemon",
  "action-dbus",
  "action-fake",
- "action-gate-wire",
- "action-host",
  "action-log",
  "action-manifest",
  "action-procroot",
  "action-provider",
- "action-review",
  "action-router",
  "action-settings",
  "action-settings-fs",
  "action-store",
  "action-vocab",
  "action-wire",
- "agent-acp-bin",
- "agent-models",
- "agent-reader-daemon",
- "agent-session",
- "agent-skills",
- "agent-skills-disk",
  "base-clock",
  "base-fs",
  "base-ids",
- "base-path",
  "base-testkit",
  "base-time",
  "base-xdg",
  "caller-role-types",
- "companion-memory",
- "companion-memory-core",
- "companion-model",
- "computer-use-action",
- "computer-use-geometry",
  "dbus-kit",
  "futures-util",
- "inference-client",
- "inference-core",
- "memory-client",
- "memory-core",
- "memory-dbus",
- "model-types",
  "notify",
  "permission-core",
  "permission-policy",
- "proptest",
  "provenance",
  "serde",
  "serde_json",
@@ -1123,10 +992,8 @@ name = "action-dbus"
 version = "0.1.0"
 dependencies = [
  "account-callers",
- "account-capability",
  "account-core",
  "account-dbus",
- "account-match",
  "action-core",
  "action-dbus",
  "action-manifest",
@@ -1135,10 +1002,6 @@ dependencies = [
  "base-xdg",
  "caller-identity-core",
  "caller-role-types",
- "inference-client",
- "inference-core",
- "inference-dbus",
- "provenance",
  "serde",
  "serde_json",
  "tempfile",
@@ -1147,79 +1010,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "action-eval"
-version = "0.1.0"
-dependencies = [
- "account-core",
- "action-context",
- "action-core",
- "action-eval-core",
- "action-fake",
- "action-manifest",
- "action-router",
- "action-vocab",
- "action-wire",
- "agent-skills",
- "agent-skills-disk",
- "base-clock",
- "base-ids",
- "base-time",
- "clap",
- "permission-core",
- "proptest",
- "provenance",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "toml",
-]
-
-[[package]]
-name = "action-eval-core"
-version = "0.1.0"
-dependencies = [
- "account-core",
- "action-core",
- "action-vocab",
- "base-ids",
- "model-types",
- "permission-core",
- "provenance",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "toml",
-]
-
-[[package]]
 name = "action-fake"
 version = "0.1.0"
 dependencies = [
- "account-capability",
  "account-core",
- "account-match",
- "action-checkpoint",
  "action-client",
  "action-context",
  "action-core",
- "action-gate-wire",
  "action-manifest",
  "action-provider",
- "action-review",
  "action-router",
  "action-vocab",
  "action-wire",
- "agent-session",
- "agent-session-fake",
  "base-ids",
  "base-path",
  "base-time",
- "computer-use-action",
- "computer-use-geometry",
- "inference-client",
- "inference-core",
- "memory-core",
  "permission-core",
  "permission-policy",
  "provenance",
@@ -1232,18 +1037,13 @@ dependencies = [
 name = "action-gate"
 version = "0.1.0"
 dependencies = [
- "account-capability",
  "account-core",
  "action-context",
  "action-core",
  "action-manifest",
- "action-review",
  "action-vocab",
- "action-wire",
  "base-ids",
  "base-path",
- "model-genai-names",
- "model-types",
  "permission-core",
  "permission-policy",
  "provenance",
@@ -1251,89 +1051,6 @@ dependencies = [
  "toml",
  "tracing",
  "url",
-]
-
-[[package]]
-name = "action-gate-wire"
-version = "0.1.0"
-dependencies = [
- "account-core",
- "action-core",
- "computer-use-action",
- "computer-use-geometry",
- "provenance",
- "serde",
-]
-
-[[package]]
-name = "action-host"
-version = "0.1.0"
-dependencies = [
- "account-core",
- "action-core",
- "action-vocab",
- "agent-session",
- "base-ids",
- "futures-channel",
- "futures-util",
- "permission-core",
- "provenance",
-]
-
-[[package]]
-name = "action-live"
-version = "0.1.0"
-dependencies = [
- "accept-kit",
- "account-capability",
- "account-core",
- "account-match",
- "action-accept",
- "action-client",
- "action-core",
- "action-dbus",
- "action-eval",
- "action-eval-core",
- "action-fake",
- "action-host",
- "action-manifest",
- "action-review",
- "action-settings",
- "action-trace",
- "action-vocab",
- "action-wire",
- "agent-acp-bin",
- "agent-acp-host",
- "agent-launch",
- "agent-models",
- "agent-planner",
- "agent-reader",
- "agent-registry",
- "agent-session",
- "agent-session-fake",
- "base-clock",
- "base-fs",
- "base-ids",
- "base-path",
- "base-testkit",
- "base-time",
- "clap",
- "companion-tasks",
- "companion-wire",
- "futures-util",
- "inference-client",
- "inference-core",
- "model-types",
- "permission-core",
- "provenance",
- "sandbox",
- "sandbox-core",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "toml",
- "zbus",
 ]
 
 [[package]]
@@ -1353,7 +1070,6 @@ version = "0.1.0"
 dependencies = [
  "account-core",
  "action-vocab",
- "memory-core",
  "proptest",
  "provenance",
  "serde",
@@ -1413,7 +1129,6 @@ dependencies = [
  "action-dbus",
  "action-manifest",
  "action-vocab",
- "action-wire",
  "dbus-kit",
  "futures-util",
  "provenance",
@@ -1424,58 +1139,26 @@ dependencies = [
 ]
 
 [[package]]
-name = "action-review"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "action-core",
- "action-manifest",
- "action-vocab",
- "base-ids",
- "inference-core",
- "model-types",
- "permission-core",
- "proptest",
- "provenance",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "action-router"
 version = "0.1.0"
 dependencies = [
  "account-core",
- "action-checkpoint",
  "action-context",
  "action-core",
  "action-fake",
  "action-gate",
- "action-gate-wire",
  "action-manifest",
  "action-provider",
- "action-review",
  "action-vocab",
  "action-wire",
- "agent-session",
- "agent-session-fake",
- "agent-skills",
  "base-ids",
  "base-path",
  "base-time",
- "companion-model",
- "computer-use-action",
- "computer-use-geometry",
- "futures-util",
- "memory-core",
- "model-types",
  "permission-core",
  "permission-policy",
  "proptest",
  "provenance",
  "serde_json",
- "thiserror 2.0.21",
  "tokio",
  "toml",
  "tracing",
@@ -1486,9 +1169,7 @@ name = "action-settings"
 version = "0.1.0"
 dependencies = [
  "action-core",
- "action-vocab",
  "agent-registry",
- "model-types",
  "permission-core",
  "serde",
  "settings-store",
@@ -1501,11 +1182,9 @@ dependencies = [
 name = "action-settings-fs"
 version = "0.1.0"
 dependencies = [
- "action-core",
  "action-settings",
  "action-store",
  "agent-registry",
- "model-types",
  "settings-store",
  "settings-store-fs",
  "tempfile",
@@ -1539,20 +1218,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "action-trace"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "action-core",
- "action-dbus",
- "inference-core",
- "serde",
- "serde_json",
- "tracing",
-]
-
-[[package]]
 name = "action-vocab"
 version = "0.1.0"
 dependencies = [
@@ -1572,39 +1237,13 @@ version = "0.1.0"
 dependencies = [
  "account-core",
  "action-core",
- "action-gate-wire",
  "action-manifest",
  "action-vocab",
  "base-ids",
- "companion-model",
- "computer-use-action",
- "computer-use-geometry",
- "memory-core",
  "permission-core",
  "provenance",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "actions-fuzz"
-version = "0.1.0"
-dependencies = [
- "action-eval",
- "action-eval-core",
- "action-fake",
- "action-manifest",
- "action-review",
- "action-vocab",
- "agent-loop",
- "companion-wire",
- "libfuzzer-sys",
- "permission-core",
- "provenance",
- "serde_json",
- "speech-wire",
- "toml",
 ]
 
 [[package]]
@@ -1612,16 +1251,6 @@ name = "adler2"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
-
-[[package]]
-name = "aead"
-version = "0.5.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d122413f284cf2d62fb1b7db97e02edb8cda96d769b16e443a4f6195e35662b0"
-dependencies = [
- "crypto-common 0.1.7",
- "generic-array",
-]
 
 [[package]]
 name = "aes"
@@ -1650,41 +1279,26 @@ dependencies = [
 name = "agent-acp-bin"
 version = "0.1.0"
 dependencies = [
- "account-callers",
- "account-capability",
  "account-core",
  "action-client",
  "action-core",
  "action-dbus",
  "action-fake",
- "action-host",
  "action-log",
  "action-manifest",
  "action-provider",
  "action-settings",
  "action-settings-fs",
  "action-vocab",
- "action-wire",
- "agent-acp-bin",
  "agent-acp-core",
+ "agent-acp-dbus",
  "agent-acp-host",
- "agent-acp-server",
- "agent-install",
+ "agent-client-protocol",
  "agent-launch",
- "agent-native",
- "agent-planner",
  "agent-registry",
- "agent-session",
- "base-clock",
  "base-ids",
  "base-path",
- "base-time",
  "base-xdg",
- "clap",
- "companion-client",
- "companion-model",
- "companion-tasks",
- "companion-wire",
  "dbus-kit",
  "futures-util",
  "permission-core",
@@ -1692,11 +1306,13 @@ dependencies = [
  "sandbox",
  "sandbox-core",
  "sandbox-enter",
+ "serde",
  "serde_json",
  "settings-store-fs",
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
+ "tracing",
  "zbus",
 ]
 
@@ -1708,16 +1324,18 @@ dependencies = [
  "action-manifest",
  "action-vocab",
  "agent-client-protocol",
- "agent-session",
- "base-ids",
  "base-path",
- "companion-model",
- "model-types",
  "permission-core",
  "provenance",
- "serde_json",
  "thiserror 2.0.21",
  "tracing",
+]
+
+[[package]]
+name = "agent-acp-dbus"
+version = "0.1.0"
+dependencies = [
+ "zbus",
 ]
 
 [[package]]
@@ -1727,27 +1345,16 @@ dependencies = [
  "account-core",
  "action-client",
  "action-core",
- "action-fake",
- "action-host",
  "action-manifest",
  "action-procroot",
- "action-review",
- "action-router",
  "action-store",
  "action-tools",
  "action-vocab",
- "action-wire",
  "agent-acp-core",
- "agent-acp-host",
  "agent-client-protocol",
- "agent-session",
- "agent-session-fake",
- "base-ids",
  "base-path",
  "base-random",
- "base-testkit",
  "base-xdg",
- "companion-model",
  "futures-channel",
  "futures-util",
  "jsonschema",
@@ -1758,36 +1365,6 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "agent-acp-server"
-version = "0.1.0"
-dependencies = [
- "account-core",
- "action-core",
- "action-fake",
- "action-settings",
- "action-settings-fs",
- "action-vocab",
- "agent-acp-core",
- "agent-client-protocol",
- "agent-session",
- "agent-session-fake",
- "base-ids",
- "base-path",
- "base-testkit",
- "companion-model",
- "companion-wire",
- "futures-channel",
- "futures-util",
- "jsonschema",
- "permission-core",
- "provenance",
- "serde_json",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
@@ -1863,28 +1440,18 @@ dependencies = [
  "account-core",
  "account-dbus",
  "account-wire",
- "action-core",
- "action-manifest",
  "action-settings",
  "action-store",
- "action-vocab",
- "agent-acp-core",
  "agent-acp-host",
- "agent-acp-server",
  "agent-client-protocol",
- "agent-launch-fake",
  "agent-registry",
- "agent-session",
  "base-path",
- "base-testkit",
- "companion-model",
  "fnv",
- "inference-dbus",
+ "futures-util",
  "permission-core",
  "provenance",
  "sandbox",
  "sandbox-core",
- "sandbox-fake",
  "serde",
  "serde_json",
  "tempfile",
@@ -1892,174 +1459,6 @@ dependencies = [
  "tokio",
  "toml",
  "tracing",
- "zbus",
-]
-
-[[package]]
-name = "agent-launch-fake"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "agent-acp-host",
- "agent-launch",
- "sandbox-core",
-]
-
-[[package]]
-name = "agent-loop"
-version = "0.1.0"
-dependencies = [
- "account-core",
- "action-core",
- "action-manifest",
- "action-vocab",
- "action-wire",
- "base-ids",
- "companion-wire",
- "memory-core",
- "permission-core",
- "proptest",
- "provenance",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "agent-models"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "account-match",
- "action-core",
- "action-fake",
- "action-review",
- "action-vocab",
- "base-ids",
- "inference-client",
- "inference-core",
- "model-types",
- "permission-core",
- "provenance",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "agent-native"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "account-match",
- "action-client",
- "action-core",
- "action-fake",
- "action-router",
- "action-vocab",
- "action-wire",
- "agent-loop",
- "agent-planner",
- "agent-session",
- "agent-session-fake",
- "base-ids",
- "companion-model",
- "companion-tasks",
- "companion-wire",
- "futures-channel",
- "futures-util",
- "inference-client",
- "inference-core",
- "permission-core",
- "provenance",
- "serde_json",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "agent-planner"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "account-match",
- "action-core",
- "action-fake",
- "action-manifest",
- "action-vocab",
- "agent-loop",
- "agent-planner",
- "base-ids",
- "companion-model",
- "companion-wire",
- "inference-client",
- "inference-core",
- "memory-core",
- "permission-core",
- "provenance",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "agent-reader"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "account-match",
- "action-core",
- "action-vocab",
- "agent-models",
- "base-ids",
- "inference-client",
- "inference-core",
- "proptest",
- "provenance",
- "serde_json",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "agent-reader-daemon"
-version = "0.1.0"
-dependencies = [
- "account-callers",
- "account-capability",
- "account-core",
- "account-match",
- "action-client",
- "action-context",
- "action-core",
- "action-dbus",
- "action-fake",
- "action-log",
- "action-router",
- "action-vocab",
- "action-wire",
- "agent-reader",
- "agent-reader-daemon",
- "base-ids",
- "base-testkit",
- "dbus-kit",
- "futures-util",
- "inference-client",
- "inference-core",
- "provenance",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "zbus",
 ]
 
 [[package]]
@@ -2071,64 +1470,6 @@ dependencies = [
  "serde_json",
  "sha2 0.11.0",
  "thiserror 2.0.21",
- "toml",
-]
-
-[[package]]
-name = "agent-session"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "action-core",
- "action-vocab",
- "action-wire",
- "agent-session-fake",
- "base-ids",
- "companion-model",
- "companion-wire",
- "model-types",
- "permission-core",
- "proptest",
- "provenance",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "agent-session-fake"
-version = "0.1.0"
-dependencies = [
- "action-core",
- "action-vocab",
- "agent-session",
- "provenance",
-]
-
-[[package]]
-name = "agent-skills"
-version = "0.1.0"
-dependencies = [
- "account-core",
- "action-core",
- "action-manifest",
- "action-vocab",
- "base-ids",
- "base-xdg",
- "provenance",
- "serde",
- "thiserror 2.0.21",
- "toml",
-]
-
-[[package]]
-name = "agent-skills-disk"
-version = "0.1.0"
-dependencies = [
- "action-manifest",
- "agent-skills",
- "tempfile",
  "toml",
 ]
 
@@ -2515,7 +1856,6 @@ dependencies = [
  "action-manifest",
  "action-provider",
  "action-vocab",
- "action-wire",
  "anyview-core",
  "anyview-platform",
  "base-fs",
@@ -2880,57 +2220,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "21e4227379beff4205943696e6c3e0cd809bacdf3f0edd6e3dd153e2269571a4"
 
 [[package]]
-name = "atspi"
-version = "0.30.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6bf601cccedfffec598ec2db1f9d6745885458bccc0e8916d7023f017c94b3d0"
-dependencies = [
- "atspi-common",
- "atspi-connection",
- "atspi-proxies",
- "zbus",
-]
-
-[[package]]
-name = "atspi-common"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f8a79bed3f5b408ce3152f36e07327a845e6ed5d7e2821a89264037dbcc11daf"
-dependencies = [
- "enumflags2",
- "serde",
- "static_assertions",
- "zbus",
- "zbus-lockstep",
- "zbus-lockstep-macros",
- "zbus_names",
- "zvariant",
-]
-
-[[package]]
-name = "atspi-connection"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8fab8e4f574f5a7d3af280b38eff25fb6f47a537dac9ae39ce152f52b19fb10b"
-dependencies = [
- "atspi-common",
- "atspi-proxies",
- "futures-lite",
- "zbus",
-]
-
-[[package]]
-name = "atspi-proxies"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "53403acd3ab2fdb5914f6558da22e540fc07656fce5510f8c02be0e6ef68413e"
-dependencies = [
- "atspi-common",
- "serde",
- "zbus",
-]
-
-[[package]]
 name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3130,12 +2419,6 @@ dependencies = [
 
 [[package]]
 name = "base64"
-version = "0.22.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
-
-[[package]]
-name = "base64"
 version = "0.23.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
@@ -3263,19 +2546,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7eff00be299a18769011411c9def0d827e8f2d7bf0c3dbf53633147a8867fd1f"
 dependencies = [
  "no_std_io2",
-]
-
-[[package]]
-name = "blake3"
-version = "1.8.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6d9e454fc11f76977dc803893aff6304ed33d6a26efae8696573bea74baa27ae"
-dependencies = [
- "arrayvec 0.7.8",
- "cc",
- "cfg-if",
- "constant_time_eq 0.4.2",
- "cpufeatures 0.3.1",
 ]
 
 [[package]]
@@ -3900,17 +3170,6 @@ checksum = "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527"
 
 [[package]]
 name = "chacha20"
-version = "0.9.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c3613f74bd2eac03dad61bd53dbe620703d4371614fe0bc3b9f04dd36fe4e818"
-dependencies = [
- "cfg-if",
- "cipher 0.4.4",
- "cpufeatures 0.2.17",
-]
-
-[[package]]
-name = "chacha20"
 version = "0.10.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "65c35e4b699c7e15ccbe7ee35c005e4fc0a278d22238a2857e6ce2dadeda1b06"
@@ -3918,19 +3177,6 @@ dependencies = [
  "cfg-if",
  "cpufeatures 0.3.1",
  "rand_core 0.10.1",
-]
-
-[[package]]
-name = "chacha20poly1305"
-version = "0.10.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "10cd79432192d1c0f4e1a0fef9527696cc039165d729fb41b3f4f4f354c2dc35"
-dependencies = [
- "aead",
- "chacha20 0.9.1",
- "cipher 0.4.4",
- "poly1305",
- "zeroize",
 ]
 
 [[package]]
@@ -4086,240 +3332,6 @@ checksum = "cfc320937d09e6de266b31b9afb480f197d7a861be86be7cb2ea7e5d1bfffc5e"
 dependencies = [
  "bytes",
  "memchr",
-]
-
-[[package]]
-name = "companion-client"
-version = "0.1.0"
-dependencies = [
- "action-client",
- "action-dbus",
- "action-wire",
- "companion-model",
- "companion-wire",
- "futures-util",
- "provenance",
- "serde",
- "serde_json",
- "zbus",
-]
-
-[[package]]
-name = "companion-core"
-version = "0.1.0"
-dependencies = [
- "account-core",
- "action-core",
- "action-manifest",
- "action-wire",
- "base-ids",
- "companion-model",
- "companion-wire",
- "memory-core",
- "provenance",
- "serde_json",
-]
-
-[[package]]
-name = "companion-daemon"
-version = "0.1.0"
-dependencies = [
- "account-callers",
- "account-capability",
- "account-core",
- "account-match",
- "action-client",
- "action-core",
- "action-dbus",
- "action-fake",
- "action-log",
- "action-manifest",
- "action-procroot",
- "action-router",
- "action-settings",
- "action-settings-fs",
- "action-store",
- "action-vocab",
- "action-wire",
- "agent-loop",
- "agent-planner",
- "agent-skills",
- "agent-skills-disk",
- "base-clock",
- "base-ids",
- "base-testkit",
- "base-time",
- "base-xdg",
- "caller-role-types",
- "companion-core",
- "companion-daemon",
- "companion-helpers",
- "companion-model",
- "companion-tasks",
- "companion-wire",
- "computer-use-dbus",
- "dbus-kit",
- "futures-util",
- "inference-client",
- "inference-core",
- "memory-core",
- "permission-core",
- "provenance",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "toml",
- "tracing",
- "zbus",
-]
-
-[[package]]
-name = "companion-helpers"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "account-match",
- "action-client",
- "action-core",
- "action-fake",
- "action-manifest",
- "action-router",
- "action-store",
- "action-vocab",
- "action-wire",
- "agent-planner",
- "base-ids",
- "base-testkit",
- "base-time",
- "companion-core",
- "companion-helpers",
- "companion-model",
- "companion-tasks",
- "companion-wire",
- "futures-util",
- "inference-client",
- "inference-core",
- "jiff",
- "memory-core",
- "permission-core",
- "provenance",
- "serde_json",
- "tempfile",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "companion-memory"
-version = "0.1.0"
-dependencies = [
- "account-core",
- "action-context",
- "action-core",
- "action-fake",
- "action-manifest",
- "action-provider",
- "action-router",
- "action-vocab",
- "action-wire",
- "agent-session",
- "base-ids",
- "companion-memory-core",
- "memory-client",
- "memory-core",
- "memory-fake",
- "memory-service",
- "permission-core",
- "provenance",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "companion-memory-core"
-version = "0.1.0"
-dependencies = [
- "account-core",
- "action-core",
- "companion-model",
- "memory-core",
- "provenance",
- "serde_json",
-]
-
-[[package]]
-name = "companion-model"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "action-manifest",
- "action-vocab",
- "base-ids",
- "inference-core",
- "memory-core",
- "permission-core",
- "provenance",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "companion-tasks"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "action-client",
- "action-core",
- "action-fake",
- "action-manifest",
- "action-store",
- "action-vocab",
- "action-wire",
- "agent-loop",
- "agent-planner",
- "agent-session",
- "agent-skills",
- "base-ids",
- "base-time",
- "companion-core",
- "companion-model",
- "companion-wire",
- "futures-util",
- "inference-core",
- "memory-core",
- "permission-core",
- "provenance",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "companion-wire"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "action-core",
- "action-manifest",
- "action-vocab",
- "action-wire",
- "base-ids",
- "companion-model",
- "inference-core",
- "memory-core",
- "permission-core",
- "proptest",
- "provenance",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -4650,503 +3662,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "computer-use-a11y-atspi"
-version = "0.1.0"
-dependencies = [
- "account-core",
- "atspi",
- "base-ids",
- "computer-use-a11y-tree",
- "computer-use-action",
- "computer-use-desktop",
- "computer-use-geometry",
- "provenance",
- "tokio",
- "zbus",
-]
-
-[[package]]
-name = "computer-use-a11y-tree"
-version = "0.1.0"
-dependencies = [
- "account-core",
- "base-ids",
- "computer-use-action",
- "computer-use-desktop",
- "computer-use-geometry",
- "computer-use-types",
- "provenance",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "computer-use-action"
-version = "0.1.0"
-dependencies = [
- "computer-use-geometry",
- "key-types",
- "keyboard-types",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "computer-use-bus"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "action-core",
- "action-gate-wire",
- "action-vocab",
- "base-ids",
- "base-time",
- "computer-use-action",
- "computer-use-desktop",
- "computer-use-geometry",
- "computer-use-types",
- "inference-core",
- "memory-core",
- "model-types",
- "provenance",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "computer-use-capture"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "blake3",
- "computer-use-desktop",
- "computer-use-geometry",
- "computer-use-types",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "computer-use-capture-wayland"
-version = "0.1.0"
-dependencies = [
- "account-core",
- "base-clock",
- "base-ids",
- "base-time",
- "computer-use-capture",
- "computer-use-desktop",
- "computer-use-geometry",
- "desktop-protocols",
- "rustix 1.1.6",
- "thiserror 2.0.21",
- "tokio",
- "wayland-client",
- "wayland-protocols",
- "wayland-server",
-]
-
-[[package]]
-name = "computer-use-daemon"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "action-client",
- "action-core",
- "action-daemon",
- "action-dbus",
- "action-fake",
- "action-gate-wire",
- "action-manifest",
- "action-provider",
- "action-router",
- "action-vocab",
- "action-wire",
- "base-ids",
- "base-testkit",
- "base-time",
- "caller-role-types",
- "computer-use-action",
- "computer-use-bus",
- "computer-use-capture",
- "computer-use-daemon",
- "computer-use-dbus",
- "computer-use-desktop",
- "computer-use-fake",
- "computer-use-geometry",
- "computer-use-host",
- "computer-use-run",
- "computer-use-seat-input",
- "computer-use-system",
- "dbus-kit",
- "futures-util",
- "inference-core",
- "key-remap-client",
- "keymap",
- "memory-client",
- "memory-core",
- "memory-fake",
- "memory-service",
- "model-types",
- "permission-core",
- "provenance",
- "serde",
- "serde_json",
- "settings-store-fs",
- "shell-dbus",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "toml",
- "tracing",
- "zbus",
-]
-
-[[package]]
-name = "computer-use-dbus"
-version = "0.1.0"
-dependencies = [
- "computer-use-bus",
- "provenance",
- "zbus",
-]
-
-[[package]]
-name = "computer-use-desktop"
-version = "0.1.0"
-dependencies = [
- "account-core",
- "base-ids",
- "computer-use-action",
- "computer-use-geometry",
- "desktop-protocols",
- "provenance",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "computer-use-eval"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "action-core",
- "action-gate-wire",
- "action-wire",
- "base-ids",
- "base-secret",
- "base-time",
- "computer-use-a11y-tree",
- "computer-use-action",
- "computer-use-bus",
- "computer-use-capture",
- "computer-use-desktop",
- "computer-use-fake",
- "computer-use-geometry",
- "computer-use-parse",
- "computer-use-run",
- "computer-use-seat-input",
- "computer-use-session",
- "computer-use-vendors",
- "inference-core",
- "key-types",
- "keyboard-types",
- "keymap",
- "model-catalog",
- "model-core",
- "model-fake",
- "model-http",
- "model-http-reqwest",
- "model-openai-compat",
- "model-types",
- "model-vision-prep",
- "provenance",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "toml",
- "tracing",
-]
-
-[[package]]
-name = "computer-use-eval-cloud"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "account-match",
- "base-ids",
- "computer-use-eval",
- "inference-client",
- "inference-core",
- "model-catalog",
- "model-core",
- "model-types",
- "model-vision-prep",
- "thiserror 2.0.21",
- "tokio",
- "toml",
- "zbus",
-]
-
-[[package]]
-name = "computer-use-fake"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "action-core",
- "action-gate-wire",
- "action-wire",
- "base-ids",
- "base-time",
- "computer-use-a11y-tree",
- "computer-use-action",
- "computer-use-bus",
- "computer-use-capture",
- "computer-use-desktop",
- "computer-use-geometry",
- "computer-use-parse",
- "computer-use-run",
- "computer-use-seat-input",
- "inference-core",
- "model-replay",
- "model-types",
- "permission-core",
- "provenance",
- "reis",
- "rustix 1.1.6",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "toml",
-]
-
-[[package]]
-name = "computer-use-geometry"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "computer-use-host"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "action-client",
- "action-core",
- "action-gate-wire",
- "action-wire",
- "base-clock",
- "base-ids",
- "base-time",
- "computer-use-action",
- "computer-use-bus",
- "computer-use-desktop",
- "computer-use-fake",
- "computer-use-geometry",
- "computer-use-run",
- "inference-core",
- "memory-client",
- "memory-core",
- "model-types",
- "permission-core",
- "provenance",
- "serde",
- "serde_json",
- "settings-store",
- "settings-store-fs",
- "thiserror 2.0.21",
- "tokio",
- "toml",
-]
-
-[[package]]
-name = "computer-use-parse"
-version = "0.1.0"
-dependencies = [
- "computer-use-action",
- "computer-use-geometry",
- "key-types",
- "keyboard-types",
- "model-types",
- "proptest",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "computer-use-parse-fuzz"
-version = "0.1.0"
-dependencies = [
- "computer-use-geometry",
- "computer-use-parse",
- "libfuzzer-sys",
- "model-types",
-]
-
-[[package]]
-name = "computer-use-run"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "action-core",
- "action-gate-wire",
- "action-vocab",
- "action-wire",
- "base-ids",
- "base-time",
- "blake3",
- "computer-use-a11y-tree",
- "computer-use-action",
- "computer-use-bus",
- "computer-use-capture",
- "computer-use-desktop",
- "computer-use-fake",
- "computer-use-geometry",
- "computer-use-seat-input",
- "inference-core",
- "key-types",
- "keyboard-types",
- "keymap",
- "model-types",
- "permission-core",
- "provenance",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "toml",
-]
-
-[[package]]
-name = "computer-use-seat-ei"
-version = "0.1.0"
-dependencies = [
- "base-ids",
- "computer-use-action",
- "computer-use-desktop",
- "computer-use-fake",
- "computer-use-geometry",
- "computer-use-seat-input",
- "futures-util",
- "reis",
- "tokio",
-]
-
-[[package]]
-name = "computer-use-seat-input"
-version = "0.1.0"
-dependencies = [
- "base-ids",
- "computer-use-action",
- "computer-use-desktop",
- "computer-use-geometry",
- "computer-use-types",
- "key-types",
- "keyboard-types",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "xkbcommon 0.9.0",
-]
-
-[[package]]
-name = "computer-use-session"
-version = "0.1.0"
-dependencies = [
- "base-ids",
- "base64 0.23.1",
- "computer-use-action",
- "computer-use-geometry",
- "computer-use-parse",
- "computer-use-vendors",
- "model-core",
- "model-fake",
- "model-http",
- "model-openai-compat",
- "model-replay",
- "model-types",
- "model-vision-prep",
- "model-wire",
- "proptest",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "computer-use-system"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "account-match",
- "action-client",
- "base-ids",
- "base-time",
- "compositor-dbus",
- "computer-use-a11y-atspi",
- "computer-use-a11y-tree",
- "computer-use-action",
- "computer-use-capture",
- "computer-use-capture-wayland",
- "computer-use-desktop",
- "computer-use-geometry",
- "computer-use-host",
- "computer-use-run",
- "computer-use-seat-ei",
- "desktop-client",
- "inference-client",
- "inference-core",
- "memory-client",
- "rustix 1.1.6",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "wayland-client",
- "zbus",
-]
-
-[[package]]
-name = "computer-use-types"
-version = "0.1.0"
-dependencies = [
- "base-ids",
- "computer-use-desktop",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "computer-use-vendors"
-version = "0.1.0"
-dependencies = [
- "computer-use-action",
- "computer-use-geometry",
- "computer-use-parse",
- "key-types",
- "model-types",
- "proptest",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
 name = "concurrent-queue"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5193,12 +3708,6 @@ dependencies = [
  "quote",
  "unicode-xid",
 ]
-
-[[package]]
-name = "constant_time_eq"
-version = "0.4.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3d52eff69cd5e647efe296129160853a42795992097e8af39800e1060caeea9b"
 
 [[package]]
 name = "constant_time_eq"
@@ -5394,7 +3903,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a"
 dependencies = [
  "generic-array",
- "rand_core 0.6.4",
  "typenum",
 ]
 
@@ -6324,85 +4832,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "66b7e2430c6dff6a955451e2cfc438f09cea1965a9d6f87f7e3b90decc014099"
 
 [[package]]
-name = "engine-fake"
-version = "0.1.0"
-dependencies = [
- "engine-supervisor",
-]
-
-[[package]]
-name = "engine-fs"
-version = "0.1.0"
-dependencies = [
- "base-fs",
- "engine-manifest",
- "engine-spec",
- "model-catalog",
- "serde_json",
- "sha2 0.11.0",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "engine-install"
-version = "0.1.0"
-dependencies = [
- "base-secret",
- "base-testkit",
- "engine-fs",
- "engine-manifest",
- "engine-spec",
- "flate2",
- "model-catalog",
- "model-http",
- "model-http-reqwest",
- "rcgen",
- "rustix 1.1.6",
- "rustls-pki-types",
- "sha2 0.11.0",
- "tar",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tokio-rustls",
- "url",
-]
-
-[[package]]
-name = "engine-manifest"
-version = "0.1.0"
-dependencies = [
- "engine-spec",
- "model-catalog",
- "serde",
- "sha2 0.11.0",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "engine-spec"
-version = "0.1.0"
-dependencies = [
- "model-catalog",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "engine-supervisor"
-version = "0.1.0"
-dependencies = [
- "base-ids",
- "engine-spec",
- "model-catalog",
- "proptest",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "enum-ordinalize"
 version = "4.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6617,18 +5046,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c6e8948ce679d00a02a94739ea185595dca7118ed04feb991127e443bd3d761f"
 
 [[package]]
-name = "fast_image_resize"
-version = "6.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e9c50201dc184ba6553da1695aac20a042efffbe2d84542cee31917c86c3ab1e"
-dependencies = [
- "cfg-if",
- "document-features",
- "num-traits",
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6731,7 +5148,6 @@ dependencies = [
  "action-manifest",
  "action-provider",
  "action-vocab",
- "action-wire",
  "base-ids",
  "base-testkit",
  "caller-role-types",
@@ -7733,7 +6149,7 @@ version = "0.1.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ddc03d96684f9226b8a787cdb71488417b53ab5ea8fdb1dac946cb9431cc8bff"
 dependencies = [
- "base64 0.23.1",
+ "base64",
  "bytes",
  "futures-channel",
  "futures-util",
@@ -8068,332 +6484,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a588916bfdfd92e71cacef98a63d9b1f0d74d6599980d11894290e7ddefffcf7"
 dependencies = [
  "cfb 0.7.3",
-]
-
-[[package]]
-name = "inference-agent-proto"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "base-ids",
- "inference-core",
- "serde_json",
-]
-
-[[package]]
-name = "inference-bridge"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "account-match",
- "base-ids",
- "inference-core",
- "model-catalog",
- "model-core",
- "model-openai-compat",
- "model-types",
- "model-vision-prep",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "inference-client"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "account-dbus",
- "account-match",
- "account-wire",
- "base-fs",
- "base-ids",
- "base-testkit",
- "base-time",
- "base-xdg",
- "caller-identity-dbus",
- "computer-use-action",
- "computer-use-geometry",
- "dbus-kit",
- "inference-core",
- "inference-daemon",
- "inference-dbus",
- "inference-router",
- "inference-tailnet",
- "rustix 1.1.6",
- "serde",
- "serde_json",
- "tailscale-types",
- "thiserror 2.0.21",
- "tokio",
- "zbus",
-]
-
-[[package]]
-name = "inference-core"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "account-match",
- "base-ids",
- "base-time",
- "base64 0.23.1",
- "computer-use-action",
- "computer-use-geometry",
- "computer-use-parse",
- "computer-use-session",
- "inference-core",
- "model-catalog",
- "model-types",
- "model-vision-prep",
- "proptest",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "inference-daemon"
-version = "0.1.0"
-dependencies = [
- "account-callers",
- "account-capability",
- "account-client",
- "account-client-dbus",
- "account-core",
- "account-dbus",
- "account-fake",
- "account-fake-servers",
- "account-match",
- "account-provider",
- "account-secrets",
- "account-settings",
- "account-wire",
- "base-clock",
- "base-fs",
- "base-ids",
- "base-process",
- "base-random",
- "base-testkit",
- "base-time",
- "base-url",
- "base-xdg",
- "caller-role-types",
- "clap",
- "computer-use-action",
- "computer-use-geometry",
- "dbus-kit",
- "engine-fake",
- "engine-fs",
- "engine-manifest",
- "engine-spec",
- "engine-supervisor",
- "futures-util",
- "http-core",
- "http-reqwest",
- "inference-agent-proto",
- "inference-client",
- "inference-core",
- "inference-daemon",
- "inference-dbus",
- "inference-fs",
- "inference-probe",
- "inference-router",
- "inference-settings",
- "inference-tailnet",
- "inference-turns",
- "model-catalog",
- "model-core",
- "model-http",
- "model-http-reqwest",
- "model-openai-compat",
- "model-replay",
- "model-types",
- "model-wire",
- "rustix 1.1.6",
- "serde",
- "serde_json",
- "settings-dbus",
- "settings-proto",
- "settings-types",
- "sha2 0.11.0",
- "speech-core",
- "speech-host-client",
- "subtle",
- "tailscale-io",
- "tailscale-types",
- "thiserror 2.0.21",
- "tokio",
- "toml",
- "tracing",
- "zbus",
-]
-
-[[package]]
-name = "inference-dbus"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "account-dbus",
- "account-match",
- "account-wire",
- "base-ids",
- "dbus-kit",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "zbus",
-]
-
-[[package]]
-name = "inference-fs"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "base-secret",
- "base-testkit",
- "inference-bridge",
- "inference-router",
- "model-catalog",
- "rustix 1.1.6",
-]
-
-[[package]]
-name = "inference-probe"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-provider",
- "base-ids",
- "base-url",
- "http-core",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "inference-rig"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "account-match",
- "account-rig",
- "base-ids",
- "clap",
- "inference-client",
- "inference-core",
- "serde",
- "serde_json",
- "tokio",
- "zbus",
-]
-
-[[package]]
-name = "inference-router"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "account-match",
- "base-ids",
- "base-secret",
- "base-testkit",
- "computer-use-geometry",
- "engine-fs",
- "engine-spec",
- "engine-supervisor",
- "inference-core",
- "model-catalog",
- "model-http",
- "model-openai-compat",
- "model-types",
- "model-vision-prep",
- "serde",
- "speech-core",
- "tailscale-types",
- "thiserror 2.0.21",
- "toml",
-]
-
-[[package]]
-name = "inference-settings"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "account-match",
- "base-ids",
- "base-time",
- "inference-core",
- "inference-router",
- "jiff",
- "model-extract",
- "model-types",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "toml",
-]
-
-[[package]]
-name = "inference-tailnet"
-version = "0.1.0"
-dependencies = [
- "account-fake-servers",
- "base-clock",
- "base-fs",
- "base-testkit",
- "base-time",
- "http-body-util",
- "hyper",
- "hyper-util",
- "inference-tailnet",
- "serde",
- "serde_json",
- "tailscale-io",
- "tailscale-types",
- "thiserror 2.0.21",
- "tokio",
- "toml",
-]
-
-[[package]]
-name = "inference-turns"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "account-match",
- "base-clock",
- "base-ids",
- "base-testkit",
- "base-time",
- "computer-use-action",
- "computer-use-geometry",
- "computer-use-session",
- "computer-use-vendors",
- "engine-supervisor",
- "inference-bridge",
- "inference-core",
- "inference-fs",
- "inference-router",
- "inference-settings",
- "model-core",
- "model-extract",
- "model-fake",
- "model-http",
- "model-http-reqwest",
- "model-openai-compat",
- "model-types",
- "model-vision-prep",
- "rustix 1.1.6",
- "serde_json",
- "tokio",
- "tracing",
 ]
 
 [[package]]
@@ -9863,348 +7953,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "memory-client"
-version = "0.1.0"
-dependencies = [
- "memory-core",
- "memory-dbus",
- "memory-fake",
- "memory-seal",
- "memory-service",
- "thiserror 2.0.21",
- "tokio",
-]
-
-[[package]]
-name = "memory-core"
-version = "0.1.0"
-dependencies = [
- "account-core",
- "base-ids",
- "base-time",
- "const-hex",
- "provenance",
- "serde",
- "serde_json",
- "ulid",
-]
-
-[[package]]
-name = "memory-daemon"
-version = "0.1.0"
-dependencies = [
- "account-callers",
- "account-capability",
- "account-client-dbus",
- "account-core",
- "account-dbus",
- "account-wire",
- "base-clock",
- "base-fs",
- "base-ids",
- "base-random",
- "base-testkit",
- "base-xdg",
- "caller-role-types",
- "clap",
- "dbus-kit",
- "inference-client",
- "inference-core",
- "inference-dbus",
- "landlock",
- "memory-client",
- "memory-core",
- "memory-daemon",
- "memory-dbus",
- "memory-eventlog",
- "memory-fake",
- "memory-files",
- "memory-host",
- "memory-infer",
- "memory-keyfile",
- "memory-recall",
- "memory-seal",
- "memory-service",
- "memory-settings",
- "memory-store",
- "memory-tidy",
- "memory-watch",
- "rusqlite",
- "serde",
- "serde_json",
- "settings-store",
- "settings-store-fs",
- "tar",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "zbus",
-]
-
-[[package]]
-name = "memory-dbus"
-version = "0.1.0"
-dependencies = [
- "caller-identity-core",
- "dbus-kit",
- "memory-core",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "zbus",
-]
-
-[[package]]
-name = "memory-eventlog"
-version = "0.1.0"
-dependencies = [
- "memory-core",
- "memory-eventlog",
- "memory-seal",
- "memory-store",
- "rusqlite",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "memory-fake"
-version = "0.1.0"
-dependencies = [
- "base-time",
- "jiff",
- "memory-core",
- "memory-eventlog",
- "memory-files",
- "memory-files-format",
- "memory-recall",
- "memory-seal",
- "memory-service",
- "memory-settings",
- "memory-store",
- "memory-tidy",
- "rusqlite",
- "serde_json",
- "tar",
- "tokio",
- "toml",
-]
-
-[[package]]
-name = "memory-files"
-version = "0.1.0"
-dependencies = [
- "base-fs",
- "memory-core",
- "memory-files",
- "memory-seal",
- "memory-store",
- "tempfile",
-]
-
-[[package]]
-name = "memory-files-format"
-version = "0.1.0"
-dependencies = [
- "jiff",
- "memory-core",
- "memory-files",
- "memory-store",
- "proptest",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "memory-host"
-version = "0.1.0"
-dependencies = [
- "base-fs",
- "memory-core",
- "memory-settings",
- "settings-store",
- "settings-store-fs",
- "tempfile",
-]
-
-[[package]]
-name = "memory-infer"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "account-match",
- "base-ids",
- "inference-client",
- "inference-core",
- "memory-core",
- "memory-fake",
- "memory-recall",
- "memory-store",
- "memory-tidy",
- "thiserror 2.0.21",
- "tokio",
-]
-
-[[package]]
-name = "memory-keyfile"
-version = "0.1.0"
-dependencies = [
- "base-fs",
- "const-hex",
- "memory-core",
- "memory-seal",
- "tempfile",
- "tokio",
-]
-
-[[package]]
-name = "memory-local"
-version = "0.1.0"
-dependencies = [
- "base-clock",
- "base-fs",
- "base-random",
- "base-time",
- "memory-client",
- "memory-core",
- "memory-eventlog",
- "memory-fake",
- "memory-files",
- "memory-host",
- "memory-recall",
- "memory-seal",
- "memory-service",
- "memory-settings",
- "memory-store",
- "memory-tidy",
- "rusqlite",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
-]
-
-[[package]]
-name = "memory-recall"
-version = "0.1.0"
-dependencies = [
- "memory-core",
- "memory-recall",
- "memory-store",
- "rusqlite",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
-]
-
-[[package]]
-name = "memory-seal"
-version = "0.1.0"
-dependencies = [
- "base-random",
- "blake3",
- "chacha20poly1305",
- "const-hex",
- "memory-core",
- "memory-seal",
- "oo7",
- "thiserror 2.0.21",
- "tokio",
- "zeroize",
-]
-
-[[package]]
-name = "memory-search"
-version = "0.1.0"
-dependencies = [
- "memory-core",
- "memory-store",
-]
-
-[[package]]
-name = "memory-service"
-version = "0.1.0"
-dependencies = [
- "base-random",
- "base-time",
- "blake3",
- "caller-role-types",
- "const-hex",
- "jiff",
- "memory-core",
- "memory-eventlog",
- "memory-fake",
- "memory-files-format",
- "memory-seal",
- "memory-search",
- "memory-settings",
- "memory-store",
- "memory-tidy",
- "serde",
- "serde_json",
- "tar",
- "thiserror 2.0.21",
- "tokio",
- "toml",
-]
-
-[[package]]
-name = "memory-settings"
-version = "0.1.0"
-dependencies = [
- "memory-core",
- "serde",
- "settings-store",
- "thiserror 2.0.21",
- "toml",
-]
-
-[[package]]
-name = "memory-store"
-version = "0.1.0"
-dependencies = [
- "blake3",
- "memory-core",
- "memory-fake",
- "memory-seal",
- "memory-service",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "memory-tidy"
-version = "0.1.0"
-dependencies = [
- "blake3",
- "memory-core",
- "memory-fake",
- "memory-files-format",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "toml",
-]
-
-[[package]]
-name = "memory-watch"
-version = "0.1.0"
-dependencies = [
- "base-clock",
- "base-testkit",
- "base-time",
- "blake3",
- "memory-core",
- "notify",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "micromap"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -10292,190 +8040,6 @@ dependencies = [
  "log",
  "wasi",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "model-catalog"
-version = "0.1.0"
-dependencies = [
- "base-ids",
- "computer-use-geometry",
- "model-types",
- "model-vision-prep",
- "serde",
- "serde_json",
- "speech-core",
- "thiserror 2.0.21",
- "toml",
-]
-
-[[package]]
-name = "model-core"
-version = "0.1.0"
-dependencies = [
- "base-ids",
- "base-time",
- "model-fake",
- "model-types",
- "proptest",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "model-extract"
-version = "0.1.0"
-dependencies = [
- "base-ids",
- "computer-use-geometry",
- "model-core",
- "model-types",
- "model-vision-prep",
- "serde_json",
-]
-
-[[package]]
-name = "model-fake"
-version = "0.1.0"
-dependencies = [
- "model-core",
- "model-http",
- "model-openai-compat",
- "model-types",
- "model-wire",
- "serde_json",
-]
-
-[[package]]
-name = "model-fuzz"
-version = "0.1.0"
-dependencies = [
- "libfuzzer-sys",
- "model-fake",
- "model-http",
- "model-openai-compat",
- "model-types",
- "model-wire",
- "speech-core",
- "speech-host-client",
-]
-
-[[package]]
-name = "model-genai-names"
-version = "0.1.0"
-
-[[package]]
-name = "model-http"
-version = "0.1.0"
-dependencies = [
- "base-secret",
- "http-core",
- "proptest",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
-name = "model-http-reqwest"
-version = "0.1.0"
-dependencies = [
- "base-secret",
- "base-testkit",
- "http-core",
- "http-reqwest",
- "model-http",
- "proptest",
- "rcgen",
- "rustls-pki-types",
- "tokio",
- "tokio-rustls",
-]
-
-[[package]]
-name = "model-openai-compat"
-version = "0.1.0"
-dependencies = [
- "base-ids",
- "base-testkit",
- "base64 0.23.1",
- "log",
- "model-core",
- "model-fake",
- "model-http",
- "model-http-reqwest",
- "model-replay",
- "model-types",
- "model-wire",
- "proptest",
- "serde",
- "serde_json",
- "speech-core",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "model-replay"
-version = "0.1.0"
-dependencies = [
- "base-ids",
- "blake3",
- "http-core",
- "model-core",
- "model-fake",
- "model-http",
- "model-types",
- "model-vision-prep",
- "proptest",
- "serde",
- "serde_json",
- "speech-core",
- "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
-name = "model-types"
-version = "0.1.0"
-dependencies = [
- "base-ids",
- "base64 0.23.1",
- "computer-use-geometry",
- "model-genai-names",
- "model-http",
- "model-vision-prep",
- "proptest",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "model-vision-prep"
-version = "0.1.0"
-dependencies = [
- "computer-use-geometry",
- "fast_image_resize",
- "image",
- "proptest",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "model-wire"
-version = "0.1.0"
-dependencies = [
- "base-ids",
- "http-core",
- "model-core",
- "model-http",
- "model-types",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -11374,12 +8938,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "opaque-debug"
-version = "0.3.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"
-
-[[package]]
 name = "openssl-probe"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -11841,16 +9399,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "pem"
-version = "3.0.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1d30c53c26bc5b31a98cd02d20f25a7c8567146caf63ed593a9d87b2775291be"
-dependencies = [
- "base64 0.22.1",
- "serde_core",
-]
-
-[[package]]
 name = "peniko"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -11873,7 +9421,6 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 name = "permission-core"
 version = "0.1.0"
 dependencies = [
- "account-capability",
  "account-core",
  "action-manifest",
  "action-vocab",
@@ -11884,7 +9431,6 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
- "url",
 ]
 
 [[package]]
@@ -11892,7 +9438,6 @@ name = "permission-policy"
 version = "0.1.0"
 dependencies = [
  "account-core",
- "action-core",
  "action-manifest",
  "action-vocab",
  "base-ids",
@@ -12195,17 +9740,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7e9b9cf600136f5b976fbc5727d58c26e1ecab8ee23088d44ef1c7af793550ab"
 
 [[package]]
-name = "poly1305"
-version = "0.8.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8159bd90725d2df49889a078b54f4f79e87f1f8a8444194cdca81d38f5393abf"
-dependencies = [
- "cpufeatures 0.2.17",
- "opaque-debug",
- "universal-hash",
-]
-
-[[package]]
 name = "polycool"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -12432,7 +9966,7 @@ dependencies = [
  "bit-set 0.11.1",
  "bit-vec 0.10.2",
  "bitflags 2.13.2",
- "chacha20 0.10.2",
+ "chacha20",
  "core_detect",
  "num-traits",
  "rand 0.10.3",
@@ -12617,7 +10151,7 @@ version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "65c9fb96cbc91e3478eaae79a69fcd3f1ae4ad052e471fe6732fff548984b4af"
 dependencies = [
- "chacha20 0.10.2",
+ "chacha20",
  "getrandom 0.4.3",
  "rand_core 0.10.1",
 ]
@@ -12637,9 +10171,6 @@ name = "rand_core"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ec0be4795e2f6a28069bec0b5ff3e2ac9bafc99e6a9a7dc3547996c5c816922c"
-dependencies = [
- "getrandom 0.2.17",
-]
 
 [[package]]
 name = "rand_core"
@@ -12771,19 +10302,6 @@ checksum = "22e18b0f0062d30d4230b2e85ff77fdfe4326feb054b9783a3460d8435c8ab91"
 dependencies = [
  "crossbeam-deque",
  "crossbeam-utils",
-]
-
-[[package]]
-name = "rcgen"
-version = "0.13.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "75e669e5202259b5314d1ea5397316ad400819437857b90861765f24c4cf80a2"
-dependencies = [
- "pem",
- "ring",
- "rustls-pki-types",
- "time",
- "yasna",
 ]
 
 [[package]]
@@ -12973,10 +10491,8 @@ checksum = "4b967ec6489a42067a20724f11987bb96178ea796873cbe1afd25fb93ee6f85f"
 dependencies = [
  "calloop",
  "enumflags2",
- "futures-util",
  "log",
  "rustix 1.1.6",
- "tokio",
 ]
 
 [[package]]
@@ -13013,7 +10529,7 @@ dependencies = [
  "base-ids",
  "base-time",
  "base-url",
- "base64 0.23.1",
+ "base64",
  "hex",
  "http-core",
  "http-relay",
@@ -13045,7 +10561,7 @@ dependencies = [
  "base-ids",
  "base-time",
  "base-url",
- "base64 0.23.1",
+ "base64",
  "http-core",
  "http-relay",
  "replica-http",
@@ -13062,7 +10578,7 @@ version = "0.13.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "16a1cfa75cc186dd73d5818e510e042e40927bccc9c236b061cea97e1eb08029"
 dependencies = [
- "base64 0.23.1",
+ "base64",
  "bytes",
  "futures-channel",
  "futures-core",
@@ -13664,7 +11180,7 @@ version = "3.24.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "df9adc193c780ef8f159aee8b61e2d5801aaa555e6eb0947fe45530ec506296f"
 dependencies = [
- "base64 0.23.1",
+ "base64",
  "bs58",
  "chrono",
  "hex",
@@ -13806,7 +11322,6 @@ dependencies = [
  "action-manifest",
  "action-provider",
  "action-vocab",
- "action-wire",
  "base-ids",
  "base-testkit",
  "base-time",
@@ -14107,9 +11622,7 @@ dependencies = [
  "base-testkit",
  "base-words",
  "base-xdg",
- "caller-identity-dbus",
  "clap",
- "dbus-kit",
  "dioxus",
  "keyboard-types",
  "layer-shell-hooks",
@@ -14140,7 +11653,6 @@ dependencies = [
  "shell-settings",
  "shell-ui-kit",
  "shell-verbs",
- "speech-wire",
  "thiserror 2.0.21",
  "tokio",
  "toml",
@@ -14150,7 +11662,6 @@ dependencies = [
  "ui-host-hooks",
  "ui-lint",
  "ui-settings",
- "zbus",
 ]
 
 [[package]]
@@ -14280,20 +11791,17 @@ dependencies = [
  "action-vocab",
  "base-words",
  "keymap",
- "memory-core",
  "nucleo-matcher",
  "provenance",
  "serde",
  "serde_json",
  "settings-types",
- "ui-core",
 ]
 
 [[package]]
 name = "shell-launcher-ui"
 version = "0.1.0"
 dependencies = [
- "action-core",
  "action-vocab",
  "anyview-core",
  "anyview-fs",
@@ -14305,8 +11813,6 @@ dependencies = [
  "base-testkit",
  "base-time",
  "base-xdg",
- "companion-model",
- "companion-wire",
  "dioxus",
  "dioxus-ssr",
  "image",
@@ -14316,10 +11822,7 @@ dependencies = [
  "layer-shell-host",
  "layer-shell-types",
  "md-5 0.11.0",
- "memory-core",
- "permission-core",
  "png",
- "provenance",
  "serde_json",
  "shell-host-config",
  "shell-kit",
@@ -14329,7 +11832,6 @@ dependencies = [
  "shell-settings",
  "shell-ui-kit",
  "tokio",
- "ui-behaviour",
  "ui-blitz",
  "ui-components",
  "ui-harness",
@@ -14346,7 +11848,6 @@ dependencies = [
  "action-core",
  "action-manifest",
  "action-vocab",
- "action-wire",
  "base-ids",
  "base-machine",
  "base-secret",
@@ -14355,23 +11856,16 @@ dependencies = [
  "base-url",
  "base-words",
  "base-xdg",
- "companion-model",
- "companion-wire",
- "computer-use-action",
- "computer-use-bus",
  "desktop-protocols",
  "dirs 6.0.0",
- "inference-core",
  "jiff",
  "key-remap-proto",
  "keymap",
- "memory-core",
  "permission-core",
  "provenance",
  "serde",
  "serde_json",
  "shell-launcher",
- "speech-wire",
  "thiserror 2.0.21",
  "tokio",
  "toml",
@@ -14449,20 +11943,14 @@ dependencies = [
  "base-testkit",
  "base-time",
  "base-words",
- "companion-model",
- "companion-wire",
- "computer-use-action",
- "computer-use-bus",
  "emojis",
  "fend-core",
  "file-types",
  "http-reqwest",
  "jiff",
- "memory-core",
  "mime_guess",
  "nucleo-matcher",
  "percent-encoding",
- "permission-core",
  "provenance",
  "serde_json",
  "settings-types",
@@ -14486,7 +11974,6 @@ dependencies = [
  "account-dbus",
  "account-sheet",
  "account-wire",
- "action-checkpoint",
  "action-client",
  "action-core",
  "action-dbus",
@@ -14496,6 +11983,8 @@ dependencies = [
  "action-router",
  "action-vocab",
  "action-wire",
+ "agent-acp-dbus",
+ "agent-client-protocol",
  "anyview-core",
  "anyview-platform",
  "async-trait",
@@ -14511,12 +12000,7 @@ dependencies = [
  "caller-identity-dbus",
  "caller-identity-dev",
  "caller-roles",
- "companion-model",
- "companion-wire",
  "compositor-dbus",
- "computer-use-action",
- "computer-use-bus",
- "computer-use-dbus",
  "dbus-kit",
  "ddc",
  "ddc-i2c",
@@ -14525,15 +12009,10 @@ dependencies = [
  "http-core",
  "http-reqwest",
  "image",
- "inference-client",
- "inference-core",
- "inference-tailnet",
  "jiff",
  "key-remap-proto",
  "libpulse-binding",
  "logind-zbus",
- "memory-core",
- "memory-dbus",
  "networkmanager-proxy",
  "nix 0.31.3",
  "nonstick",
@@ -14558,16 +12037,12 @@ dependencies = [
  "shell-services",
  "shell-testkit",
  "smithay-client-toolkit",
- "speech-dbus",
- "speech-wire",
  "sync-bus",
  "system-tray",
- "tailscale-types",
  "thiserror 2.0.21",
  "tokio",
  "toml",
  "tracing",
- "ui-core",
  "upower_dbus",
  "wayland-client",
  "wayland-protocols",
@@ -14583,7 +12058,6 @@ dependencies = [
  "base-testkit",
  "base-words",
  "key-remap-proto",
- "provenance",
  "serde",
  "settings-store",
  "settings-store-fs",
@@ -14615,11 +12089,7 @@ dependencies = [
 name = "shell-ui-kit"
 version = "0.1.0"
 dependencies = [
- "account-capability",
  "account-core",
- "action-core",
- "action-manifest",
- "action-vocab",
  "appearance-settings",
  "base-clock",
  "base-fs",
@@ -14627,8 +12097,6 @@ dependencies = [
  "base-time",
  "base-words",
  "base-xdg",
- "companion-wire",
- "computer-use-action",
  "dioxus",
  "dioxus-ssr",
  "image",
@@ -14637,8 +12105,6 @@ dependencies = [
  "keymap",
  "layer-shell-hooks",
  "layer-shell-types",
- "permission-core",
- "provenance",
  "resvg",
  "serde",
  "serde_json",
@@ -14903,149 +12369,6 @@ checksum = "c3d1e2c7f27f8d4cb10542a02c49005dbd6e93095799d6f3be745fae9f8fedd4"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "speech-audio"
-version = "0.1.0"
-dependencies = [
- "futures-util",
- "serde",
- "speech-audio",
- "thiserror 2.0.21",
- "tokio",
-]
-
-[[package]]
-name = "speech-core"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "model-types",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "zeroize",
-]
-
-[[package]]
-name = "speech-daemon"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "account-match",
- "action-dbus",
- "action-log",
- "action-procroot",
- "action-vocab",
- "action-wire",
- "base-clock",
- "base-testkit",
- "base-time",
- "base-xdg",
- "caller-role-types",
- "clap",
- "dbus-kit",
- "futures-util",
- "inference-client",
- "inference-core",
- "serde",
- "serde_json",
- "speech-audio",
- "speech-core",
- "speech-dbus",
- "speech-loop",
- "speech-pipewire",
- "speech-vad",
- "speech-wire",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "toml",
- "tracing",
- "zbus",
-]
-
-[[package]]
-name = "speech-dbus"
-version = "0.1.0"
-dependencies = [
- "zbus",
-]
-
-[[package]]
-name = "speech-host"
-version = "0.1.0"
-dependencies = [
- "model-types",
- "proptest",
- "serde",
- "speech-core",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "speech-host-client"
-version = "0.1.0"
-dependencies = [
- "model-types",
- "proptest",
- "serde",
- "speech-core",
- "tokio",
-]
-
-[[package]]
-name = "speech-loop"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "action-wire",
- "inference-core",
- "serde",
- "speech-core",
- "speech-wire",
-]
-
-[[package]]
-name = "speech-pipewire"
-version = "0.1.0"
-dependencies = [
- "pipewire",
- "serde",
- "serde_json",
- "speech-audio",
- "tokio",
-]
-
-[[package]]
-name = "speech-vad"
-version = "0.1.0"
-dependencies = [
- "proptest",
- "serde",
- "speech-core",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "speech-wire"
-version = "0.1.0"
-dependencies = [
- "account-capability",
- "account-core",
- "action-vocab",
- "action-wire",
- "base-ids",
- "base-time",
- "inference-core",
- "proptest",
- "serde",
- "serde_json",
- "speech-vad",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -15636,7 +12959,7 @@ dependencies = [
  "base-time",
  "base-url",
  "base-xdg",
- "base64 0.23.1",
+ "base64",
  "caller-role-types",
  "clap",
  "dbus-kit",
@@ -15733,7 +13056,7 @@ dependencies = [
  "account-fake-servers",
  "account-provider",
  "base-url",
- "base64 0.23.1",
+ "base64",
  "quickxorhash",
  "serde_json",
  "tokio",
@@ -15783,7 +13106,7 @@ dependencies = [
  "base-testkit",
  "base-time",
  "base-url",
- "base64 0.23.1",
+ "base64",
  "caller-role-types",
  "hex",
  "http-core",
@@ -16704,7 +14027,6 @@ dependencies = [
  "thiserror 2.0.21",
  "toml",
  "ui-core",
- "ui-intents",
  "ui-lint",
  "ui-motion",
  "ui-style",
@@ -16878,14 +14200,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ui-intents"
-version = "0.1.0"
-dependencies = [
- "base-words",
- "ui-core",
-]
-
-[[package]]
 name = "ui-lint"
 version = "0.1.0"
 dependencies = [
@@ -16986,15 +14300,6 @@ name = "uinput-ioctl"
 version = "0.1.0"
 dependencies = [
  "rustix 1.1.6",
-]
-
-[[package]]
-name = "ulid"
-version = "3.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "947dde63b6d514cc5e044edad4e0ca7261afd1099d16c83d942cb2b2f348689c"
-dependencies = [
- "web-time",
 ]
 
 [[package]]
@@ -17107,16 +14412,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "74c1aa4511c38276c548406f0b1f5f8b793f000cfb51e18f278a102abd057e81"
 
 [[package]]
-name = "universal-hash"
-version = "0.5.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fc1de2c688dc15305988b563c3854064043356019f97a4b46276fe734c4f07ea"
-dependencies = [
- "crypto-common 0.1.7",
- "subtle",
-]
-
-[[package]]
 name = "untrusted"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -17227,7 +14522,7 @@ version = "0.50.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bdb896f04730b97805bbc3191fc57e4bf03face0f14577dd42e783c4d8c98802"
 dependencies = [
- "base64 0.23.1",
+ "base64",
  "data-url",
  "flate2",
  "fontdb",
@@ -19140,15 +16435,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "yasna"
-version = "0.5.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e17bb3549cc1321ae1296b9cdc2698e2b6cb1992adfa19a8c72e5b7a738f44cd"
-dependencies = [
- "time",
-]
-
-[[package]]
 name = "yeslogic-fontconfig-sys"
 version = "6.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -19219,30 +16505,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "zbus-lockstep"
-version = "0.5.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6998de05217a084b7578728a9443d04ea4cd80f2a0839b8d78770b76ccd45863"
-dependencies = [
- "zbus_xml",
- "zvariant",
-]
-
-[[package]]
-name = "zbus-lockstep-macros"
-version = "0.5.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "10da05367f3a7b7553c8cdf8fa91aee6b64afebe32b51c95177957efc47ca3a0"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
- "zbus-lockstep",
- "zbus_xml",
- "zvariant",
-]
-
-[[package]]
 name = "zbus_macros"
 version = "5.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -19265,18 +16527,6 @@ checksum = "d8bf88b4a3ff53e883001e0e0115b297a9d53c31b9c1edd2bfdd853e3428624e"
 dependencies = [
  "serde",
  "winnow",
- "zvariant",
-]
-
-[[package]]
-name = "zbus_xml"
-version = "5.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d1586c021a01ca0a9216dcd874e546382e156a5cbab5fab6cb5f10087e22682a"
-dependencies = [
- "serde",
- "winnow",
- "zbus_names",
  "zvariant",
 ]
 
@@ -19391,7 +16641,7 @@ version = "9.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3476fd497ac8af5b1ec7b51acab7bef380f7e8dd8e0487595bafd839417a302"
 dependencies = [
- "constant_time_eq 0.6.1",
+ "constant_time_eq",
  "crc32fast",
  "flate2",
  "getrandom 0.4.3",

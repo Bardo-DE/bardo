@@ -57,7 +57,6 @@ recommended upower        unit:upower.service
 recommended power-profiles unit:power-profiles-daemon.service file:/usr/share/dbus-1/system-services/org.freedesktop.UPower.PowerProfiles.service
 recommended accounts-service unit:accounts-daemon.service
 recommended ddcutil       cmd:ddcutil
-recommended at-spi        file:/usr/libexec/at-spi-bus-launcher /usr/libexec/at-spi2-core/at-spi-bus-launcher /usr/lib/at-spi-bus-launcher /usr/lib/at-spi2-core/at-spi-bus-launcher
 recommended input-method  cmd:fcitx5 cmd:ibus-daemon
 recommended packagekit    unit:packagekit.service
 recommended cjk-fonts     lang:ja
@@ -129,7 +128,6 @@ packages_fedora() {
     power-profiles) echo power-profiles-daemon ;;
     accounts-service) echo accountsservice ;;
     ddcutil) echo ddcutil ;;
-    at-spi) echo at-spi2-core ;;
     input-method) echo ibus ;;
     packagekit) echo PackageKit ;;
     cjk-fonts) echo google-noto-sans-cjk-fonts ;;
@@ -195,7 +193,6 @@ packages_debian() {
     power-profiles) echo power-profiles-daemon ;;
     accounts-service) echo accountsservice ;;
     ddcutil) echo ddcutil ;;
-    at-spi) echo at-spi2-core ;;
     input-method) echo ibus ;;
     packagekit) echo packagekit ;;
     cjk-fonts) echo fonts-noto-cjk ;;
@@ -261,7 +258,6 @@ packages_arch() {
     power-profiles) echo power-profiles-daemon ;;
     accounts-service) echo accountsservice ;;
     ddcutil) echo ddcutil ;;
-    at-spi) echo at-spi2-core ;;
     input-method) echo ibus ;;
     packagekit) echo packagekit ;;
     cjk-fonts) echo noto-fonts-cjk ;;

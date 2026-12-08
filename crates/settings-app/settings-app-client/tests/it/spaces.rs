@@ -24,7 +24,7 @@ async fn a_removed_space_is_asked_of_the_registry_and_leaves_the_list() {
 
     let asked = link.removals();
     assert_eq!(asked.len(), 1);
-    assert_eq!(asked[0].0, work.id);
+    assert_eq!(asked[0], work.id);
     let SpacesState::Ready(ready) = spaces.live().state() else {
         panic!("the list is there");
     };

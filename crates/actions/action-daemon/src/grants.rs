@@ -1,6 +1,5 @@
 //! The person's standing consent for actions, in a file under the user's data directory.
 
-use crate::defaults::{default_grants_file, read_defaults};
 use crate::policies::{PolicyDirs, load_policies};
 use action_router::GrantStore;
 use action_store::{
@@ -24,8 +23,6 @@ pub struct FileGrants {
     /// One writer at a time: a grant recorded while another is being written is added to the
     /// file the first left, not to the one it read before. Clones share it.
     writing: WriteLock,
-    /// The shipped defaults files, read-only, layered under what the person's file holds.
-    defaults: Vec<PathBuf>,
     /// Where the rules files are: the person's directory. None writes no rules.
     rules: Option<PolicyDirs>,
 }
@@ -37,7 +34,6 @@ impl FileGrants {
         Self {
             path,
             writing: WriteLock::new(),
-            defaults: Vec::new(),
             rules: None,
         }
     }
@@ -48,17 +44,6 @@ impl FileGrants {
     pub fn with_rules(self, dirs: PolicyDirs) -> Self {
         Self {
             rules: Some(dirs),
-            ..self
-        }
-    }
-
-    /// The same store with the shipped defaults of each data directory under it
-    /// (`bardo/intents/default-grants.json`): the person's own entries, a denial included,
-    /// always win over a default.
-    #[must_use]
-    pub fn with_defaults(self, data_dirs: &[PathBuf]) -> Self {
-        Self {
-            defaults: data_dirs.iter().map(|d| default_grants_file(d)).collect(),
             ..self
         }
     }
@@ -196,7 +181,7 @@ fn ask_about_everything() -> Limit {
         from: Effect::Read,
         level: LimitLevel::AlwaysAsk,
     };
-    Limit::new(key, LimitMaker::Person, None, UnixSeconds(0))
+    Limit::new(key, LimitMaker::Person, UnixSeconds(0))
 }
 
 /// What a store does with a fault: the person is asked again (no grants held), and the line says
@@ -207,13 +192,7 @@ fn logged<T>(done: Result<T, GrantFileError>) -> Option<T> {
 
 impl GrantStore for FileGrants {
     fn grants(&self) -> Vec<ActionGrant> {
-        let mut all: Vec<ActionGrant> = self
-            .defaults
-            .iter()
-            .flat_map(|f| read_defaults(f))
-            .collect();
-        all.extend(logged(self.kept()).unwrap_or_default());
-        all
+        logged(self.kept()).unwrap_or_default()
     }
 
     fn record(&self, grant: ActionGrant) {

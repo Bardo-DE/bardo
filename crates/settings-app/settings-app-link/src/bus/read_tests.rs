@@ -6,7 +6,6 @@ use settings_types::schema::{
     AgentSetting, Exposure, Help, KeyKind, KeyPath, KeySpec, Label, Page, Section, WordLabels,
 };
 use std::cell::Cell;
-use std::collections::BTreeMap;
 
 fn row(name: &str) -> KeySpec {
     KeySpec {

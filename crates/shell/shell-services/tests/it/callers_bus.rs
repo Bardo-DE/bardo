@@ -3,7 +3,7 @@
 //! caller must also own the name of the service whose role it holds:
 //!
 //! - `org.bardo.Shell1` (the picker, the colour, `AskPermission`): the portal backend;
-//! - `org.bardo.AccountsSheet1`: accountd, inferd or syncd, each as the owner of its own name;
+//! - `org.bardo.AccountsSheet1`: accountd or syncd, each as the owner of its own name;
 //! - `org.bardo.Confirm1`: actiond.
 //!
 //! Every case names what the owner of the service's name is to the shell, who calls (the owner
@@ -181,19 +181,11 @@ async fn a_stand_in_named_in_the_persons_rows_is_let_in_only_as_its_own_role() {
 async fn only_an_account_service_that_owns_its_own_name_drives_the_accounts_sheet() {
     use Verdict::{LetIn, Refused};
     const ACCOUNTS: &str = "org.bardo.Accounts1";
-    const INFERENCE: &str = "org.bardo.Inference1";
     const SYNC: &str = "org.bardo.Sync1";
     let accounts = Who::Service(Role::Accounts);
     // `(case, the name under test, what its owner is, who calls, what the shell does)`.
-    let cases: [(&str, &str, Who, Caller, Verdict); 9] = [
+    let cases: [(&str, &str, Who, Caller, Verdict); 8] = [
         ("accountd", ACCOUNTS, accounts, Caller::Owner, LetIn),
-        (
-            "inferd",
-            INFERENCE,
-            Who::Service(Role::Inference),
-            Caller::Owner,
-            LetIn,
-        ),
         (
             "syncd",
             SYNC,
@@ -223,8 +215,8 @@ async fn only_an_account_service_that_owns_its_own_name_drives_the_accounts_shee
             Refused,
         ),
         (
-            "another service of the desktop that took inferd's name",
-            INFERENCE,
+            "another service of the desktop that took syncd's name",
+            SYNC,
             Who::Service(Role::Router),
             Caller::Owner,
             Refused,

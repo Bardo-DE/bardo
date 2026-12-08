@@ -44,14 +44,6 @@ impl<T> Claim<T> {
     }
 }
 
-impl<T> Claim<T> {
-    /// The unique name that owns this claim's well-known name, when its program holds the role:
-    /// who an address by that name reaches. A name nobody owns, or a squatter, is refused.
-    pub(crate) async fn owner(&self, peers: &Peers) -> Result<OwnedUniqueName, NotHeldError> {
-        peers.owner_of(self.name, &self.requirements()).await
-    }
-}
-
 /// The caller of `header`, when it holds the role of one of `claims` and owns that claim's name;
 /// anyone else is refused (`AccessDenied`) and the refusal is logged. Returns the caller's unique
 /// name, which is the only address an answer goes to, and the passing claim's tag.

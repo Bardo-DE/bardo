@@ -8,13 +8,13 @@
 #                   output, cacheable) and components.d/<name>.txt ("name rev" lines for pack.sh; the rev is
 #                   the tree's commit)
 #   --tree DIR      the bardo tree (default $BARDO_TREE, else the parent of packaging/)
-#   --only NAMES    just these (compositor shell session accounts inference sync models memory actions computer-use settings portal input-broker key-remap mouse-gestures files updater satellite); the
+#   --only NAMES    just these (compositor shell session accounts sync actions settings portal input-broker key-remap mouse-gestures files updater satellite); the
 #                   CI builds the heavy ones in separate jobs and merges the stage/ trees
 #
 # Everything is one cargo workspace: each component is built with `cargo build --release --locked -p ...` at the
 # tree's root into one target directory ($CARGO_TARGET_ROOT, else OUT/target), and installed with the prefix
 # /opt/bardo/current under the destdir OUT/stage, through the component's own installer where it can stage
-# (accounts, inference, sync, models, memory, actions, computer-use, settings, files, and the session in install/). The others (compositor, shell, portal, input-broker,
+# (accounts, sync, actions, settings, files, and the session in install/). The others (compositor, shell, portal, input-broker,
 # key-remap, mouse-gestures, updater) have an installer that cannot stage without sudo or writes $HOME; their staging below is marked
 # INTERIM and listed in FINDINGS.md with what each installer must learn. The tree's own commit is the version of every
 # component: there are no pins to check. anyview and mailo are separate repositories that pin this tree; they
@@ -28,7 +28,7 @@ ROOT="$(cd "$HERE/.." && pwd)"
 P=/opt/bardo/current
 # shellcheck source=../install/cargo.sh
 source "$ROOT/install/cargo.sh"
-ALL=(compositor shell session accounts inference sync models memory actions computer-use settings portal input-broker key-remap mouse-gestures files updater satellite)
+ALL=(compositor shell session accounts sync actions settings portal input-broker key-remap mouse-gestures files updater satellite)
 # xwayland-satellite (MPL-2.0; a separate program bardo-compositor starts for X11 apps), built from its own public repository at
 # one commit, locked. Ubuntu 24.04 does not package it. Bump both lines together: SATELLITE_REV is the commit the tag
 # names (`git ls-remote $SATELLITE_URL 'refs/tags/v0.8.3^{}'`), because a tag can be moved and a commit cannot.
@@ -77,12 +77,8 @@ repo_dir() {
     compositor) folder=compositor ;;
     shell) folder=shell ;;
     accounts) folder=accounts ;;
-    inference) folder=inference ;;
     sync) folder=sync ;;
-    models) folder=models ;;
-    memory) folder=memory ;;
     actions) folder=actions ;;
-    computer-use) folder=computer-use ;;
     settings) folder=settings-app ;;
     portal) folder=portal ;;
     input-broker) folder=input/input-broker ;;
@@ -199,14 +195,6 @@ build_accounts() {
     ./scripts/install.sh --no-build --prefix "$P" --destdir "$stage" --sysconfdir "$P/system/etc")
 }
 
-build_inference() {
-  local d; d=$(repo_dir inference)
-  cargo_in -p inference-daemon
-  # Same as the accounts': system/etc/bardo/inferd-callers.toml, a system file bardo-updater-apply places at /etc/bardo/.
-  (cd "$d" && CARGO_TARGET_DIR="${CARGO_TARGET_ROOT:-$out/target}" \
-    ./scripts/install.sh --no-build --prefix "$P" --destdir "$stage" --sysconfdir "$P/system/etc")
-}
-
 build_sync() {
   local d; d=$(repo_dir sync)
   cargo_in -p sync-daemon -p drive-mount-daemon
@@ -216,39 +204,11 @@ build_sync() {
     ./scripts/install.sh --no-build --prefix "$P" --destdir "$stage")
 }
 
-build_models() {
-  local d; d=$(repo_dir models)
-  # The installer copies the model catalogue to share/bardo/models/catalog, an exported folder (pack.sh links it under
-  # /usr/share/bardo), and the engine installer's helper (bardo-engine-helper) to libexec/bardo; both were built above.
-  cargo_in -p engine-install
-  (cd "$d" && CARGO_TARGET_DIR="${CARGO_TARGET_ROOT:-$out/target}" ./scripts/install.sh --no-build --prefix "$P" --destdir "$stage" --sysconfdir "$P/system/etc")
-}
-
-build_memory() {
-  local d; d=$(repo_dir memory)
-  cargo_in -p memory-daemon
-  # The caller table
-  # lands at system/etc/bardo/memoryd-callers.toml, a system file bardo-updater-apply places at /etc/bardo. The unit and the
-  # activation file name the prefix's libexec. Built above, so the installer only installs (--bin-dir).
-  (cd "$d" && ./scripts/install.sh --bin-dir "$(tdir)" --prefix "$P" --destdir "$stage" --sysconfdir "$P/system/etc")
-}
-
 build_actions() {
   local d; d=$(repo_dir actions)
   cargo_in -p action-daemon -p action-mcp -p action-cli -p agent-acp-bin
   # The caller tables land at system/etc/bardo/*-callers.toml
-  # and the default settings at system/etc/xdg/bardo/, both system files bardo-updater places. Not built with --with-voice (the voice daemon needs the sound and clang development packages).
-  (cd "$d" && ./scripts/install.sh --bin-dir "$(tdir)" --prefix "$P" --destdir "$stage" --sysconfdir "$P/system/etc")
-}
-
-build_computer-use() {
-  local d; d=$(repo_dir computer-use)
-  cargo_in -p computer-use-daemon
-  # The daemon lands in libexec/bardo, the unit (with its
-  # protections) in lib/systemd/user, the activation files in share/dbus-1/services and the Settings schema in
-  # share/bardo/settings, all exported folders; the interface XML in share/dbus-1/interfaces stays in the bundle
-  # unlinked (nothing reads it at run time). The caller table lands at system/etc/bardo/computer-use-callers.toml, a system file
-  # bardo-updater places at /etc/bardo. Its dependencies build sqlite with a vendored openssl, which needs perl and make (deps.sh has them).
+  # and the default settings at system/etc/xdg/bardo/, both system files bardo-updater places.
   (cd "$d" && ./scripts/install.sh --bin-dir "$(tdir)" --prefix "$P" --destdir "$stage" --sysconfdir "$P/system/etc")
 }
 

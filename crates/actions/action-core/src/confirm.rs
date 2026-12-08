@@ -9,7 +9,7 @@ use base_ids::Count;
 use permission_core::AlwaysOffer;
 use permission_core::AskReason;
 use permission_core::LimitNote;
-use provenance::{Actor, ClientName, ConfirmReceipt, Effect, SessionId, Source, SpaceId};
+use provenance::{Actor, ConfirmReceipt, Effect, Source, SpaceId};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -121,18 +121,6 @@ pub enum Anchor {
     Centre,
 }
 
-/// Where a sheet for a call in an editor's session goes.
-///
-/// That is the app behind the editor's connection, as the router saw it (never a name the editor
-/// wrote about itself), and the session, so the editor's process shows the sheet in the right one.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct EditorRoute {
-    /// The editor's app.
-    pub client: ClientName,
-    /// The session whose call asks.
-    pub session: SessionId,
-}
-
 /// Whether the sheet offers "never" beside its other answers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -198,12 +186,6 @@ pub struct ConfirmRequest {
     pub anchor: Anchor,
     /// How long it stays (the setting `agent.confirm.expiry_s`, proposed 120).
     pub expires: Seconds,
-    /// The editor the person is speaking through, when the sheet is for a call in a session whose
-    /// latest turn came from an editor. The
-    /// confirmer hands such a sheet to that app's process rather than to the desktop. Sheets
-    /// from before it existed read as none.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub editor: Option<EditorRoute>,
 }
 
 /// What every sheet must say.
@@ -284,14 +266,7 @@ impl ConfirmRequest {
             gesture,
             anchor,
             expires,
-            editor: None,
         }
-    }
-
-    /// The same request for a call in a session an editor drives.
-    #[must_use]
-    pub fn for_editor(self, editor: Option<EditorRoute>) -> Self {
-        ConfirmRequest { editor, ..self }
     }
 
     /// The same request with these limits.

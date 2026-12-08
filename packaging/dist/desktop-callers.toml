@@ -73,18 +73,6 @@ exe  = [
 ]
 role = "compositor"
 
-# The agent tier.
-[[peer]]
-app  = "org.bardo.Agent"
-unit = "bardo-computer-use.service"
-exe  = [
-  "/opt/bardo/releases/*/libexec/bardo/bardo-computer-use",
-  "/opt/bardo/current/libexec/bardo/bardo-computer-use",
-  "/usr/local/libexec/bardo/bardo-computer-use",
-  "/usr/libexec/bardo/bardo-computer-use",
-]
-role = "agent_tier"
-
 # The Settings app, as the update service sees it. Started by D-Bus activation as org.bardo.Settings.service...
 [[peer]]
 app  = "org.bardo.Settings"
@@ -168,18 +156,6 @@ exe  = [
 ]
 role = "accounts"
 
-# The model-access service.
-[[peer]]
-app  = "org.bardo.Inference"
-unit = "bardo-inferd.service"
-exe  = [
-  "/opt/bardo/releases/*/libexec/bardo/bardo-inferd",
-  "/opt/bardo/current/libexec/bardo/bardo-inferd",
-  "/usr/local/libexec/bardo/bardo-inferd",
-  "/usr/libexec/bardo/bardo-inferd",
-]
-role = "inference"
-
 # The sync service.
 [[peer]]
 app  = "org.bardo.Sync"
@@ -203,18 +179,6 @@ exe  = [
   "/usr/libexec/bardo/bardo-actiond",
 ]
 role = "router"
-
-# The memory service.
-[[peer]]
-app  = "org.bardo.Memory"
-unit = "bardo-memoryd.service"
-exe  = [
-  "/opt/bardo/releases/*/libexec/bardo/bardo-memoryd",
-  "/opt/bardo/current/libexec/bardo/bardo-memoryd",
-  "/usr/local/libexec/bardo/bardo-memoryd",
-  "/usr/libexec/bardo/bardo-memoryd",
-]
-role = "memory"
 
 # May create security contexts for the sandboxes it starts. A program: no unit.
 [[peer]]

@@ -18,5 +18,5 @@ pub(crate) use open::{Manager, user_manager};
 pub use open::{open_argv, reveal_folder};
 pub(crate) use reach::Reach;
 pub(crate) use run::run;
-pub(crate) use terminal::{TerminalCommand, TerminalSearch, open_in_terminal};
+pub(crate) use terminal::TerminalSearch;
 pub use uri::file_uri;

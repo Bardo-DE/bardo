@@ -1,10 +1,10 @@
-//! Who may drive the sheet: the account services. accountd holds the identities, inferd the AI
-//! keys and permits, syncd its own sign-in; each asks for the same sheets with the same words.
+//! Who may drive the sheet: the account services. accountd holds the identities, syncd its own
+//! sign-in; each asks for the same sheets with the same words.
 //! A caller is let in when the system shows it to be the service whose well-known name it owns
 //! (`crate::callers`): a program that merely claimed an unowned name is a stranger.
 
 use account_wire::names::ACCOUNTS_BUS;
-use account_wire::roles::{ACCOUNTS, INFERENCE};
+use account_wire::roles::ACCOUNTS;
 use sync_bus::roles::SYNC;
 use zbus::fdo;
 use zbus::message::Header;
@@ -17,21 +17,18 @@ use crate::callers::{Claim, Peers, admit};
 pub(crate) enum Host {
     /// accountd: identities.
     Accounts,
-    /// inferd: AI keys, the AI permit sheet and the agent key sheet.
-    Inference,
     /// syncd: its own sign-in.
     Sync,
 }
 
 impl Host {
     /// Every service that may ask.
-    pub(crate) const ALL: [Host; 3] = [Host::Accounts, Host::Inference, Host::Sync];
+    pub(crate) const ALL: [Host; 2] = [Host::Accounts, Host::Sync];
 
     /// The service's well-known bus name.
     pub(crate) const fn bus(self) -> &'static str {
         match self {
             Host::Accounts => ACCOUNTS_BUS,
-            Host::Inference => "org.bardo.Inference1",
             Host::Sync => "org.bardo.Sync1",
         }
     }
@@ -40,7 +37,6 @@ impl Host {
     fn claim(self) -> Claim<Host> {
         let role = match self {
             Host::Accounts => ACCOUNTS,
-            Host::Inference => INFERENCE,
             Host::Sync => SYNC,
         };
         Claim {

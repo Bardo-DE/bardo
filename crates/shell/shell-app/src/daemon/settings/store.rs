@@ -10,8 +10,6 @@
 use std::path::Path;
 
 use settings_store::{Loaded, SettingsDoc};
-#[cfg(test)]
-use settings_store_fs::SettingsError;
 use settings_store_fs::{ConfigRoot, Store};
 use settings_types::AppName;
 use shell_settings::{APP, ShellFile};
@@ -49,19 +47,4 @@ pub fn load(store: &Store) -> ShellFile {
     let loaded = store.load::<ShellFile>();
     report_shell(&loaded);
     loaded.value
-}
-
-/// Write all of `file`: a fixture for a test that wants a file to patch. The daemon never saves
-/// the whole file; it patches (`patch`).
-#[cfg(test)]
-pub fn save(store: &Store, file: &ShellFile) -> Result<(), SettingsError> {
-    let saved = store.save(file)?;
-    if let Some(kept) = saved.kept_at {
-        eprintln!(
-            "bardo-shell: {}: could not be read, kept at {}",
-            ShellFile::FILE.0,
-            kept.display()
-        );
-    }
-    Ok(())
 }

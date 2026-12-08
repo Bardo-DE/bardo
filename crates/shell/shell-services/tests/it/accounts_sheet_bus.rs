@@ -504,7 +504,6 @@ async fn each_account_service_is_served_and_its_sheets_go_when_it_leaves() {
     serving(&mut shell).await;
     let owners = [
         ("org.bardo.Accounts1", "accounts-0", Role::Accounts),
-        ("org.bardo.Inference1", "inference-0", Role::Inference),
         ("org.bardo.Sync1", "sync-0", Role::Sync),
     ];
     let mut held = Vec::new();
@@ -519,7 +518,7 @@ async fn each_account_service_is_served_and_its_sheets_go_when_it_leaves() {
     }
     assert!(
         wait_for(&mut shell.sheet.state, |s: &AccountsSheets| s.open.len()
-            == 3)
+            == 2)
         .await,
         "not every service's sheet was drawn"
     );
@@ -527,8 +526,8 @@ async fn each_account_service_is_served_and_its_sheets_go_when_it_leaves() {
     drop(held.remove(1));
     assert!(
         wait_for(&mut shell.sheet.state, |s: &AccountsSheets| s.open.len()
-            == 2)
+            == 1)
         .await,
-        "inferd's sheet outlived it"
+        "syncd's sheet outlived it"
     );
 }

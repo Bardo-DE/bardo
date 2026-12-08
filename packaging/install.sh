@@ -8,19 +8,19 @@
 #   --dry-run      print the plan (what runs, in which order, what is left to you), run nothing, build nothing
 #   --prefix DIR   where the software goes (default $PREFIX, else /usr/local)
 #   --destdir DIR  a staging root put in front of every path (default $DESTDIR, else none)
-#   --sysconfdir   where the accounts' and inference caller tables go (default $SYSCONFDIR, else /etc); memory, actions and computer-use always use /etc/bardo; models writes nothing there
+#   --sysconfdir   where the accounts' caller table goes (default $SYSCONFDIR, else /etc); actions always uses /etc/bardo
 #   --tree DIR     the bardo tree (default $BARDO_TREE, else the parent of packaging/)
 #   --no-build     do not build: install the programs already in the build folder's release folder ($CARGO_TARGET_DIR, else
 #                  ~/.cache/bardo/install-build, kept between installs)
 #   --check        change nothing: look for what the desktop needs on this machine (Fedora, Ubuntu/Debian, Arch;
 #                  the family comes from /etc/os-release) and print the exact dnf, apt or pacman line for what
 #                  is missing; exit 1 when something needed is missing. --runtime-only leaves out the build tools
-#   --only NAMES   just these components (comma separated: callers, accounts, inference, sync, models, memory, actions, computer-use, settings, compositor, shell,
+#   --only NAMES   just these components (comma separated: callers, accounts, sync, actions, settings, compositor, shell,
 #                  portal, input-broker, key-remap, files, mouse-gestures, session, fonts)
 #
-# Order: callers (the list of the desktop's own programs, /etc/bardo/desktop-callers.toml, this repo's dist/), accounts (the account daemon bardo-accountd and the caller table), inference (bardo-inferd, the AI broker, and its caller table), sync (the sync daemon bardo-syncd and the helper that shows drives in ~/Cloud, with their units), models (the model catalogue bardo-inferd reads), memory (the memory daemon and its caller table),
-# actions (the action router, the companion, the reader and the tool server, with their caller tables; they read
-# the accounts), computer-use (the computer-use daemon bardo-computer-use, for apps that are not ours, and its caller table), settings (Settings), compositor (the compositor and
+# Order: callers (the list of the desktop's own programs, /etc/bardo/desktop-callers.toml, this repo's dist/), accounts (the account daemon bardo-accountd and the caller table), sync (the sync daemon bardo-syncd and the helper that shows drives in ~/Cloud, with their units),
+# actions (the action router, the tool server and the agent host, with their caller tables; they read
+# the accounts), settings (Settings), compositor (the compositor and
 # its user unit), shell (the shell), portal (the portal backend: screen sharing, screenshots; its
 # scripts/install.sh places it), input-broker (the input service that makes virtual keyboards and pads, from install/system.sh), key-remap (the
 # keyboard map, also from install/system.sh), files (the file manager), mouse-gestures (the touchpad service, also from install/system.sh), and last the session itself (this repo's
@@ -62,14 +62,12 @@
 #     input-broker and key-remap are started as root, and mouse-gestures is believed by the input service for being a root-owned file, so their
 #     programs go only where root alone can replace them: when --prefix has a folder the person owns or can write (~/.local), these
 #     three go under /usr/local instead and the plan says so; install/system.sh refuses such a prefix on its own (re-audit NEW-ROOT-1)
-#   - models: the catalogue goes under the prefix; its installer asks for sudo, doas or pkexec itself for a system
-#     prefix, so outside a --destdir it is left to you, run as yourself
 #   - files: the binary, the desktop entry, the two bus services (its own and the desktop's file-manager name) and the intents
 #     under the prefix; its installer refuses to run as root and asks for sudo itself for a place you do not own, so outside a
 #     --destdir it is left to you, run as yourself (never under sudo)
-#   - memory, actions, computer-use: their caller tables go to /etc/bardo (always replaced) and the actions' default settings to
-#     /etc/xdg/bardo. Their installers refuse to run as root and ask for sudo, doas or pkexec themselves for
-#     just those steps, so outside a --destdir they are left to you, run as yourself (never under sudo)
+#   - actions: its caller tables go to /etc/bardo (always replaced) and its default settings to
+#     /etc/xdg/bardo. Its installer refuses to run as root and asks for sudo, doas or pkexec itself for
+#     just those steps, so outside a --destdir it is left to you, run as yourself (never under sudo)
 # Exit: 0 done (or the plan printed), 1 a component failed, 2 bad usage or a missing component.
 set -euo pipefail
 
@@ -86,7 +84,7 @@ source "$HERE/install/rootheld.sh"
 source "$HERE/install/check.sh"
 # shellcheck source=install/fonts.sh
 source "$HERE/install/fonts.sh"
-ORDER=(callers accounts inference sync models memory actions computer-use settings compositor shell portal input-broker key-remap files mouse-gestures session)
+ORDER=(callers accounts sync actions settings compositor shell portal input-broker key-remap files mouse-gestures session)
 
 prefix=${PREFIX:-/usr/local}
 destdir=${DESTDIR:-}
@@ -178,13 +176,6 @@ describe() {
       envs=("CARGO_TARGET_DIR=$target_dir")
       [ -z "$destdir" ] || args+=(--destdir "$destdir")
       writes=("$destdir$prefix" "$destdir$sysconfdir") ;;
-    inference)
-      # bardo-inferd, the AI broker, its unit and its caller table (/etc/bardo/inferd-callers.toml). Same shape as the accounts'.
-      script=scripts/install.sh
-      args=(--prefix "$prefix" --sysconfdir "$sysconfdir" --no-build)
-      envs=("CARGO_TARGET_DIR=$target_dir")
-      [ -z "$destdir" ] || args+=(--destdir "$destdir")
-      writes=("$destdir$prefix" "$destdir$sysconfdir") ;;
     sync)
       # bardo-syncd, the helper that shows drives in ~/Cloud (bardo-drive-mount) and its socket, their units and org.bardo.Sync1's activation
       # file. Its installer has no --sysconfdir: it writes nothing under /etc (the sync service's caller row is in the accounts' table).
@@ -193,41 +184,14 @@ describe() {
       envs=("CARGO_TARGET_DIR=$target_dir")
       [ -z "$destdir" ] || args+=(--destdir "$destdir")
       writes=("$destdir$prefix") ;;
-    models)
-      # The model catalogue (<prefix>/share/bardo/models/catalog), which bardo-inferd reads from the first XDG_DATA_DIRS entry that has it.
-      # Nothing to build. Its installer takes --sysconfdir but writes nothing under it for the catalogue.
-      script=scripts/install.sh
-      args=(--prefix "$prefix" --sysconfdir "$sysconfdir" --no-build)
-      envs=("CARGO_TARGET_DIR=$target_dir")
-      [ -z "$destdir" ] || args+=(--destdir "$destdir")
-      writes=("$destdir$prefix")
-      [ -n "$destdir" ] || yourself="its installer asks for sudo, doas or pkexec itself for a system prefix; run it as yourself" ;;
-    memory)
-      # bardo-memoryd and /etc/bardo/memoryd-callers.toml. The installer has no --sysconfdir: /etc/bardo is fixed.
-      script=scripts/install.sh
-      args=(--prefix "$prefix" --no-build)
-      envs=("CARGO_TARGET_DIR=$target_dir")
-      [ -z "$destdir" ] || args+=(--destdir "$destdir")
-      writes=("$destdir$prefix" "$destdir/etc/bardo")
-      [ -n "$destdir" ] || yourself="its caller table goes to /etc/bardo; its installer asks for sudo itself and must not be run as root" ;;
     actions)
-      # the daemons, bardo-do and /etc/bardo/*-callers.toml (fixed, like memory's), defaults in /etc/xdg/bardo.
+      # the daemons, bardo-do and /etc/bardo/*-callers.toml (fixed), defaults in /etc/xdg/bardo.
       script=scripts/install.sh
       args=(--prefix "$prefix" --no-build)
       envs=("CARGO_TARGET_DIR=$target_dir")
       [ -z "$destdir" ] || args+=(--destdir "$destdir")
       writes=("$destdir$prefix" "$destdir/etc/bardo" "$destdir/etc/xdg/bardo")
       [ -n "$destdir" ] || yourself="its caller tables go to /etc/bardo; its installer asks for sudo itself and must not be run as root" ;;
-    computer-use)
-      # bardo-computer-use (<prefix>/libexec/bardo), its unit, the D-Bus activation files, the Settings schema and
-      # /etc/bardo/computer-use-callers.toml (fixed, like memory's: bardo-computer-use reads that path only). Needs at-spi2-core at run time
-      # (its installer prints a note when that is missing).
-      script=scripts/install.sh
-      args=(--prefix "$prefix" --no-build)
-      envs=("CARGO_TARGET_DIR=$target_dir")
-      [ -z "$destdir" ] || args+=(--destdir "$destdir")
-      writes=("$destdir$prefix" "$destdir/etc/bardo")
-      [ -n "$destdir" ] || yourself="its caller table goes to /etc/bardo; its installer asks for sudo itself and must not be run as root" ;;
     settings)
       script=scripts/install.sh
       envs=("PREFIX=$prefix" "DESTDIR=$destdir" "BARDO_SETTINGS_BIN=$target_dir/release/bardo-settings")
@@ -415,7 +379,7 @@ if [ "$fonts_wanted" = 1 ]; then
   fi
 fi
 # A prefix other than /usr and /usr/local is on no search path the session has: the D-Bus service files and the data
-# the accounts, models and the rest ship are read from XDG_DATA_DIRS, and systemd's user manager reads units from
+# the accounts and the rest ship are read from XDG_DATA_DIRS, and systemd's user manager reads units from
 # /usr/lib, /usr/local/lib and XDG_DATA_DIRS/systemd/user, never <prefix>/lib/systemd/user. Printed, never written.
 case "$prefix" in
   /usr | /usr/local) ;;

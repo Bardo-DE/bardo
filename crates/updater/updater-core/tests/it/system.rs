@@ -44,9 +44,7 @@ fn a_system_file_is_accepted_only_when_a_rule_names_it() {
             true,
         ),
         ("/etc/bardo/accountd-callers.toml", true),
-        ("/etc/bardo/inferd-callers.toml", true),
         ("/etc/bardo/actiond-callers.toml", true),
-        ("/etc/bardo/memoryd-callers.toml", true),
         ("/etc/xdg/bardo/actions.settings.toml", true),
         // A folder that is listed but a name nobody named: the point of a per-file list.
         ("/etc/pam.d/sudo", false),

@@ -56,6 +56,7 @@ dbus-kit = { path = "../../bus/dbus-kit" }
 caller-role-types = {path = "../../identity/caller-role-types"}
 
 [dev-dependencies]
+base-ids = { path = "../../base/base-ids" }
 action-daemon = {path = ".", features = ["test-system-callers"]}
 base-testkit = {path = "../../base/base-testkit", features = ["dbus", "tokio"]}
 action-dbus = {path = "../action-dbus", features = ["fixture-callers"]}

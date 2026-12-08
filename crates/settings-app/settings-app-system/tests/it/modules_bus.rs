@@ -11,7 +11,6 @@ use settings_proto::LiveSchema;
 use settings_types::schema::{
     AgentSetting, Exposure, Help, KeyKind, KeyPath, KeySpec, Label, Page, Section, WordLabels,
 };
-use std::collections::BTreeMap;
 use std::sync::Mutex;
 use tokio::sync::mpsc::unbounded_channel;
 

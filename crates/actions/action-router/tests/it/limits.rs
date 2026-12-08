@@ -28,7 +28,6 @@ fn on_mail(level: LimitLevel, by: LimitMaker) -> Limit {
             level,
         },
         by,
-        None,
         provenance::UnixSeconds(1),
     )
 }

@@ -37,11 +37,7 @@ part_packages() {
   case $1 in
     accounts) echo account-daemon ;;
     sync) echo sync-daemon drive-mount-daemon ;;
-    inference) echo inference-daemon ;;
-    models) echo engine-install ;;
-    memory) echo memory-daemon ;;
     actions) echo action-daemon action-mcp action-cli agent-acp-bin ;;
-    computer-use) echo computer-use-daemon ;;
     settings) echo settings-app ;;
     compositor) echo compositor-app compositor-ctl ;;
     shell) echo shell-app ;;

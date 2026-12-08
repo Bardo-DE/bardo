@@ -2,8 +2,8 @@
 
 use account_core::AppName;
 use action_manifest::{
-    ActionDecl, AgentReach, ArgError, ArgSink, ArgsError, DryRun, KeyHint, Lasting, Latency,
-    ParamDecl, ParamNeed, ResultShape, TargetError, TargetKind, args_from_json,
+    ActionDecl, AgentReach, ArgError, ArgSink, ArgsError, DryRun, KeyHint, Latency, ParamDecl,
+    ParamNeed, ResultShape, TargetError, TargetKind, args_from_json,
 };
 use action_tools::*;
 use action_vocab::{
@@ -24,7 +24,6 @@ fn param(name: &str, ty: ParamType, need: ParamNeed) -> ParamDecl {
         ty,
         need,
         sink: ArgSink::Inert,
-        filled: None,
     }
 }
 
@@ -41,7 +40,6 @@ fn action(on: TargetKind, params: Vec<ParamDecl>) -> ActionDecl {
         latency: Latency::Instant,
         result: ResultShape::Nothing,
         keys: KeyHint::None,
-        lasting: Lasting::No,
         dry_run: DryRun::None,
         classified: false,
     }

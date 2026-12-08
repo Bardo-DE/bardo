@@ -10,13 +10,13 @@ screen's session list the whole time. Nothing below changes Plasma's files.
    Mac mode the F-keys may need Fn, and `sudo chvt 3` from a terminal always works. For anything before
    the OS (MOK, BIOS) the K5 Max must be on Cable or 2.4G, not Bluetooth.
 2. **Bring the sibling checkouts up to date.** The install builds with `--locked`, and `Cargo.lock`
-   was resolved against the current master of every repo next to `~/shell`: `memory`, `anyview`,
-   `blitz-embed`, `computer_use`, `actions`, `key_remap`, `accounts`, `bardo`, `layer-shell-host`, plus `models` and
+   was resolved against the current master of every repo next to `~/shell`: `anyview`,
+   `blitz-embed`, `actions`, `key_remap`, `accounts`, `bardo`, `layer-shell-host`, plus
    `desktop-protocols` (reached through them). `mouse_gestures` is not needed to build. A stale one
    (`anyview` was 11 commits behind once) stops the build with a raw cargo error, so check first:
 
    ```sh
-   for r in anyview Bardo layer-shell-host the key remap daemon blitz-embed memory computer_use actions accounts models desktop-protocols; do
+   for r in anyview Bardo layer-shell-host the key remap daemon blitz-embed actions accounts desktop-protocols; do
      git -C ~/$r pull --ff-only || echo "NOT FAST-FORWARD: $r"; done
    git -C ~/anyview pull --ff-only                          # the one that was behind
    cd ~/shell && git status --short && git log --oneline -1  # clean, master
@@ -43,7 +43,7 @@ screen's session list the whole time. Nothing below changes Plasma's files.
    Nothing is installed for the linker.
 
    It installs `/usr/local/bin/bardo-shell`, `/etc/pam.d/bardo-shell`, the intents manifest
-   `/usr/local/share/bardo/intents/org.bardo.Shell.toml`, the skills and the settings schema; it also
+   `/usr/local/share/bardo/intents/org.bardo.Shell.toml` and the settings schema; it also
    copies the key remap daemon layer to `~/.config/bardo/key-remap/key-remap.toml` when you have none (an existing file is
    never touched). It is safe to run again. Then install the session from `~/desktop` (it writes
    `bardo-session` and the `shell (compositor)` entry in `wayland-sessions`). Confirm:

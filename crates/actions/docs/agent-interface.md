@@ -40,7 +40,7 @@ manifest, so every edge gets them, not only MCP.
 | Progress and cancellation | Long calls need feedback and a stop | Covered: `latency = "long"` reports progress; runs can be cancelled |
 | Prompts | Workflows the person starts | Covered by skills |
 | List-changed notices | Tools come and go | Missing: installing or removing an app does not tell a connected agent |
-| Sampling | A tool needs a model | Not needed: apps use the inference service |
+| Sampling | A tool needs a model | Not needed: apps carry no model |
 
 What MCP does not have and we keep: proven caller identity, provenance labels, undo, dry-run
 previews, the policy layer and session-scoped grants.

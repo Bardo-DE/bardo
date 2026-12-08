@@ -13,9 +13,8 @@ use serde_json::{Map, Value, json};
 #[serde(transparent)]
 pub struct ToolSchema(pub serde_json::Value);
 
-/// The schema of `action`'s arguments: an object with one property per parameter the caller gives
-/// (a parameter the router fills is not offered), the required ones listed, no additional
-/// properties.
+/// The schema of `action`'s arguments: an object with one property per parameter, the required
+/// ones listed, no additional properties.
 ///
 /// Entities are the `{app, kind, key}` object of an `EntityId`.
 #[must_use]
@@ -23,7 +22,6 @@ pub fn tool_schema(action: &ActionDecl) -> ToolSchema {
     let properties: Map<String, Value> = action
         .params
         .iter()
-        .filter(|p| p.filled.is_none())
         .map(|p| (p.name.as_str().to_owned(), property(p)))
         .collect();
     let required: Vec<&str> = action

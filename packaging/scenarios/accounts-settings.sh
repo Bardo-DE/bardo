@@ -3,15 +3,14 @@
 # is clicked in the real window on bardo-compositor (the window is placed by the compositor; clicks are relative to its frame,
 # `bardo-compositorctl debug windows`), and the daemon's own state is what is checked afterwards, never bardo-settings's.
 # Since the accounts service's step 5c the pane reads bardo-accountd's module for every account (the identities: sign in again, remove, the
-# apps using one; the AI keys: the Language model switch, the apps' permits with their Revoke, remove), bardo-inferd's for the
-# spend rows beside them, and the sync service's bardo-syncd (not run here). The switch and the Revoke this scenario clicked on a mail account are
+# apps using one; the AI keys: the Language model switch, the apps' permits with their Revoke, remove), and the sync service's bardo-syncd (not run here). The switch and the Revoke this scenario clicked on a mail account are
 # the AI key's now.
-# Real bardo-accountd, bardo-inferd, bardo-shell (the compositor's shell, and the sheet host), bardo-settings at its pin, the rig's fake servers.
+# Real bardo-accountd, bardo-shell (the compositor's shell, and the sheet host), bardo-settings at its pin, the rig's fake servers.
 #
-#   boot      bardo-compositor, recorded bus, fakes, Secret Service, bardo-accountd, bardo-inferd, bardo-shell, bardo-settings (named org.bardo.Settings, role
+#   boot      bardo-compositor, recorded bus, fakes, Secret Service, bardo-accountd, bardo-shell, bardo-settings (named org.bardo.Settings, role
 #             `settings`, with the programs' schema fixtures; every daemon the pane reads runs first: bardo-settings never starts
 #             one); a fake mail identity added through bardo-accountd's sheet, an app (org.bardo.Mail) says it uses it, an OpenAI
-#             key added through the same sheet, an app (org.bardo.Companion) granted the key
+#             key added through the same sheet, an app (org.bardo.Notes) granted the key
 #   open      Accounts in the sidebar, the AI key chosen in the list (capture of the list and of the account)
 #   service   the Language model switch is turned off: bardo-accountd's `service.llm` row says so and the app that held the permit
 #             is refused the key (ai-keys request: refused); turned on again, the key is back
@@ -43,7 +42,7 @@ MAIL_LABEL=
 cleanup() { acc_stop_all; stop_daemon; stop_compositor; scratch_drop; }
 trap cleanup EXIT
 
-app_has_no_permit() { [ -z "$(ai_grant_path org.bardo.Companion)" ]; }
+app_has_no_permit() { [ -z "$(ai_grant_path org.bardo.Notes)" ]; }
 service_llm() { ai_get "accounts.$AI.service.llm"; }
 detent_mapped() { [ -n "$(detent_frame 2>/dev/null)" ]; }
 no_ai() { ! ai_has_account "$AI"; }
@@ -75,8 +74,6 @@ step_boot() {
   secrets_start || return 1
   acc_config; acc_fake_mail_provider; acc_provider_openai_on_rig
   accountd_start || return 1
-  inferd_write_config </dev/null
-  inferd_start || return 1
   shell_start || return 1
   sheet_add_fake_mail || return 1
   IDENT=$ACCOUNT
@@ -85,7 +82,7 @@ step_boot() {
   sheet_add_openai || return 1
   AI=$ACCOUNT
   AI_LABEL=$(ai_get "accounts.$AI.label"); MAIL_LABEL=$(rigj imap.user)
-  sheet_grant org.bardo.Companion grant || return 1
+  sheet_grant org.bardo.Notes grant || return 1
   detent_start
   acc_wait 30 detent_mapped || { echo "bardo-settings never mapped" >&2; tail -5 "$OUT_DIR/bardo-settings.log" >&2; return 1; }
   sleep 4
@@ -103,21 +100,21 @@ step_service() {
   press_llm_switch; sleep 1; acc_shot 3-llm-off
   after=$(service_llm)
   [ "$before" != "$after" ] || { echo "the Language model switch changed nothing in bardo-accountd (service.llm is still $before)" >&2; return 1; }
-  ai_request_start org.bardo.Companion off; acc_wait 20 grep -q '"result"' "$OUT_DIR/off.log"
+  ai_request_start org.bardo.Notes off; acc_wait 20 grep -q '"result"' "$OUT_DIR/off.log"
   grep -q '"result":"refused"' "$OUT_DIR/off.log" || { echo "with the switch off the app is still offered the key: $(cat "$OUT_DIR/off.log")" >&2; return 1; }
   press_llm_switch; sleep 1
   [ "$(service_llm)" = "$before" ] || { echo "turned on again, service.llm is $(service_llm), not $before" >&2; return 1; }
   # The app holds a permit (Always), so with the switch on again RequestKey answers it at once, no sheet.
-  ai_request_start org.bardo.Companion on; acc_wait 20 grep -q '"result"' "$OUT_DIR/on.log"
+  ai_request_start org.bardo.Notes on; acc_wait 20 grep -q '"result"' "$OUT_DIR/on.log"
   grep -q '"result":"granted"' "$OUT_DIR/on.log" || { echo "with the switch on again the app is not given its permit: $(cat "$OUT_DIR/on.log")" >&2; return 1; }
   sheet_hidden || { echo "a sheet was drawn for an app that holds a permit" >&2; sheet_stray_escape; return 1; }
 }
 
 step_revoke() {
-  [ -n "$(ai_grant_path org.bardo.Companion)" ] || { echo "the app holds no permit to revoke (bardo-accountd lists none titled $(app_title org.bardo.Companion))" >&2; return 1; }
+  [ -n "$(ai_grant_path org.bardo.Notes)" ] || { echo "the app holds no permit to revoke (bardo-accountd lists none titled $(app_title org.bardo.Notes))" >&2; return 1; }
   press_revoke; sleep 1; acc_shot 4-revoked
   acc_wait 10 app_has_no_permit \
-    || { echo "the app still has its permit: $(ai_grant_path org.bardo.Companion)" >&2; return 1; }
+    || { echo "the app still has its permit: $(ai_grant_path org.bardo.Notes)" >&2; return 1; }
 }
 
 step_keep() {
@@ -189,7 +186,7 @@ step_scan() { scan_end; }
 
 run_steps step_boot step_open step_service step_keep step_revoke step_remove step_added_shows step_sign_in step_scan
 if [ "$STATUS" != 0 ]; then
-  for f in bardo-accountd bardo-inferd daemon bardo-settings rig-servers secrets add; do
+  for f in bardo-accountd daemon bardo-settings rig-servers secrets add; do
     [ -f "$OUT_DIR/$f.log" ] && { echo "--- $f.log (tail)" >&2; tail -15 "$OUT_DIR/$f.log" >&2; }
   done
 fi

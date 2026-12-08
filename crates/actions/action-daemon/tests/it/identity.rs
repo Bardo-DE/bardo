@@ -55,7 +55,7 @@ async fn the_launchers_token_crosses_the_bus_to_the_app_and_the_cli_loses_it() {
     let (shell, _keep_shell) = world.client(&["org.bardo.Shell"]).await;
     let shell = Intents::over(shell);
     let done = shell
-        .perform_activated(read_t2(), None, None, Some(token()))
+        .perform_activated(read_t2(), None, Some(token()))
         .await
         .expect("a reply");
     assert!(done.is_ok(), "{done:?}");
@@ -66,7 +66,7 @@ async fn the_launchers_token_crosses_the_bus_to_the_app_and_the_cli_loses_it() {
     let (terminal, _keep) = world.client(&[]).await;
     let terminal = Intents::over(terminal);
     let done = terminal
-        .perform_activated(read_t2(), None, None, Some(token()))
+        .perform_activated(read_t2(), None, Some(token()))
         .await
         .expect("a reply");
     assert!(done.is_ok(), "{done:?}");

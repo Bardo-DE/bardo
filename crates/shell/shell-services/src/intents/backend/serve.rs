@@ -55,14 +55,9 @@ pub(super) async fn take(
             windows: menus,
             shots,
         };
-        action_provider::serve_on_with(
-            connection,
-            provider,
-            ShellContext { app },
-            actiond,
-        )
-        .await
-        .map_err(actions_trouble)?;
+        action_provider::serve_on_with(connection, provider, ShellContext { app }, actiond)
+            .await
+            .map_err(actions_trouble)?;
         let confirm = ConfirmObject {
             calls,
             serials: Arc::new(AtomicU64::new(0)),

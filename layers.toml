@@ -18,14 +18,8 @@ domains = [
     "ui",
     "accounts",
     "provenance",
-    "models",
-    "engines",
-    "inference",
-    "memory",
     "actions",
-    "speech",
     "compositor",
-    "computer-use",
     "anyview",
     "input",
     "layer-shell",
@@ -143,12 +137,6 @@ kind = "unclassified"
 kind = "unclassified"
 
 # actions
-[crate.action-accept]
-kind = "unclassified"
-[crate.action-checkpoint]
-kind = "unclassified"
-[crate.action-checkpoint-git]
-kind = "unclassified"
 [crate.action-cli]
 kind = "unclassified"
 [crate.action-client]
@@ -161,19 +149,11 @@ kind = "unclassified"
 kind = "unclassified"
 [crate.action-dbus]
 kind = "unclassified"
-[crate.action-eval]
-kind = "unclassified"
-[crate.action-eval-core]
-kind = "unclassified"
 [crate.action-fake]
 kind = "unclassified"
 [crate.action-gate]
 kind = "unclassified"
 lints = "baseline"
-[crate.action-gate-wire]
-kind = "unclassified"
-[crate.action-live]
-kind = "unclassified"
 [crate.action-log]
 kind = "unclassified"
 [crate.action-manifest]
@@ -184,8 +164,6 @@ kind = "unclassified"
 kind = "unclassified"
 [crate.action-provider]
 kind = "unclassified"
-[crate.action-review]
-kind = "unclassified"
 [crate.action-router]
 kind = "unclassified"
 [crate.action-settings]
@@ -195,8 +173,6 @@ kind = "unclassified"
 [crate.action-store]
 kind = "unclassified"
 [crate.action-tools]
-kind = "unclassified"
-[crate.action-trace]
 kind = "unclassified"
 [crate.action-vocab]
 kind = "unclassified"
@@ -210,54 +186,11 @@ kind = "unclassified"
 kind = "unclassified"
 [crate.agent-acp-host]
 kind = "unclassified"
-[crate.agent-acp-server]
-kind = "unclassified"
 [crate.agent-install]
 kind = "unclassified"
 [crate.agent-launch]
 kind = "unclassified"
-[crate.agent-launch-fake]
-kind = "test-support"
-[crate.agent-loop]
-kind = "unclassified"
-[crate.agent-models]
-kind = "unclassified"
-[crate.agent-native]
-kind = "unclassified"
-[crate.agent-planner]
-kind = "unclassified"
-[crate.agent-reader]
-kind = "unclassified"
-[crate.agent-reader-daemon]
-kind = "unclassified"
 [crate.agent-registry]
-kind = "unclassified"
-[crate.agent-session-fake]
-kind = "test-support"
-[crate.agent-skills]
-kind = "unclassified"
-[crate.agent-skills-disk]
-kind = "unclassified"
-[crate.companion-client]
-kind = "unclassified"
-[crate.companion-core]
-kind = "unclassified"
-[crate.companion-daemon]
-kind = "unclassified"
-[crate.companion-helpers]
-kind = "unclassified"
-[crate.companion-memory]
-kind = "unclassified"
-lints = "baseline"
-[crate.companion-memory-core]
-kind = "unclassified"
-[crate.companion-model]
-kind = "unclassified"
-[crate.companion-tasks]
-kind = "unclassified"
-[crate.companion-wire]
-kind = "unclassified"
-[crate.actions-fuzz]
 kind = "unclassified"
 [crate.permission-core]
 kind = "unclassified"
@@ -377,60 +310,6 @@ kind = "unclassified"
 [crate.compositor-wayland]
 kind = "unclassified"
 
-# computer-use
-[crate.computer-use-a11y-atspi]
-kind = "unclassified"
-[crate.computer-use-a11y-tree]
-kind = "unclassified"
-[crate.computer-use-bus]
-kind = "unclassified"
-[crate.computer-use-capture]
-kind = "unclassified"
-[crate.computer-use-capture-wayland]
-kind = "unclassified"
-[crate.computer-use-daemon]
-kind = "unclassified"
-[crate.computer-use-dbus]
-kind = "unclassified"
-[crate.computer-use-desktop]
-kind = "unclassified"
-[crate.computer-use-eval]
-kind = "unclassified"
-[crate.computer-use-eval-cloud]
-kind = "unclassified"
-[crate.computer-use-fake]
-kind = "unclassified"
-lints = "baseline"
-[crate.computer-use-host]
-kind = "unclassified"
-[crate.computer-use-run]
-kind = "unclassified"
-[crate.computer-use-seat-ei]
-kind = "unclassified"
-[crate.computer-use-seat-input]
-kind = "unclassified"
-[crate.computer-use-system]
-kind = "unclassified"
-[crate.computer-use-types]
-kind = "unclassified"
-
-# engines
-[crate.engine-fake]
-kind = "unclassified"
-lints = "baseline"
-[crate.engine-fs]
-kind = "unclassified"
-[crate.engine-install]
-kind = "unclassified"
-[crate.engine-manifest]
-kind = "unclassified"
-[crate.engine-spec]
-kind = "unclassified"
-lints = "baseline"
-[crate.engine-supervisor]
-kind = "unclassified"
-lints = "baseline"
-
 # files
 [crate.files]
 kind = "unclassified"
@@ -468,35 +347,6 @@ kind = "unclassified"
 kind = "unclassified"
 [crate.seat-guard-core]
 kind = "core"
-
-# inference
-[crate.inference-agent-proto]
-kind = "unclassified"
-[crate.inference-bridge]
-kind = "unclassified"
-[crate.inference-client]
-kind = "unclassified"
-[crate.inference-core]
-kind = "unclassified"
-[crate.inference-daemon]
-kind = "unclassified"
-[crate.inference-dbus]
-kind = "unclassified"
-lints = "baseline"
-[crate.inference-fs]
-kind = "unclassified"
-[crate.inference-probe]
-kind = "unclassified"
-[crate.inference-rig]
-kind = "unclassified"
-[crate.inference-router]
-kind = "unclassified"
-[crate.inference-settings]
-kind = "unclassified"
-[crate.inference-tailnet]
-kind = "unclassified"
-[crate.inference-turns]
-kind = "unclassified"
 
 # input
 [crate.hidraw-ioctl]
@@ -562,105 +412,6 @@ kind = "unclassified"
 lints = "baseline"
 [crate.fake-input]
 kind = "unclassified"
-
-# memory
-[crate.memory-client]
-kind = "unclassified"
-[crate.memory-core]
-kind = "unclassified"
-[crate.memory-daemon]
-kind = "unclassified"
-[crate.memory-dbus]
-kind = "unclassified"
-[crate.memory-eventlog]
-kind = "unclassified"
-[crate.memory-fake]
-kind = "unclassified"
-[crate.memory-files]
-kind = "unclassified"
-[crate.memory-files-format]
-kind = "unclassified"
-[crate.memory-host]
-kind = "unclassified"
-[crate.memory-infer]
-kind = "unclassified"
-[crate.memory-keyfile]
-kind = "unclassified"
-[crate.memory-local]
-kind = "unclassified"
-[crate.memory-recall]
-kind = "unclassified"
-[crate.memory-seal]
-kind = "unclassified"
-[crate.memory-search]
-kind = "unclassified"
-lints = "baseline"
-[crate.memory-service]
-kind = "unclassified"
-[crate.memory-settings]
-kind = "unclassified"
-[crate.memory-store]
-kind = "unclassified"
-[crate.memory-tidy]
-kind = "unclassified"
-[crate.memory-watch]
-kind = "unclassified"
-
-# models
-[crate.computer-use-action]
-kind = "unclassified"
-lints = "baseline"
-[crate.computer-use-geometry]
-kind = "unclassified"
-[crate.computer-use-parse]
-kind = "unclassified"
-lints = "baseline"
-[crate.computer-use-parse-fuzz]
-kind = "unclassified"
-[crate.computer-use-session]
-kind = "unclassified"
-lints = "baseline"
-[crate.computer-use-vendors]
-kind = "unclassified"
-lints = "baseline"
-[crate.model-fuzz]
-kind = "unclassified"
-[crate.model-catalog]
-kind = "unclassified"
-lints = "baseline"
-[crate.model-extract]
-kind = "unclassified"
-lints = "baseline"
-[crate.model-genai-names]
-kind = "unclassified"
-lints = "baseline"
-[crate.model-http]
-kind = "unclassified"
-lints = "baseline"
-[crate.model-http-reqwest]
-kind = "unclassified"
-[crate.model-openai-compat]
-kind = "unclassified"
-lints = "baseline"
-[crate.model-core]
-kind = "unclassified"
-[crate.model-fake]
-kind = "unclassified"
-[crate.model-types]
-kind = "unclassified"
-lints = "baseline"
-[crate.model-replay]
-kind = "unclassified"
-lints = "baseline"
-[crate.model-vision-prep]
-kind = "unclassified"
-lints = "baseline"
-[crate.model-wire]
-kind = "unclassified"
-lints = "baseline"
-[crate.speech-core]
-kind = "unclassified"
-lints = "baseline"
 
 # network
 [crate.bluez-proxy]
@@ -813,30 +564,6 @@ lints = "baseline"
 [crate.shell-ui-kit]
 kind = "unclassified"
 lints = "baseline"
-
-# speech
-[crate.speech-audio]
-kind = "unclassified"
-[crate.speech-daemon]
-kind = "unclassified"
-lints = "baseline"
-[crate.speech-dbus]
-kind = "unclassified"
-[crate.speech-host]
-kind = "unclassified"
-lints = "baseline"
-[crate.speech-host-client]
-kind = "unclassified"
-lints = "baseline"
-[crate.speech-loop]
-kind = "unclassified"
-[crate.speech-pipewire]
-kind = "unclassified"
-[crate.speech-vad]
-kind = "unclassified"
-lints = "baseline"
-[crate.speech-wire]
-kind = "unclassified"
 
 # sync
 [crate.drive-fs]
@@ -1090,8 +817,8 @@ why = "crate stays free of what its table row forbids (bus, runtime, HTTP client
 
 [[reach]]
 crate = "account-client"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-provider", "base-fs", "computer-use-action", "inference-*", "model-*"]
-why = "an accounts-only client reaches no bus, runtime, HTTP client, keyring or settings, and no inference or model layer"
+forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "account-callers", "account-service", "account-service-core", "account-service-accounts", "account-service-grants", "account-secrets", "account-provider", "base-fs"]
+why = "an accounts-only client reaches no bus, runtime, HTTP client, keyring or settings"
 
 [[reach]]
 crate = "account-client-dbus"
@@ -1100,8 +827,8 @@ why = "crate stays free of what its table row forbids (bus, runtime, HTTP client
 
 [[reach]]
 crate = "account-client-inproc"
-forbid = ["zbus", "zvariant", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus", "computer-use-action", "inference-*", "model-*"]
-why = "an accounts-only client reaches no bus, runtime, HTTP client, keyring or settings, and no inference or model layer"
+forbid = ["zbus", "zvariant", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "account-dbus"]
+why = "an accounts-only client reaches no bus, runtime, HTTP client, keyring or settings"
 
 [[reach]]
 crate = "account-sheets"
@@ -1900,17 +1627,7 @@ forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls
 why = "what this crate reaches through any path is limited to its tier"
 
 [[reach]]
-crate = "companion-model"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml", "inotify", "landlock", "libspa"]
-why = "what this crate reaches through any path is limited to its tier"
-
-[[reach]]
 crate = "action-core"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml", "inotify", "landlock", "libspa"]
-why = "what this crate reaches through any path is limited to its tier"
-
-[[reach]]
-crate = "action-gate-wire"
 forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml", "inotify", "landlock", "libspa"]
 why = "what this crate reaches through any path is limited to its tier"
 
@@ -1922,11 +1639,6 @@ why = "what this crate reaches through any path is limited to its tier"
 [[reach]]
 crate = "permission-policy"
 forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "toml", "inotify", "landlock", "libspa"]
-why = "what this crate reaches through any path is limited to its tier"
-
-[[reach]]
-crate = "action-review"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml", "inotify", "landlock", "libspa"]
 why = "what this crate reaches through any path is limited to its tier"
 
 [[reach]]
@@ -1945,16 +1657,6 @@ forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls
 why = "what this crate reaches through any path is limited to its tier"
 
 [[reach]]
-crate = "agent-skills"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "inotify", "landlock", "libspa"]
-why = "Skills are read through a folder the caller injects: no bus, runtime, network or Cedar."
-
-[[reach]]
-crate = "agent-skills-disk"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "inotify", "landlock", "libspa"]
-why = "The real-disk skill folder: files only, no bus, runtime, network or Cedar."
-
-[[reach]]
 crate = "action-store"
 forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml"]
 why = "Disk and timers under the pure core: files, threads and futures; no bus, runtime, network or Cedar."
@@ -1963,16 +1665,6 @@ why = "Disk and timers under the pure core: files, threads and futures; no bus, 
 crate = "action-tools"
 forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml", "inotify", "landlock", "libspa"]
 why = "The tools an outside agent is offered, as pure data: shared by the MCP edge and the ACP host."
-
-[[reach]]
-crate = "companion-wire"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml", "inotify", "landlock", "libspa"]
-why = "what this crate reaches through any path is limited to its tier"
-
-[[reach]]
-crate = "companion-core"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml", "inotify", "landlock", "libspa"]
-why = "The companion's decisions as values: the helper board's outcomes, the desks' typed refusals, the routines' due and event rules, the timer text and the caller policy. No bus, runtime, network, Cedar or toml."
 
 [[reach]]
 crate = "agent-install"
@@ -1985,54 +1677,14 @@ forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls
 why = "The registry values and the two small records as text: no disk, bus, runtime, network or Cedar."
 
 [[reach]]
-crate = "agent-loop"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml", "inotify", "landlock", "libspa"]
-why = "what this crate reaches through any path is limited to its tier"
-
-[[reach]]
-crate = "agent-planner"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "inotify", "landlock", "libspa"]
-why = "The planner is portable: it asks any inference-client Transport (inference-client without its `dbus` and `socket` features reaches no runtime), so inferd over D-Bus is companiond's choice of transport, never the planner's."
-
-[[reach]]
-crate = "companion-tasks"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "inotify", "landlock", "libspa"]
-why = "The task model is portable: the companion's tasks over any router link and any `Planner`, a clock and a surface that are passed in; no bus, no runtime (the daemon's surface is the one that holds tokio)."
-
-[[reach]]
-crate = "companion-helpers"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy"]
-why = "The helpers' runner: the hub, the desks and the routines' scheduler over a `Spawn` seam. No bus; the runtime is only the `tokio` feature's `TokioSpawn`, which companiond switches on."
-
-[[reach]]
-crate = "agent-native"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "inotify", "landlock", "libspa"]
-why = "The durable-session backend over the task model: the same portable rules, no bus or runtime."
-
-[[reach]]
-crate = "action-checkpoint"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml", "inotify", "landlock", "libspa"]
-why = "Restore points: the rules and the store seam, pure; the git store is another crate (a process)."
-
-[[reach]]
-crate = "action-checkpoint-git"
-forbid = ["zbus", "zvariant", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml"]
-why = "The git store runs git as a process through tokio: no bus, HTTP, desktop stack, database, Cedar, MCP SDK or toml."
-
-[[reach]]
 crate = "agent-acp-core"
 forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml"]
-why = "Our own ACP rules, pure: no runtime, bus, HTTP, Cedar or toml; the connections are bardo-agent-acp's and agent-acp-host's."
+why = "Our own ACP rules, pure: no runtime, bus, HTTP, Cedar or toml; the connections are agent-acp-bin's and agent-acp-host's."
 
 [[reach]]
 crate = "agent-acp-dbus"
 forbid = ["reqwest", "hyper", "hyper-util", "rustls", "pipewire", "oo7", "ort", "fastembed", "rusqlite", "rmcp", "cedar-policy", "toml", "notify"]
 why = "The caller's side of Agent1: zbus (with its tokio feature) and nothing of the agent protocol, the process runner or the network."
-
-[[reach]]
-crate = "agent-acp-server"
-forbid = ["zbus", "zvariant", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "inotify", "landlock", "libspa"]
-why = "The ACP server edge: the lib is portable; no bus, HTTP, Cedar or MCP SDK. The protocol's types and the JSON-RPC connection come from agent-client-protocol."
 
 [[reach]]
 crate = "agent-acp-host"
@@ -2052,52 +1704,7 @@ why = "The /proc reads (terminal scope, own uid) under an injected root: files o
 [[reach]]
 crate = "agent-acp-bin"
 forbid = ["action-router", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "sandbox-fake"]
-why = "The bardo-agent-acp process (and `bardo-agent`, the host of an external coding agent): the router and the companion hosted in it, over the bus (zbus, tokio) and nothing else of the desktop. It is wiring over clients: it reaches no router and no scripted sandbox."
-
-[[reach]]
-crate = "agent-models"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "inotify", "landlock", "libspa"]
-why = "The models, the quarantined reader and the memory seam are portable too (moved out of actiond and readerd): they ask any inference-client or memory-client Transport, never a bus or a runtime; memory-client hosts its service only behind `in_process` (a dev-dependency here) and reaches the bus only behind `dbus`. companion-memory no longer sits on the router (the memory seam is in action-core), so Cedar is not below it either."
-
-[[reach]]
-crate = "agent-reader"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "inotify", "landlock", "libspa"]
-why = "what this crate reaches through any path is limited to its tier"
-
-[[reach]]
-crate = "companion-memory"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "inotify", "landlock", "libspa"]
-why = "what this crate reaches through any path is limited to its tier"
-
-[[reach]]
-crate = "companion-memory-core"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml", "inotify", "landlock", "libspa"]
-why = "The audit records as the memory service events and the bounded queue: values only, no client, bus or runtime."
-
-[[reach]]
-crate = "speech-wire"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml", "inotify", "landlock", "libspa"]
-why = "what this crate reaches through any path is limited to its tier"
-
-[[reach]]
-crate = "speech-loop"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml", "inotify", "landlock", "libspa"]
-why = "what this crate reaches through any path is limited to its tier"
-
-[[reach]]
-crate = "speech-audio"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml", "inotify", "landlock", "libspa"]
-why = "The audio device seam as values and traits: no runtime, bus or audio stack (futures-util only, for the expiry race)."
-
-[[reach]]
-crate = "speech-pipewire"
-forbid = ["zbus", "zvariant", "reqwest", "hyper", "hyper-util", "rustls", "oo7", "ort", "fastembed", "rusqlite", "rmcp", "cedar-policy"]
-why = "The PipeWire backend: libpipewire and tokio, nothing of the bus, HTTP, a database or the policy engine."
-
-[[reach]]
-crate = "speech-dbus"
-forbid = ["reqwest", "hyper", "hyper-util", "rustls", "pipewire", "oo7", "ort", "fastembed", "rusqlite", "rmcp", "cedar-policy"]
-why = "The caller's side of Voice1: zbus (with its tokio feature) and nothing of the microphone or speech engines."
+why = "The `bardo-agent` process, the ACP client host of external coding agents, over the bus (zbus, tokio) and nothing else of the desktop. It is wiring over clients: it reaches no router and no scripted sandbox."
 
 [[reach]]
 crate = "action-dbus"
@@ -2121,28 +1728,8 @@ forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls
 why = "what this crate reaches through any path is limited to its tier"
 
 [[reach]]
-crate = "action-trace"
-forbid = ["reqwest", "hyper", "hyper-util", "rustls", "pipewire", "oo7", "ort", "fastembed", "rusqlite", "rmcp", "cedar-policy"]
-why = "The model tap: the watch seam in action-dbus (so zbus comes with it) and the exchange type in action-core."
-
-[[reach]]
-crate = "action-eval"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "inotify", "landlock", "libspa"]
-why = "what this crate reaches through any path is limited to its tier"
-
-[[reach]]
-crate = "action-eval-core"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "inotify", "landlock", "libspa"]
-why = "The suite as values: the case and attack formats, the judgement, the scores and the summary. No router, so no Cedar; no bus, runtime or network."
-
-[[reach]]
-crate = "companion-client"
-forbid = ["action-router", "permission-policy", "action-review", "cedar-policy", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "oo7", "ort", "fastembed", "rusqlite", "rmcp"]
-why = "bardo-do is a thin client: it reaches the bus only through action-client (LAYERS keeps it a C or A crate that cannot reach the router), never the router, the policy point, the reviewer's cascade or Cedar: a terminal has no way around actiond's gate."
-
-[[reach]]
 crate = "action-cli"
-forbid = ["action-router", "permission-policy", "action-review", "cedar-policy", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "oo7", "ort", "fastembed", "rusqlite", "rmcp"]
+forbid = ["action-router", "permission-policy", "cedar-policy", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "oo7", "ort", "fastembed", "rusqlite", "rmcp"]
 why = "what this crate reaches through any path is limited to its tier"
 
 [[reach]]
@@ -2158,36 +1745,11 @@ why = "The settings reader is pure but for reading the file: no bus, no runtime,
 [[reach]]
 crate = "action-daemon"
 forbid = ["reqwest", "hyper", "hyper-util", "rustls", "pipewire", "ort", "fastembed", "rusqlite", "rmcp"]
-why = "The daemons reach the bus and a runtime; none reaches HTTP, an embedding runtime or the MCP SDK. memory-client hosts the service only behind its `in_process` feature, so none reaches SQLite."
-
-[[reach]]
-crate = "companion-daemon"
-forbid = ["reqwest", "hyper", "hyper-util", "rustls", "pipewire", "ort", "fastembed", "rusqlite", "rmcp"]
-why = "what this crate reaches through any path is limited to its tier"
-
-[[reach]]
-crate = "agent-reader-daemon"
-forbid = ["reqwest", "hyper", "hyper-util", "rustls", "pipewire", "ort", "fastembed", "rusqlite", "rmcp"]
-why = "what this crate reaches through any path is limited to its tier"
-
-[[reach]]
-crate = "action-accept"
-forbid = ["reqwest", "hyper", "hyper-util", "rustls", "pipewire", "ort", "fastembed", "rusqlite"]
-why = "Test only: the acceptance run links the actions service daemons to run them as processes (memoryd and inferd are built by `cargo xtask accept agent`, not linked); no HTTP, audio, embedding runtime or MCP SDK. (The acceptance run starts the bardo-actions-mcp bridge as a process for the ACP engine, so it links rmcp through it.)"
-
-[[reach]]
-crate = "action-live"
-forbid = ["reqwest", "hyper", "hyper-util", "rustls", "pipewire", "ort", "fastembed", "rusqlite"]
-why = "Test only: the operator tools run the acceptance world; the same bans as action-accept."
+why = "The daemons reach the bus and a runtime; none reaches HTTP, an embedding runtime or the MCP SDK."
 
 [[reach]]
 crate = "action-log"
 forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml"]
-why = "what this crate reaches through any path is limited to its tier"
-
-[[reach]]
-crate = "speech-daemon"
-forbid = ["reqwest", "hyper", "hyper-util", "rustls", "ort", "fastembed", "rusqlite", "rmcp", "cedar-policy"]
 why = "what this crate reaches through any path is limited to its tier"
 
 
@@ -2196,9 +1758,9 @@ why = "what this crate reaches through any path is limited to its tier"
 [[tiers]]
 name = "actions"
 tiers = [
-  ["action-vocab", "action-manifest", "permission-core", "companion-model", "action-core", "action-gate-wire", "action-wire", "agent-skills", "permission-policy", "action-review", "action-context", "action-gate", "action-router", "companion-wire", "companion-core", "agent-loop", "action-checkpoint", "action-tools", "speech-wire", "speech-loop", "speech-audio", "companion-memory-core", "agent-acp-core", "agent-registry", "action-eval-core"],
-  ["action-store", "agent-skills-disk", "agent-planner", "companion-tasks", "companion-helpers", "agent-native", "companion-memory", "agent-models", "agent-reader", "action-fake", "agent-session-fake", "agent-launch-fake", "action-checkpoint-git", "agent-acp-server", "agent-acp-host", "agent-launch", "agent-install", "action-settings", "action-settings-fs", "action-dbus", "agent-acp-dbus", "action-client", "action-provider", "companion-client", "speech-dbus", "speech-pipewire", "action-log", "action-procroot", "action-trace"],
-  ["agent-acp-bin", "action-eval", "action-accept", "action-live", "action-mcp", "action-cli", "action-daemon", "companion-daemon", "agent-reader-daemon", "speech-daemon"],
+  ["action-vocab", "action-manifest", "permission-core", "action-core", "action-wire", "permission-policy", "action-context", "action-gate", "action-router", "action-tools", "agent-acp-core", "agent-registry"],
+  ["action-store", "action-fake", "agent-acp-host", "agent-launch", "agent-install", "action-settings", "action-settings-fs", "action-dbus", "agent-acp-dbus", "action-client", "action-provider", "action-log", "action-procroot"],
+  ["agent-acp-bin", "action-mcp", "action-cli", "action-daemon"],
 ]
 why = "pure crates first, then client and IO crates, then programs: a crate depends only on its own tier or a lower one"
 
@@ -2206,167 +1768,80 @@ why = "pure crates first, then client and IO crates, then programs: a crate depe
 [[direct]]
 crate = "action-vocab"
 features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
+forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
 why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
 
 [[direct]]
 crate = "action-manifest"
 features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
+forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
 why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
 
 [[direct]]
 crate = "permission-core"
 features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
-why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
-
-[[direct]]
-crate = "companion-model"
-features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
+forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
 why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
 
 [[direct]]
 crate = "action-core"
 features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
-why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
-
-[[direct]]
-crate = "action-gate-wire"
-features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
+forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
 why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
 
 [[direct]]
 crate = "action-wire"
 features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
-why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
-
-[[direct]]
-crate = "agent-skills"
-features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
+forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
 why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
 
 [[direct]]
 crate = "permission-policy"
 features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
-why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
-
-[[direct]]
-crate = "action-review"
-features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
+forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
 why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
 
 [[direct]]
 crate = "action-context"
 features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
+forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
 why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
 
 [[direct]]
 crate = "action-gate"
 features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
+forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
 why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
 
 [[direct]]
 crate = "action-router"
 features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
-why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
-
-[[direct]]
-crate = "companion-wire"
-features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
-why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
-
-[[direct]]
-crate = "companion-core"
-features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
-why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
-
-[[direct]]
-crate = "agent-loop"
-features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
-why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
-
-[[direct]]
-crate = "action-checkpoint"
-features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
+forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
 why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
 
 [[direct]]
 crate = "action-tools"
 features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
-why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
-
-[[direct]]
-crate = "speech-wire"
-features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
-why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
-
-[[direct]]
-crate = "speech-loop"
-features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
-why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
-
-[[direct]]
-crate = "speech-audio"
-features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
-why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
-
-[[direct]]
-crate = "companion-memory-core"
-features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
+forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
 why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
 
 [[direct]]
 crate = "agent-acp-core"
 features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
+forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
 why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
 
 [[direct]]
 crate = "agent-registry"
 features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
-why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
-
-[[direct]]
-crate = "action-eval-core"
-features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
+forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
 why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
 
 # Source bans for the pure tier: no std::fs, std::env, std::process, std::net, SystemTime::now, Instant::now, thread::sleep or tokio:: in src/.
 [[source]]
 path = "crates/actions/*/src"
 pattern = '\bstd::fs\b|\bstd::\{[^}]*\bfs\b|\bstd::env\b|\bstd::\{[^}]*\benv\b|\bstd::process\b|\bstd::\{[^}]*\bprocess\b|\bstd::net\b|\bstd::\{[^}]*\bnet\b|\bSystemTime::now\b|\bInstant::now\b|\bthread::sleep\b|\btokio::'
-except = ["crates/actions/action-store", "crates/actions/agent-skills-disk", "crates/actions/agent-planner", "crates/actions/companion-tasks", "crates/actions/companion-helpers", "crates/actions/agent-native", "crates/actions/companion-memory", "crates/actions/agent-models", "crates/actions/agent-reader", "crates/actions/action-fake", "crates/actions/agent-session-fake", "crates/actions/agent-launch-fake", "crates/actions/action-checkpoint-git", "crates/actions/agent-acp-server", "crates/actions/agent-acp-host", "crates/actions/agent-launch", "crates/actions/agent-install", "crates/actions/action-settings", "crates/actions/action-settings-fs", "crates/actions/action-dbus", "crates/actions/action-client", "crates/actions/action-provider", "crates/actions/companion-client", "crates/actions/action-log", "crates/actions/action-procroot", "crates/actions/action-trace", "crates/actions/agent-acp-bin", "crates/actions/action-eval", "crates/actions/action-accept", "crates/actions/action-live", "crates/actions/action-mcp", "crates/actions/action-cli", "crates/actions/action-daemon", "crates/actions/companion-daemon", "crates/actions/agent-reader-daemon", "crates/actions/fuzz"]
-why = "pure tier: no file, environment, process, network, clock, sleep or tokio in src/"
-
-[[source]]
-path = "crates/speech/*/src"
-pattern = '\bstd::fs\b|\bstd::\{[^}]*\bfs\b|\bstd::env\b|\bstd::\{[^}]*\benv\b|\bstd::process\b|\bstd::\{[^}]*\bprocess\b|\bstd::net\b|\bstd::\{[^}]*\bnet\b|\bSystemTime::now\b|\bInstant::now\b|\bthread::sleep\b|\btokio::'
-except = ["crates/speech/speech-dbus", "crates/speech/speech-pipewire", "crates/speech/speech-daemon",
-  "crates/speech/speech-host", "crates/speech/speech-host-client", "crates/speech/speech-host-sherpa"]
-# speech-host, its client and the sherpa host came here from the models domain; they are its client
-# and program tiers (frag-models.toml), not the actions pure tier.
+except = ["crates/actions/action-store", "crates/actions/action-fake", "crates/actions/agent-acp-host", "crates/actions/agent-launch", "crates/actions/agent-install", "crates/actions/action-settings", "crates/actions/action-settings-fs", "crates/actions/action-dbus", "crates/actions/action-client", "crates/actions/action-provider", "crates/actions/action-log", "crates/actions/action-procroot", "crates/actions/agent-acp-bin", "crates/actions/action-mcp", "crates/actions/action-cli", "crates/actions/action-daemon", "crates/actions/fuzz"]
 why = "pure tier: no file, environment, process, network, clock, sleep or tokio in src/"
 
 # Client and IO tier: no app or UI words in src/.
@@ -2375,21 +1850,7 @@ path = "crates/actions/*/src"
 # `Label` is left out: the script exempted files naming provenance's `Label` (the provenance
 # crate's own word for a value's origin), and that is the only `Label` these crates use.
 pattern = '\b(Help|Sheet|SettingRow|ui_settings)\b'
-except = ["crates/actions/action-vocab", "crates/actions/action-manifest", "crates/actions/permission-core", "crates/actions/companion-model", "crates/actions/action-core", "crates/actions/action-gate-wire", "crates/actions/action-wire", "crates/actions/agent-skills", "crates/actions/permission-policy", "crates/actions/action-review", "crates/actions/action-context", "crates/actions/action-gate", "crates/actions/action-router", "crates/actions/companion-wire", "crates/actions/companion-core", "crates/actions/agent-loop", "crates/actions/action-checkpoint", "crates/actions/action-tools", "crates/actions/companion-memory-core", "crates/actions/agent-acp-core", "crates/actions/agent-registry", "crates/actions/action-eval-core", "crates/actions/agent-acp-bin", "crates/actions/action-eval", "crates/actions/action-accept", "crates/actions/action-live", "crates/actions/action-mcp", "crates/actions/action-cli", "crates/actions/action-daemon", "crates/actions/companion-daemon", "crates/actions/agent-reader-daemon", "crates/actions/fuzz"]
-why = "client tier: no app or UI words (Label, Help, Sheet, SettingRow, ui_settings) in src/"
-
-[[source]]
-path = "crates/speech/speech-dbus/src"
-# `Label` is left out: the script exempted files naming provenance's `Label` (the provenance
-# crate's own word for a value's origin), and that is the only `Label` these crates use.
-pattern = '\b(Help|Sheet|SettingRow|ui_settings)\b'
-why = "client tier: no app or UI words (Label, Help, Sheet, SettingRow, ui_settings) in src/"
-
-[[source]]
-path = "crates/speech/speech-pipewire/src"
-# `Label` is left out: the script exempted files naming provenance's `Label` (the provenance
-# crate's own word for a value's origin), and that is the only `Label` these crates use.
-pattern = '\b(Help|Sheet|SettingRow|ui_settings)\b'
+except = ["crates/actions/action-vocab", "crates/actions/action-manifest", "crates/actions/permission-core", "crates/actions/action-core", "crates/actions/action-wire", "crates/actions/permission-policy", "crates/actions/action-context", "crates/actions/action-gate", "crates/actions/action-router", "crates/actions/action-tools", "crates/actions/agent-acp-core", "crates/actions/agent-registry", "crates/actions/agent-acp-bin", "crates/actions/action-mcp", "crates/actions/action-cli", "crates/actions/action-daemon", "crates/actions/fuzz"]
 why = "client tier: no app or UI words (Label, Help, Sheet, SettingRow, ui_settings) in src/"
 
 # Program tier: the environment is read only in main.rs and src/bin/.
@@ -2397,24 +1858,6 @@ why = "client tier: no app or UI words (Label, Help, Sheet, SettingRow, ui_setti
 path = "crates/actions/agent-acp-bin/src"
 pattern = '\benv::(var|var_os|vars|vars_os)\b'
 except = ["crates/actions/agent-acp-bin/src/main.rs", "crates/actions/agent-acp-bin/src/bin"]
-why = "program tier: library code reads no environment variable; main.rs and src/bin/ do"
-
-[[source]]
-path = "crates/actions/action-eval/src"
-pattern = '\benv::(var|var_os|vars|vars_os)\b'
-except = ["crates/actions/action-eval/src/main.rs", "crates/actions/action-eval/src/bin"]
-why = "program tier: library code reads no environment variable; main.rs and src/bin/ do"
-
-[[source]]
-path = "crates/actions/action-accept/src"
-pattern = '\benv::(var|var_os|vars|vars_os)\b'
-except = ["crates/actions/action-accept/src/main.rs", "crates/actions/action-accept/src/bin"]
-why = "program tier: library code reads no environment variable; main.rs and src/bin/ do"
-
-[[source]]
-path = "crates/actions/action-live/src"
-pattern = '\benv::(var|var_os|vars|vars_os)\b'
-except = ["crates/actions/action-live/src/main.rs", "crates/actions/action-live/src/bin"]
 why = "program tier: library code reads no environment variable; main.rs and src/bin/ do"
 
 [[source]]
@@ -2435,89 +1878,51 @@ pattern = '\benv::(var|var_os|vars|vars_os)\b'
 except = ["crates/actions/action-daemon/src/main.rs", "crates/actions/action-daemon/src/bin"]
 why = "program tier: library code reads no environment variable; main.rs and src/bin/ do"
 
-[[source]]
-path = "crates/actions/companion-daemon/src"
-pattern = '\benv::(var|var_os|vars|vars_os)\b'
-except = ["crates/actions/companion-daemon/src/main.rs", "crates/actions/companion-daemon/src/bin"]
-why = "program tier: library code reads no environment variable; main.rs and src/bin/ do"
-
-[[source]]
-path = "crates/actions/agent-reader-daemon/src"
-pattern = '\benv::(var|var_os|vars|vars_os)\b'
-except = ["crates/actions/agent-reader-daemon/src/main.rs", "crates/actions/agent-reader-daemon/src/bin"]
-why = "program tier: library code reads no environment variable; main.rs and src/bin/ do"
-
-[[source]]
-path = "crates/speech/speech-daemon/src"
-pattern = '\benv::(var|var_os|vars|vars_os)\b'
-except = ["crates/speech/speech-daemon/src/main.rs", "crates/speech/speech-daemon/src/bin"]
-why = "program tier: library code reads no environment variable; main.rs and src/bin/ do"
-
-# Re-exports: no glob `pub use` in any actions or speech crate.
+# Re-exports: no glob `pub use` in any actions crate.
 [[source]]
 path = "crates/actions/*/src"
 pattern = '^\s*pub(\([a-z: ]+\))?\s+use\s.*::\*\s*;'
 why = "no glob re-exports"
 
-[[source]]
-path = "crates/speech/*/src"
-pattern = '^\s*pub(\([a-z: ]+\))?\s+use\s.*::\*\s*;'
-why = "no glob re-exports"
-
-# Nothing of computer use or the shell may enter any tree of the actions crates, dev-dependencies and every feature included.
+# Nothing of the shell may enter any tree of the actions crates, dev-dependencies and every feature included.
 [[reach]]
 crates = "action-*"
 features = "all"
 dev = true
-forbid = ["computer-use-daemon", "computer-use-bus", "computer-use-run", "computer-use-desktop", "computer-use-dbus", "computer-use-fake", "computer-use-a11y-tree", "computer-use-seat-input", "computer-use-capture", "bardo-agent-protocol", "shell-*"]
-why = "the actions service sits below computer use and the shell: nothing of theirs enters its trees"
+forbid = ["bardo-agent-protocol", "shell-*"]
+why = "the actions service sits below the shell: nothing of the shell's enters its trees"
 
 [[reach]]
 crates = "agent-*"
 features = "all"
 dev = true
-forbid = ["computer-use-daemon", "computer-use-bus", "computer-use-run", "computer-use-desktop", "computer-use-dbus", "computer-use-fake", "computer-use-a11y-tree", "computer-use-seat-input", "computer-use-capture", "bardo-agent-protocol", "shell-*"]
-why = "the actions service sits below computer use and the shell: nothing of theirs enters its trees"
-
-[[reach]]
-crates = "companion-*"
-features = "all"
-dev = true
-forbid = ["computer-use-daemon", "computer-use-bus", "computer-use-run", "computer-use-desktop", "computer-use-dbus", "computer-use-fake", "computer-use-a11y-tree", "computer-use-seat-input", "computer-use-capture", "bardo-agent-protocol", "shell-*"]
-why = "the actions service sits below computer use and the shell: nothing of theirs enters its trees"
+forbid = ["bardo-agent-protocol", "shell-*"]
+why = "the actions service sits below the shell: nothing of the shell's enters its trees"
 
 [[reach]]
 crates = "permission-*"
 features = "all"
 dev = true
-forbid = ["computer-use-daemon", "computer-use-bus", "computer-use-run", "computer-use-desktop", "computer-use-dbus", "computer-use-fake", "computer-use-a11y-tree", "computer-use-seat-input", "computer-use-capture", "bardo-agent-protocol", "shell-*"]
-why = "the actions service sits below computer use and the shell: nothing of theirs enters its trees"
-
-[[reach]]
-crates = "speech-*"
-except = ["speech-host", "speech-host-client", "speech-host-sherpa", "speech-vad"]
-features = "all"
-dev = true
-forbid = ["computer-use-daemon", "computer-use-bus", "computer-use-run", "computer-use-desktop", "computer-use-dbus", "computer-use-fake", "computer-use-a11y-tree", "computer-use-seat-input", "computer-use-capture", "bardo-agent-protocol", "shell-*"]
-why = "the actions service sits below computer use and the shell: nothing of theirs enters its trees"
+forbid = ["bardo-agent-protocol", "shell-*"]
+why = "the actions service sits below the shell: nothing of the shell's enters its trees"
 
 # No shipped crate carries a test-only switch (the proc-root and model-trace switches belong to the harness).
 [[source]]
 path = "crates/actions"
 pattern = 'PROC_ROOT|BARDO_ACTIONS_MODEL_TRACE|test-proc-root|test-model-trace'
-except = ["crates/actions/action-accept", "crates/actions/action-live", "crates/actions/*/tests"]
+except = ["crates/actions/*/tests"]
 comments = true
 tests = true
-why = "a shipped crate names a harness switch (proc root, model trace); only action-accept and action-live may"
+why = "a shipped crate names a harness switch (proc root, model trace)"
 
 [[source]]
 path = "crates/actions/*/Cargo.toml"
 pattern = 'PROC_ROOT|BARDO_ACTIONS_MODEL_TRACE|test-proc-root|test-model-trace'
-except = ["crates/actions/action-accept", "crates/actions/action-live", "crates/actions/action-dbus"]
+except = ["crates/actions/action-dbus"]
 files = "all"
 comments = true
 tests = true
-why = "a shipped manifest names a harness switch; only action-accept and action-live may"
+why = "a shipped manifest names a harness switch"
 
 # action-dbus forwards the fixture switch in exactly one line (fixture-callers = ["account-callers/test-proc-root"]); any other mention is a leak.
 [[source]]
@@ -2528,56 +1933,29 @@ comments = true
 tests = true
 why = "action-dbus may forward the fixture switch in its one fixture-callers line and nowhere else"
 
-# action-trace writes prompts to disk: only the harness lists it as a dependency.
-[[source]]
-path = "crates/actions/*/Cargo.toml"
-pattern = '^action-trace\s*='
-except = ["crates/actions/action-accept", "crates/actions/action-live", "crates/actions/action-trace"]
-files = "all"
-tests = true
-why = "action-trace is test and acceptance support: only action-accept and action-live depend on it"
-
 # Built as the installer builds it, no shipped package turns on the fixture tree.
 [[reach]]
 crate = "action-daemon"
 forbid = []
-forbid-features = ["action-dbus/fixture-callers", "account-callers/test-proc-root", "account-daemon/test-proc-root", "memory-daemon/test-proc-root"]
-why = "a shipped build never turns on the fixture tree (callers read from a fixture instead of /proc)"
-
-[[reach]]
-crate = "companion-daemon"
-forbid = []
-forbid-features = ["action-dbus/fixture-callers", "account-callers/test-proc-root", "account-daemon/test-proc-root", "memory-daemon/test-proc-root"]
-why = "a shipped build never turns on the fixture tree (callers read from a fixture instead of /proc)"
-
-[[reach]]
-crate = "agent-reader-daemon"
-forbid = []
-forbid-features = ["action-dbus/fixture-callers", "account-callers/test-proc-root", "account-daemon/test-proc-root", "memory-daemon/test-proc-root"]
+forbid-features = ["action-dbus/fixture-callers", "account-callers/test-proc-root", "account-daemon/test-proc-root"]
 why = "a shipped build never turns on the fixture tree (callers read from a fixture instead of /proc)"
 
 [[reach]]
 crate = "action-mcp"
 forbid = []
-forbid-features = ["action-dbus/fixture-callers", "account-callers/test-proc-root", "account-daemon/test-proc-root", "memory-daemon/test-proc-root"]
+forbid-features = ["action-dbus/fixture-callers", "account-callers/test-proc-root", "account-daemon/test-proc-root"]
 why = "a shipped build never turns on the fixture tree (callers read from a fixture instead of /proc)"
 
 [[reach]]
 crate = "action-cli"
 forbid = []
-forbid-features = ["action-dbus/fixture-callers", "account-callers/test-proc-root", "account-daemon/test-proc-root", "memory-daemon/test-proc-root"]
+forbid-features = ["action-dbus/fixture-callers", "account-callers/test-proc-root", "account-daemon/test-proc-root"]
 why = "a shipped build never turns on the fixture tree (callers read from a fixture instead of /proc)"
 
 [[reach]]
 crate = "agent-acp-bin"
 forbid = []
-forbid-features = ["action-dbus/fixture-callers", "account-callers/test-proc-root", "account-daemon/test-proc-root", "memory-daemon/test-proc-root"]
-why = "a shipped build never turns on the fixture tree (callers read from a fixture instead of /proc)"
-
-[[reach]]
-crate = "speech-daemon"
-forbid = []
-forbid-features = ["action-dbus/fixture-callers", "account-callers/test-proc-root", "account-daemon/test-proc-root", "memory-daemon/test-proc-root"]
+forbid-features = ["action-dbus/fixture-callers", "account-callers/test-proc-root", "account-daemon/test-proc-root"]
 why = "a shipped build never turns on the fixture tree (callers read from a fixture instead of /proc)"
 
 
@@ -2930,11 +2308,10 @@ why = "B11 the compositor binary reaches no UI stack or second graphics stack"
 [[reach]]
 crates = "compositor-*"
 build = false
-forbid = ["action-*", "agent-*", "companion-*", "permission-*", "computer-use-*", "memory-*",
+forbid = ["action-*", "agent-*", "permission-*",
   "shell-app", "shell-bar", "shell-dock", "shell-ipc", "shell-kit", "shell-launcher",
   "shell-launcher-ui", "shell-model", "shell-notify-ui", "shell-overlays", "shell-search",
-  "shell-services", "shell-settings", "shell-testkit", "shell-ui-kit", "layer-shell-host",
-  "model-*", "engine-supervisor", "model-vision-prep", "speech-core"]
+  "shell-services", "shell-settings", "shell-testkit", "shell-ui-kit", "layer-shell-host"]
 why = "B12 no compositor crate reaches the agent tier or a shell crate"
 
 # B13 no compositor crate reaches ui-settings: the compositor reads `appearance-settings` and
@@ -3301,683 +2678,6 @@ pattern = '\bunsafe\b'
 why = "B18 no unsafe outside compositor-egl"
 tests = true
 
-# --- computer-use (from crates/computer-use/scripts/check-boundary.sh)
-
-# Tiers P < C < A (the script's LAYERS table): a crate depends, directly, on its own tier or a lower one.
-# P is pure; C may do IO but has no UI words; A is wiring: its libraries read no environment variable
-# outside main.rs and src/bin. (The script ran this on direct dependencies, all features, normal and
-# build kinds, which is what [[tiers]] does.)
-
-[[tiers]]
-name = "computer-use"
-tiers = [
-  ["computer-use-desktop", "computer-use-types", "computer-use-capture", "computer-use-seat-input",
-   "computer-use-a11y-tree", "computer-use-bus", "computer-use-run"],
-  ["computer-use-a11y-atspi", "computer-use-seat-ei", "computer-use-capture-wayland",
-   "computer-use-host", "computer-use-dbus", "computer-use-fake", "computer-use-system"],
-  ["computer-use-eval", "computer-use-eval-cloud", "computer-use-daemon"],
-]
-why = "a crate depends on its own tier or a lower one: pure, then IO, then the programs"
-
-# Source bans on the pure crates (tier P): no fs, env, process, net, clock reads, sleeps, tokio, hyper,
-# reqwest, zbus, rustix; and on tiers P and C: no UI words. Test files are skipped by the script
-# (tests.rs, tests/), the schema stops at the first #[cfg(test)] line instead.
-
-[[source]]
-path = "crates/computer-use/computer-use-desktop/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)'
-why = "pure crate does not use std::fs"
-
-[[source]]
-path = "crates/computer-use/computer-use-desktop/src"
-pattern = 'std::(env|\{[^}]*\benv\b)'
-why = "pure crate does not use std::env"
-
-[[source]]
-path = "crates/computer-use/computer-use-desktop/src"
-pattern = 'std::(process|\{[^}]*\bprocess\b)'
-why = "pure crate does not use std::process"
-
-[[source]]
-path = "crates/computer-use/computer-use-desktop/src"
-pattern = 'std::(net|os::unix::net|\{[^}]*\bnet\b)'
-why = "pure crate does not use sockets"
-
-[[source]]
-path = "crates/computer-use/computer-use-desktop/src"
-pattern = 'SystemTime::now|Instant::now'
-why = "pure crate does not read the clock"
-
-[[source]]
-path = "crates/computer-use/computer-use-desktop/src"
-pattern = 'thread::sleep'
-why = "pure crate does not sleep"
-
-[[source]]
-path = "crates/computer-use/computer-use-desktop/src"
-pattern = '\btokio\b'
-why = "pure crate does not name tokio"
-
-[[source]]
-path = "crates/computer-use/computer-use-desktop/src"
-pattern = '\bhyper\b'
-why = "pure crate does not name hyper"
-
-[[source]]
-path = "crates/computer-use/computer-use-desktop/src"
-pattern = '\breqwest\b'
-why = "pure crate does not name reqwest"
-
-[[source]]
-path = "crates/computer-use/computer-use-desktop/src"
-pattern = '\bzbus\b'
-why = "pure crate does not name zbus"
-
-[[source]]
-path = "crates/computer-use/computer-use-desktop/src"
-pattern = '\brustix\b'
-why = "pure crate does not name rustix"
-
-[[source]]
-path = "crates/computer-use/computer-use-types/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)'
-why = "pure crate does not use std::fs"
-
-[[source]]
-path = "crates/computer-use/computer-use-types/src"
-pattern = 'std::(env|\{[^}]*\benv\b)'
-why = "pure crate does not use std::env"
-
-[[source]]
-path = "crates/computer-use/computer-use-types/src"
-pattern = 'std::(process|\{[^}]*\bprocess\b)'
-why = "pure crate does not use std::process"
-
-[[source]]
-path = "crates/computer-use/computer-use-types/src"
-pattern = 'std::(net|os::unix::net|\{[^}]*\bnet\b)'
-why = "pure crate does not use sockets"
-
-[[source]]
-path = "crates/computer-use/computer-use-types/src"
-pattern = 'SystemTime::now|Instant::now'
-why = "pure crate does not read the clock"
-
-[[source]]
-path = "crates/computer-use/computer-use-types/src"
-pattern = 'thread::sleep'
-why = "pure crate does not sleep"
-
-[[source]]
-path = "crates/computer-use/computer-use-types/src"
-pattern = '\btokio\b'
-why = "pure crate does not name tokio"
-
-[[source]]
-path = "crates/computer-use/computer-use-types/src"
-pattern = '\bhyper\b'
-why = "pure crate does not name hyper"
-
-[[source]]
-path = "crates/computer-use/computer-use-types/src"
-pattern = '\breqwest\b'
-why = "pure crate does not name reqwest"
-
-[[source]]
-path = "crates/computer-use/computer-use-types/src"
-pattern = '\bzbus\b'
-why = "pure crate does not name zbus"
-
-[[source]]
-path = "crates/computer-use/computer-use-types/src"
-pattern = '\brustix\b'
-why = "pure crate does not name rustix"
-
-[[source]]
-path = "crates/computer-use/computer-use-capture/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)'
-why = "pure crate does not use std::fs"
-
-[[source]]
-path = "crates/computer-use/computer-use-capture/src"
-pattern = 'std::(env|\{[^}]*\benv\b)'
-why = "pure crate does not use std::env"
-
-[[source]]
-path = "crates/computer-use/computer-use-capture/src"
-pattern = 'std::(process|\{[^}]*\bprocess\b)'
-why = "pure crate does not use std::process"
-
-[[source]]
-path = "crates/computer-use/computer-use-capture/src"
-pattern = 'std::(net|os::unix::net|\{[^}]*\bnet\b)'
-why = "pure crate does not use sockets"
-
-[[source]]
-path = "crates/computer-use/computer-use-capture/src"
-pattern = 'SystemTime::now|Instant::now'
-why = "pure crate does not read the clock"
-
-[[source]]
-path = "crates/computer-use/computer-use-capture/src"
-pattern = 'thread::sleep'
-why = "pure crate does not sleep"
-
-[[source]]
-path = "crates/computer-use/computer-use-capture/src"
-pattern = '\btokio\b'
-why = "pure crate does not name tokio"
-
-[[source]]
-path = "crates/computer-use/computer-use-capture/src"
-pattern = '\bhyper\b'
-why = "pure crate does not name hyper"
-
-[[source]]
-path = "crates/computer-use/computer-use-capture/src"
-pattern = '\breqwest\b'
-why = "pure crate does not name reqwest"
-
-[[source]]
-path = "crates/computer-use/computer-use-capture/src"
-pattern = '\bzbus\b'
-why = "pure crate does not name zbus"
-
-[[source]]
-path = "crates/computer-use/computer-use-capture/src"
-pattern = '\brustix\b'
-why = "pure crate does not name rustix"
-
-[[source]]
-path = "crates/computer-use/computer-use-seat-input/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)'
-why = "pure crate does not use std::fs"
-
-[[source]]
-path = "crates/computer-use/computer-use-seat-input/src"
-pattern = 'std::(env|\{[^}]*\benv\b)'
-why = "pure crate does not use std::env"
-
-[[source]]
-path = "crates/computer-use/computer-use-seat-input/src"
-pattern = 'std::(process|\{[^}]*\bprocess\b)'
-why = "pure crate does not use std::process"
-
-[[source]]
-path = "crates/computer-use/computer-use-seat-input/src"
-pattern = 'std::(net|os::unix::net|\{[^}]*\bnet\b)'
-why = "pure crate does not use sockets"
-
-[[source]]
-path = "crates/computer-use/computer-use-seat-input/src"
-pattern = 'SystemTime::now|Instant::now'
-why = "pure crate does not read the clock"
-
-[[source]]
-path = "crates/computer-use/computer-use-seat-input/src"
-pattern = 'thread::sleep'
-why = "pure crate does not sleep"
-
-[[source]]
-path = "crates/computer-use/computer-use-seat-input/src"
-pattern = '\btokio\b'
-why = "pure crate does not name tokio"
-
-[[source]]
-path = "crates/computer-use/computer-use-seat-input/src"
-pattern = '\bhyper\b'
-why = "pure crate does not name hyper"
-
-[[source]]
-path = "crates/computer-use/computer-use-seat-input/src"
-pattern = '\breqwest\b'
-why = "pure crate does not name reqwest"
-
-[[source]]
-path = "crates/computer-use/computer-use-seat-input/src"
-pattern = '\bzbus\b'
-why = "pure crate does not name zbus"
-
-[[source]]
-path = "crates/computer-use/computer-use-seat-input/src"
-pattern = '\brustix\b'
-why = "pure crate does not name rustix"
-
-[[source]]
-path = "crates/computer-use/computer-use-a11y-tree/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)'
-why = "pure crate does not use std::fs"
-
-[[source]]
-path = "crates/computer-use/computer-use-a11y-tree/src"
-pattern = 'std::(env|\{[^}]*\benv\b)'
-why = "pure crate does not use std::env"
-
-[[source]]
-path = "crates/computer-use/computer-use-a11y-tree/src"
-pattern = 'std::(process|\{[^}]*\bprocess\b)'
-why = "pure crate does not use std::process"
-
-[[source]]
-path = "crates/computer-use/computer-use-a11y-tree/src"
-pattern = 'std::(net|os::unix::net|\{[^}]*\bnet\b)'
-why = "pure crate does not use sockets"
-
-[[source]]
-path = "crates/computer-use/computer-use-a11y-tree/src"
-pattern = 'SystemTime::now|Instant::now'
-why = "pure crate does not read the clock"
-
-[[source]]
-path = "crates/computer-use/computer-use-a11y-tree/src"
-pattern = 'thread::sleep'
-why = "pure crate does not sleep"
-
-[[source]]
-path = "crates/computer-use/computer-use-a11y-tree/src"
-pattern = '\btokio\b'
-why = "pure crate does not name tokio"
-
-[[source]]
-path = "crates/computer-use/computer-use-a11y-tree/src"
-pattern = '\bhyper\b'
-why = "pure crate does not name hyper"
-
-[[source]]
-path = "crates/computer-use/computer-use-a11y-tree/src"
-pattern = '\breqwest\b'
-why = "pure crate does not name reqwest"
-
-[[source]]
-path = "crates/computer-use/computer-use-a11y-tree/src"
-pattern = '\bzbus\b'
-why = "pure crate does not name zbus"
-
-[[source]]
-path = "crates/computer-use/computer-use-a11y-tree/src"
-pattern = '\brustix\b'
-why = "pure crate does not name rustix"
-
-[[source]]
-path = "crates/computer-use/computer-use-bus/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)'
-why = "pure crate does not use std::fs"
-
-[[source]]
-path = "crates/computer-use/computer-use-bus/src"
-pattern = 'std::(env|\{[^}]*\benv\b)'
-why = "pure crate does not use std::env"
-
-[[source]]
-path = "crates/computer-use/computer-use-bus/src"
-pattern = 'std::(process|\{[^}]*\bprocess\b)'
-why = "pure crate does not use std::process"
-
-[[source]]
-path = "crates/computer-use/computer-use-bus/src"
-pattern = 'std::(net|os::unix::net|\{[^}]*\bnet\b)'
-why = "pure crate does not use sockets"
-
-[[source]]
-path = "crates/computer-use/computer-use-bus/src"
-pattern = 'SystemTime::now|Instant::now'
-why = "pure crate does not read the clock"
-
-[[source]]
-path = "crates/computer-use/computer-use-bus/src"
-pattern = 'thread::sleep'
-why = "pure crate does not sleep"
-
-[[source]]
-path = "crates/computer-use/computer-use-bus/src"
-pattern = '\btokio\b'
-why = "pure crate does not name tokio"
-
-[[source]]
-path = "crates/computer-use/computer-use-bus/src"
-pattern = '\bhyper\b'
-why = "pure crate does not name hyper"
-
-[[source]]
-path = "crates/computer-use/computer-use-bus/src"
-pattern = '\breqwest\b'
-why = "pure crate does not name reqwest"
-
-[[source]]
-path = "crates/computer-use/computer-use-bus/src"
-pattern = '\bzbus\b'
-why = "pure crate does not name zbus"
-
-[[source]]
-path = "crates/computer-use/computer-use-bus/src"
-pattern = '\brustix\b'
-why = "pure crate does not name rustix"
-
-[[source]]
-path = "crates/computer-use/computer-use-run/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)'
-why = "pure crate does not use std::fs"
-
-[[source]]
-path = "crates/computer-use/computer-use-run/src"
-pattern = 'std::(env|\{[^}]*\benv\b)'
-why = "pure crate does not use std::env"
-
-[[source]]
-path = "crates/computer-use/computer-use-run/src"
-pattern = 'std::(process|\{[^}]*\bprocess\b)'
-why = "pure crate does not use std::process"
-
-[[source]]
-path = "crates/computer-use/computer-use-run/src"
-pattern = 'std::(net|os::unix::net|\{[^}]*\bnet\b)'
-why = "pure crate does not use sockets"
-
-[[source]]
-path = "crates/computer-use/computer-use-run/src"
-pattern = 'SystemTime::now|Instant::now'
-why = "pure crate does not read the clock"
-
-[[source]]
-path = "crates/computer-use/computer-use-run/src"
-pattern = 'thread::sleep'
-why = "pure crate does not sleep"
-
-[[source]]
-path = "crates/computer-use/computer-use-run/src"
-pattern = '\btokio\b'
-why = "pure crate does not name tokio"
-
-[[source]]
-path = "crates/computer-use/computer-use-run/src"
-pattern = '\bhyper\b'
-why = "pure crate does not name hyper"
-
-[[source]]
-path = "crates/computer-use/computer-use-run/src"
-pattern = '\breqwest\b'
-why = "pure crate does not name reqwest"
-
-[[source]]
-path = "crates/computer-use/computer-use-run/src"
-pattern = '\bzbus\b'
-why = "pure crate does not name zbus"
-
-[[source]]
-path = "crates/computer-use/computer-use-run/src"
-pattern = '\brustix\b'
-why = "pure crate does not name rustix"
-
-[[source]]
-path = "crates/computer-use/computer-use-desktop/src"
-pattern = '\b(Help|Sheet|SettingRow)|ui[-_]settings'
-why = "no copy meant for a person (help, sheets, setting rows) below the app tier"
-
-[[source]]
-path = "crates/computer-use/computer-use-types/src"
-pattern = '\b(Help|Sheet|SettingRow)|ui[-_]settings'
-why = "no copy meant for a person (help, sheets, setting rows) below the app tier"
-
-[[source]]
-path = "crates/computer-use/computer-use-capture/src"
-pattern = '\b(Help|Sheet|SettingRow)|ui[-_]settings'
-why = "no copy meant for a person (help, sheets, setting rows) below the app tier"
-
-[[source]]
-path = "crates/computer-use/computer-use-seat-input/src"
-pattern = '\b(Help|Sheet|SettingRow)|ui[-_]settings'
-why = "no copy meant for a person (help, sheets, setting rows) below the app tier"
-
-[[source]]
-path = "crates/computer-use/computer-use-a11y-tree/src"
-pattern = '\b(Help|Sheet|SettingRow)|ui[-_]settings'
-why = "no copy meant for a person (help, sheets, setting rows) below the app tier"
-
-[[source]]
-path = "crates/computer-use/computer-use-bus/src"
-pattern = '\b(Help|Sheet|SettingRow)|ui[-_]settings'
-why = "no copy meant for a person (help, sheets, setting rows) below the app tier"
-
-[[source]]
-path = "crates/computer-use/computer-use-run/src"
-pattern = '\b(Help|Sheet|SettingRow)|ui[-_]settings'
-why = "no copy meant for a person (help, sheets, setting rows) below the app tier"
-
-[[source]]
-path = "crates/computer-use/computer-use-a11y-atspi/src"
-pattern = '\b(Help|Sheet|SettingRow)|ui[-_]settings'
-why = "no copy meant for a person (help, sheets, setting rows) below the app tier"
-
-[[source]]
-path = "crates/computer-use/computer-use-seat-ei/src"
-pattern = '\b(Help|Sheet|SettingRow)|ui[-_]settings'
-why = "no copy meant for a person (help, sheets, setting rows) below the app tier"
-
-[[source]]
-path = "crates/computer-use/computer-use-capture-wayland/src"
-pattern = '\b(Help|Sheet|SettingRow)|ui[-_]settings'
-why = "no copy meant for a person (help, sheets, setting rows) below the app tier"
-
-[[source]]
-path = "crates/computer-use/computer-use-host/src"
-pattern = '\b(Help|Sheet|SettingRow)|ui[-_]settings'
-why = "no copy meant for a person (help, sheets, setting rows) below the app tier"
-
-[[source]]
-path = "crates/computer-use/computer-use-dbus/src"
-pattern = '\b(Help|Sheet|SettingRow)|ui[-_]settings'
-why = "no copy meant for a person (help, sheets, setting rows) below the app tier"
-
-[[source]]
-path = "crates/computer-use/computer-use-fake/src"
-pattern = '\b(Help|Sheet|SettingRow)|ui[-_]settings'
-why = "no copy meant for a person (help, sheets, setting rows) below the app tier"
-
-[[source]]
-path = "crates/computer-use/computer-use-system/src"
-pattern = '\b(Help|Sheet|SettingRow)|ui[-_]settings'
-why = "no copy meant for a person (help, sheets, setting rows) below the app tier"
-
-# What each crate reaches through any path (default features, normal and build edges).
-
-[[reach]]
-crate = "computer-use-desktop"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire",
-  "wayland-client", "wayland-backend", "wayland-server", "reis", "atspi", "oo7", "ort",
-  "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml"]
-why = "pure: no bus, runtime, HTTP client, wayland, EIS, accessibility stack, database, file watcher, embedding runtime, MCP SDK, policy engine or toml"
-
-[[reach]]
-crate = "computer-use-capture"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire",
-  "wayland-client", "wayland-backend", "wayland-server", "reis", "atspi", "oo7", "ort",
-  "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml"]
-why = "pure: no bus, runtime, HTTP client, wayland, EIS, accessibility stack, database, file watcher, embedding runtime, MCP SDK, policy engine or toml"
-
-[[reach]]
-crate = "computer-use-seat-input"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire",
-  "wayland-client", "wayland-backend", "wayland-server", "reis", "atspi", "oo7", "ort",
-  "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml"]
-why = "pure: no bus, runtime, HTTP client, wayland, EIS, accessibility stack, database, file watcher, embedding runtime, MCP SDK, policy engine or toml"
-
-[[reach]]
-crate = "computer-use-a11y-tree"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire",
-  "wayland-client", "wayland-backend", "wayland-server", "reis", "atspi", "oo7", "ort",
-  "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml"]
-why = "pure: no bus, runtime, HTTP client, wayland, EIS, accessibility stack, database, file watcher, embedding runtime, MCP SDK, policy engine or toml"
-
-[[reach]]
-crate = "computer-use-a11y-atspi"
-forbid = ["reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend",
-  "wayland-server", "reis", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp",
-  "cedar-policy", "toml"]
-why = "the accessibility backend has a bus and reaches no other backend's stack, HTTP, database or policy engine"
-
-[[reach]]
-crate = "computer-use-seat-ei"
-forbid = ["zbus", "zvariant", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client",
-  "wayland-backend", "wayland-server", "atspi", "oo7", "ort", "fastembed", "rusqlite",
-  "notify", "rmcp", "cedar-policy", "toml"]
-why = "the input backend reaches EIS and nothing else: no bus, wayland, HTTP, accessibility stack, database or policy engine"
-
-[[reach]]
-crate = "computer-use-capture-wayland"
-forbid = ["zbus", "zvariant", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "reis", "atspi",
-  "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml"]
-why = "the capture backend reaches wayland and nothing else: no bus, EIS, HTTP, accessibility stack, database or policy engine"
-
-[[reach]]
-crate = "computer-use-types"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire",
-  "wayland-client", "wayland-backend", "wayland-server", "reis", "atspi", "oo7", "ort",
-  "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml", "computer-use-a11y-tree",
-  "computer-use-seat-input", "computer-use-capture"]
-why = "shared leaf types: serde only, and none of the capability crates (accessibility, input, capture), so a reader of the bus bodies links none of them"
-
-[[reach]]
-crate = "computer-use-bus"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire",
-  "wayland-client", "wayland-backend", "wayland-server", "reis", "atspi", "oo7", "ort",
-  "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml", "computer-use-a11y-tree",
-  "computer-use-seat-input", "computer-use-capture"]
-why = "bus bodies: no effects and none of the capability crates (accessibility, input, capture), so a reader of the bodies links none of them"
-
-[[reach]]
-crate = "computer-use-run"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire",
-  "wayland-client", "wayland-backend", "wayland-server", "reis", "atspi", "oo7", "ort",
-  "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml"]
-why = "pure: no bus, runtime, HTTP client, wayland, EIS, accessibility stack, database, file watcher, embedding runtime, MCP SDK, policy engine or toml"
-
-[[reach]]
-crate = "computer-use-host"
-forbid = ["zbus", "zvariant", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client",
-  "wayland-backend", "wayland-server", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite",
-  "notify", "rmcp", "cedar-policy"]
-why = "the run executor is a library: a runtime and client traits, but no bus, backend, HTTP, database, file watcher, MCP SDK or policy engine"
-
-[[reach]]
-crate = "computer-use-dbus"
-forbid = ["reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend",
-  "wayland-server", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp",
-  "cedar-policy"]
-why = "the bus codec has zbus but no wayland, EIS, accessibility stack, HTTP, database, file watcher, MCP SDK or policy engine"
-
-[[reach]]
-crate = "computer-use-fake"
-forbid = ["zbus", "zvariant", "wayland-client", "wayland-backend", "wayland-server", "atspi", "oo7",
-  "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy"]
-why = "the fakes reach an in-process EIS server and an HTTP stack, never a bus, wayland, accessibility stack, database or policy engine"
-
-[[reach]]
-crate = "computer-use-eval"
-forbid = ["zbus", "zvariant", "wayland-client", "wayland-backend", "wayland-server", "atspi", "oo7",
-  "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy"]
-why = "the eval is a tool, not a daemon: no bus, wayland, accessibility stack, database or policy engine"
-
-[[reach]]
-crate = "computer-use-eval-cloud"
-forbid = ["wayland-client", "wayland-backend", "wayland-server", "atspi", "oo7", "ort", "fastembed",
-  "rusqlite", "notify", "rmcp", "cedar-policy"]
-why = "the cloud eval adds the bus to inferd, but reaches no wayland, accessibility stack, database or policy engine"
-
-[[reach]]
-crate = "computer-use-system"
-forbid = ["reqwest", "hyper", "hyper-util", "rustls", "pipewire", "ort", "fastembed", "rmcp",
-  "cedar-policy"]
-why = "the system adapters reach the bus, a runtime, wayland, EIS and AT-SPI, never HTTP, an embedding runtime, the MCP SDK or the policy engine"
-
-[[reach]]
-crate = "computer-use-daemon"
-forbid = ["reqwest", "hyper", "hyper-util", "rustls", "pipewire", "ort", "fastembed", "rmcp",
-  "cedar-policy"]
-why = "the daemon reaches the bus, a runtime, wayland, EIS and AT-SPI, never HTTP, an embedding runtime, the MCP SDK or the policy engine (one decision point lives in the router)"
-
-# computer-use-bus: its direct dependencies are exactly the vocabulary crates its bodies use (memory,
-# action, account, inference, model and provenance vocabulary); none of them is a capability crate.
-# The script also counted build dependencies; [[edges]] counts normal ones.
-
-[[edges]]
-crate = "computer-use-bus"
-features = "all"
-exactly = ["account-core", "action-core", "action-gate-wire", "action-vocab", "base-ids", "base-time",
-  "computer-use-action", "computer-use-desktop", "computer-use-geometry", "computer-use-types",
-  "inference-core", "memory-core", "model-types", "provenance"]
-why = "bus bodies use only the vocabulary crates named here, none of them a capability crate"
-
-# Computer use sits above the actions service and below the shell in the repo order, and the GPL
-# compositors are separate processes: nothing of the shell's, and nothing of theirs (smithay itself), may
-# enter any tree of this domain. The script checked the whole workspace tree, dev-dependencies included;
-# smithay is checked per crate (dev-dependencies included; the compositor is in this workspace), and
-# the shell crates per crate (without dev-dependencies). The four model-layer crates the script left out (computer-use-action, -parse,
-# -session, -vendors) are not covered.
-
-[[reach]]
-crates = "computer-use-*"
-features = "all"
-dev = true
-forbid = ["smithay*"]
-why = "the compositor's toolkit enters no tree of computer use; the compositor is a separate process"
-
-[[reach]]
-crates = "computer-use-*"
-except = ["computer-use-action", "computer-use-parse", "computer-use-session", "computer-use-vendors"]
-features = "all"
-forbid = ["shell-app", "shell-bar", "shell-dbus", "shell-desktop-fs", "shell-dock",
-  "shell-host-config", "shell-ipc", "shell-kit", "shell-launcher", "shell-launcher-ui",
-  "shell-model", "shell-notify-ui", "shell-overlays", "shell-search", "shell-services",
-  "shell-settings", "shell-testkit", "shell-ui-kit", "shell-verbs"]
-why = "no shell crate enters computer use (it sits above the actions service and below the shell)"
-
-# Environment reads: the libraries of the app tier read no environment variable outside main.rs and
-# src/bin; the environment is read once, at the entry point.
-
-[[source]]
-path = "crates/computer-use/computer-use-eval/src"
-except = ["crates/computer-use/*/src/main.rs", "crates/computer-use/*/src/bin"]
-pattern = '\benv::(var|var_os|vars|vars_os)\b'
-why = "an app-tier library reads no environment variable outside main.rs and src/bin"
-
-[[source]]
-path = "crates/computer-use/computer-use-eval-cloud/src"
-except = ["crates/computer-use/*/src/main.rs", "crates/computer-use/*/src/bin"]
-pattern = '\benv::(var|var_os|vars|vars_os)\b'
-why = "an app-tier library reads no environment variable outside main.rs and src/bin"
-
-[[source]]
-path = "crates/computer-use/computer-use-daemon/src"
-except = ["crates/computer-use/*/src/main.rs", "crates/computer-use/*/src/bin"]
-pattern = '\benv::(var|var_os|vars|vars_os)\b'
-why = "an app-tier library reads no environment variable outside main.rs and src/bin"
-
-# The daemon's `fixture-callers` is a security switch: with it on, the daemon takes who is calling from a
-# process tree and callers file the harness names. Built as the installer builds it (normal and build
-# edges, no dev-dependencies), no shipped package turns it on.
-
-[[reach]]
-crate = "computer-use-daemon"
-features = "default"
-build = true
-forbid = []
-forbid-features = ["computer-use-daemon/fixture-callers", "action-dbus/fixture-callers",
-  "account-callers/test-proc-root", "account-daemon/test-proc-root", "inference-daemon/test-proc-root",
-  "memory-daemon/test-proc-root", "sync-daemon/test-proc-root"]
-why = "the daemon's build does not turn on the fixture tree"
-
-# No shipped source names the harness's variables. The script allowed three constants in
-# computer-use-daemon/src/callers.rs, each behind `#[cfg(feature = "fixture-callers")]` on the line
-# before; that file is exempt here and its own lines are not checked (not translated). The script
-# read comment lines too and skipped only tests/ folders; the checker also skips test.rs-like files.
-
-[[source]]
-path = "crates/computer-use"
-except = ["crates/computer-use/computer-use-daemon/src/callers.rs"]
-pattern = 'BARDO_COMPUTER_USE_TEST_|PROC_ROOT'
-why = "no shipped crate names a harness switch outside its cfg-gated constants"
-comments = true
-
 # --- files (from crates/files/scripts/check-boundary.sh)
 # The old script read direct dependencies (cargo metadata --no-deps; normal and build, never dev; every
 # declared dependency, whatever the features) and matched them by name pattern or by layer.
@@ -3991,20 +2691,20 @@ why = "a crate names only workspace crates of its own layer or below, and files-
 [[direct]]
 crates = "files-core"
 features = "all"
-forbid = ["tokio*", "async-*", "futures*", "notify*", "trash", "rustix", "nix", "libc", "xattr", "zbus*", "action-*", "agent-*", "companion-*", "permission-*", "dioxus*", "ui-*"]
+forbid = ["tokio*", "async-*", "futures*", "notify*", "trash", "rustix", "nix", "libc", "xattr", "zbus*", "action-*", "agent-*", "permission-*", "dioxus*", "ui-*"]
 why = "a pure crate does no I/O"
 
 [[direct]]
 crates = "files-model"
 features = "all"
-forbid = ["tokio*", "async-*", "futures*", "notify*", "trash", "rustix", "nix", "libc", "xattr", "zbus*", "action-*", "agent-*", "companion-*", "permission-*", "dioxus*", "ui-*"]
+forbid = ["tokio*", "async-*", "futures*", "notify*", "trash", "rustix", "nix", "libc", "xattr", "zbus*", "action-*", "agent-*", "permission-*", "dioxus*", "ui-*"]
 why = "a pure crate does no I/O"
 
 [[direct]]
 crates = "files*"
 except = ["files-desktop"]
 features = "all"
-forbid = ["zbus*", "action-*", "agent-*", "companion-*", "permission-*", "account-*", "inference-*", "sync-*", "drive-*", "replica-*", "caller-identity-*", "provenance"]
+forbid = ["zbus*", "action-*", "agent-*", "permission-*", "account-*", "sync-*", "drive-*", "replica-*", "caller-identity-*", "provenance"]
 why = "only files-desktop names the bus: the actions service, the accounts service (and its provenance crate), the sync service and the caller-identity library"
 
 [[direct]]
@@ -4044,185 +2744,6 @@ crate = "caller-identity-core"
 features = "none"
 forbid = ["toml"]
 why = "without its default toml feature the core reaches no TOML parser, so a vocabulary crate can name its types parser-free"
-
-# --- inference (from crates/inference/scripts/check-boundary.sh)
-
-# What a crate reaches through any path (default features, normal and build edges). The pure crates
-# never reach a bus, a runtime, an HTTP client or a keyring. inference-turns and inference-dbus are
-# allowed some of them.
-
-[[reach]]
-crate = "inference-core"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service",
-  "interprocess", "service-locator", "ui-settings"]
-why = "pure: no bus, runtime, HTTP client, keyring or settings library"
-
-[[reach]]
-crate = "inference-bridge"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service",
-  "interprocess", "service-locator", "ui-settings"]
-why = "pure: no bus, runtime, HTTP client, keyring or settings library"
-
-[[reach]]
-crate = "inference-fs"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service",
-  "interprocess", "service-locator", "ui-settings"]
-why = "pure: no bus, runtime, HTTP client, keyring or settings library"
-
-[[reach]]
-crate = "inference-settings"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service",
-  "interprocess", "service-locator", "ui-settings"]
-why = "pure: no bus, runtime, HTTP client, keyring or settings library"
-
-[[reach]]
-crate = "inference-agent-proto"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service",
-  "interprocess", "service-locator", "ui-settings"]
-why = "pure: no bus, runtime, HTTP client, keyring or settings library"
-
-[[reach]]
-crate = "inference-router"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service",
-  "interprocess", "service-locator", "ui-settings", "inference-daemon"]
-why = "pure: no bus, runtime, HTTP client, keyring or settings library, and never the daemon"
-
-[[reach]]
-crate = "inference-turns"
-forbid = ["zbus", "zvariant", "ureq", "oo7", "keyring", "secret-service", "interprocess",
-  "service-locator", "ui-settings", "inference-daemon"]
-why = "no bus, keyring, settings library or the daemon (a runtime and HTTP client through hyper are allowed)"
-
-[[reach]]
-crate = "inference-tailnet"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service",
-  "interprocess", "service-locator", "ui-settings"]
-why = "pure: no bus, runtime, HTTP client, keyring or settings library by default (inference-tailnet reaches tokio and hyper only through its io feature)"
-
-[[reach]]
-crate = "inference-client"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service",
-  "interprocess", "service-locator", "ui-settings"]
-why = "pure: no bus, runtime, HTTP client, keyring or settings library by default (inference-tailnet reaches tokio and hyper only through its io feature)"
-
-[[reach]]
-crate = "inference-probe"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service",
-  "interprocess", "service-locator", "ui-settings"]
-why = "pure: no bus, runtime, HTTP client, keyring or settings library by default (inference-tailnet reaches tokio and hyper only through its io feature)"
-
-[[reach]]
-crate = "inference-dbus"
-forbid = ["reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "ui-settings"]
-why = "the bus vocabulary reaches zbus but no HTTP client, keyring or settings library"
-
-# The inference libraries read no environment variable at all: what a daemon or an app knows is passed
-# in. The script skips tests.rs, testkit.rs and testkit/ dirs; the checker skips test files and code
-# after the first #[cfg(test)] line instead. (The inferd rule that allows `from_env` functions is not
-# translated.)
-
-[[source]]
-path = "crates/inference/inference-router/src"
-pattern = 'env::(var|var_os|vars|vars_os|args|args_os|current_dir|home_dir)\b'
-why = "inference library reads no environment variable; what it knows is passed in"
-
-[[source]]
-path = "crates/inference/inference-turns/src"
-pattern = 'env::(var|var_os|vars|vars_os|args|args_os|current_dir|home_dir)\b'
-why = "inference library reads no environment variable; what it knows is passed in"
-
-[[source]]
-path = "crates/inference/inference-settings/src"
-pattern = 'env::(var|var_os|vars|vars_os|args|args_os|current_dir|home_dir)\b'
-why = "inference library reads no environment variable; what it knows is passed in"
-
-[[source]]
-path = "crates/inference/inference-fs/src"
-pattern = 'env::(var|var_os|vars|vars_os|args|args_os|current_dir|home_dir)\b'
-why = "inference library reads no environment variable; what it knows is passed in"
-
-[[source]]
-path = "crates/inference/inference-agent-proto/src"
-pattern = 'env::(var|var_os|vars|vars_os|args|args_os|current_dir|home_dir)\b'
-why = "inference library reads no environment variable; what it knows is passed in"
-
-# Pure means no IO: these crates open no file, read no directory, make no socket or process. What
-# they are given comes from inference-fs.
-
-[[source]]
-path = "crates/inference/inference-router/src"
-pattern = 'std::fs::|File::(open|create|from)|std::net::(Tcp|Udp|Unix)|UnixStream|UnixListener|std::process::Command|rustix::(net|process|fs)'
-why = "pure crate does no file, socket or process io; that goes in inference-fs"
-
-[[source]]
-path = "crates/inference/inference-bridge/src"
-pattern = 'std::fs::|File::(open|create|from)|std::net::(Tcp|Udp|Unix)|UnixStream|UnixListener|std::process::Command|rustix::(net|process|fs)'
-why = "pure crate does no file, socket or process io; that goes in inference-fs"
-
-[[source]]
-path = "crates/inference/inference-settings/src"
-pattern = 'std::fs::|File::(open|create|from)|std::net::(Tcp|Udp|Unix)|UnixStream|UnixListener|std::process::Command|rustix::(net|process|fs)'
-why = "pure crate does no file, socket or process io; that goes in inference-fs"
-
-[[source]]
-path = "crates/inference/inference-agent-proto/src"
-pattern = 'std::fs::|File::(open|create|from)|std::net::(Tcp|Udp|Unix)|UnixStream|UnixListener|std::process::Command|rustix::(net|process|fs)'
-why = "pure crate does no file, socket or process io; that goes in inference-fs"
-
-# Deleted helpers must not come back (the script's `ratchet`). It searched case-insensitively, in every
-# file of every crate of the domain, comments and test code included.
-
-[[source]]
-path = "crates/inference"
-pattern = '(?i)fn percent_(en|de)code\b'
-why = "a hand-rolled percent encoder or decoder is gone for good; use base_url::percent"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/inference"
-pattern = '(?i)(days_from_civil|civil_from_days|719_468)'
-why = "hand-rolled civil-date arithmetic is gone for good; use chrono"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/inference"
-pattern = '(?i)0xd76aa478'
-why = "a hand-written MD5 (its first round constant) is gone for good; use md-5"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/inference"
-pattern = '(?i)^[[:space:]]*(pub(\([a-z]+\))? )?struct Scratch\b'
-why = "a hand-written scratch directory type is gone for good; use base_testkit::Scratch"
-comments = true
-tests = true
-
-# ONE CLIENT: reqwest is named by http-reqwest and by no crate of the inference domain (the script read
-# every Cargo.toml here, dev-dependencies too; this reads the declared normal and build ones); inferd
-# takes `ReqwestHttp` from it.
-
-[[direct]]
-crates = "inference-*"
-features = "all"
-forbid = ["reqwest"]
-why = "reqwest is named by http-reqwest and by no crate of the inference domain"
-
-# inferd's test-only knobs are never on in a default build: neither `test-proc-root`
-# (`BARDO_INFERD_PROC_ROOT`, which account-callers' fixtures and the caller-identity library's `fake` come
-# with) nor account-secrets' `test-keys` (a file key store that keeps credentials as plain text) may be
-# among the features cargo resolves for inferd without any flag, and the caller fixtures stay off too.
-
-[[reach]]
-crate = "inference-daemon"
-features = "default"
-build = false
-forbid = []
-forbid-features = ["inference-daemon/test-proc-root", "account-secrets/test-keys",
-  "account-callers/test-proc-root", "caller-identity-linux/fake"]
-why = "inferd's default build has no test-only features: no test-proc-root, no plain-text key store, no caller fixtures"
 
 # --- input-broker (from crates/input/input-broker/scripts/check-boundary.sh)
 
@@ -4329,497 +2850,6 @@ crate = "layer-shell-host"
 forbid = []
 forbid-features = ["blitz-dom/scrollbars"]
 why = "the host paints the scroll thumb itself, so Blitz's own scrollbars must stay off or both would paint and Blitz's thumb drag would write clamped offsets under the engine"
-
-# --- memory (from crates/memory/scripts/check-boundary.sh)
-
-[[reach]]
-crate = "memory-core"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "oo7", "ort", "fastembed", "rusqlite", "notify", "toml", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "wayland-server", "reis", "atspi", "rmcp", "cedar-policy", "inotify", "landlock", "libspa", "secret-service"]
-why = "portable and light enough for computer-use-bus to depend on: no bus, runtime, network, keyring, storage, file watch or toml"
-
-[[reach]]
-crate = "memory-seal"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "oo7", "ort", "fastembed", "rusqlite", "notify", "inotify", "landlock", "libspa", "secret-service"]
-why = "reaches the keyring only through its oo7 feature; no bus, runtime, network, storage or file watch (default features)"
-
-[[reach]]
-crate = "memory-keyfile"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "oo7", "ort", "fastembed", "rusqlite", "notify"]
-why = "portable crate: no bus, runtime, network, keyring, storage or file watch"
-
-[[reach]]
-crate = "memory-store"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "oo7", "ort", "fastembed", "rusqlite", "libsqlite3-sys", "openssl-sys", "openssl", "atomic-write-file", "notify", "inotify", "landlock", "libspa", "secret-service"]
-why = "the seam traits and types the service stands on reach no storage, runtime or bus"
-
-[[reach]]
-crate = "memory-eventlog"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "oo7", "ort", "fastembed", "notify", "inotify", "landlock", "libspa", "secret-service"]
-why = "storage is its job (rusqlite allowed); no bus, runtime, network, keyring or file watch"
-
-[[reach]]
-crate = "memory-files"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "oo7", "ort", "fastembed", "rusqlite", "notify", "inotify", "landlock", "libspa", "secret-service"]
-why = "portable crate: no bus, runtime, network, keyring, SQL storage or file watch"
-
-[[reach]]
-crate = "memory-files-format"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "oo7", "ort", "fastembed", "rusqlite", "libsqlite3-sys", "openssl-sys", "openssl", "atomic-write-file", "notify", "inotify", "landlock", "libspa", "secret-service"]
-why = "no storage, runtime, bus or file watch"
-
-[[reach]]
-crate = "memory-recall"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "oo7", "ort", "fastembed", "notify", "inotify", "landlock", "libspa", "secret-service"]
-why = "storage is its job (rusqlite allowed); no bus, runtime, network, keyring or file watch"
-
-[[reach]]
-crate = "memory-settings"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "oo7", "ort", "fastembed", "rusqlite", "libsqlite3-sys", "openssl-sys", "openssl", "atomic-write-file", "notify", "inotify", "landlock", "libspa", "secret-service"]
-why = "no storage, runtime, bus or file watch"
-
-[[reach]]
-crate = "memory-tidy"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "oo7", "ort", "fastembed", "rusqlite", "libsqlite3-sys", "openssl-sys", "openssl", "atomic-write-file", "notify", "inotify", "landlock", "libspa", "secret-service"]
-why = "no storage, runtime, bus or file watch"
-
-[[reach]]
-crate = "memory-search"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "oo7", "ort", "fastembed", "rusqlite", "libsqlite3-sys", "openssl-sys", "openssl", "atomic-write-file", "notify", "inotify", "landlock", "libspa", "secret-service"]
-why = "no storage, runtime, bus or file watch"
-
-[[reach]]
-crate = "memory-service"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "oo7", "ort", "fastembed", "rusqlite", "libsqlite3-sys", "openssl-sys", "openssl", "atomic-write-file", "notify", "inotify", "landlock", "libspa", "secret-service"]
-why = "reaches no storage at all: no SQL engine, SQLCipher, OpenSSL, file writer, runtime or bus"
-
-[[reach]]
-crate = "memory-host"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "oo7", "ort", "fastembed", "rusqlite", "libsqlite3-sys", "openssl-sys", "openssl", "atomic-write-file", "notify", "inotify", "landlock", "libspa", "secret-service"]
-why = "no storage, runtime, bus or file watch"
-
-[[reach]]
-crate = "memory-watch"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "oo7", "ort", "fastembed", "rusqlite", "landlock", "libspa", "secret-service"]
-why = "the file watch is its job (notify allowed); no bus, runtime, network, keyring or SQL storage"
-
-[[reach]]
-crate = "memory-infer"
-forbid = ["zbus", "zvariant", "reqwest", "hyper", "oo7", "ort", "fastembed", "rusqlite", "libsqlite3-sys", "openssl-sys", "openssl", "atomic-write-file", "notify"]
-why = "reaches inferd through inference-client's Transport only: no bus, HTTP, keyring, embedding runtime or storage"
-
-[[reach]]
-crate = "memory-dbus"
-forbid = ["reqwest", "hyper", "oo7", "ort", "fastembed", "rusqlite", "notify"]
-why = "the bus and tokio (through zbus's tokio feature) are its job; no HTTP, keyring, embedding runtime, SQL storage or file watch"
-
-[[reach]]
-crate = "memory-client"
-features = ["in_process"]
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "oo7", "ort", "fastembed", "rusqlite", "openssl-sys", "notify", "inotify", "landlock", "libspa", "secret-service"]
-why = "without its desktop default, hosting the service in process (in_process): no bus, runtime, network, keyring, SQLite or OpenSSL"
-
-[[reach]]
-crate = "memory-fake"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "oo7", "ort", "fastembed", "notify"]
-why = "portable crate: no bus, runtime, network, keyring or file watch"
-
-[[reach]]
-crate = "memory-local"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "oo7", "ort", "fastembed", "notify", "inotify", "landlock", "libspa", "secret-service"]
-why = "portable crate: no bus, runtime, network, keyring or file watch"
-
-[[reach]]
-crate = "memory-daemon"
-forbid = ["reqwest", "hyper", "ort", "fastembed", "rmcp", "cedar-policy"]
-why = "the daemon reaches the bus, a runtime, the keyring and the file watch; never HTTP, an embedding runtime, the MCP SDK or the policy engine"
-
-
-# --- memory: tiers and source bans (the script's LAYERS and BANS tables; second pass)
-
-[[tiers]]
-name = "memory"
-tiers = [
-  ["memory-core", "memory-store", "memory-files-format", "memory-settings", "memory-tidy", "memory-search", "memory-service", "memory-seal"],
-  ["memory-keyfile", "memory-host", "memory-eventlog", "memory-files", "memory-recall", "memory-watch", "memory-infer", "memory-dbus", "memory-client", "memory-fake", "memory-local"],
-  ["memory-daemon"],
-]
-why = "pure crates first, then client and IO crates, then the daemon: a crate depends only on its own tier or a lower one"
-
-[[source]]
-path = "crates/memory/*/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)'
-except = ["crates/memory/memory-keyfile", "crates/memory/memory-host", "crates/memory/memory-eventlog", "crates/memory/memory-files", "crates/memory/memory-recall", "crates/memory/memory-watch", "crates/memory/memory-infer", "crates/memory/memory-dbus", "crates/memory/memory-client", "crates/memory/memory-fake", "crates/memory/memory-local", "crates/memory/memory-daemon"]
-why = "pure tier: no std::fs in src/"
-
-[[source]]
-path = "crates/memory/*/src"
-pattern = 'std::(env|\{[^}]*\benv\b)'
-except = ["crates/memory/memory-keyfile", "crates/memory/memory-host", "crates/memory/memory-eventlog", "crates/memory/memory-files", "crates/memory/memory-recall", "crates/memory/memory-watch", "crates/memory/memory-infer", "crates/memory/memory-dbus", "crates/memory/memory-client", "crates/memory/memory-fake", "crates/memory/memory-local", "crates/memory/memory-daemon"]
-why = "pure tier: no std::env in src/"
-
-[[source]]
-path = "crates/memory/*/src"
-pattern = 'std::(process|\{[^}]*\bprocess\b)'
-except = ["crates/memory/memory-keyfile", "crates/memory/memory-host", "crates/memory/memory-eventlog", "crates/memory/memory-files", "crates/memory/memory-recall", "crates/memory/memory-watch", "crates/memory/memory-infer", "crates/memory/memory-dbus", "crates/memory/memory-client", "crates/memory/memory-fake", "crates/memory/memory-local", "crates/memory/memory-daemon"]
-why = "pure tier: no std::process in src/"
-
-[[source]]
-path = "crates/memory/*/src"
-pattern = 'std::(net|os::unix::net|\{[^}]*\bnet\b)'
-except = ["crates/memory/memory-keyfile", "crates/memory/memory-host", "crates/memory/memory-eventlog", "crates/memory/memory-files", "crates/memory/memory-recall", "crates/memory/memory-watch", "crates/memory/memory-infer", "crates/memory/memory-dbus", "crates/memory/memory-client", "crates/memory/memory-fake", "crates/memory/memory-local", "crates/memory/memory-daemon"]
-why = "pure tier: no std::net in src/"
-
-[[source]]
-path = "crates/memory/*/src"
-pattern = 'SystemTime::now|Instant::now'
-except = ["crates/memory/memory-keyfile", "crates/memory/memory-host", "crates/memory/memory-eventlog", "crates/memory/memory-files", "crates/memory/memory-recall", "crates/memory/memory-watch", "crates/memory/memory-infer", "crates/memory/memory-dbus", "crates/memory/memory-client", "crates/memory/memory-fake", "crates/memory/memory-local", "crates/memory/memory-daemon"]
-why = "pure tier: no a clock read in src/"
-
-[[source]]
-path = "crates/memory/*/src"
-pattern = 'thread::sleep'
-except = ["crates/memory/memory-keyfile", "crates/memory/memory-host", "crates/memory/memory-eventlog", "crates/memory/memory-files", "crates/memory/memory-recall", "crates/memory/memory-watch", "crates/memory/memory-infer", "crates/memory/memory-dbus", "crates/memory/memory-client", "crates/memory/memory-fake", "crates/memory/memory-local", "crates/memory/memory-daemon"]
-why = "pure tier: no thread::sleep in src/"
-
-[[source]]
-path = "crates/memory/*/src"
-pattern = '\btokio\b'
-except = ["crates/memory/memory-keyfile", "crates/memory/memory-host", "crates/memory/memory-eventlog", "crates/memory/memory-files", "crates/memory/memory-recall", "crates/memory/memory-watch", "crates/memory/memory-infer", "crates/memory/memory-dbus", "crates/memory/memory-client", "crates/memory/memory-fake", "crates/memory/memory-local", "crates/memory/memory-daemon"]
-why = "pure tier: no tokio in src/"
-
-[[source]]
-path = "crates/memory/*/src"
-pattern = '\bhyper\b'
-except = ["crates/memory/memory-keyfile", "crates/memory/memory-host", "crates/memory/memory-eventlog", "crates/memory/memory-files", "crates/memory/memory-recall", "crates/memory/memory-watch", "crates/memory/memory-infer", "crates/memory/memory-dbus", "crates/memory/memory-client", "crates/memory/memory-fake", "crates/memory/memory-local", "crates/memory/memory-daemon"]
-why = "pure tier: no hyper in src/"
-
-[[source]]
-path = "crates/memory/*/src"
-pattern = '\breqwest\b'
-except = ["crates/memory/memory-keyfile", "crates/memory/memory-host", "crates/memory/memory-eventlog", "crates/memory/memory-files", "crates/memory/memory-recall", "crates/memory/memory-watch", "crates/memory/memory-infer", "crates/memory/memory-dbus", "crates/memory/memory-client", "crates/memory/memory-fake", "crates/memory/memory-local", "crates/memory/memory-daemon"]
-why = "pure tier: no reqwest in src/"
-
-[[source]]
-path = "crates/memory/*/src"
-pattern = '\bzbus\b'
-except = ["crates/memory/memory-keyfile", "crates/memory/memory-host", "crates/memory/memory-eventlog", "crates/memory/memory-files", "crates/memory/memory-recall", "crates/memory/memory-watch", "crates/memory/memory-infer", "crates/memory/memory-dbus", "crates/memory/memory-client", "crates/memory/memory-fake", "crates/memory/memory-local", "crates/memory/memory-daemon"]
-why = "pure tier: no zbus in src/"
-
-[[source]]
-path = "crates/memory/*/src"
-pattern = '\brustix\b'
-except = ["crates/memory/memory-keyfile", "crates/memory/memory-host", "crates/memory/memory-eventlog", "crates/memory/memory-files", "crates/memory/memory-recall", "crates/memory/memory-watch", "crates/memory/memory-infer", "crates/memory/memory-dbus", "crates/memory/memory-client", "crates/memory/memory-fake", "crates/memory/memory-local", "crates/memory/memory-daemon"]
-why = "pure tier: no rustix in src/"
-
-[[source]]
-path = "crates/memory/*/src"
-pattern = '\b(Help|Sheet|SettingRow)\b|ds[-_]settings'
-except = ["crates/memory/memory-daemon"]
-why = "pure and client tiers: no UI words (Help, Sheet, SettingRow, ds-settings) in src/"
-
-[[source]]
-path = "crates/memory/memory-daemon/src"
-pattern = '\benv::(var|var_os|vars|vars_os)\b'
-except = ["crates/memory/memory-daemon/src/main.rs", "crates/memory/memory-daemon/src/bin"]
-why = "program tier: the environment is read once, at the entry point (main.rs and src/bin/)"
-
-# Nothing of the actions service, computer use or the model payloads may enter any tree of the memory crates (dev-dependencies included).
-[[reach]]
-crates = "memory-*"
-dev = true
-forbid = ["action-core", "action-router", "action-daemon", "computer-use-run", "computer-use-bus", "computer-use-daemon", "companion-wire"]
-why = "the memory service stores other areas' payloads opaquely: none of their crates enters its trees"
-
-# model-types and model-core come in under inference-core; a memory crate must not name them directly (a manifest line, dev-dependencies included).
-[[source]]
-path = "crates/memory/*/Cargo.toml"
-pattern = '^model-(types|core)\s*[=.]'
-files = "all"
-tests = true
-why = "the memory service never names a model payload: no memory crate depends on model-types or model-core directly"
-
-# The test-only switches are never on in a default build of the daemon, and the file-backed key store never links.
-[[reach]]
-crate = "memory-daemon"
-forbid = ["memory-keyfile"]
-forbid-features = ["memory-daemon/test-keys", "memory-daemon/test-proc-root"]
-why = "test-keys and test-proc-root are TEST ONLY: off in a default build, and memory-keyfile (FileKeys) never links"
-
-
-# --- models (from crates/models/scripts/check-boundary.sh)
-
-[[reach]]
-crate = "computer-use-action"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider"]
-why = "what this crate reaches through any path (default features) is limited to its tier"
-
-[[reach]]
-crate = "computer-use-geometry"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider"]
-why = "what this crate reaches through any path (default features) is limited to its tier"
-
-[[reach]]
-crate = "model-vision-prep"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider", "image", "fast_image_resize"]
-why = "reaches the image stack only through its pixels feature"
-
-[[reach]]
-crate = "model-types"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider"]
-why = "what this crate reaches through any path (default features) is limited to its tier"
-
-[[reach]]
-crate = "model-core"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider"]
-why = "what this crate reaches through any path (default features) is limited to its tier"
-
-[[reach]]
-crate = "computer-use-parse"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider"]
-why = "what this crate reaches through any path (default features) is limited to its tier"
-
-[[reach]]
-crate = "computer-use-vendors"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider"]
-why = "what this crate reaches through any path (default features) is limited to its tier"
-
-[[reach]]
-crate = "computer-use-session"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider"]
-why = "what this crate reaches through any path (default features) is limited to its tier"
-
-[[reach]]
-crate = "model-replay"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider"]
-why = "what this crate reaches through any path (default features) is limited to its tier"
-
-[[reach]]
-crate = "model-catalog"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider"]
-why = "what this crate reaches through any path (default features) is limited to its tier"
-
-[[reach]]
-crate = "engine-supervisor"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider"]
-why = "what this crate reaches through any path (default features) is limited to its tier"
-
-[[reach]]
-crate = "engine-fake"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider"]
-why = "what this crate reaches through any path (default features) is limited to its tier"
-
-[[reach]]
-crate = "model-http"
-forbid = ["zbus", "zvariant", "reqwest", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider"]
-why = "the one client crate with an HTTP stack may reach a runtime but no bus, compositor, database, inference runtime or accounts crate"
-
-[[reach]]
-crate = "model-wire"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider"]
-why = "what this crate reaches through any path (default features) is limited to its tier"
-
-[[reach]]
-crate = "model-extract"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider"]
-why = "what this crate reaches through any path (default features) is limited to its tier"
-
-[[reach]]
-crate = "model-genai-names"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider"]
-why = "what this crate reaches through any path (default features) is limited to its tier"
-
-[[reach]]
-crate = "model-openai-compat"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider", "pipewire", "libpulse-binding", "libpulse-simple-binding", "cpal", "espeak-rs", "espeak-ng", "espeak-ng-sys", "piper-rs"]
-why = "no audio device crate and no GPL text-to-speech stack is ever linked; engines run as their own process"
-
-[[reach]]
-crate = "speech-core"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider", "pipewire", "libpulse-binding", "libpulse-simple-binding", "cpal", "espeak-rs", "espeak-ng", "espeak-ng-sys", "piper-rs"]
-why = "no audio device crate and no GPL text-to-speech stack is ever linked; engines run as their own process"
-
-[[reach]]
-crate = "speech-vad"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider", "pipewire", "libpulse-binding", "libpulse-simple-binding", "cpal", "espeak-rs", "espeak-ng", "espeak-ng-sys", "piper-rs"]
-why = "no audio device crate and no GPL text-to-speech stack is ever linked; engines run as their own process"
-
-[[reach]]
-crate = "speech-host-client"
-forbid = ["zbus", "zvariant", "reqwest", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider", "pipewire", "libpulse-binding", "libpulse-simple-binding", "cpal", "espeak-rs", "espeak-ng", "espeak-ng-sys", "piper-rs"]
-why = "no audio device crate and no GPL text-to-speech stack is ever linked; engines run as their own process"
-
-[[reach]]
-crate = "speech-host"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider", "pipewire", "libpulse-binding", "libpulse-simple-binding", "cpal", "espeak-rs", "espeak-ng", "espeak-ng-sys", "piper-rs"]
-why = "no audio device crate and no GPL text-to-speech stack is ever linked; engines run as their own process"
-
-[[reach]]
-crate = "engine-spec"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider"]
-why = "what this crate reaches through any path (default features) is limited to its tier"
-
-[[reach]]
-crate = "engine-manifest"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider"]
-why = "what this crate reaches through any path (default features) is limited to its tier"
-
-[[reach]]
-crate = "engine-fs"
-forbid = ["tokio", "hyper", "hyper-util", "rustls", "zbus", "zvariant", "reqwest", "ureq", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider"]
-why = "what this crate reaches through any path (default features) is limited to its tier"
-
-[[reach]]
-crate = "engine-install"
-forbid = ["zbus", "zvariant", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "cedar-policy", "rmcp", "account-core", "inference-core", "account-client", "account-provider"]
-why = "downloads through model-http, so it reaches a runtime and an HTTP client but no bus, compositor, database or inference runtime"
-
-# The fuzz targets of computer-use-parse (a workspace member now; the old script read its tree from its manifest).
-
-[[reach]]
-crate = "computer-use-parse-fuzz"
-forbid = ["account-core", "inference-core", "account-client", "account-provider", "pipewire", "libpulse-binding", "libpulse-simple-binding", "cpal", "espeak-rs", "espeak-ng", "espeak-ng-sys", "piper-rs"]
-why = "reaches no accounts crate, no audio device crate and no GPL text-to-speech stack"
-
-# Source bans. P crates: no filesystem, environment, process, network, clock, sleep, runtime, HTTP, bus or system-call layer, and no UI words.
-# C crates: no UI words. model-http was P with a known exception for tokio and reqwest (its feature-gated client); the client moved to model-http-reqwest (plan lane T1.2), so model-http now has the full pure row.
-
-[[source]]
-path = "crates/*/computer-use-action/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)|std::(env|\{[^}]*\benv\b)|std::(process|\{[^}]*\bprocess\b)|std::(net|os::unix::net|\{[^}]*\bnet\b)|SystemTime::now|Instant::now|thread::sleep|\btokio\b|\bhyper\b|\breqwest\b|\bzbus\b|\brustix\b|\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a pure crate does no I/O, reads no clock and names no UI word"
-
-[[source]]
-path = "crates/*/computer-use-geometry/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)|std::(env|\{[^}]*\benv\b)|std::(process|\{[^}]*\bprocess\b)|std::(net|os::unix::net|\{[^}]*\bnet\b)|SystemTime::now|Instant::now|thread::sleep|\btokio\b|\bhyper\b|\breqwest\b|\bzbus\b|\brustix\b|\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a pure crate does no I/O, reads no clock and names no UI word"
-
-[[source]]
-path = "crates/*/model-vision-prep/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)|std::(env|\{[^}]*\benv\b)|std::(process|\{[^}]*\bprocess\b)|std::(net|os::unix::net|\{[^}]*\bnet\b)|SystemTime::now|Instant::now|thread::sleep|\btokio\b|\bhyper\b|\breqwest\b|\bzbus\b|\brustix\b|\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a pure crate does no I/O, reads no clock and names no UI word"
-
-[[source]]
-path = "crates/*/computer-use-parse/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)|std::(env|\{[^}]*\benv\b)|std::(process|\{[^}]*\bprocess\b)|std::(net|os::unix::net|\{[^}]*\bnet\b)|SystemTime::now|Instant::now|thread::sleep|\btokio\b|\bhyper\b|\breqwest\b|\bzbus\b|\brustix\b|\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a pure crate does no I/O, reads no clock and names no UI word"
-
-[[source]]
-path = "crates/*/computer-use-vendors/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)|std::(env|\{[^}]*\benv\b)|std::(process|\{[^}]*\bprocess\b)|std::(net|os::unix::net|\{[^}]*\bnet\b)|SystemTime::now|Instant::now|thread::sleep|\btokio\b|\bhyper\b|\breqwest\b|\bzbus\b|\brustix\b|\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a pure crate does no I/O, reads no clock and names no UI word"
-
-[[source]]
-path = "crates/*/computer-use-session/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)|std::(env|\{[^}]*\benv\b)|std::(process|\{[^}]*\bprocess\b)|std::(net|os::unix::net|\{[^}]*\bnet\b)|SystemTime::now|Instant::now|thread::sleep|\btokio\b|\bhyper\b|\breqwest\b|\bzbus\b|\brustix\b|\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a pure crate does no I/O, reads no clock and names no UI word"
-
-[[source]]
-path = "crates/*/model-genai-names/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)|std::(env|\{[^}]*\benv\b)|std::(process|\{[^}]*\bprocess\b)|std::(net|os::unix::net|\{[^}]*\bnet\b)|SystemTime::now|Instant::now|thread::sleep|\btokio\b|\bhyper\b|\breqwest\b|\bzbus\b|\brustix\b|\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a pure crate does no I/O, reads no clock and names no UI word"
-
-[[source]]
-path = "crates/*/model-types/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)|std::(env|\{[^}]*\benv\b)|std::(process|\{[^}]*\bprocess\b)|std::(net|os::unix::net|\{[^}]*\bnet\b)|SystemTime::now|Instant::now|thread::sleep|\btokio\b|\bhyper\b|\breqwest\b|\bzbus\b|\brustix\b|\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a pure crate does no I/O, reads no clock and names no UI word"
-
-[[source]]
-path = "crates/*/model-core/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)|std::(env|\{[^}]*\benv\b)|std::(process|\{[^}]*\bprocess\b)|std::(net|os::unix::net|\{[^}]*\bnet\b)|SystemTime::now|Instant::now|thread::sleep|\btokio\b|\bhyper\b|\breqwest\b|\bzbus\b|\brustix\b|\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a pure crate does no I/O, reads no clock and names no UI word"
-
-[[source]]
-path = "crates/*/model-extract/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)|std::(env|\{[^}]*\benv\b)|std::(process|\{[^}]*\bprocess\b)|std::(net|os::unix::net|\{[^}]*\bnet\b)|SystemTime::now|Instant::now|thread::sleep|\btokio\b|\bhyper\b|\breqwest\b|\bzbus\b|\brustix\b|\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a pure crate does no I/O, reads no clock and names no UI word"
-
-[[source]]
-path = "crates/*/model-catalog/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)|std::(env|\{[^}]*\benv\b)|std::(process|\{[^}]*\bprocess\b)|std::(net|os::unix::net|\{[^}]*\bnet\b)|SystemTime::now|Instant::now|thread::sleep|\btokio\b|\bhyper\b|\breqwest\b|\bzbus\b|\brustix\b|\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a pure crate does no I/O, reads no clock and names no UI word"
-
-[[source]]
-path = "crates/*/engine-supervisor/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)|std::(env|\{[^}]*\benv\b)|std::(process|\{[^}]*\bprocess\b)|std::(net|os::unix::net|\{[^}]*\bnet\b)|SystemTime::now|Instant::now|thread::sleep|\btokio\b|\bhyper\b|\breqwest\b|\bzbus\b|\brustix\b|\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a pure crate does no I/O, reads no clock and names no UI word"
-
-[[source]]
-path = "crates/*/engine-fake/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)|std::(env|\{[^}]*\benv\b)|std::(process|\{[^}]*\bprocess\b)|std::(net|os::unix::net|\{[^}]*\bnet\b)|SystemTime::now|Instant::now|thread::sleep|\btokio\b|\bhyper\b|\breqwest\b|\bzbus\b|\brustix\b|\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a pure crate does no I/O, reads no clock and names no UI word"
-
-[[source]]
-path = "crates/*/model-wire/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)|std::(env|\{[^}]*\benv\b)|std::(process|\{[^}]*\bprocess\b)|std::(net|os::unix::net|\{[^}]*\bnet\b)|SystemTime::now|Instant::now|thread::sleep|\btokio\b|\bhyper\b|\breqwest\b|\bzbus\b|\brustix\b|\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a pure crate does no I/O, reads no clock and names no UI word"
-
-[[source]]
-path = "crates/*/model-openai-compat/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)|std::(env|\{[^}]*\benv\b)|std::(process|\{[^}]*\bprocess\b)|std::(net|os::unix::net|\{[^}]*\bnet\b)|SystemTime::now|Instant::now|thread::sleep|\btokio\b|\bhyper\b|\breqwest\b|\bzbus\b|\brustix\b|\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a pure crate does no I/O, reads no clock and names no UI word"
-
-[[source]]
-path = "crates/*/model-replay/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)|std::(env|\{[^}]*\benv\b)|std::(process|\{[^}]*\bprocess\b)|std::(net|os::unix::net|\{[^}]*\bnet\b)|SystemTime::now|Instant::now|thread::sleep|\btokio\b|\bhyper\b|\breqwest\b|\bzbus\b|\brustix\b|\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a pure crate does no I/O, reads no clock and names no UI word"
-
-[[source]]
-path = "crates/*/speech-core/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)|std::(env|\{[^}]*\benv\b)|std::(process|\{[^}]*\bprocess\b)|std::(net|os::unix::net|\{[^}]*\bnet\b)|SystemTime::now|Instant::now|thread::sleep|\btokio\b|\bhyper\b|\breqwest\b|\bzbus\b|\brustix\b|\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a pure crate does no I/O, reads no clock and names no UI word"
-
-[[source]]
-path = "crates/*/speech-vad/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)|std::(env|\{[^}]*\benv\b)|std::(process|\{[^}]*\bprocess\b)|std::(net|os::unix::net|\{[^}]*\bnet\b)|SystemTime::now|Instant::now|thread::sleep|\btokio\b|\bhyper\b|\breqwest\b|\bzbus\b|\brustix\b|\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a pure crate does no I/O, reads no clock and names no UI word"
-
-[[source]]
-path = "crates/*/model-http/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)|std::(env|\{[^}]*\benv\b)|std::(process|\{[^}]*\bprocess\b)|std::(net|os::unix::net|\{[^}]*\bnet\b)|SystemTime::now|Instant::now|thread::sleep|\btokio\b|\bhyper\b|\breqwest\b|\bzbus\b|\brustix\b|\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a pure crate does no I/O, reads no clock and names no UI word"
-
-[[source]]
-path = "crates/*/engine-spec/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)|std::(env|\{[^}]*\benv\b)|std::(process|\{[^}]*\bprocess\b)|std::(net|os::unix::net|\{[^}]*\bnet\b)|SystemTime::now|Instant::now|thread::sleep|\btokio\b|\bhyper\b|\breqwest\b|\bzbus\b|\brustix\b|\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a pure crate does no I/O, reads no clock and names no UI word"
-
-[[source]]
-path = "crates/*/engine-manifest/src"
-pattern = 'std::(fs|\{[^}]*\bfs\b)|std::(env|\{[^}]*\benv\b)|std::(process|\{[^}]*\bprocess\b)|std::(net|os::unix::net|\{[^}]*\bnet\b)|SystemTime::now|Instant::now|thread::sleep|\btokio\b|\bhyper\b|\breqwest\b|\bzbus\b|\brustix\b|\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a pure crate does no I/O, reads no clock and names no UI word"
-
-[[source]]
-path = "crates/*/speech-host-client/src"
-pattern = '\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a client crate names no UI word"
-
-[[source]]
-path = "crates/*/speech-host/src"
-pattern = '\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a client crate names no UI word"
-
-[[source]]
-path = "crates/*/engine-fs/src"
-pattern = '\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a client crate names no UI word"
-
-[[source]]
-path = "crates/*/engine-install/src"
-pattern = '\b(Label|Help|Sheet|SettingRow)\b|ui-settings'
-why = "a client crate names no UI word"
-
-# Tiers: P pure (no I/O, no clock, no runtime, no UI words), C client/IO (no UI words), A app/daemon (wiring only).
-# A crate depends on its own tier or a lower one, never up. The old table also held the excluded
-# speech-host-sherpa (A), which is not a workspace member.
-
-[[tiers]]
-name = "models"
-tiers = [
-  ["computer-use-action", "computer-use-geometry", "model-vision-prep", "computer-use-parse", "computer-use-vendors", "computer-use-session", "model-genai-names", "model-types", "model-core", "model-extract", "model-catalog", "engine-supervisor", "model-wire", "model-openai-compat", "model-replay", "speech-core", "speech-vad", "model-http", "engine-spec", "engine-manifest"],
-  ["speech-host-client", "speech-host", "engine-fs", "engine-install"],
-  ["computer-use-parse-fuzz"],
-]
-why = "pure crates, then client crates, then programs: a crate depends on its own tier or a lower one, never up"
 
 # --- network (from crates/network/scripts/check-boundary.sh)
 
@@ -5078,7 +3108,7 @@ forbid = ["settings-app-files", "settings-app-link", "settings-app-system", "syn
   "action-dbus", "action-provider", "base-ids",
   "base-time", "base-url", "account-capability", "account-match", "account-wire", "account-sheet",
   "tailscale-types", "action-vocab", "action-manifest", "action-wire",
-  "action-gate-wire", "permission-core", "zbus"]
+  "permission-core", "zbus"]
 why = "the window reaches the computer only through settings-app-client: no files, services, accounts, actions or bus crate named directly"
 
 # --- shell (from crates/shell/scripts/check-boundary.sh)
@@ -6292,7 +4322,7 @@ comments = true
 tests = true
 
 # Components and their groups, lowest first: content controls overlays lists fields menus editor chrome
-# companion app. Everything under components/ except app/ names neither assembly nor components::app;
+# app. Everything under components/ except app/ names neither assembly nor components::app;
 # a group names only itself and the groups below it. `forms` is no group, so it gets the first rule only.
 # The first rule reads the files directly under components/ (not app.rs, which the script left out with app/).
 
@@ -6306,84 +4336,70 @@ tests = true
 
 [[source]]
 path = "crates/ui/ui-components/src/components/chrome"
-pattern = 'crate::assembly\b|crate::components::(companion|app)\b'
+pattern = 'crate::assembly\b|crate::components::(app)\b'
 why = "components::chrome names neither assembly nor a component group above it"
 comments = true
 tests = true
 
 [[source]]
 path = "crates/ui/ui-components/src/components/chrome.rs"
-pattern = 'crate::assembly\b|crate::components::(companion|app)\b'
+pattern = 'crate::assembly\b|crate::components::(app)\b'
 why = "components::chrome names neither assembly nor a component group above it"
 comments = true
 tests = true
 
 [[source]]
-path = "crates/ui/ui-components/src/components/companion"
-pattern = 'crate::assembly\b|crate::components::(app)\b'
-why = "components::companion names neither assembly nor a component group above it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/components/companion.rs"
-pattern = 'crate::assembly\b|crate::components::(app)\b'
-why = "components::companion names neither assembly nor a component group above it"
-comments = true
-tests = true
-
-[[source]]
 path = "crates/ui/ui-components/src/components/content"
-pattern = 'crate::assembly\b|crate::components::(controls|overlays|lists|fields|menus|editor|chrome|companion|app)\b'
+pattern = 'crate::assembly\b|crate::components::(controls|overlays|lists|fields|menus|editor|chrome|app)\b'
 why = "components::content names neither assembly nor a component group above it"
 comments = true
 tests = true
 
 [[source]]
 path = "crates/ui/ui-components/src/components/content.rs"
-pattern = 'crate::assembly\b|crate::components::(controls|overlays|lists|fields|menus|editor|chrome|companion|app)\b'
+pattern = 'crate::assembly\b|crate::components::(controls|overlays|lists|fields|menus|editor|chrome|app)\b'
 why = "components::content names neither assembly nor a component group above it"
 comments = true
 tests = true
 
 [[source]]
 path = "crates/ui/ui-components/src/components/controls"
-pattern = 'crate::assembly\b|crate::components::(overlays|lists|fields|menus|editor|chrome|companion|app)\b'
+pattern = 'crate::assembly\b|crate::components::(overlays|lists|fields|menus|editor|chrome|app)\b'
 why = "components::controls names neither assembly nor a component group above it"
 comments = true
 tests = true
 
 [[source]]
 path = "crates/ui/ui-components/src/components/controls.rs"
-pattern = 'crate::assembly\b|crate::components::(overlays|lists|fields|menus|editor|chrome|companion|app)\b'
+pattern = 'crate::assembly\b|crate::components::(overlays|lists|fields|menus|editor|chrome|app)\b'
 why = "components::controls names neither assembly nor a component group above it"
 comments = true
 tests = true
 
 [[source]]
 path = "crates/ui/ui-components/src/components/editor"
-pattern = 'crate::assembly\b|crate::components::(chrome|companion|app)\b'
+pattern = 'crate::assembly\b|crate::components::(chrome|app)\b'
 why = "components::editor names neither assembly nor a component group above it"
 comments = true
 tests = true
 
 [[source]]
 path = "crates/ui/ui-components/src/components/editor.rs"
-pattern = 'crate::assembly\b|crate::components::(chrome|companion|app)\b'
+pattern = 'crate::assembly\b|crate::components::(chrome|app)\b'
 why = "components::editor names neither assembly nor a component group above it"
 comments = true
 tests = true
 
 [[source]]
 path = "crates/ui/ui-components/src/components/fields"
-pattern = 'crate::assembly\b|crate::components::(menus|editor|chrome|companion|app)\b'
+pattern = 'crate::assembly\b|crate::components::(menus|editor|chrome|app)\b'
 why = "components::fields names neither assembly nor a component group above it"
 comments = true
 tests = true
 
 [[source]]
 path = "crates/ui/ui-components/src/components/fields.rs"
-pattern = 'crate::assembly\b|crate::components::(menus|editor|chrome|companion|app)\b'
+pattern = 'crate::assembly\b|crate::components::(menus|editor|chrome|app)\b'
 why = "components::fields names neither assembly nor a component group above it"
 comments = true
 tests = true
@@ -6404,42 +4420,42 @@ tests = true
 
 [[source]]
 path = "crates/ui/ui-components/src/components/lists"
-pattern = 'crate::assembly\b|crate::components::(fields|menus|editor|chrome|companion|app)\b'
+pattern = 'crate::assembly\b|crate::components::(fields|menus|editor|chrome|app)\b'
 why = "components::lists names neither assembly nor a component group above it"
 comments = true
 tests = true
 
 [[source]]
 path = "crates/ui/ui-components/src/components/lists.rs"
-pattern = 'crate::assembly\b|crate::components::(fields|menus|editor|chrome|companion|app)\b'
+pattern = 'crate::assembly\b|crate::components::(fields|menus|editor|chrome|app)\b'
 why = "components::lists names neither assembly nor a component group above it"
 comments = true
 tests = true
 
 [[source]]
 path = "crates/ui/ui-components/src/components/menus"
-pattern = 'crate::assembly\b|crate::components::(editor|chrome|companion|app)\b'
+pattern = 'crate::assembly\b|crate::components::(editor|chrome|app)\b'
 why = "components::menus names neither assembly nor a component group above it"
 comments = true
 tests = true
 
 [[source]]
 path = "crates/ui/ui-components/src/components/menus.rs"
-pattern = 'crate::assembly\b|crate::components::(editor|chrome|companion|app)\b'
+pattern = 'crate::assembly\b|crate::components::(editor|chrome|app)\b'
 why = "components::menus names neither assembly nor a component group above it"
 comments = true
 tests = true
 
 [[source]]
 path = "crates/ui/ui-components/src/components/overlays"
-pattern = 'crate::assembly\b|crate::components::(lists|fields|menus|editor|chrome|companion|app)\b'
+pattern = 'crate::assembly\b|crate::components::(lists|fields|menus|editor|chrome|app)\b'
 why = "components::overlays names neither assembly nor a component group above it"
 comments = true
 tests = true
 
 [[source]]
 path = "crates/ui/ui-components/src/components/overlays.rs"
-pattern = 'crate::assembly\b|crate::components::(lists|fields|menus|editor|chrome|companion|app)\b'
+pattern = 'crate::assembly\b|crate::components::(lists|fields|menus|editor|chrome|app)\b'
 why = "components::overlays names neither assembly nor a component group above it"
 comments = true
 tests = true
@@ -6611,12 +4627,6 @@ forbid-features = ["caller-identity-dbus/fake", "caller-identity-linux/fake", "c
 why = "a shipped program never turns on a stand-in (a fake kernel, a made-up caller identity, a person's own rows file): it would let anything pass as anyone"
 
 [[reach]]
-crate = "inference-daemon"
-forbid = ["caller-identity-dev"]
-forbid-features = ["caller-identity-dbus/fake", "caller-identity-linux/fake", "compositor-ipc/dev-rows", "desktop-client/fake", "input-broker-client/fake", "input-broker-daemon/fake"]
-why = "a shipped program never turns on a stand-in (a fake kernel, a made-up caller identity, a person's own rows file): it would let anything pass as anyone"
-
-[[reach]]
 crate = "sync-daemon"
 forbid = ["caller-identity-dev"]
 forbid-features = ["caller-identity-dbus/fake", "caller-identity-linux/fake", "compositor-ipc/dev-rows", "desktop-client/fake", "input-broker-client/fake", "input-broker-daemon/fake"]
@@ -6629,31 +4639,7 @@ forbid-features = ["caller-identity-dbus/fake", "caller-identity-linux/fake", "c
 why = "a shipped program never turns on a stand-in (a fake kernel, a made-up caller identity, a person's own rows file): it would let anything pass as anyone"
 
 [[reach]]
-crate = "engine-install"
-forbid = ["caller-identity-dev"]
-forbid-features = ["caller-identity-dbus/fake", "caller-identity-linux/fake", "compositor-ipc/dev-rows", "desktop-client/fake", "input-broker-client/fake", "input-broker-daemon/fake"]
-why = "a shipped program never turns on a stand-in (a fake kernel, a made-up caller identity, a person's own rows file): it would let anything pass as anyone"
-
-[[reach]]
-crate = "memory-daemon"
-forbid = ["caller-identity-dev"]
-forbid-features = ["caller-identity-dbus/fake", "caller-identity-linux/fake", "compositor-ipc/dev-rows", "desktop-client/fake", "input-broker-client/fake", "input-broker-daemon/fake"]
-why = "a shipped program never turns on a stand-in (a fake kernel, a made-up caller identity, a person's own rows file): it would let anything pass as anyone"
-
-[[reach]]
 crate = "action-daemon"
-forbid = ["caller-identity-dev"]
-forbid-features = ["caller-identity-dbus/fake", "caller-identity-linux/fake", "compositor-ipc/dev-rows", "desktop-client/fake", "input-broker-client/fake", "input-broker-daemon/fake"]
-why = "a shipped program never turns on a stand-in (a fake kernel, a made-up caller identity, a person's own rows file): it would let anything pass as anyone"
-
-[[reach]]
-crate = "companion-daemon"
-forbid = ["caller-identity-dev"]
-forbid-features = ["caller-identity-dbus/fake", "caller-identity-linux/fake", "compositor-ipc/dev-rows", "desktop-client/fake", "input-broker-client/fake", "input-broker-daemon/fake"]
-why = "a shipped program never turns on a stand-in (a fake kernel, a made-up caller identity, a person's own rows file): it would let anything pass as anyone"
-
-[[reach]]
-crate = "agent-reader-daemon"
 forbid = ["caller-identity-dev"]
 forbid-features = ["caller-identity-dbus/fake", "caller-identity-linux/fake", "compositor-ipc/dev-rows", "desktop-client/fake", "input-broker-client/fake", "input-broker-daemon/fake"]
 why = "a shipped program never turns on a stand-in (a fake kernel, a made-up caller identity, a person's own rows file): it would let anything pass as anyone"
@@ -6672,12 +4658,6 @@ why = "a shipped program never turns on a stand-in (a fake kernel, a made-up cal
 
 [[reach]]
 crate = "agent-acp-bin"
-forbid = ["caller-identity-dev"]
-forbid-features = ["caller-identity-dbus/fake", "caller-identity-linux/fake", "compositor-ipc/dev-rows", "desktop-client/fake", "input-broker-client/fake", "input-broker-daemon/fake"]
-why = "a shipped program never turns on a stand-in (a fake kernel, a made-up caller identity, a person's own rows file): it would let anything pass as anyone"
-
-[[reach]]
-crate = "computer-use-daemon"
 forbid = ["caller-identity-dev"]
 forbid-features = ["caller-identity-dbus/fake", "caller-identity-linux/fake", "compositor-ipc/dev-rows", "desktop-client/fake", "input-broker-client/fake", "input-broker-daemon/fake"]
 why = "a shipped program never turns on a stand-in (a fake kernel, a made-up caller identity, a person's own rows file): it would let anything pass as anyone"
@@ -6770,14 +4750,6 @@ why = "no command that builds what the desktop ships may turn on a stand-in feat
 names = ["cosmic", "cosmic-*", "libcosmic", "cctk", "system76-*"]
 why = "the removed compositor stack and its maker's crates are never a dependency again (owner decision 2026-10-14)"
 
-# --- portable memory watch
-
-[[reach]]
-crate = "memory-watch"
-features = "none"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "oo7", "secret-service", "notify", "inotify", "landlock", "libspa"]
-why = "without its `linux` feature the watch keeps only the seam and the pure `join`: no file-watch backend, bus, runtime or keyring, so an app on macOS or Windows can host the memory service"
-
 # --- known violations
 #
 # Findings the workspace has today, each from a landed change that the never-gated scripts did not catch.
@@ -6786,77 +4758,34 @@ why = "without its `linux` feature the watch keeps only the seam and the pure `j
 
 [[known]]
 findings = [
-  "layers.toml action-checkpoint reaches toml:",
-  "layers.toml action-checkpoint-git reaches toml:",
   "layers.toml action-client reaches toml:",
   "layers.toml action-core reaches toml:",
-  "layers.toml action-gate-wire reaches toml:",
   "layers.toml action-procroot reaches toml:",
   "layers.toml action-provider reaches toml:",
-  "layers.toml action-review reaches toml:",
   "layers.toml action-tools reaches toml:",
   "layers.toml action-wire reaches toml:",
   "layers.toml agent-acp-core reaches toml:",
-  "layers.toml agent-loop reaches toml:",
-  "layers.toml companion-core reaches toml:",
-  "layers.toml companion-memory-core reaches toml:",
-  "layers.toml companion-model reaches toml:",
-  "layers.toml companion-wire reaches toml:",
-  "layers.toml computer-use-bus reaches toml:",
-  "layers.toml computer-use-run reaches toml:",
   "layers.toml permission-policy reaches toml:",
-  "layers.toml speech-loop reaches toml:",
-  "layers.toml speech-wire reaches toml:",
 ]
-why = "the pure and client crates reach toml through inference-core -> model-catalog, which parses its catalog itself; moving the parse to an edge crate (or inference-core off model-catalog) removes these"
+why = "the pure and client crates reach toml through a crate below them that parses a file itself; moving the parse to an edge crate removes these"
 
 [[known]]
 findings = [
   "layers.toml action-mcp reaches notify:",
   "layers.toml agent-acp-bin reaches notify:",
-  "layers.toml agent-acp-server reaches notify:",
   "layers.toml agent-launch reaches notify:",
-  "layers.toml computer-use-host reaches notify:",
-  "layers.toml memory-host reaches notify:",
-  "layers.toml memory-local reaches notify:",
-  "layers.toml agent-acp-server reaches inotify:",
-  "layers.toml memory-host reaches inotify:",
-  "layers.toml memory-local reaches inotify:",
 ]
-why = "notify (file watches) comes in through settings-store-fs: memory-host, computer-use-host and the actions edges take the watched settings store; a watch seam they are given removes these"
+why = "notify (file watches) comes in through settings-store-fs: the actions edges take the watched settings store; a watch seam they are given removes these"
 
 [[known]]
 findings = [
-  "layers.toml action-accept reaches hyper-util:",
-  "layers.toml action-accept reaches hyper:",
-  "layers.toml action-accept reaches reqwest:",
-  "layers.toml action-accept reaches rustls:",
-  "layers.toml action-live reaches hyper-util:",
-  "layers.toml action-live reaches hyper:",
-  "layers.toml action-live reaches reqwest:",
-  "layers.toml action-live reaches rustls:",
   "layers.toml agent-install reaches hyper-util:",
   "layers.toml agent-install reaches hyper:",
   "layers.toml agent-install reaches reqwest:",
   "layers.toml agent-install reaches rustls:",
   "layers.toml agent-install reaches tokio:",
 ]
-why = "agent-install now downloads through http-reqwest instead of running curl as a process, and action-accept and action-live take agent-install"
-
-[[known]]
-findings = [
-  "layers.toml action-accept reaches computer-use-bus:",
-  "layers.toml action-accept reaches computer-use-dbus:",
-  "layers.toml action-accept reaches computer-use-desktop:",
-  "layers.toml action-live reaches computer-use-bus:",
-  "layers.toml action-live reaches computer-use-dbus:",
-  "layers.toml action-live reaches computer-use-desktop:",
-  "layers.toml companion-daemon reaches computer-use-bus:",
-  "layers.toml companion-daemon reaches computer-use-dbus:",
-  "layers.toml companion-daemon reaches computer-use-desktop:",
-  "layers.toml computer-use-daemon reaches shell-dbus:",
-]
-why = "companion-daemon (and through it action-accept and action-live) takes computer-use-bus/-dbus/-desktop, though the actions service sits below computer use; computer-use-daemon names shell-dbus, though the shell sits above it"
+why = "agent-install now downloads through http-reqwest instead of running curl as a process"
 
 [[known]]
 findings = [
@@ -6878,9 +4807,3 @@ findings = [
   "layers.toml shell-ipc reaches tokio:",
 ]
 why = "shell-model declares tokio (sync channels); the script allowed that for shell-model only, though shell-ipc and shell-desktop-fs depend on it: allow the sync channels or move them out"
-
-[[known]]
-findings = [
-  "crates/computer-use/computer-use-eval-cloud/src/isolation.rs",
-]
-why = "computer-use-eval-cloud reads the environment in a library module (src/isolation.rs); the script's own KNOWN row (lane C5.3)"

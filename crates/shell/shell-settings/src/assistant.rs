@@ -28,7 +28,7 @@ pub enum SummonKey {
 )]
 #[serde(default)]
 #[settings(
-    file = "shell/settings.toml", domain = "assistant", page = Page::Intelligence,
+    file = "shell/settings.toml", domain = "assistant", page = Page::declared("assistant"),
     footnote(section = "Opening", text = "Press the command key twice to ask."),
 )]
 pub struct AssistantSettings {

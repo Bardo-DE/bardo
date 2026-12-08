@@ -165,14 +165,9 @@ pub async fn serve_mail(connection: &BusConnection, who: Arc<Identity>) -> Share
     }
     let shared = SharedMail(Arc::new(mail));
     let app = shared.0.manifest().manifest().app.clone();
-    serve_on_with(
-        connection,
-        shared.clone(),
-        Blank(app),
-        who,
-    )
-    .await
-    .expect("the mail app serves");
+    serve_on_with(connection, shared.clone(), Blank(app), who)
+        .await
+        .expect("the mail app serves");
     shared
 }
 

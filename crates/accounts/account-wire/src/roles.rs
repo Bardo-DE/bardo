@@ -4,8 +4,6 @@ use caller_identity_core::RoleName;
 
 /// The accounts service (`bardo-accountd`).
 pub const ACCOUNTS: RoleName = RoleName::from_static("accounts");
-/// The model-access service (`bardo-inferd`).
-pub const INFERENCE: RoleName = RoleName::from_static("inference");
 
 #[cfg(test)]
 mod tests {
@@ -17,7 +15,7 @@ mod tests {
     #[test]
     fn the_shipped_table_has_a_row_for_each_role_here() {
         let table = Table::from_toml(SHIPPED).expect("the shipped table reads");
-        for role in [ACCOUNTS, INFERENCE] {
+        for role in [ACCOUNTS] {
             assert!(
                 table.has_role(&role),
                 "the shipped table has no row for {role}"

@@ -192,7 +192,7 @@ sections below. The monitor is the BenQ MA270U (27", 3840 x 2160).
 ## Needs a shell (the compositor) login
 
 Install with `dist/install.sh` (`--dry-run` first; it builds and installs the binary, the PAM
-service, the intents manifest, the skills and the settings schema, and never touches Plasma or
+service, the intents manifest and the settings schema, and never touches Plasma or
 Toshy), then the session from the desktop repo. `docs/first-login.md` is the checklist for the
 first real login; the boxes below are what it proves. Then pick "shell (the compositor)" at the login
 screen.

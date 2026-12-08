@@ -222,11 +222,6 @@ pub fn of_client(error: &ClientError) -> ExitError {
         ClientError::Refused(WireRefusal::Malformed) => {
             ExitError::new(Exit::Usage, "bardo-actiond could not read the request")
         }
-        // A failure this build does not know yet: report the link as not answering properly.
-        _ => ExitError::new(
-            Exit::Unavailable,
-            "bardo-actiond answered something unexpected",
-        ),
     }
 }
 

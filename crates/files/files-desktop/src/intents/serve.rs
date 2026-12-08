@@ -61,12 +61,7 @@ async fn serve<W: Window>(
     let app = AppName::parse(APP_BUS_NAME)
         .map_err(|e| IntentError::Manifest(format!("bad app name: {e}")))?;
     let provider = Files { manifest, window };
-    serve_on_with(
-        connection,
-        provider,
-        Snapshot { app },
-        Arc::new(callers),
-    )
-    .await
-    .map_err(|error| IntentError::Offer(error.to_string()))
+    serve_on_with(connection, provider, Snapshot { app }, Arc::new(callers))
+        .await
+        .map_err(|error| IntentError::Offer(error.to_string()))
 }

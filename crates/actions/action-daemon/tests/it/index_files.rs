@@ -35,7 +35,7 @@ fn found(router: &Router<FakeSeams>, text: &str) -> Vec<String> {
         generation: Generation(1),
     };
     router
-        .search_indexed(CallerRole::Launcher, &ask)
+        .search_indexed(&ask)
         .iter()
         .map(|h| h.entity.id.key.as_str().to_owned())
         .collect()

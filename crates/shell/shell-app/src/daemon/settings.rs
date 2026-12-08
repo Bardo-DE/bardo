@@ -16,8 +16,6 @@ pub use appearance::{
 pub use focus::spawn_focus;
 pub use look::LookSearch;
 pub use publish::{publish_watched, reload};
-#[cfg(test)]
-pub use store::save;
 pub use store::{desktop_store, load, store};
 pub use styles::{StyleKeeper, spawn_turn_on_follower};
 pub use watch::spawn_watch;

@@ -15,7 +15,6 @@ mod call;
 mod config;
 mod confirm;
 mod context;
-mod external;
 mod halt;
 mod index;
 mod link;
@@ -34,14 +33,13 @@ pub use call::{
 pub use config::{AgentConfig, BreakerLimits, SETTING_ROWS, SettingRow, SettingValue, UNDO_KEEP};
 pub use confirm::{
     Anchor, ArgLine, ConfirmAnswer, ConfirmDetail, ConfirmEnd, ConfirmId, ConfirmOffer,
-    ConfirmParts, ConfirmRequest, Confirmer, EditorRoute, Gesture, GrantScope, NeverOffer,
-    SheetLimits, Shown, TaintNote,
+    ConfirmParts, ConfirmRequest, Confirmer, Gesture, GrantScope, NeverOffer, SheetLimits, Shown,
+    TaintNote,
 };
 pub use context::{
     CharRange, ContextSnapshot, EditTarget, Here, Selection, TextPurpose, TextTarget, Visible,
     WindowPrivacy,
 };
-pub use external::{ExternalAgent, SheetSurface};
 pub use halt::{Halt, HaltCause, KillSwitch, halted};
 pub use index::{Hit, IndexBatch, IndexEntry, IndexState, SearchAsk, SearchScope, SuggestAsk};
 pub use link::{EventSink, LinkError};

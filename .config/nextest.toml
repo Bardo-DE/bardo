@@ -55,11 +55,3 @@ fail-fast = false
 failure-output = "immediate-final"
 status-level = "fail"
 final-status-level = "slow"
-
-[test-groups]
-# action-live's hostile worlds each start a sandbox, a private bus and a fake model server.
-hostile-worlds = { max-threads = 6 }
-
-[[profile.accept.overrides]]
-filter = "package(action-live) & test(/^accept::hostile::/)"
-test-group = "hostile-worlds"

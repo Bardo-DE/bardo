@@ -24,9 +24,7 @@ use shell_model::launch::LaunchService;
 use shell_model::service::ServiceIo;
 
 pub use backend::{LaunchLinks, file_uri, monotonic_now, open_argv, reveal_folder};
-pub(crate) use backend::{
-    Manager, TerminalCommand, TerminalSearch, open_in_terminal, user_manager,
-};
+pub(crate) use backend::{Manager, user_manager};
 
 impl Run for LaunchService {
     type Kind = Self;

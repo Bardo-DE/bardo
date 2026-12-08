@@ -15,7 +15,6 @@ fn a_turn_is_recorded_as_from_the_surface_that_took_it() {
         (CallerRole::Launcher, Caller::launcher()),
         (CallerRole::Cli, Caller::terminal()),
         (CallerRole::Field, Caller::field(mail.clone())),
-        (CallerRole::Editor, Caller::editor(mail.clone())),
         (CallerRole::AcpAgent, Caller::agent(mail.clone())),
         (CallerRole::App, Caller::launcher()),
     ];
@@ -42,10 +41,6 @@ fn the_stored_form_is_the_old_turn_source() {
         (
             Caller::field(app("org.bardo.Mail")),
             r#"{"kind":"field","v":"org.bardo.Mail"}"#,
-        ),
-        (
-            Caller::editor(app("org.bardo.Acp")),
-            r#"{"kind":"editor","v":"org.bardo.Acp"}"#,
         ),
         (
             Caller::agent(app("org.bardo.Agent")),

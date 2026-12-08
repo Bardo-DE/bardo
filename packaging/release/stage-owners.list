@@ -76,19 +76,6 @@ accounts share/bardo/accounts/clients.toml
 accounts system/etc/bardo/accountd-callers.toml
 accounts system/etc/bardo/accountd-callers.toml.dist
 
-inference components.d/inference.txt
-inference libexec/bardo/bardo-inferd
-inference lib/systemd/user/bardo-inferd.service
-inference lib/systemd/user/bardo-inferd.service.d/*
-inference system/usr/lib/systemd/user/bardo-inferd.service
-inference share/dbus-1/services/org.bardo.Inference1.service
-inference share/bardo/inference/tailnet.conf
-inference share/bardo/settings/inference.settings.toml
-inference share/doc/bardo/inference/inferd.toml
-inference share/doc/bardo/inference/inferd-cloud.conf
-inference system/etc/bardo/inferd-callers.toml
-inference system/etc/bardo/inferd-callers.toml.dist
-
 sync components.d/sync.txt
 sync libexec/bardo/bardo-syncd
 sync libexec/bardo/bardo-drive-mount
@@ -100,34 +87,24 @@ sync lib/systemd/user/sockets.target.wants/bardo-drive-mount.socket
 sync system/usr/lib/systemd/user/bardo-syncd.service
 sync share/dbus-1/services/org.bardo.Sync1.service
 
-agents components.d/models.txt
-agents components.d/memory.txt
 agents components.d/actions.txt
-agents components.d/computer-use.txt
-agents libexec/bardo/bardo-memoryd
 agents libexec/bardo/bardo-actiond
 agents libexec/bardo/bardo-actions-mcp
-agents libexec/bardo/bardo-computer-use
-agents libexec/bardo/bardo-engine-helper
 agents bin/bardo-do
 agents bin/bardo-agent
 agents bin/bardo-agent-net-forward
 agents bin/bardo-agent-net-enter
 agents lib/systemd/user/*.service
 agents lib/systemd/user/*.service.d/*
-agents system/usr/lib/systemd/user/bardo-memoryd.service
 agents system/usr/lib/systemd/user/bardo-actiond.service
-agents system/usr/lib/systemd/user/bardo-computer-use.service
 agents share/dbus-1/services/*.service
 agents share/dbus-1/interfaces/*
 agents share/bardo/**
 agents share/bash-completion/**
 agents share/zsh/**
 agents share/fish/**
-agents system/etc/bardo/memoryd-callers.toml
 agents system/etc/bardo/actiond-callers.toml
 agents system/etc/bardo/agent-acp-callers.toml
-agents system/etc/bardo/computer-use-callers.toml
 agents system/etc/xdg/bardo/*.toml
 
 input-broker components.d/input-broker.txt

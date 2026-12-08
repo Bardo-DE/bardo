@@ -6,7 +6,7 @@
 #
 #   boot      a password account (Fake Mail) and a browser account (Microsoft) added through bardo-accountd's sheet, an OpenAI key
 #             added through the same sheet, a permit for an app on the key (the permits and their Revoke are the AI keys', and
-#             bardo-accountd's since the accounts service's step 5c); the Accounts pane reads bardo-accountd, bardo-inferd (spend rows) and (if it runs) bardo-syncd
+#             bardo-accountd's since the accounts service's step 5c); the Accounts pane reads bardo-accountd and (if it runs) bardo-syncd
 #   D1        the list's rows are named by their account, read apart ("<account>, <provider>"), and every detail button
 #             names what it acts on: "Revoke <app> ...", "Sign in again <account>", "Remove account <account>", never the
 #             bare word [probe listing]
@@ -56,14 +56,12 @@ step_boot() {
   regress_boot || return 1
   acc_clients_for_issuer; acc_provider_microsoft_on_rig
   accountd_start || return 1
-  inferd_write_config </dev/null
-  inferd_start || return 1
   shell_start || return 1
   sheet_add_fake_mail || return 1
   sheet_add_microsoft || return 1
   sheet_add_openai || return 1
   AI_ACCOUNT=$ACCOUNT
-  sheet_grant org.bardo.Companion grant || return 1
+  sheet_grant org.bardo.Notes grant || return 1
   detent_start
   acc_wait 30 detent_mapped || { echo "bardo-settings never mapped" >&2; tail -5 "$OUT_DIR/bardo-settings.log" >&2; return 1; }
   sleep 4
@@ -100,7 +98,7 @@ step_d1_names() {
   detent_press option "$(ai_get "accounts.$AI_ACCOUNT.label") …"; sleep 1.5
   acc_shot d1-ai-account
   names=$(buttons)
-  must "D1 Revoke names the app" starts_with "$names" "Revoke $(app_title org.bardo.Companion)"
+  must "D1 Revoke names the app" starts_with "$names" "Revoke $(app_title org.bardo.Notes)"
   must "D1 no bare Revoke" not lists "$names" Revoke
   reg_verdict
 }
@@ -164,7 +162,7 @@ step_scan() { scan_end; }
 
 run_steps step_boot step_d2_search step_d1_names step_d3_reauth step_d4_remove_legible step_scan
 if [ "$STATUS" != 0 ]; then
-  for f in bardo-accountd bardo-inferd daemon bardo-settings rig-servers sync-rig-servers secrets add; do
+  for f in bardo-accountd daemon bardo-settings rig-servers sync-rig-servers secrets add; do
     [ -f "$OUT_DIR/$f.log" ] && { echo "--- $f.log (tail)" >&2; tail -15 "$OUT_DIR/$f.log" >&2; }
   done
 fi

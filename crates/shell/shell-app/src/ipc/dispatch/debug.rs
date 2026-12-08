@@ -62,8 +62,7 @@ fn probe_of(request: &DebugRequest) -> Probe {
         | DebugRequest::Auth(_)
         | DebugRequest::Polkit(_)
         | DebugRequest::Switcher { .. }
-        | DebugRequest::IdleWake
-        | DebugRequest::Mode { .. } => Probe::Acts,
+        | DebugRequest::IdleWake => Probe::Acts,
     }
 }
 

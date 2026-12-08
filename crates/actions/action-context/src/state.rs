@@ -7,7 +7,7 @@ use crate::journal::UndoJournal;
 use crate::registry::Registry;
 use crate::session::{SessionEffect, SessionEvent, SessionState, session_step};
 use account_core::AppName;
-use action_core::{Breaker, ConfirmId, ExternalAgent, Halt, IndexEntry, IndexState, KillSwitch};
+use action_core::{Breaker, ConfirmId, Halt, IndexEntry, IndexState, KillSwitch};
 use action_vocab::CallerRole;
 use base_ids::Count;
 use permission_core::{CallFacts, Mode, SessionSaw};
@@ -31,9 +31,6 @@ pub struct SessionRecord {
     pub breaker: Breaker,
     /// What it has seen, computed here and never reported by the agent.
     pub saw: SessionSaw,
-    /// The external agent program the session is for, as the host that launched it said when it
-    /// opened the session; none for every other session.
-    pub external: Option<ExternalAgent>,
     /// The directory the session was opened in; a relative path the person wrote means a path
     /// under it.
     pub cwd: Option<action_vocab::Workspace>,
@@ -57,7 +54,6 @@ impl SessionRecord {
                 private: false,
                 untrusted: false,
             },
-            external: None,
             cwd: None,
             approvals: Vec::new(),
         }

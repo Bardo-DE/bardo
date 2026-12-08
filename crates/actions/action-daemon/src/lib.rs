@@ -17,7 +17,6 @@ mod bus;
 pub mod callers;
 mod config;
 mod daemon;
-mod defaults;
 mod floor;
 mod grants;
 mod index_files;
@@ -45,7 +44,6 @@ pub use config::{ActiondConfig, ConfigError};
 pub use daemon::{
     DaemonError, HarnessSeams, Running, Setup, SystemFiles, data_dirs, run, run_with, start,
 };
-pub use defaults::{DEFAULT_GRANTS_FILE, default_grants_file, revoking};
 pub use floor::{FLOOR_FILE, FloorError, read_floor};
 pub use grants::FileGrants;
 pub use index_files::{IndexFileError, IndexStore};

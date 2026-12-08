@@ -4,18 +4,15 @@
 //! terminal), then the terminals found by name, then any desktop entry in the `TerminalEmulator`
 //! category. A terminal wraps a command as `<its Exec> <X-TerminalArgExec, else -e> <command>`.
 //!
-//! Two things use it: `Terminal=true` apps, whose launch is wrapped with [`Terminal::wrapper`],
-//! and everything that opens a window running a command, through [`open_in_terminal`].
+//! `Terminal=true` apps have their launch wrapped with [`Terminal::wrapper`].
 
 mod choose;
 mod entry;
-mod open;
 mod search;
 #[cfg(test)]
 mod tests;
 
 pub(crate) use choose::choose;
-pub(crate) use open::{TerminalCommand, open_in_terminal};
 pub(crate) use search::TerminalSearch;
 
 /// A terminal chosen: what starts it, and the argument after which it takes a command.

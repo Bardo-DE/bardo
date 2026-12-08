@@ -1,8 +1,7 @@
 //! The labels the router computes itself.
 //!
 //! An agent never vouches for what it passes: what a caller supplies earns the label its voice
-//! earns, and an external agent's words stop being trusted once it has been served something
-//! untrusted.
+//! earns.
 
 use crate::session::SessionEvent;
 use crate::state::SessionRecord;
@@ -10,7 +9,7 @@ use account_core::AppName;
 use action_core::ArgFault;
 use action_manifest::{ActionDecl, ArgSink};
 use action_vocab::{Args, ParamName, TargetValue, Value};
-use permission_core::{ArgLabels, SessionSaw, SinkIntegrity};
+use permission_core::{SessionSaw, SinkIntegrity};
 use provenance::{ClientName, Confidentiality, Integrity, Label, Labelled, Source};
 use std::collections::BTreeSet;
 
@@ -25,10 +24,6 @@ pub enum Voice {
     External(ClientName),
     /// A terminal (`bardo-do`): the person or an agent typing in it; everything is untrusted.
     Cli,
-    /// An external coding agent, through the host that launched it: what it sends is trusted
-    /// until the first untrusted thing it was served or reported (the session's taint). The name
-    /// is the host's, never the agent's.
-    Agent(ClientName),
 }
 
 fn label(integrity: Integrity, source: Source) -> Label {
@@ -80,18 +75,12 @@ pub fn fold_labels(labels: impl IntoIterator<Item = Label>) -> Option<Label> {
 ///
 /// Returns the parameter name and the [`ArgFault`] of the first argument that cannot be labelled:
 /// a handle, which no caller holds.
-pub fn label_args(
-    session: &SessionRecord,
-    voice: &Voice,
-    args: Args,
-) -> Result<Args, (ParamName, ArgFault)> {
+pub fn label_args(voice: &Voice, args: Args) -> Result<Args, (ParamName, ArgFault)> {
     args.into_iter()
-        .map(
-            |(name, arg)| match relabel(session, voice, arg.value, arg.label) {
-                Ok(done) => Ok((name, done)),
-                Err(fault) => Err((name, fault)),
-            },
-        )
+        .map(|(name, arg)| match relabel(voice, arg.value, arg.label) {
+            Ok(done) => Ok((name, done)),
+            Err(fault) => Err((name, fault)),
+        })
         .collect()
 }
 
@@ -107,20 +96,15 @@ pub fn plain_target(target: TargetValue) -> Result<TargetValue, ArgFault> {
     }
 }
 
-fn relabel(
-    session: &SessionRecord,
-    voice: &Voice,
-    value: Value,
-    given: Label,
-) -> Result<Labelled<Value>, ArgFault> {
+fn relabel(voice: &Voice, value: Value, given: Label) -> Result<Labelled<Value>, ArgFault> {
     match value {
         Value::Handle(_) => Err(ArgFault::WrongType),
         Value::List(items) => {
             let parts = items
                 .into_iter()
-                .map(|v| relabel(session, voice, v, given.clone()))
+                .map(|v| relabel(voice, v, given.clone()))
                 .collect::<Result<Vec<_>, _>>()?;
-            let (values, label) = split(parts, || claim(session, voice, given));
+            let (values, label) = split(parts, || claim(voice, given));
             Ok(Labelled {
                 value: Value::List(values),
                 label,
@@ -129,18 +113,18 @@ fn relabel(
         Value::Record(fields) => {
             let (names, parts): (Vec<_>, Vec<_>) = fields
                 .into_iter()
-                .map(|(k, v)| relabel(session, voice, v, given.clone()).map(|l| (k, l)))
+                .map(|(k, v)| relabel(voice, v, given.clone()).map(|l| (k, l)))
                 .collect::<Result<Vec<_>, _>>()?
                 .into_iter()
                 .unzip();
-            let (values, label) = split(parts, || claim(session, voice, given));
+            let (values, label) = split(parts, || claim(voice, given));
             Ok(Labelled {
                 value: Value::Record(names.into_iter().zip(values).collect()),
                 label,
             })
         }
         plain => {
-            let label = claim(session, voice, given);
+            let label = claim(voice, given);
             Ok(Labelled {
                 value: plain,
                 label,
@@ -155,12 +139,11 @@ fn split(parts: Vec<Labelled<Value>>, empty: impl FnOnce() -> Label) -> (Vec<Val
 }
 
 /// The label a plain value earns from its speaker.
-fn claim(session: &SessionRecord, voice: &Voice, given: Label) -> Label {
+fn claim(voice: &Voice, given: Label) -> Label {
     match voice {
         Voice::Person | Voice::App => given,
         Voice::External(client) => label(Integrity::Untrusted, Source::Mcp(client.clone())),
         Voice::Cli => label(Integrity::Untrusted, Source::Cli),
-        Voice::Agent(client) => label(agent_integrity(&session.saw), Source::Mcp(client.clone())),
     }
 }
 
@@ -186,19 +169,6 @@ pub fn sink_integrity(decl: &ActionDecl, args: &Args) -> SinkIntegrity {
         destination: of(&[ArgSink::Destination, ArgSink::Query]),
         body: of(&[ArgSink::Body]),
         path: of(&[ArgSink::Path]),
-    }
-}
-
-/// What the router knows about the arguments of one call.
-#[must_use]
-pub fn arg_labels(args: &Args, session: &SessionRecord) -> ArgLabels {
-    ArgLabels {
-        per_arg: args
-            .iter()
-            .map(|(k, v)| (k.clone(), v.label.clone()))
-            .collect(),
-        planner: agent_integrity(&session.saw),
-        saw: session.saw,
     }
 }
 
@@ -236,15 +206,6 @@ pub fn absorb(session: &mut SessionRecord, label: &Label) {
 mod tests {
     use super::*;
     use action_vocab::Handle;
-    use provenance::{Actor, SpaceId};
-
-    fn record() -> SessionRecord {
-        SessionRecord::new(
-            Actor::Cli,
-            AppName::parse("org.bardo.Mail").expect("app"),
-            SpaceId::desktop(),
-        )
-    }
 
     fn args_of(value: Value) -> Args {
         let mut args = Args::new();
@@ -260,10 +221,9 @@ mod tests {
 
     #[test]
     fn a_terminal_and_a_client_label_what_they_send_untrusted() {
-        let record = record();
         let client = ClientName::parse("claude").expect("client");
         for voice in [Voice::Cli, Voice::External(client)] {
-            let labelled = label_args(&record, &voice, args_of(Value::Text("hi".into())))
+            let labelled = label_args(&voice, args_of(Value::Text("hi".into())))
                 .unwrap_or_else(|(name, fault)| panic!("{name:?}: {fault:?}"));
             assert!(
                 labelled
@@ -274,36 +234,8 @@ mod tests {
     }
 
     #[test]
-    fn an_agent_is_trusted_until_it_has_read_something_untrusted() {
-        let mut record = record();
-        let voice = Voice::Agent(ClientName::parse("acp:claude-code").expect("client"));
-        let text = || args_of(Value::Text("hi".into()));
-        let before = label_args(&record, &voice, text()).expect("labelled");
-        assert!(
-            before
-                .values()
-                .all(|a| a.label.integrity == Integrity::Trusted)
-        );
-        absorb(
-            &mut record,
-            &Label::untrusted(
-                Source::Mail,
-                provenance::DataClass::Mail,
-                SpaceId::desktop(),
-            ),
-        );
-        let after = label_args(&record, &voice, text()).expect("labelled");
-        assert!(
-            after
-                .values()
-                .all(|a| a.label.integrity == Integrity::Untrusted)
-        );
-    }
-
-    #[test]
     fn a_handle_is_no_value_and_no_target() {
-        let record = record();
-        let fault = label_args(&record, &Voice::Person, args_of(Value::Handle(Handle(1))));
+        let fault = label_args(&Voice::Person, args_of(Value::Handle(Handle(1))));
         assert!(matches!(fault, Err((_, ArgFault::WrongType))));
         assert_eq!(
             plain_target(TargetValue::Handles(vec![Handle(1)])),

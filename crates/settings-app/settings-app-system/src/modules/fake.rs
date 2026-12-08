@@ -1,6 +1,6 @@
 //! The modules of the daemons from memory: a [`LiveModule`] runs in this process, is handed to the
 //! panes as if it were on the bus, and does what the skeleton does with each call: asks `permit`
-//! for the Settings app, refuses a choice its rows list as unavailable, and, after a `set`, tells
+//! for the Settings app and, after a `set`, tells
 //! whoever follows it the value a following `get` reports. A test makes a module appear, go away
 //! and come back, and announces a change the module did not get through a `set`.
 
@@ -196,20 +196,6 @@ impl<M: LiveModule> Hosted<M> {
             })),
         }
     }
-
-    /// Refuses a `set` of a key to a choice its current rows list as unavailable.
-    async fn refuse_unavailable(
-        &self,
-        key: &KeyPath,
-        value: &toml::Value,
-    ) -> Result<(), LiveError> {
-        let schema = self.module.describe().await;
-        let spec = schema.key.iter().find(|spec| spec.path == *key);
-        match spec.map(|spec| spec.check_available(value)) {
-            Some(Err(refused)) => Err(LiveError::Unavailable(refused.reason.0)),
-            _ => Ok(()),
-        }
-    }
 }
 
 impl<M: LiveModule> ModuleHandle for Hosted<M> {
@@ -238,7 +224,6 @@ impl<M: LiveModule> ModuleHandle for Hosted<M> {
     ) -> Work<'a, Result<(), LiveError>> {
         Box::pin(async move {
             self.allowed(Access::Write).await?;
-            self.refuse_unavailable(key, value).await?;
             self.module.set(key, value.clone()).await?;
             // An action row holds no value: its change carries what was sent.
             let now = self.module.get(key).await.unwrap_or_else(|_| value.clone());

@@ -66,10 +66,6 @@ pub enum Press {
     Actions,
     /// ⌘Y.
     QuickLook,
-    /// ⌘Enter.
-    CommandEnter,
-    /// ⌘.
-    CommandPeriod,
 }
 
 impl Open {
@@ -90,8 +86,6 @@ impl Open {
             Press::ShiftTab => h.send(Input::chord(&[ShortcutKey::Shift], ShortcutKey::Tab)),
             Press::Actions => h.send(Input::chord(&command, ShortcutKey::Char('k'))),
             Press::QuickLook => h.send(Input::chord(&command, ShortcutKey::Char('y'))),
-            Press::CommandEnter => h.send(Input::chord(&command, ShortcutKey::Enter)),
-            Press::CommandPeriod => h.send(Input::chord(&command, ShortcutKey::Char('.'))),
         }
     }
 }

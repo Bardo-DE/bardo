@@ -7,9 +7,8 @@
 //! ([`AccountsSheets`]) for the accounts-sheet surface to draw, and sends what the person does
 //! (an [`AccountsSheetCommand::Act`]) back through the pure step.
 //!
-//! - **Only the account services.** A call is let in only from accountd (`org.bardo.Accounts1`),
-//!   inferd (`org.bardo.Inference1`: AI keys, the AI permit and agent key sheets) or syncd
-//!   (`org.bardo.Sync1`: its own sign-in), and only when the system shows the caller to be that
+//! - **Only the account services.** A call is let in only from accountd (`org.bardo.Accounts1`)
+//!   or syncd (`org.bardo.Sync1`: its own sign-in), and only when the system shows the caller to be that
 //!   service: the program the table of the desktop's own programs names for its role, owning
 //!   the name ([`crate::callers`]). A call from any other connection is refused
 //!   (`AccessDenied`) and draws nothing. `Update` and `Close` also must come from the connection

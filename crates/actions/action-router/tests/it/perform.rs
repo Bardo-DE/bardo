@@ -3,6 +3,7 @@
 use crate::support::*;
 use action_core::*;
 use action_manifest::ArgSink;
+use action_router::GrantStore as _;
 use action_vocab::{CallRequest, Value};
 use action_wire::{IntentsReply, IntentsRequest, JournalFilter};
 use permission_core::{AskReason, BreakerTrip};
@@ -72,10 +73,6 @@ async fn under_default_an_outbound_act_always_asks_whatever_is_trusted() {
     assert_eq!(refused, CallRefusal::Unconfirmed(ConfirmEnd::Dismissed));
     assert_eq!(router.seams.confirmer.requests().len(), 1);
     assert!(router.seams.link.mail.sent().is_empty());
-}
-
-fn archive() -> CallRequest {
-    call("mail.thread.archive", &["t1"], vec![])
 }
 
 #[tokio::test]
@@ -218,7 +215,6 @@ async fn an_always_from_the_person_is_remembered() {
     };
     router.seams.confirmer =
         action_fake::ScriptedConfirmer::answering(vec![ConfirmAnswer::Allowed {
-            written: None,
             scope: GrantScope::Always,
             receipt,
         }]);

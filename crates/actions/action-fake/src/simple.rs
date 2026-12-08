@@ -49,15 +49,12 @@ impl EventSink for RecordingSink {
 pub struct RuleTexts {
     /// The person's `never.cedar`.
     pub never: String,
-    /// The assistant's `assistant.cedar`.
-    pub assistant: String,
 }
 
 impl RuleTexts {
     fn file(&mut self, file: RuleFile) -> &mut String {
         match file {
             RuleFile::Never => &mut self.never,
-            RuleFile::Assistant => &mut self.assistant,
         }
     }
 }
@@ -150,7 +147,7 @@ impl GrantStore for MemoryGrants {
         let Ok(mut rules) = self.rules.lock() else {
             return false;
         };
-        [RuleFile::Never, RuleFile::Assistant]
+        [RuleFile::Never]
             .into_iter()
             .map(|file| {
                 let (rest, done) = without_rule(&*rules.file(file), id);
@@ -171,7 +168,7 @@ impl GrantStore for MemoryGrants {
 
     fn rebuilt(&self) -> Option<Presets> {
         let rules = self.rule_texts();
-        Presets::with_rules(&rules.never, &rules.assistant).ok()
+        Presets::with_rules(&rules.never).ok()
     }
 
     fn limits(&self) -> Vec<Limit> {

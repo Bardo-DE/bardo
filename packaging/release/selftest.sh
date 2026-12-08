@@ -137,7 +137,7 @@ owners "$so"/out/stage-input-broker "$so"/out/stage-key-remap "$so"/out/stage-mo
 for bad in bin/bardo-input-broker bin/bardo-key-remap bin/bardo-mouse-gestures system/usr/lib/systemd/system/bardo-input-broker.service system/usr/lib/systemd/system/bardo-key-remap.service \
   system/usr/lib/systemd/system/bardo-mouse-gestures.service system/etc/udev/rules.d/72-bardo-input-broker.rules system/etc/udev/rules.d/70-bardo-mouse-gestures.rules \
   system/etc/bardo/desktop-callers.toml system/etc/polkit-1/rules.d/00-all.rules bin/anything; do
-  for job in mailo anyview compositor shell accounts inference sync agents small; do
+  for job in mailo anyview compositor shell accounts sync agents small; do
     [ "$job" = small ] && case "$bad" in system/etc/bardo/desktop-callers.toml) continue ;; esac
     mk_tar "$job" "$bad"
     owners "$so/out/stage-$job" >/dev/null 2>&1 && check "job $job was allowed to supply $bad"

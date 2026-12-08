@@ -7,7 +7,7 @@
 #             a refresh token in a log, an API key in a state file and a password in the registry each fail it; the
 #             flows the design allows (Secret Service, the sheet's Input, an access token in IssueToken's reply,
 #             the test's typing) pass. A scan that cannot fail proves nothing.
-#   boot      bardo-compositor, recorded bus, the rig with its LLM API fake (a bearer key), Secret Service, bardo-accountd, bardo-inferd, bardo-shell
+#   boot      bardo-compositor, recorded bus, the rig with its LLM API fake (a bearer key), Secret Service, bardo-accountd, bardo-shell
 #   api-key   an AI company's account is added through bardo-accountd's add sheet (add-account) with the planted API key
 #             (openai.toml pointed at the fake): the key goes sheet -> bardo-accountd -> Secret Service and the fake accepted
 #             it (models list). Since the accounts service's step 5c the AI keys are bardo-accountd's, as every account is
@@ -85,13 +85,11 @@ step_boot() {
   secrets_start || return 1
   acc_config; acc_provider_openai_on_rig
   accountd_start || return 1
-  inferd_write_config </dev/null
-  inferd_start || return 1
   shell_start || return 1
 }
 
 step_api_key() {
-  acc_add_start org.bardo.Companion
+  acc_add_start org.bardo.Notes
   sheet_await || return 1; sheet_settled; sleep 1
   sheet_type OpenAI; sleep 0.5; sheet_key Enter; sleep 1
   sheet_shot 1-api-key-form
@@ -113,7 +111,7 @@ step_scan() {
 
 run_steps step_control step_boot step_api_key step_scan
 if [ "$STATUS" != 0 ]; then
-  for f in bardo-accountd bardo-inferd daemon rig-servers secrets add; do
+  for f in bardo-accountd daemon rig-servers secrets add; do
     [ -f "$OUT_DIR/$f.log" ] && { echo "--- $f.log (tail)" >&2; tail -15 "$OUT_DIR/$f.log" >&2; }
   done
 fi

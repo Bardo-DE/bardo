@@ -1,8 +1,7 @@
 //! Which system caller table a daemon reads.
 //!
-//! The rows that give a fixed role (Settings, the sheet host, an accounts daemon, the computer-use daemon, the agent
-//! launcher) come only from a system table under `/etc/bardo`, which a person cannot write:
-//! accountd and syncd read [`CALLERS`], inferd reads [`INFERD_CALLERS`]. A jailed acceptance
+//! The rows that give a fixed role (Settings, the sheet host, an accounts daemon, the agent launcher) come only from a system table under `/etc/bardo`, which a person cannot write:
+//! accountd and syncd read [`CALLERS`]. A jailed acceptance
 //! test cannot write `/etc` either, so a test build may be told to read another file instead.
 //! The switch is gated by the build ([`Override`]): a build with the daemon's
 //! `test-system-callers` feature (which its `test-proc-root` feature implies) honours the file's
@@ -37,12 +36,6 @@ pub struct SystemFile {
 pub const CALLERS: SystemFile = SystemFile {
     path: SYSTEM_CALLERS,
     var: SYSTEM_CALLERS_VAR,
-};
-
-/// inferd's caller table (its computer use, Settings, shell, agent launcher, places and app units).
-pub const INFERD_CALLERS: SystemFile = SystemFile {
-    path: "/etc/bardo/inferd-callers.toml",
-    var: "BARDO_INFERD_CALLERS",
 };
 
 /// Which file a daemon reads as a system table.
@@ -209,7 +202,7 @@ mod tests {
             (false, Some(""), Override::Unset),
             (false, Some("/jail/callers.toml"), Override::Ignored(file())),
         ];
-        for system in [CALLERS, INFERD_CALLERS] {
+        for system in [CALLERS] {
             for (honour, value, expected) in cases.clone() {
                 // Nothing root holds is found by the search, so the system's path is the usual one.
                 let got = SystemCallers::choose_where(
@@ -246,10 +239,6 @@ mod tests {
             ignored(CALLERS).notice("myd").expect("line"),
             "myd: BARDO_ACCOUNTD_SYSTEM_CALLERS=/x ignored: not a test build"
         );
-        assert_eq!(
-            ignored(INFERD_CALLERS).notice("inferd").expect("line"),
-            "inferd: BARDO_INFERD_CALLERS=/x ignored: not a test build"
-        );
         assert_eq!(ignored(CALLERS).path(), Path::new(SYSTEM_CALLERS));
     }
 
@@ -262,27 +251,27 @@ mod tests {
                 (name == "XDG_DATA_DIRS" || name == "XDG_CONFIG_DIRS")
                     .then(|| OsString::from("/home/u/evil"))
             };
-            SystemCallers::choose_where(INFERD_CALLERS, false, vars, held)
+            SystemCallers::choose_where(CALLERS, false, vars, held)
                 .path()
                 .to_owned()
         };
         assert_eq!(
-            choose(&held_only("/etc/bardo/inferd-callers.toml")),
-            PathBuf::from("/etc/bardo/inferd-callers.toml")
+            choose(&held_only("/etc/bardo/accountd-callers.toml")),
+            PathBuf::from("/etc/bardo/accountd-callers.toml")
         );
         assert_eq!(
-            choose(&held_only("/opt/bardo/share/bardo/inferd-callers.toml")),
-            PathBuf::from("/opt/bardo/share/bardo/inferd-callers.toml")
+            choose(&held_only("/opt/bardo/share/bardo/accountd-callers.toml")),
+            PathBuf::from("/opt/bardo/share/bardo/accountd-callers.toml")
         );
         // The first of the list wins.
         assert_eq!(
             choose(&|path: &Path| path.starts_with("/usr")),
-            PathBuf::from("/usr/local/share/bardo/inferd-callers.toml")
+            PathBuf::from("/usr/local/share/bardo/accountd-callers.toml")
         );
         // Nothing root holds, or only the person's directory: the usual path, read as empty.
         assert_eq!(
             choose(&|path: &Path| path.starts_with("/home")),
-            PathBuf::from("/etc/bardo/inferd-callers.toml")
+            PathBuf::from("/etc/bardo/accountd-callers.toml")
         );
     }
 

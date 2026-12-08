@@ -28,7 +28,7 @@ use account_callers::ProcRoot;
 use account_core::{AppId, AppName, Isolation};
 use action_dbus::BusConnection;
 use action_dbus::callers::{Caller, Callers, Identity};
-use action_procroot::{own_uid, terminal_scope};
+use action_procroot::{in_terminal, own_uid};
 use action_vocab::CallerRole;
 use action_wire::CallerId;
 use caller_role_types::CallerRole as Role;
@@ -68,14 +68,14 @@ pub(crate) enum Found {
 
 /// Whether a process the callers file gives the role `held` may play the actiond role `role`.
 /// The sheet roles need the system's `sheet_host`, `compositor` needs its own, and the roles of
-/// the MCP edge, the editor hosts and the agent hosts need a role above a plain app (`agent`, or
+/// the MCP edge and the agent hosts need a role above a plain app (`agent`, or
 /// any fixed role). The roles of a plain app, a terminal's child and a field are open to any
 /// identified caller: `actiond.toml` lists who plays them.
 pub(crate) fn backs(role: CallerRole, held: Role) -> bool {
     match role {
         CallerRole::Launcher | CallerRole::Confirm | CallerRole::Control => held == Role::SheetHost,
         CallerRole::Compositor => held == Role::Compositor,
-        CallerRole::Mcp | CallerRole::Editor | CallerRole::AcpAgent => held != Role::App,
+        CallerRole::Mcp | CallerRole::AcpAgent => held != Role::App,
         CallerRole::Field | CallerRole::Cli | CallerRole::App => true,
     }
 }
@@ -111,7 +111,7 @@ pub(crate) fn derive(config: &ActiondConfig, acp: &AcpGate, found: &Found) -> Op
 pub(crate) fn classify(root: &Path, pid: Option<u32>, named: Option<Caller>) -> Option<Found> {
     match (named, pid) {
         (Some(caller), _) => Some(Found::Process(caller)),
-        (None, Some(pid)) if terminal_scope(root, pid).is_some() => Some(Found::Terminal),
+        (None, Some(pid)) if in_terminal(root, pid) => Some(Found::Terminal),
         (None, _) => None,
     }
 }

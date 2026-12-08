@@ -151,7 +151,7 @@ A new fixed page is a variant of `ui_settings::schema::Page` (Bardo first), then
 
 **An action is added.** Declare it in `dist/intents/org.bardo.Settings.toml` (every field written,
 a `params` list even when empty), add its arm in `settings-app-intents/src/ask.rs` and in
-`SettingsProvider::perform`, and a test on the private bus (`settings-app-intents/tests`). The conformance test in `action-eval` (`tests/it/shipped_apps.rs`) checks the manifest; the installer (`scripts/install.sh`) already ships the file.
+`SettingsProvider::perform`, and a test on the private bus (`settings-app-intents/tests`). the installer (`scripts/install.sh`) already ships the file.
 
 ## 4. Tests
 
@@ -188,8 +188,7 @@ a `params` list even when empty), add its arm in `settings-app-intents/src/ask.r
 ## 5. Repo rules
 
 - Gate: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --all-features -- -D
-  warnings`, `cargo test --workspace`, `cargo xtask check layers`, `cargo deny check licenses`; the `action-eval` test
-  `shipped_apps` is the conformance check (a `.desktop` file needs a valid manifest).
+  warnings`, `cargo test --workspace`, `cargo xtask check layers`, `cargo deny check licenses`.
   Check every exit code.
 - No `unsafe` anywhere (`unsafe_code = "deny"`).
 - No widget is drawn locally. A kind the UI kit has no component for is shown read-only with an "Edit in
@@ -208,11 +207,6 @@ Type=dbus, BusName=org.bardo.Settings, ExecStart=/usr/bin/bardo-settings --servi
 names it with `SystemdService=` so activation starts that unit, and `scripts/install.sh` puts both in
 place. A Settings app started any other way (a terminal, an app scope) is an ordinary app with no Settings
 role. The accounts service's `dist/callers.toml` names the unit, which the Settings app does not copy.
-
-`dist/skills/settings/` is the companion's skill for this app (the actions service's skills format). Its `uses`
-are `settings.key.read` and `settings.key.set` of the intents manifest, and its body lists the
-agent-settable keys of design/22 section 9.7. Check it with
-`agent-eval --check-skills <the Settings app> <actions>`; the installer copies it to `share/bardo/skills/settings/`.
 
 ## The look (style pass, 2026-10)
 

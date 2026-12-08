@@ -159,6 +159,5 @@ pub fn confirm_request(
             (None, _) => Anchor::Centre,
         },
         expires,
-        editor: action_context::who::route_of(&p.who),
     }
 }

@@ -52,16 +52,11 @@ pub fn why_words(reason: &AskReason) -> String {
         AskReason::FirstUse => "This is the first time for this app.".to_owned(),
         AskReason::FromTerminal => "It was typed in a terminal.".to_owned(),
         AskReason::AskAlways => "This action always asks.".to_owned(),
-        AskReason::LastingFromUntrusted => {
-            "It would remember something you did not write.".to_owned()
-        }
         AskReason::RuleOfTwo => "Private data and an outside channel meet.".to_owned(),
         AskReason::UntrustedSink(_) => "Something you did not write feeds this.".to_owned(),
         AskReason::EvaluationFailed => {
             "Your rules could not be checked for this, so it asks you.".to_owned()
         }
-        AskReason::OutsideTask => "It goes beyond what you asked for.".to_owned(),
-        AskReason::Disagreement => "The reviewers did not agree.".to_owned(),
         AskReason::Rule(_) => "A rule asks.".to_owned(),
         // The rule's own sentence (its `@why`); a rule that wrote none reads like `Rule`.
         AskReason::Said { why, .. } if why.trim().is_empty() => "A rule asks.".to_owned(),

@@ -22,7 +22,7 @@ target=${CARGO_TARGET_DIR:-$tree/target}
 export CARGO_TARGET_DIR=$target
 log=${XDG_STATE_HOME:-$HOME/.local/state}/bardo/install.log
 
-all=(callers accounts inference sync models memory actions computer-use settings compositor shell portal input-broker key-remap files mouse-gestures session)
+all=(callers accounts sync actions settings compositor shell portal input-broker key-remap files mouse-gestures session)
 
 [ "${1:-}" != parts ] || { echo "${all[*]}"; exit 0; }
 
@@ -34,12 +34,8 @@ install_part() {
   case $1 in
     callers) sudo "$d/install/system.sh" callers ;;
     accounts) sudo env CARGO_TARGET_DIR="$target" "$c/accounts/scripts/install.sh" --prefix "$p" --sysconfdir /etc --no-build ;;
-    inference) sudo env CARGO_TARGET_DIR="$target" "$c/inference/scripts/install.sh" --prefix "$p" --sysconfdir /etc --no-build ;;
     sync) sudo env CARGO_TARGET_DIR="$target" "$c/sync/scripts/install.sh" --prefix "$p" --no-build ;;
-    models) "$c/models/scripts/install.sh" --prefix "$p" --sysconfdir /etc --no-build ;;
-    memory) "$c/memory/scripts/install.sh" --prefix "$p" --no-build ;;
     actions) "$c/actions/scripts/install.sh" --prefix "$p" --no-build ;;
-    computer-use) "$c/computer-use/scripts/install.sh" --prefix "$p" --no-build ;;
     settings) sudo env PREFIX="$p" BARDO_SETTINGS_BIN="$target/release/bardo-settings" "$c/settings-app/scripts/install.sh" ;;
     compositor) sudo env CARGO_TARGET_DIR="$target" "$c/compositor/scripts/install.sh" --prefix "$p" --locked --no-build ;;
     shell) "$c/shell/dist/install.sh" --no-build ;;
@@ -93,7 +89,7 @@ for part in "${parts[@]}"; do quietly "$part" install_part "$part"; done
 # background services' old programs. Reload it, restart the services that are running (the session's
 # own compositor, shell and portal wait for the next login; Settings and the apps for their next start)
 # and start the sockets the install linked in sockets.target.wants.
-daemons=(bardo-accountd bardo-inferd bardo-syncd bardo-memoryd bardo-actiond bardo-computer-use bardo-actions-mcp bardo-agent)
+daemons=(bardo-accountd bardo-syncd bardo-actiond bardo-actions-mcp bardo-agent)
 reload_user() {
   systemctl --user daemon-reload &&
     systemctl --user try-restart "${daemons[@]/%/.service}" &&

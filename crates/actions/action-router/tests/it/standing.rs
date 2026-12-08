@@ -107,10 +107,10 @@ async fn a_grant_skips_only_the_ask_and_the_use_is_audited() {
 #[tokio::test]
 async fn a_grant_for_another_recipient_does_not_cover_the_call() {
     let router = ready_router().await;
-    router.seams.grants.add_standing(grant_for(
-        mcp_grantee(),
-        scope_to("other@evil.test"),
-    ));
+    router
+        .seams
+        .grants
+        .add_standing(grant_for(mcp_grantee(), scope_to("other@evil.test")));
     perform(&router, send()).await.expect_err("asks");
     assert_eq!(router.seams.confirmer.requests().len(), 1);
     assert_eq!(used(&router), 0);

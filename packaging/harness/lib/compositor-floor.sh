@@ -43,17 +43,16 @@ floor_powers() {
     wtype) echo keys ;;
     fcitx5) echo typing_help keys ;; # the input method, and the virtual keyboard it forwards keys through
     wlr-randr | kanshi) echo displays ;;
-    bardo-computer-use) echo screen keys windows ;; # the screen helper: looks at windows, types and clicks in them (W2)
     wlrctl | lswt | compositor-probe) echo windows ;; # compositor-probe: `workspaces` (ext_workspace_manager)
     swaylock | demo_lock) echo lock ;;
     bardo-shell | bardo-settings | demo_* | compositor-shell-exec) ;; # the desktop's programs, the demos and their launcher: the role below, no power
-    bardo-accountd | bardo-inferd | bardo-syncd | xdg-desktop-portal | bardo-compositor | fake-shell) ;; # services the desktop's programs check by role (bardo-shell, bardo-settings, bardo-portal)
+    bardo-accountd | bardo-syncd | xdg-desktop-portal | bardo-compositor | fake-shell) ;; # services the desktop's programs check by role (bardo-shell, bardo-settings, bardo-portal)
     *) return 1 ;;
   esac
 }
 
 # floor_role TOOL: the role TOOL plays in the desktop's caller list (the roles bardo-compositor checks: shell, settings,
-# portal, agent_tier; and the services bardo-shell, bardo-settings and bardo-portal check by role: accounts, inference, sync,
+# portal; and the services bardo-shell, bardo-settings and bardo-portal check by role: accounts, sync,
 # portal_frontend, compositor); nothing
 # for a program that is none. The layer-shell-host demos stand in for the shell: they map the shell's
 # surfaces (an exclusive keyboard, an overlay), which bardo-compositor gives only to the shell's connection. The ones that
@@ -66,11 +65,9 @@ floor_role() {
     bardo-settings) echo settings ;;
     bardo-portal) echo portal ;;
     bardo-accountd) echo accounts ;;
-    bardo-inferd) echo inference ;;
     bardo-syncd) echo sync ;;
     xdg-desktop-portal) echo portal_frontend ;;
     bardo-compositor) echo compositor ;;
-    bardo-computer-use) echo agent_tier ;; # the screen helper: bardo-compositor leases it a window (Compositor1.LeaseWindow)
     fake-shell) echo shell ;; # bardo-portal's dev/lib fake shell (python3), which owns org.bardo.Shell in portal-bardo
     *) return 1 ;;
   esac
@@ -83,11 +80,9 @@ floor_app() {
     settings) echo org.bardo.Settings ;;
     portal) echo org.bardo.Portal ;;
     accounts) echo org.bardo.Accounts ;;
-    inference) echo org.bardo.Inference ;;
     sync) echo org.bardo.Sync ;;
     portal_frontend) echo org.freedesktop.portal.Desktop ;;
     compositor) echo org.bardo.Compositor ;;
-    agent_tier) echo org.bardo.Agent ;;
   esac
 }
 
@@ -101,10 +96,8 @@ floor_image() {
     bardo-shell) path="${FLOOR_SHELL_TARGET:-${SCEN_BUILD:?floor_image: scenario.sh is not sourced}/shell-target}/debug/bardo-shell" ;; # FLOOR_SHELL_TARGET: the accounts rig runs bardo-shell at its pin
     bardo-accountd) path="${SCEN_BUILD:?floor_image: scenario.sh is not sourced}/account-target/debug/bardo-accountd" ;;
     bardo-syncd) path="${SCEN_BUILD:?floor_image: scenario.sh is not sourced}/sync-target/debug/bardo-syncd" ;; # sync's, since sync left accounts
-    bardo-inferd) path="${SCEN_BUILD:?floor_image: scenario.sh is not sourced}/inference-target/debug/bardo-inferd" ;;
     xdg-desktop-portal) path=/usr/libexec/xdg-desktop-portal ;;
     bardo-compositor) path="${SCEN_TOOLS:?floor_image: scenario.sh is not sourced}/bin/bardo-compositor" ;;
-    bardo-computer-use) path="${SCEN_BUILD:?floor_image: scenario.sh is not sourced}/computer-use-target/debug/bardo-computer-use" ;;
     fake-shell) path=$(command -v python3 2>/dev/null) || return 1 ;;
     bardo-settings) path="${SCEN_BUILD:?floor_image: scenario.sh is not sourced}/detent-target/debug/bardo-settings" ;;
     demo_*) path="${SCEN_BUILD:?floor_image: scenario.sh is not sourced}/shell-host-target/debug/examples/$1" ;;
@@ -131,7 +124,7 @@ floor_rows() {
 # plays a role.
 floor_callers() {
   local role tool path exes
-  for role in shell settings portal portal_frontend compositor agent_tier accounts inference sync; do
+  for role in shell settings portal portal_frontend compositor accounts sync; do
     exes=
     for tool in "$@"; do
       [ "$(floor_role "$tool" 2>/dev/null)" = "$role" ] || continue

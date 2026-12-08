@@ -359,9 +359,7 @@ pub async fn start(
     let seams = SystemSeams {
         link: DbusLink::new(session.clone()),
         confirmer,
-        grants: FileGrants::at(grants)
-            .with_defaults(&data_dirs)
-            .with_rules(permissions.clone()),
+        grants: FileGrants::at(grants).with_rules(permissions.clone()),
         sink: JournalSink,
         clock: SystemClock,
     };
@@ -504,7 +502,6 @@ pub async fn run_with(
     };
     let mut setup = Setup::from_env(&files, env)?;
     setup.proc_root = seams.proc_root;
-    setup.trace = seams.trace;
     let session = dbus_kit::connect::session_from_env(env)
         .await
         .map_err(|e| DaemonError::Serve(ServeError::Bus(e.to_string())))?;

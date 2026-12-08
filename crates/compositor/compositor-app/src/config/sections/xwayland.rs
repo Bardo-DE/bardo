@@ -27,7 +27,7 @@ pub enum XwaylandUse {
     Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, settings_types::SettingsSchema,
 )]
 #[serde(default)]
-#[settings(file = "compositor/settings.toml", domain = "xwayland", page = Page::Apps)]
+#[settings(file = "compositor/settings.toml", domain = "xwayland", page = Page::declared("general"))]
 pub struct XwaylandSection {
     /// `xwayland.mode`.
     #[settings(

@@ -927,18 +927,15 @@ mod routed {
     use action_core::{
         AppRefusal, CallRefusal, ConfirmAnswer, GrantScope as ConsentScope, Invocation,
     };
-    use action_fake::{
-        FakeMemory, FixedClock, MemoryGrants, RecordingSink, ScriptedConfirmer, ScriptedReader,
-        ScriptedReviewer, ScriptedWriter,
-    };
+    use action_fake::{FixedClock, MemoryGrants, RecordingSink, ScriptedConfirmer};
     use action_manifest::Latency;
-    use action_router::{AppFault, AppLink, GrantStore, NoLog, Router, Seams};
+    use action_router::{AppFault, AppLink, GrantStore, Router, Seams};
     use action_vocab::CallerRole;
     use action_vocab::{ClassifyFault, ParamName, Value};
-    use action_wire::{CallerId, SessionOpen};
+    use action_wire::CallerId;
     use permission_core::{ActionGrantKey, GrantCaller, GrantTarget};
     use permission_policy::Presets;
-    use provenance::{AgentRef, SpaceId, SpaceScope, UnixSeconds};
+    use provenance::{SpaceId, SpaceScope, UnixSeconds};
     use shell_model::intents::shell::menu_ask_of;
     use shell_services::intents::menus;
     use std::collections::BTreeSet;
@@ -1078,35 +1075,22 @@ mod routed {
     struct Fakes {
         link: Link,
         confirmer: ScriptedConfirmer,
-        reviewer: ScriptedReviewer,
         grants: MemoryGrants,
         sink: RecordingSink,
         clock: FixedClock,
-        memory: FakeMemory,
-        writer: ScriptedWriter,
-        reader: ScriptedReader,
-        log: NoLog,
     }
 
     impl Seams for Fakes {
         type Link = Link;
         type Confirm = ScriptedConfirmer;
-        type Review = ScriptedReviewer;
         type Grants = MemoryGrants;
         type Sink = RecordingSink;
         type Time = FixedClock;
-        type Memory = FakeMemory;
-        type Writer = ScriptedWriter;
-        type Reading = ScriptedReader;
-        type Log = NoLog;
         fn link(&self) -> &Link {
             &self.link
         }
         fn confirmer(&self) -> &ScriptedConfirmer {
             &self.confirmer
-        }
-        fn reviewer(&self) -> &ScriptedReviewer {
-            &self.reviewer
         }
         fn grants(&self) -> &MemoryGrants {
             &self.grants
@@ -1117,27 +1101,15 @@ mod routed {
         fn clock(&self) -> &FixedClock {
             &self.clock
         }
-        fn memory(&self) -> &FakeMemory {
-            &self.memory
-        }
-        fn writer(&self) -> &ScriptedWriter {
-            &self.writer
-        }
-        fn reader(&self) -> &ScriptedReader {
-            &self.reader
-        }
-        fn log(&self) -> &NoLog {
-            &self.log
-        }
     }
 
-    fn companion() -> CallerId {
+    fn agent_caller() -> CallerId {
         CallerId {
             app: AppId {
-                name: AppName::parse("org.bardo.Companion").unwrap_or_else(|e| panic!("{e}")),
+                name: AppName::parse("org.bardo.ActionsMcp").unwrap_or_else(|e| panic!("{e}")),
                 isolation: Isolation::Unsandboxed,
             },
-            roles: BTreeSet::from([CallerRole::Companion]),
+            roles: BTreeSet::from([CallerRole::Mcp]),
         }
     }
 
@@ -1168,11 +1140,10 @@ mod routed {
     async fn run(router: &Router<Fakes>, call: CallRequest) -> Result<Outcome, CallRefusal> {
         let reply = router
             .handle(
-                &companion(),
+                &agent_caller(),
                 action_wire::IntentsRequest::Perform {
                     activation: None,
                     call,
-                    session: None,
                     parent_window: None,
                 },
             )
@@ -1183,7 +1154,7 @@ mod routed {
         }
     }
 
-    /// A router with a session, the companion's standing consent for both apps (so a first use
+    /// A router with the agent's standing consent for both apps (so a first use
     /// asks nothing), and `answers` yeses for the person.
     async fn router(shell: Agent, answers: usize) -> Router<Fakes> {
         let receipt = provenance::ConfirmReceipt {
@@ -1202,14 +1173,9 @@ mod routed {
                 notes_done: Mutex::new(Vec::new()),
             },
             confirmer: ScriptedConfirmer::answering((0..answers).map(|_| yes.clone()).collect()),
-            reviewer: ScriptedReviewer::always_allow(),
             grants: MemoryGrants::new(),
             sink: RecordingSink::new(),
             clock: FixedClock::at(UnixSeconds(0)),
-            memory: FakeMemory::default(),
-            writer: ScriptedWriter::failing(),
-            reader: ScriptedReader::default(),
-            log: NoLog,
         };
         for (owner, n) in [
             (shell_app(), 0),
@@ -1226,7 +1192,9 @@ mod routed {
                     id: account_core::GrantId::parse(&format!("g-{}", n + m))
                         .unwrap_or_else(|e| panic!("{e}")),
                     key: ActionGrantKey {
-                        caller: GrantCaller::Mcp(provenance::ClientName::parse("agent").expect("client")),
+                        caller: GrantCaller::Mcp(
+                            provenance::ClientName::parse("org.bardo.ActionsMcp").expect("client"),
+                        ),
                         owner: owner.clone(),
                         target: GrantTarget::App,
                         class: DataClass::AppOwn,
@@ -1253,25 +1221,6 @@ mod routed {
                 state.registry.insert(manifest);
             }
         }
-        let opened = router
-            .handle(
-                &companion(),
-                action_wire::IntentsRequest::SessionOpen(SessionOpen {
-                    space: space(),
-                    agent: AgentRef::Companion,
-                    parent: None,
-                    cwd: None,
-                    started_from: None,
-                    external: None,
-                    helper: None,
-                    acts_for: None,
-                }),
-            )
-            .await;
-        assert!(
-            matches!(opened, IntentsReply::SessionOpened(_)),
-            "{opened:?}"
-        );
         router
     }
 

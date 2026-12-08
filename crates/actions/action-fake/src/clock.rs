@@ -1,11 +1,55 @@
 //! A virtual clock: it says the same instant until a test moves it, and the router's timers
 //! (`Sleeper::sleep`) complete only when the test has advanced it far enough. No wall time passes.
 
-use action_router::{Flag, Queue};
+use action_router::Queue;
 use action_vocab::Seconds;
 use base_time::{ManualClock, Sleeper, UnixSeconds};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::task::{Poll, Waker};
 use std::time::Duration;
+
+#[derive(Debug, Default)]
+struct FlagState {
+    raised: bool,
+    wakers: Vec<Waker>,
+}
+
+/// A timer's flag: raised once, read by the sleeper that waits on it.
+#[derive(Debug, Default)]
+struct Flag(Mutex<FlagState>);
+
+impl Flag {
+    fn new() -> Arc<Self> {
+        Arc::new(Self::default())
+    }
+
+    fn state(&self) -> MutexGuard<'_, FlagState> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Raises it and wakes every waiter.
+    fn raise(&self) {
+        let mut state = self.state();
+        state.raised = true;
+        state.wakers.drain(..).for_each(Waker::wake);
+    }
+
+    /// Resolves once it is up (at once if it already is).
+    fn up(self: &Arc<Self>) -> impl Future<Output = ()> + Send + use<> {
+        let flag = Arc::clone(self);
+        std::future::poll_fn(move |cx| {
+            let mut state = flag.state();
+            if state.raised {
+                Poll::Ready(())
+            } else {
+                state.wakers.push(cx.waker().clone());
+                Poll::Pending
+            }
+        })
+    }
+}
 
 #[derive(Debug, Default)]
 struct Sky {

@@ -13,7 +13,6 @@
 #   bardo-do mail thread.archive t2 --dry-run    # the preview, no sheet
 #   bardo-do mail thread.archive t2              # a write: the sheet appears HERE; answer y, t or n
 #   bardo-do undo --last
-#   bardo-do memory forget memory.fact:f1        # hidden: exit 3, no sheet
 # Ctrl-C here stops everything.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -31,7 +30,6 @@ trap cleanup EXIT
 
 mkdir -p "$world/data/bardo/intents" "$world/config" "$world/bin"
 cp action-fake/fixtures/manifests/org.bardo.Mail.intents.toml "$world/data/bardo/intents/org.bardo.Mail.toml"
-cp manifests/org.bardo.Memory.toml "$world/data/bardo/intents/org.bardo.Memory.toml"
 cat > "$world/bus.conf" <<CONF
 <!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">

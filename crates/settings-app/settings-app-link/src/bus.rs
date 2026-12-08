@@ -44,7 +44,6 @@ pub fn plain(error: &LiveError) -> String {
         LiveError::NotPermitted(words)
         | LiveError::UnknownKey(words)
         | LiveError::BadValue(words)
-        | LiveError::Unavailable(words)
         | LiveError::Failed(words)
         | LiveError::NotTheService(words)
         | LiveError::Timeout(words) => words.clone(),
