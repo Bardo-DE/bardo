@@ -45,6 +45,16 @@ pub fn mcp() -> CallerId {
 pub fn mcp_grantee() -> GrantCaller {
     GrantCaller::Mcp(ClientName::parse("org.example.Agent").expect("client"))
 }
+/// Another app calling: a grant can lift what it is asked (an outside MCP client is asked before
+/// every change, whatever it holds).
+pub fn app_caller() -> CallerId {
+    caller("org.example.Agent", CallerRole::App)
+}
+
+/// The consent key of [`app_caller`].
+pub fn app_grantee() -> GrantCaller {
+    GrantCaller::App(app("org.example.Agent"))
+}
 pub fn launcher() -> CallerId {
     caller("org.bardo.Shell", CallerRole::Launcher)
 }
@@ -187,9 +197,80 @@ pub async fn perform(
     }
 }
 
+/// [`perform`] as [`app_caller`].
+pub async fn perform_as_app(
+    router: &Router<FakeSeams>,
+    request: CallRequest,
+) -> Result<Outcome, CallRefusal> {
+    perform_as(router, &app_caller(), request).await
+}
+
+/// `request` performed as `who`.
+pub async fn perform_as(
+    router: &Router<FakeSeams>,
+    who: &CallerId,
+    request: CallRequest,
+) -> Result<Outcome, CallRefusal> {
+    match ask(
+        router,
+        who,
+        IntentsRequest::Perform {
+            activation: None,
+            call: request,
+            parent_window: None,
+        },
+    )
+    .await
+    {
+        IntentsReply::Performed(result) => *result,
+        other => panic!("perform: {other:?}"),
+    }
+}
+
 /// Standing consent for the outside program of [`mcp`] to use Mail's classes in `work`.
 pub fn ready(router: &Router<FakeSeams>) {
     grant_mail(router, "work");
+}
+
+/// Standing consent for [`app_caller`] to use Mail's classes in the Space its calls act in.
+pub fn ready_app(router: &Router<FakeSeams>) {
+    grant_mail_to(router, &app_grantee(), "desktop");
+}
+
+/// The calls of `who` act in `in_space` from now on: its session is made there, as the one a first
+/// call makes would be, in the desktop.
+pub fn act_in(router: &Router<FakeSeams>, who: &CallerId, in_space: &str) {
+    let role = *who.roles.iter().next().expect("a role");
+    let name = who.app.name.clone();
+    let actor = match role {
+        CallerRole::Mcp => provenance::Actor::Mcp {
+            client: ClientName::parse(name.as_str()).expect("client"),
+        },
+        CallerRole::Cli => provenance::Actor::Cli,
+        _ => provenance::Actor::App { app: name.clone() },
+    };
+    let id = provenance::SessionId::parse(&format!("s-{}", in_space.len() + 1000)).expect("id");
+    let record = action_context::state::SessionRecord::new(actor, name.clone(), space(in_space))
+        .starting_in(router.agent_config().starts_in());
+    let mut st = router.state.lock().expect("lock");
+    st.sessions.insert(id.clone(), record);
+    st.implicit.insert((role, name), id);
+}
+
+/// The router holds a session in `in_space` (a Space it knows of).
+pub fn know_space(router: &Router<FakeSeams>, in_space: &str) {
+    let id = provenance::SessionId::parse(&format!("s-{}", in_space.len() + 2000)).expect("id");
+    let record = action_context::state::SessionRecord::new(
+        provenance::Actor::Cli,
+        app("org.bardo.Do"),
+        space(in_space),
+    );
+    router
+        .state
+        .lock()
+        .expect("lock")
+        .sessions
+        .insert(id, record);
 }
 
 pub fn cli() -> CallerId {

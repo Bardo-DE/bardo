@@ -35,12 +35,14 @@ fn on_mail(level: LimitLevel, by: LimitMaker) -> Limit {
 #[tokio::test]
 async fn always_ask_beats_the_persons_always_allow_and_says_why() {
     let router = router();
-    ready(&router);
-    perform(&router, archive()).await.expect("allowed outright");
+    ready_app(&router);
+    perform_as_app(&router, archive())
+        .await
+        .expect("allowed outright");
     assert!(router.seams.confirmer.requests().is_empty());
     let ask = on_mail(LimitLevel::AlwaysAsk, LimitMaker::Person);
     router.seams.grants.add_limit(ask.clone());
-    perform(&router, archive())
+    perform_as_app(&router, archive())
         .await
         .expect_err("asks, then dismissed");
     let shown = router.seams.confirmer.requests();
@@ -53,7 +55,7 @@ async fn always_ask_beats_the_persons_always_allow_and_says_why() {
     // Undo is the one revoke path. Another thread, since the same call a third time is the
     // repeat guard's.
     assert!(router.revoke_standing(&ask.id));
-    perform(&router, call("mail.thread.archive", &["t2"], vec![]))
+    perform_as_app(&router, call("mail.thread.archive", &["t2"], vec![]))
         .await
         .expect("allowed again");
 }

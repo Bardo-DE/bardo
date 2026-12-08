@@ -111,13 +111,15 @@ fn menu_app() -> AppName {
     AppName::parse("org.bardo.Menu").expect("app")
 }
 
-fn cli() -> CallerId {
+/// Another app calling: a grant can lift what it is asked (a terminal or an outside MCP client is
+/// asked before every change, whatever it holds).
+fn agent_app() -> CallerId {
     CallerId {
         app: AppId {
-            name: AppName::parse("org.bardo.Do").expect("app"),
+            name: AppName::parse("org.example.Agent").expect("app"),
             isolation: Isolation::Unsandboxed,
         },
-        roles: BTreeSet::from([CallerRole::Cli]),
+        roles: BTreeSet::from([CallerRole::App]),
     }
 }
 
@@ -164,12 +166,12 @@ async fn desk(answers: usize) -> Desk {
             seams.grants.record(Grant {
                 id: account_core::GrantId::parse(&format!("g-{n}")).expect("grant"),
                 key: ActionGrantKey {
-                    caller: GrantCaller::Cli,
+                    caller: GrantCaller::App(AppName::parse("org.example.Agent").expect("app")),
                     owner: menu_app(),
                     target: GrantTarget::App,
                     class: account_core::DataClass::Files,
                     usage,
-                    space: provenance::SpaceScope::Only(SpaceId::parse("work").expect("space")),
+                    space: provenance::SpaceScope::Only(SpaceId::desktop()),
                 },
                 decision: Decision::Allow,
                 scope: GrantScope::Always,
@@ -207,7 +209,7 @@ fn call(name: &str, item: &str) -> CallRequest {
             },
         ))
         .collect(),
-        origin: Origin::Cli,
+        origin: Origin::Mcp,
     }
 }
 
@@ -215,7 +217,7 @@ async fn run(desk: &Desk, request: CallRequest) -> Result<Outcome, CallRefusal> 
     let reply = desk
         .router
         .handle(
-            &cli(),
+            &agent_app(),
             IntentsRequest::Perform {
                 activation: None,
                 call: request,

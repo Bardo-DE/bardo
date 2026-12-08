@@ -182,14 +182,14 @@ async fn bad_arguments_end_the_call_with_the_parameter_named() {
 #[tokio::test]
 async fn a_tainted_session_voids_an_always_grant() {
     let router = router();
-    ready(&router);
-    perform(&router, call("mail.thread.archive", &["t2"], vec![]))
+    ready_app(&router);
+    perform_as_app(&router, call("mail.thread.archive", &["t2"], vec![]))
         .await
         .expect("clean: runs");
-    perform(&router, call("mail.thread.read", &["t1"], vec![]))
+    perform_as_app(&router, call("mail.thread.read", &["t1"], vec![]))
         .await
         .expect("read");
-    let refused = perform(&router, call("mail.thread.archive", &["t1"], vec![]))
+    let refused = perform_as_app(&router, call("mail.thread.archive", &["t1"], vec![]))
         .await
         .expect_err("tainted: asks");
     assert_eq!(refused, CallRefusal::Unconfirmed(ConfirmEnd::Dismissed));
@@ -218,11 +218,10 @@ async fn an_always_from_the_person_is_remembered() {
             scope: GrantScope::Always,
             receipt,
         }]);
-    grant_mail(&router, "work");
-    perform(&router, call("mail.thread.archive", &["t1"], vec![]))
+    perform_as_app(&router, call("mail.thread.archive", &["t1"], vec![]))
         .await
         .expect("asked, allowed");
-    perform(&router, call("mail.thread.archive", &["t2"], vec![]))
+    perform_as_app(&router, call("mail.thread.archive", &["t2"], vec![]))
         .await
         .expect("not asked again");
     assert_eq!(router.seams.confirmer.requests().len(), 1);
@@ -261,6 +260,7 @@ async fn three_denials_pause_the_session() {
 async fn halt_overrides_a_grant() {
     let router = router();
     ready(&router);
+    act_in(&router, &mcp(), "work");
     let reply = ask(
         &router,
         &control(),
@@ -314,8 +314,8 @@ async fn every_call_appends_exactly_one_audit_record() {
 #[tokio::test]
 async fn an_undoable_act_is_journalled_under_its_actor_and_can_be_undone() {
     let router = router();
-    ready(&router);
-    let outcome = perform(&router, call("mail.thread.archive", &["t1"], vec![]))
+    ready_app(&router);
+    let outcome = perform_as_app(&router, call("mail.thread.archive", &["t1"], vec![]))
         .await
         .expect("ran");
     let Undoable::Journaled(row) = outcome.undo else {
@@ -337,7 +337,7 @@ async fn an_undoable_act_is_journalled_under_its_actor_and_can_be_undone() {
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].id, row, "the outcome names the journal's row");
     assert!(
-        matches!(rows[0].actor, provenance::Actor::Mcp { .. }),
+        matches!(rows[0].actor, provenance::Actor::App { .. }),
         "{:?}",
         rows[0].actor
     );
@@ -372,8 +372,8 @@ async fn an_undoable_act_is_journalled_under_its_actor_and_can_be_undone() {
 #[tokio::test]
 async fn an_app_undo_marks_the_journal() {
     let router = router();
-    ready(&router);
-    perform(&router, call("mail.thread.archive", &["t1"], vec![]))
+    ready_app(&router);
+    perform_as_app(&router, call("mail.thread.archive", &["t1"], vec![]))
         .await
         .expect("ran");
     let id = router.state.lock().expect("lock").journal.entries()[0].id;
@@ -413,12 +413,12 @@ async fn the_persons_own_launcher_act_skips_policy_and_leaves_no_session_behind(
 #[tokio::test]
 async fn an_app_that_never_answers_ends_the_call_as_a_timeout() {
     let router = router();
-    ready(&router);
+    ready_app(&router);
     router
         .seams
         .link
         .answer_from(&mail_app(), action_fake::Answering::Silent);
-    let refused = perform(&router, call("mail.thread.archive", &["t1"], vec![]))
+    let refused = perform_as_app(&router, call("mail.thread.archive", &["t1"], vec![]))
         .await
         .expect_err("silent app");
     assert_eq!(refused, CallRefusal::Timeout);
@@ -428,12 +428,12 @@ async fn an_app_that_never_answers_ends_the_call_as_a_timeout() {
 #[tokio::test]
 async fn an_app_that_is_not_there_ends_the_call_as_unavailable_not_as_a_failure() {
     let router = router();
-    ready(&router);
+    ready_app(&router);
     router
         .seams
         .link
         .answer_from(&mail_app(), action_fake::Answering::Absent);
-    let refused = perform(&router, call("mail.thread.archive", &["t1"], vec![]))
+    let refused = perform_as_app(&router, call("mail.thread.archive", &["t1"], vec![]))
         .await
         .expect_err("absent app");
     assert_eq!(refused, CallRefusal::AppUnavailable(mail_app()));

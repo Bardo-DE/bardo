@@ -30,7 +30,21 @@ fn tools_only_offered_actions() {
         !names.contains(&"mail.thread.open".to_owned()),
         "a hidden action is never a tool"
     );
-    assert_eq!(names.len(), 6, "the six offered actions of the mail app");
+    let mut names = names;
+    names.sort();
+    assert_eq!(
+        names,
+        [
+            "mail.draft.create",
+            "mail.message.forward",
+            "mail.message.send",
+            "mail.thread.archive",
+            "mail.thread.delete",
+            "mail.thread.read",
+            "mail.thread.related",
+        ],
+        "the seven offered actions of the mail app"
+    );
 }
 
 #[test]
@@ -80,8 +94,9 @@ fn tool_hints_follow_effect() {
 #[test]
 fn the_registry_becomes_tools_with_schemas() {
     let registry = [mail()];
+    let offered = offered(&registry).len();
     let tools = tools(&registry);
-    assert_eq!(tools.len(), 6);
+    assert_eq!(tools.len(), offered, "one tool for each offered action");
     assert!(tools.iter().all(|t| t.schema.0.get("type").is_some()));
 }
 

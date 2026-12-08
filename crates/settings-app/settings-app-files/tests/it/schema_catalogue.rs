@@ -169,8 +169,8 @@ fn an_empty_query_is_idle_and_a_stranger_finds_nothing() {
 }
 
 #[test]
-fn a_label_match_outranks_a_help_match() {
-    let catalogue = real("a_label_match_outranks_a_help_match");
+fn a_label_match_leads_and_hits_come_best_first() {
+    let catalogue = real("a_label_match_leads_and_hits_come_best_first");
     let found = search(&catalogue, "size");
     let ranks: Vec<_> = found.hits().iter().map(|h| h.rank).collect();
     let mut sorted = ranks.clone();
@@ -180,10 +180,6 @@ fn a_label_match_outranks_a_help_match() {
         ranks.first(),
         Some(&Rank::Label),
         "a key labelled size leads"
-    );
-    assert!(
-        ranks.contains(&Rank::Help),
-        "keys that only mention size in their help follow"
     );
 }
 

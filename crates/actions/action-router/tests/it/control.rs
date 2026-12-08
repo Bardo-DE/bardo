@@ -81,6 +81,8 @@ async fn a_halt_withdraws_every_sheet_in_scope_and_only_the_control_centre_resum
 #[tokio::test]
 async fn resuming_one_space_lifts_a_global_halt_for_that_space_alone() {
     let router = router();
+    know_space(&router, "work");
+    know_space(&router, "home");
     ask(
         &router,
         &control(),

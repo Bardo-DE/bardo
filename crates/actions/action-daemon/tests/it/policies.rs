@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 const NO_READS: &str = r#"
     @id("no-reads")
-    forbid (principal, action in [Bardo::Action::"perform_unasked", Bardo::Action::"perform_unjudged"], resource)
+    forbid (principal, action == Bardo::Action::"perform_unasked", resource)
     when { resource.effect == "read" };
 "#;
 

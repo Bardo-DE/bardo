@@ -3,7 +3,7 @@
 use settings_app_files::discover;
 use settings_app_model::{Catalogue, ConfigFile, ProgramSchema, StaleReason};
 use settings_app_testkit::Scratch;
-use settings_types::schema::{AppId, FilePath, ForeignTables, Schema};
+use settings_types::schema::{AppId, FilePath, ForeignTables, KeyKind, Schema};
 
 const TMP: &str = env!("CARGO_TARGET_TMPDIR");
 
@@ -85,7 +85,12 @@ fn foreign_tables_reach_the_file_spec_as_a_union_over_programs_sharing_it() {
     let program = |app: &str, file: &str, foreign: ForeignTables| ProgramSchema {
         app: AppId(app.to_owned()),
         file: ConfigFile::parse(&FilePath(file.to_owned())).expect("a config file"),
-        keys: Vec::new(),
+        // A program with no key on one of the app's pages is left out of the catalogue.
+        keys: vec![crate::round_trip::key(
+            "dock.bounce",
+            KeyKind::Toggle,
+            toml::Value::Boolean(true),
+        )],
         foreign,
         footnotes: Vec::new(),
     };

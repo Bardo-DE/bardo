@@ -50,6 +50,14 @@ fn yes() -> ConfirmAnswer {
 
 /// Standing consent for the menu app (a first use asks otherwise, which is not under test here).
 fn grant_menu(router: &Router<action_fake::FakeSeams>) {
+    grant_menu_to(router, mcp_grantee(), "work");
+}
+
+fn grant_menu_to(
+    router: &Router<action_fake::FakeSeams>,
+    caller: permission_core::GrantCaller,
+    in_space: &str,
+) {
     use account_core::consent::{Decision, Grant, Usage};
     use action_router::GrantStore;
     for (n, usage) in [Usage::Interactive, Usage::Background]
@@ -59,12 +67,12 @@ fn grant_menu(router: &Router<action_fake::FakeSeams>) {
         router.seams.grants.record(Grant {
             id: account_core::GrantId::parse(&format!("g-{n}")).expect("grant"),
             key: ActionGrantKey {
-                caller: mcp_grantee(),
+                caller: caller.clone(),
                 owner: menu(),
                 target: GrantTarget::App,
                 class: account_core::DataClass::Files,
                 usage,
-                space: provenance::SpaceScope::Only(space("work")),
+                space: provenance::SpaceScope::Only(space(in_space)),
             },
             decision: Decision::Allow,
             scope: GrantScope::Always,
@@ -76,6 +84,12 @@ fn grant_menu(router: &Router<action_fake::FakeSeams>) {
 fn menu_ready(router: &Router<action_fake::FakeSeams>) {
     action_fake::install_menu(router).expect("menu manifest");
     grant_menu(router);
+}
+
+/// [`menu_ready`], for [`app_caller`]: a grant can lift what another app is asked.
+fn menu_ready_app(router: &Router<action_fake::FakeSeams>) {
+    action_fake::install_menu(router).expect("menu manifest");
+    grant_menu_to(router, app_grantee(), "desktop");
 }
 
 fn with_answers(router: &mut Router<action_fake::FakeSeams>, n: usize) {
@@ -250,8 +264,8 @@ async fn a_classify_failure_means_the_ceiling() {
 #[tokio::test]
 async fn an_action_that_does_not_opt_in_is_never_classified() {
     let router = router();
-    ready(&router);
-    perform(&router, call("mail.thread.archive", &["t1"], vec![]))
+    ready_app(&router);
+    perform_as_app(&router, call("mail.thread.archive", &["t1"], vec![]))
         .await
         .expect("runs");
     assert!(classified(&router).is_empty());
@@ -297,8 +311,10 @@ async fn strictness_still_rules_on_the_effect_used() {
             .link
             .menu
             .script("Move", MenuItem::effect(Effect::UndoableWrite));
-        menu_ready(&router);
-        perform(&router, activate("Move")).await.expect("runs");
+        menu_ready_app(&router);
+        perform_as_app(&router, activate("Move"))
+            .await
+            .expect("runs");
         assert_eq!(asks(&router), expected, "{strictness:?}");
     }
     // A destructive effect asks even under Auto.
@@ -309,8 +325,10 @@ async fn strictness_still_rules_on_the_effect_used() {
         .link
         .menu
         .script("Delete", MenuItem::effect(Effect::Destructive));
-    menu_ready(&router);
-    perform(&router, activate("Delete")).await.expect("runs");
+    menu_ready_app(&router);
+    perform_as_app(&router, activate("Delete"))
+        .await
+        .expect("runs");
     assert_eq!(asks(&router), 1);
 }
 

@@ -131,7 +131,7 @@ fn the_test_proc_root_feature_is_not_a_default_feature() {
 }
 
 #[test]
-fn the_sample_caller_table_gives_settings_the_sheet_host_and_both_daemons_their_roles() {
+fn the_sample_caller_table_gives_settings_the_sheet_host_and_syncd_their_roles() {
     use account_core::AppName;
     use caller_role_types::CallerRole;
     let table = account_callers::table_from_toml(&dist("callers.toml")).expect("the sample reads");
@@ -141,7 +141,6 @@ fn the_sample_caller_table_gives_settings_the_sheet_host_and_both_daemons_their_
     for (unit, role) in [
         ("org.bardo.Settings.service", CallerRole::Settings),
         ("bardo-shell.service", CallerRole::SheetHost),
-        ("bardo-inferd.service", CallerRole::AiBroker),
         ("bardo-syncd.service", CallerRole::AccountDaemon),
     ] {
         assert_eq!(
@@ -154,14 +153,12 @@ fn the_sample_caller_table_gives_settings_the_sheet_host_and_both_daemons_their_
     for (id, title) in [
         ("org.bardo.Settings", "Settings"),
         ("org.bardo.Shell", "Shell"),
-        ("org.bardo.Inference", "Intelligence"),
         ("org.bardo.Sync", "Sync"),
-        ("org.bardo.Companion", "Assistant"),
     ] {
         assert_eq!(table.title_of(&app(id)).map(|t| t.0.as_str()), Some(title));
     }
     // A unit row grants nothing to an app scope named after its app.
-    assert_eq!(table.role_of(&app("org.bardo.Inference")), CallerRole::App);
+    assert_eq!(table.role_of(&app("org.bardo.Sync")), CallerRole::App);
 }
 
 #[test]

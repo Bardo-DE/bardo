@@ -1106,15 +1106,15 @@ mod routed {
     fn agent_caller() -> CallerId {
         CallerId {
             app: AppId {
-                name: AppName::parse("org.bardo.ActionsMcp").unwrap_or_else(|e| panic!("{e}")),
+                name: AppName::parse("org.example.Agent").unwrap_or_else(|e| panic!("{e}")),
                 isolation: Isolation::Unsandboxed,
             },
-            roles: BTreeSet::from([CallerRole::Mcp]),
+            roles: BTreeSet::from([CallerRole::App]),
         }
     }
 
     fn space() -> SpaceId {
-        SpaceId::parse("work").unwrap_or_else(|e| panic!("{e}"))
+        SpaceId::desktop()
     }
 
     fn call(item: &str) -> CallRequest {
@@ -1192,8 +1192,8 @@ mod routed {
                     id: account_core::GrantId::parse(&format!("g-{}", n + m))
                         .unwrap_or_else(|e| panic!("{e}")),
                     key: ActionGrantKey {
-                        caller: GrantCaller::Mcp(
-                            provenance::ClientName::parse("org.bardo.ActionsMcp").expect("client"),
+                        caller: GrantCaller::App(
+                            AppName::parse("org.example.Agent").unwrap_or_else(|e| panic!("{e}")),
                         ),
                         owner: owner.clone(),
                         target: GrantTarget::App,

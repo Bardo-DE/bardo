@@ -213,7 +213,9 @@ async fn a_restart_drops_the_grants_of_a_space_that_went() {
                 grant("g-3", GrantCaller::Cli, SpaceScope::Any),
                 grant(
                     "g-4",
-                    GrantCaller::App(app("org.bardo.Photos")),
+                    GrantCaller::Mcp(
+                        provenance::ClientName::parse("org.example.Agent").expect("client"),
+                    ),
                     only("app:org.bardo.Mail:2"),
                 ),
             ],

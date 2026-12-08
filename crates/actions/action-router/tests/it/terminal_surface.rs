@@ -106,8 +106,8 @@ async fn a_terminal_undoes_only_what_a_terminal_did() {
     let done = run(&router, archive()).await.expect("archived");
     assert!(matches!(done.undo, Undoable::Journaled(_)));
     // An outside program archives another thread.
-    ready(&router);
-    perform(&router, call("mail.thread.archive", &["t1"], vec![]))
+    ready_app(&router);
+    perform_as_app(&router, call("mail.thread.archive", &["t1"], vec![]))
         .await
         .expect("archived by the program");
     let mine = match ask(
