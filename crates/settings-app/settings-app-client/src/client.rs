@@ -4,6 +4,7 @@
 //! link, a deadline or a follow loop.
 
 use crate::accounts::{Accounts, Listing};
+use crate::assistant::Assistant;
 use crate::bluetooth::Bluetooth;
 use crate::chooser::Chooser;
 use crate::displays::Displays;
@@ -16,6 +17,7 @@ use crate::wallpaper::Wallpaper;
 use crate::whoami::Whoami;
 use crate::wifi::Wifi;
 use settings_app_link::accounts::AccountsLink;
+use settings_app_link::assistant::AssistantLink;
 use settings_app_link::bluetooth::BluetoothLink;
 use settings_app_link::chooser::PortalLink;
 use settings_app_link::displays::DisplaysLink;
@@ -39,6 +41,7 @@ pub struct Client {
     pub(crate) chooser: Arc<dyn PortalLink>,
     pub(crate) accounts: Arc<dyn AccountsLink>,
     pub(crate) sync: Arc<dyn SyncLink>,
+    pub(crate) assistant: Arc<dyn AssistantLink>,
     pub(crate) privacy: Arc<dyn PrivacyLink>,
     pub(crate) screen_sharing: Arc<dyn ScreenSharingLink>,
     pub(crate) spaces: Arc<dyn SpacesLink>,
@@ -79,6 +82,12 @@ impl Client {
     #[must_use]
     pub fn chooser(&self) -> Chooser {
         Chooser::over(Arc::clone(&self.chooser))
+    }
+
+    /// The list of the assistants installed.
+    #[must_use]
+    pub fn assistant(&self) -> Assistant {
+        Assistant::over(Arc::clone(&self.assistant))
     }
 
     /// The Wi-Fi pane.

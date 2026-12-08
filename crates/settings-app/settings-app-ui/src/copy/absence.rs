@@ -8,6 +8,8 @@ use settings_app_model::Absence;
 pub(crate) enum Subject {
     /// The Accounts pane.
     Accounts,
+    /// The Assistant page's list of assistants.
+    Assistant,
     /// The apps that may share the screen.
     ScreenSharing,
     /// The desktop-wide Spaces.
@@ -28,6 +30,7 @@ pub(crate) enum Subject {
 pub(crate) fn absence(subject: Subject, absence: Absence) -> &'static str {
     let words = match subject {
         Subject::Accounts => &ACCOUNTS,
+        Subject::Assistant => &ASSISTANT,
         Subject::ScreenSharing => &SCREEN_SHARING,
         Subject::Spaces => &SPACES,
         Subject::Privacy => &PRIVACY,
@@ -85,6 +88,15 @@ const ACCOUNTS: Words = Words {
     unavailable: "The accounts service could not be confirmed, so there are no accounts to show.",
     no_device: "The accounts service could not be confirmed, so there are no accounts to show.",
     failed: "The accounts service did not answer. Try again in a moment.",
+};
+
+const ASSISTANT: Words = Words {
+    no_bus: "Settings is not connected to the desktop, so there are no assistants to show.",
+    not_running: "The assistant could not be started, so there are no assistants to show.",
+    not_permitted: "Assistants can only be chosen when Settings is opened from the desktop.",
+    unavailable: "The assistant could not be confirmed, so there are no assistants to show.",
+    no_device: "The assistant could not be confirmed, so there are no assistants to show.",
+    failed: "The assistant did not answer. Try again in a moment.",
 };
 
 const SCREEN_SHARING: Words = Words {

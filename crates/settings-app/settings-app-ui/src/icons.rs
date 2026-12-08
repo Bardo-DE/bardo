@@ -43,6 +43,7 @@ pub fn look_of(kind: PageKind) -> (Icon, Hex) {
         PageKind::Bluetooth => (Icon::Bluetooth, BLUE),
         PageKind::Displays => (Icon::Monitor, BLUE),
         PageKind::Extensions => (Icon::Puzzle, GREY),
+        PageKind::Assistant => (Icon::Sparkles, INDIGO),
     }
 }
 

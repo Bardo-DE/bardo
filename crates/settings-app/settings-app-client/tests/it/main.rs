@@ -3,6 +3,7 @@
 //! built over `BusSource::Absent`.
 
 mod accounts;
+mod assistant;
 mod bluetooth;
 mod displays;
 mod screen_sharing;

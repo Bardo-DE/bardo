@@ -1,6 +1,7 @@
 //! Every service the Settings window reaches, as one value: what a client is built over.
 
 use crate::accounts::AccountsLink;
+use crate::assistant::AssistantLink;
 use crate::bluetooth::BluetoothLink;
 use crate::chooser::PortalLink;
 use crate::displays::DisplaysLink;
@@ -27,6 +28,8 @@ pub struct Services {
     pub accounts: Arc<dyn AccountsLink>,
     /// The sync service.
     pub sync: Arc<dyn SyncLink>,
+    /// The assistant host behind the Assistant page.
+    pub assistant: Arc<dyn AssistantLink>,
     /// The Privacy page's rows.
     pub privacy: Arc<dyn PrivacyLink>,
     /// The screen-sharing portal.

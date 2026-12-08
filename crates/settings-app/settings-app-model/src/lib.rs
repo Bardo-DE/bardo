@@ -10,6 +10,7 @@ mod absence;
 mod accounts;
 mod advanced;
 mod arrival;
+mod assistant;
 mod bluetooth;
 mod catalogue;
 mod config_file;
@@ -64,6 +65,10 @@ pub use accounts::{
 };
 pub use advanced::advanced_name;
 pub use arrival::{Arrival, arrival};
+pub use assistant::{
+    AGENT_KEY, AGENTS_MAX, ASSISTANT_SLUG, AgentChoice, AgentsState, agent_choices_of,
+    assistant_page, chosen_agent,
+};
 pub use bluetooth::{
     BLUETOOTH_SLUG, BatteryLevel, BtAddress, BtAsking, BtDevice, BtDeviceWire, BtEffect, BtInput,
     BtKind, BtLink, BtReady, BtState, BtStatus, PairingAnswer, PairingAsk, PairingCode,

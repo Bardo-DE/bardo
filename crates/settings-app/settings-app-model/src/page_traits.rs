@@ -2,6 +2,7 @@
 //! Adding a page is one row here and one row in the window's look table.
 
 use crate::accounts::ModuleId;
+use crate::assistant::ASSISTANT_SLUG;
 use crate::bluetooth::BLUETOOTH_SLUG;
 use crate::displays::DISPLAYS_SLUG;
 use crate::extensions::EXTENSIONS_SLUG;
@@ -34,6 +35,8 @@ pub enum LivePane {
     Displays,
     /// The installed Extensions, grouped by what they provide.
     Extensions,
+    /// Which of the installed assistants the person talks to.
+    AssistantAgent,
     /// The strip at the top of the Dock page: a few tiles on a pill at the size the page sets.
     DockPreview,
 }
@@ -126,7 +129,10 @@ impl PageKind {
             PageKind::Notifications => row("notifications", Alerts, 0),
             PageKind::Appearance => row("appearance", Look, 0).drawing(Styles),
             PageKind::Extensions => row(EXTENSIONS_SLUG, Look, 1).drawing(Only(P::Extensions)),
-            PageKind::Privacy => row("privacy", Look, 2)
+            PageKind::Assistant => {
+                row(ASSISTANT_SLUG, Look, 2).drawing(Before(&[P::AssistantAgent]))
+            }
+            PageKind::Privacy => row("privacy", Look, 3)
                 .with_hero()
                 .drawing(Before(&[P::Privacy, P::ScreenSharing])),
             PageKind::Dock => row("dock", Desktop, 0).drawing(Before(&[P::DockPreview])),

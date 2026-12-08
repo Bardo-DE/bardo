@@ -40,8 +40,13 @@ pub struct AssistantSettings {
     )]
     pub summon: SummonKey,
     /// The id of the agent the person chose; empty = the first installed (written by the
-    /// Settings app's Assistant choice).
-    #[settings(skip)]
+    /// Settings app's Assistant choice, which is drawn in place of this row).
+    #[settings(
+        label = "Assistant",
+        help = "The id of the assistant you talk to; empty is the first one installed.",
+        section = "Assistant",
+        advanced
+    )]
     pub agent: String,
 }
 

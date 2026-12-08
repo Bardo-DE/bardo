@@ -14,6 +14,7 @@ pub mod wifi;
 
 use settings_app_client::{ClientBuilder, CornerDesk, NoCorners, NoPictures, PersonLink, Pictures};
 use settings_app_files::{CacheHome, ConfigHome, DataHome};
+use settings_app_link::assistant::AssistantLink;
 use settings_app_link::bus::{BusSource, Vouch};
 use settings_app_link::spaces::SpacesLink;
 use settings_app_model::{Absence, OriginRule, Outbox, inbox};
@@ -53,6 +54,7 @@ pub struct Sandbox {
     bluetooth: FakeBluetooth,
     displays: FakeDisplays,
     spaces: Option<Arc<dyn SpacesLink>>,
+    assistant: Option<Arc<dyn AssistantLink>>,
     modules: Option<FakeModules>,
     person: Option<Arc<dyn PersonLink>>,
 }
@@ -77,6 +79,8 @@ impl Sandbox {
             displays: FakeDisplays::missing(Absence::NotRunning),
             // The Spaces registry is looked for on the bus, which is absent unless a test names one.
             spaces: None,
+            // The assistant host is looked for on the bus, which is absent unless a test names one.
+            assistant: None,
             // The daemons' live settings modules are looked for on the bus, which is absent
             // unless a test names one or hosts the modules in memory.
             modules: None,
@@ -114,6 +118,14 @@ impl Sandbox {
     pub fn with_spaces(self, spaces: Arc<dyn SpacesLink>) -> Sandbox {
         Sandbox {
             spaces: Some(spaces),
+            ..self
+        }
+    }
+
+    /// This world with the Assistant page listing the assistants `assistant` names.
+    pub fn with_assistant(self, assistant: Arc<dyn AssistantLink>) -> Sandbox {
+        Sandbox {
+            assistant: Some(assistant),
             ..self
         }
     }
@@ -217,6 +229,10 @@ impl Sandbox {
             .with_corners(Arc::clone(&self.corners));
         let client = match &self.spaces {
             Some(spaces) => client.with_spaces(Arc::clone(spaces)),
+            None => client,
+        };
+        let client = match &self.assistant {
+            Some(assistant) => client.with_assistant(Arc::clone(assistant)),
             None => client,
         };
         let client = match &self.person {

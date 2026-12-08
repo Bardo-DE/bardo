@@ -7,6 +7,7 @@
 //! fakes for tests. Nothing here talks to a service.
 
 pub mod accounts;
+pub mod assistant;
 pub mod bluetooth;
 pub mod bus;
 pub mod chooser;

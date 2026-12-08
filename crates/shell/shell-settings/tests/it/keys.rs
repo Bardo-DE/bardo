@@ -29,7 +29,7 @@ const FROM_APPEARANCE: &[&str] = &[];
 /// Keys bardo-shell ships that design/22 has no row for yet; the row is the UI kit's to add (FINDINGS: open
 /// items), and this list ends when it does. `bar.autohide` is the Mac's "Automatically hide and
 /// show the menu bar".
-const UNCATALOGUED: &[&str] = &["assistant.summon", "bar.autohide"];
+const UNCATALOGUED: &[&str] = &["assistant.agent", "assistant.summon", "bar.autohide"];
 
 fn doc_keys() -> Vec<String> {
     let doc = doc();
