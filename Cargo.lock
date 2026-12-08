@@ -18542,6 +18542,8 @@ dependencies = [
 [[package]]
 name = "windows-zones"
 version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bfca8309ca1a68c8852a931b49e27978d281a983d1df85a2133b171f86bcae97"
 
 [[package]]
 name = "windows_aarch64_gnullvm"

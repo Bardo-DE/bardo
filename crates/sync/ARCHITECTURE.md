@@ -14,7 +14,6 @@ Reading order: section 1 (find the crate), section 2 (find the module).
 | Crate | Purpose | I/O |
 |---|---|---|
 | `quickxorhash` | Microsoft's QuickXorHash (OneDrive's and Graph's `quickXorHash`), a RustCrypto `digest` hasher (`Update`, `FixedOutput`, `FixedOutputReset`, `Reset`, `HashMarker`, 20 bytes) checked against the reference implementation's outputs. A library: no accounts type, MIT OR Apache-2.0; drive-fs and the fake Graph use it | none |
-| `windows-zones` | Windows time zone names (`Pacific Standard Time`) to IANA names: CLDR's `territory="001"` table, generated from `windowsZones.xml` (source, Unicode-3.0 attribution and regeneration note in the file), and `iana(windows_name)`. A library: std only, no accounts type, MIT OR Apache-2.0; syncd's Graph calendar uses it, and mailo moves onto it at its accounts service re-pin | none |
 | `sync-core` | the sync contract: `Replica` (with `quota`), `Quota`, `Cursor`/`Anchor`, `BaseVersion`, `Change`/`Tombstone`, `Conflict`, `DatasetKind`, `ReplicaError::NeedsConsent` (the account was not given the access: a cycle stops on it, never retried), `RemoteItem.modified` (when the server says it last changed), `Folders` with `parent_of`; the journal's vocabulary and pure rules (`ItemState`, `JournalItem`, `StoredConflict`, `reconcile`, `local_changes`); `Clock` (a replica's clock, a value over account-ids' seam that the host builds: tombstones are dated with it), `DELETED` (the version a deletion has), `Content` (the bytes an upload sends, read a span at a time: a trait, so this crate reads no file; the runner, drive-fs, holds the file one). Kind core: pure, no I/O | none |
 | `sync-core-fake` | test tooling, never a normal dependency: `MemoryReplica`, the reference replica in memory, and the contract tests that drive it (`tests/it/contract.rs`) | none |
 | `replica-http` | what an HTTP status or a failed request means to the contract, written once for the HTTP replicas and the feeds beside them: `read_error`, `unreached`, `write_unreached`, `refused`, `retry_after`, `RETRY`; each vendor crate adds only its own reasons | none |
@@ -47,7 +46,6 @@ The crates of the accounts service (`accounts-*`, `account-dav-proto`, `base-tes
 | Crate | May depend on |
 |---|---|
 | `quickxorhash` | nothing of ours (`digest`) |
-| `windows-zones` | nothing |
 | `replica-graph` | `account-capability`, `account-ids`, `http-core`, `sync-core` (its `Clock` and `DELETED`), `replica-http`, serde, serde_json, base64 (used by syncd only; no consumer repo) |
 | `replica-gdrive` | `account-capability`, `account-ids`, `http-core`, `sync-core` (its `Clock` and `DELETED`), `replica-http`, serde, serde_json (used by syncd only; no consumer repo) |
 | `replica-webdav` | `account-dav-proto`, `account-capability`, `account-ids`, `http-core`, `replica-http`, `sync-core` (used by syncd only; no consumer repo) |
@@ -60,7 +58,7 @@ The crates of the accounts service (`accounts-*`, `account-dav-proto`, `base-tes
 | `sync-xdg` | `account-callers` (the system caller table's file name), `base-xdg` |
 | `sync-driver` | `account-callers`, `account-core`, `base-time`, `sync-core`, `sync-engine`, `sync-xdg`, tokio |
 | `sync-relay` | `account-client`, `account-core`, `base-ids`, `base-url`, `http-relay`, `replica-gdrive`, `replica-graph`, `replica-webdav`, `sync-core`, thiserror |
-| `sync-pim-feed` | `account-capability`, `account-client`, `account-core`, `account-dav-proto` (feature `discover`), `base-ids`, `base-time`, `base-url`, `http-core`, `http-relay`, `replica-http`, `replica-webdav`, `sync-core`, `sync-engine`, `sync-relay`, `windows-zones`, hex, jiff, nanohtml2text, serde, serde_json, sha2, thiserror |
+| `sync-pim-feed` | `account-capability`, `account-client`, `account-core`, `account-dav-proto` (feature `discover`), `base-ids`, `base-time`, `base-url`, `http-core`, `http-relay`, `replica-http`, `replica-webdav`, `sync-core`, `sync-engine`, `sync-relay`, hex, jiff, nanohtml2text, serde, serde_json, sha2, thiserror, windows-zones |
 | `sync-vdir` | `base-fs`, `sync-pim-feed` |
 | `sync-pim-mirror` | `account-capability`, `account-client`, `account-core`, `account-match`, `base-ids`, `sync-core`, `sync-driver`, `sync-engine`, `sync-journal-sqlite`, `sync-pim-feed`, `sync-vdir`, `sync-xdg`, hex, sha2, thiserror, tokio |
 | `sync-photos` | `account-capability`, `account-client`, `account-core`, `base-fs`, `base-ids`, `base-time`, `base-url`, `http-core`, `http-relay`, `sync-core`, `sync-driver`, `sync-engine`, `sync-journal-sqlite`, `sync-relay`, `sync-xdg`, hex, mime_guess, serde, serde_json, sha2, thiserror, tokio |

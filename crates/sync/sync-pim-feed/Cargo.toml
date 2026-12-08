@@ -23,7 +23,6 @@ replica-http = {path = "../replica-http"}
 sync-core = {path = "../sync-core"}
 sync-engine = {path = "../sync-engine"}
 sync-relay = {path = "../sync-relay"}
-windows-zones = {path = "../windows-zones"}
 jiff = { workspace = true }
 hex = { workspace = true }
 nanohtml2text = { workspace = true }
@@ -31,6 +30,7 @@ serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
 thiserror = { workspace = true }
+windows-zones = { workspace = true }
 
 [dev-dependencies]
 tokio = {workspace = true, features = ["macros", "rt-multi-thread"]}
