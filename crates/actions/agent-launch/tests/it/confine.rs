@@ -5,12 +5,7 @@ use agent_launch::Confinement;
 use agent_launch::procs::level_in;
 use sandbox_core::{LandlockLevel, NetworkMode};
 
-const MODES: [NetworkMode; 4] = [
-    NetworkMode::None,
-    NetworkMode::EndpointOnly,
-    NetworkMode::Allowlist,
-    NetworkMode::Host,
-];
+const MODES: [NetworkMode; 3] = [NetworkMode::None, NetworkMode::Allowlist, NetworkMode::Host];
 
 fn sites() -> Vec<String> {
     vec!["api.example.com".to_owned(), "*.example.org".to_owned()]

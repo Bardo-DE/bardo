@@ -11,7 +11,7 @@ Four crates, in `crates/sandbox/`:
   egress policy, the exec stage's plan, the syscall filter's bytes, redaction, and `Shell` with the
   `Sandbox` and `Job` seam.
 - `sandbox` (this crate): the Linux side. Starts bubblewrap, applies the limits, kills the whole
-  sandbox, and serves the endpoint bridge, the forwarder and the filtering proxy.
+  sandbox, and serves the forwarder and the filtering proxy.
 - `sandbox-enter`: the Landlock exec stage that runs first inside an agent's sandbox. The only
   crate that links the Landlock library.
 - `sandbox-fake`: for tests only, a `Sandbox` that answers from a script. Nothing that ships
@@ -27,8 +27,8 @@ namespaces. bubblewrap runs as a separate process and is never linked.
   you name them (`Hardening::opt`, `Hardening::extra_ro`); fresh in-memory `/tmp`, `/var/tmp`
   and `/run`; no `/home`, `/var`, `/mnt`, `/media`, `/sys`
 - one writable place: the working directory you give it (never `/`)
-- no network, unless you ask for the host's (or, for an agent, one forwarded endpoint, or a
-  list of named hosts through a filtering proxy)
+- no network, unless you ask for the host's (or, for an agent, a list of named
+  hosts through a filtering proxy)
 - a cleared environment rebuilt from an allowlist, with a fixed `PATH` and `HOME`
 - its own session, no capabilities, and death with its parent
 - resource limits (`Hardening::limits`): by default memory, process count and CPU seconds in a
@@ -44,8 +44,8 @@ Requirement for callers: every file descriptor above 2 must be close-on-exec whe
 starts (Rust's std, tokio and zbus already do this). Without `unsafe` the child cannot close
 leftovers, so `start` and `agent_command` check `/proc/self/fd` and refuse with
 `StartFault::InheritedFds` (`Hardening::fds` can allow it). The host network mode shares the host's
-loopback services and abstract unix sockets and is unfiltered. The filtered modes are the forwarded
-endpoint and the host allow-list (`NetworkMode::Allowlist`): an agent that needs the web gets named
+loopback services and abstract unix sockets and is unfiltered. The filtered mode is the host allow-list
+(`NetworkMode::Allowlist`): an agent that needs the web gets named
 hosts, not all or nothing.
 
 A command never runs unsandboxed: when the sandbox cannot confine one (no `bwrap`, namespaces
@@ -59,7 +59,7 @@ refused, a bad working directory), `Shell` refuses and says why.
 - `Shell`: a table of running terminals over any sandbox: create, output, wait, kill, release.
 - `redact`, `Tail`, `shown`: output is bounded, valid UTF-8, and secret-looking values are masked.
 - `AgentRun`, `agent_bwrap_args`, `NetworkMode`, `forward`: confining a long-running agent
-  process, including an endpoint-only network mode served by a small forwarder
+  process, including the allow-list network mode served by a small forwarder
   (`bardo-sandbox-forward`, or your own binary calling `cli::forward_main`).
 - `egress`: the allow-list mode. The agent's namespace has only a loopback; the same forwarder
   hands each connection to a unix socket, and `egress::Proxy` on the other end speaks HTTP proxy

@@ -1,13 +1,11 @@
-//! The two ends of the endpoint-only network mode, std only.
+//! The forwarder of the allow-list network mode, std only.
 //!
-//! Inside the sandbox the forwarder
-//! listens on a loopback port and hands each connection to one unix socket; outside, the bridge
-//! listens on that socket and hands each connection to one loopback address. Both only copy
-//! bytes; neither reads, logs or keeps them, and neither can be pointed anywhere else: the
-//! forwarder's destination is a socket path, the bridge's a [`Loopback`].
+//! Inside the sandbox the forwarder listens on a loopback port and hands each connection to one
+//! unix socket, where the egress proxy listens outside. It only copies bytes; it neither reads,
+//! logs nor keeps them, and it cannot be pointed anywhere else: its destination is a socket path.
 
 use std::io::{self, Read, Write};
-use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, TcpListener, TcpStream};
+use std::net::{TcpListener, TcpStream};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -117,39 +115,9 @@ pub fn forward(listener: &TcpListener, socket: &Path) {
     }
 }
 
-/// The one address the bridge may reach: IPv4 loopback and a port.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Loopback(SocketAddrV4);
-
-/// A host that is not the IPv4 loopback address.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-#[error("the bridge reaches 127.0.0.1 and nothing else")]
-pub struct NotLoopbackError;
-
-impl Loopback {
-    /// `host` and `port`, if the host is exactly `127.0.0.1`.
-    ///
-    /// # Errors
-    /// Returns `NotLoopbackError` unless `host` is exactly `127.0.0.1` and `port` is not 0.
-    pub fn new(host: &str, port: u16) -> Result<Self, NotLoopbackError> {
-        match host.parse::<Ipv4Addr>() {
-            Ok(ip) if ip == Ipv4Addr::LOCALHOST && port != 0 => {
-                Ok(Self(SocketAddrV4::new(ip, port)))
-            }
-            _ => Err(NotLoopbackError),
-        }
-    }
-
-    /// The port.
-    #[must_use]
-    pub fn port(&self) -> u16 {
-        self.0.port()
-    }
-}
-
 /// A unix socket whose accepted connections are handed to `serve`, at most [`MAX_LIVE`] at once.
-/// Dropping it stops accepting and removes the socket file. The one copy of that shutdown for
-/// [`Bridge`] and the egress proxy.
+/// Dropping it stops accepting and removes the socket file. The one copy of that shutdown,
+/// for the egress proxy.
 #[derive(Debug)]
 pub(crate) struct Listening {
     path: PathBuf,
@@ -192,33 +160,5 @@ impl Drop for Listening {
         // A connection wakes the blocked accept so the thread sees the flag.
         let _ = UnixStream::connect(&self.path);
         let _ = std::fs::remove_file(&self.path);
-    }
-}
-
-/// The host side: a unix socket whose every connection goes to one loopback address. Dropping it
-/// stops accepting and removes the socket file.
-#[derive(Debug)]
-pub struct Bridge {
-    _listening: Listening,
-}
-
-impl Bridge {
-    /// Listens on `path` (which must not exist) and bridges to `target`.
-    ///
-    /// # Errors
-    /// Returns the I/O error when the socket cannot be created at `path`.
-    pub fn start(path: &Path, target: Loopback) -> io::Result<Self> {
-        Listening::start(path, move |client, held| {
-            let Ok(upstream) = TcpStream::connect(SocketAddr::V4(target.0)) else {
-                return;
-            };
-            std::thread::spawn(move || {
-                splice(client, upstream);
-                drop(held);
-            });
-        })
-        .map(|listening| Self {
-            _listening: listening,
-        })
     }
 }

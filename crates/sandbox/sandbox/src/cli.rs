@@ -1,7 +1,7 @@
 //! The forwarder program, as a function so any binary can be it:
 //! `NAME run --listen 127.0.0.1:<port> --socket <path> -- <program> [args...]`.
 //!
-//! Started by the sandbox as its first process (endpoint-only mode): listens on the given
+//! Started by the sandbox as its first process (allow-list mode): listens on the given
 //! loopback address, hands each connection to the unix socket, and runs the program with this
 //! process's own stdio. Exits with the program's exit code. std only; it reaches nothing but
 //! that socket.

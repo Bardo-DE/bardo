@@ -119,7 +119,6 @@ fn the_terminal_words_are_pinned() {
         id: ConfirmId::parse("c-1").expect("id"),
         input: provenance::InputProof::HardwareSeat,
         at: at(1),
-        covers: provenance::Confidentiality::Secret,
     };
     let answer = ConfirmAnswer::AllowedFromTerminal {
         receipt: receipt.clone(),

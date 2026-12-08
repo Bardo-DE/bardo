@@ -1,6 +1,6 @@
 //! Who acted. Set by the transport or the daemon, never self-asserted in a request body.
 
-use crate::ids::{ClientName, HelperId, RunId, SessionId, TaskId};
+use crate::ids::ClientName;
 use crate::slug::slug_enum;
 use account_capability::AgentProgram;
 use account_core::AppName;
@@ -14,13 +14,6 @@ pub enum Actor {
     User {
         /// The app or shell they acted in.
         via: AppName,
-    },
-    /// The companion, in one session, in one role.
-    Companion {
-        /// The session.
-        session: SessionId,
-        /// Which of its agents.
-        role: AgentRole,
     },
     /// An external MCP client.
     Mcp {
@@ -62,36 +55,6 @@ pub enum Actor {
     Unknown,
 }
 
-/// Which companion agent acted.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(tag = "kind", content = "v", rename_all = "snake_case")]
-pub enum AgentRole {
-    /// The planner: sees trusted text only.
-    Planner,
-    /// The quarantined reader: sees untrusted content, acts on nothing.
-    Reader,
-    /// A computer-use run.
-    #[serde(rename = "computer_use")]
-    ComputerUse {
-        /// The run.
-        run: RunId,
-    },
-    /// A worker subagent other than a computer-use run (research, watch-for-X, a background
-    /// task): its own the actions session, narrowed from its parent's policy, never wider.
-    Worker {
-        /// The task it runs as.
-        task: TaskId,
-    },
-    /// A job of one of the person's helpers: its own the actions session, narrowed from the
-    /// helper's ceiling, never wider.
-    Helper {
-        /// The helper.
-        helper: HelperId,
-        /// The task the job runs as.
-        task: TaskId,
-    },
-}
-
 /// How a third-party app's activity was observed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -112,18 +75,10 @@ pub enum Channel {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SystemPart {
-    /// memoryd.
-    Memory,
     /// The action router.
     Router,
     /// A file watcher.
     Watcher,
-    /// Nightly consolidation.
-    Consolidation,
-    /// Retention sweeps.
-    Retention,
-    /// The computer-use daemon (a run's own bookkeeping).
-    ComputerUse,
 }
 
 slug_enum! {
@@ -132,10 +87,6 @@ slug_enum! {
     pub enum ActorKind {
         /// [`Actor::User`].
         User = "user",
-        /// [`Actor::Companion`] as planner, reader, worker or helper.
-        Companion = "companion",
-        /// [`Actor::Companion`] as a computer-use run.
-        ComputerUse = "computer_use",
         /// [`Actor::Mcp`].
         Mcp = "mcp",
         /// [`Actor::Acp`].
@@ -154,16 +105,11 @@ slug_enum! {
 }
 
 impl Actor {
-    /// The kind of this actor; a computer-use run is its own kind.
+    /// The kind of this actor.
     #[must_use]
     pub fn kind(&self) -> ActorKind {
         match self {
             Actor::User { .. } => ActorKind::User,
-            Actor::Companion {
-                role: AgentRole::ComputerUse { .. },
-                ..
-            } => ActorKind::ComputerUse,
-            Actor::Companion { .. } => ActorKind::Companion,
             Actor::Mcp { .. } => ActorKind::Mcp,
             Actor::Acp { .. } => ActorKind::Acp,
             Actor::Cli => ActorKind::Cli,

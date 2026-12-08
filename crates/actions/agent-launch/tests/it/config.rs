@@ -93,12 +93,6 @@ fn a_file_that_does_not_make_sense_is_refused_whole() {
             entry("route = \"handoff\"\nkey_env = \"K\""),
             "entry",
         ),
-        // There is no endpoint to reach, so endpoint_only is no network.
-        (
-            "endpoint_only",
-            login("network = \"endpoint_only\""),
-            "entry",
-        ),
         (
             "relative state",
             login("state = [\"relative/dir\"]"),

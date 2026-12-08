@@ -212,7 +212,6 @@ async fn every_member_over_the_bus_answers_what_the_router_answers() {
     .await;
     let IntentsReply::Journal(rows) = pair
         .both(IntentsRequest::ControlJournal(JournalFilter {
-            run: None,
             limit: Count(10),
         }))
         .await

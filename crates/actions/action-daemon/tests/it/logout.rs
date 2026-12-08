@@ -18,7 +18,6 @@ fn from_terminal() -> ConfirmAnswer {
             id: provenance::ConfirmId::parse("c-1").expect("id"),
             input: provenance::InputProof::HardwareSeat,
             at: provenance::UnixSeconds(1),
-            covers: provenance::Confidentiality::Secret,
         },
     }
 }

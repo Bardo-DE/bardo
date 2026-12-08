@@ -1,6 +1,6 @@
 [package]
 name = "provenance"
-description = "Provenance for the companion: who acted, what it may do, and the labels (integrity, confidentiality, source) that follow data, with the witness that raises them."
+description = "Provenance for the action router: who acted, what an action does, and the labels (integrity, confidentiality, source) that follow data."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -14,7 +14,6 @@ base-ids = { path = "../../base/base-ids" }
 base-time = { path = "../../base/base-time" }
 account-core = {path = "../../accounts/account-core"}
 serde = { workspace = true, features = ["derive"] }
-thiserror = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }

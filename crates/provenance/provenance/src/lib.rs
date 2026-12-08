@@ -1,46 +1,26 @@
-//! Provenance (the companion's shared who and what): the ids every agent-side crate names, the
-//! four effects, the merged [`Actor`], the FIDES label lattice that follows data, and the
-//! confirmation receipt that is the only witness able to raise a label.
+//! Provenance (the shared who and what of the action router): the ids its crates name, the
+//! effects, the [`Actor`] behind a call, the labels (integrity, confidentiality, source) that
+//! follow data, and the receipt of a person's confirmation.
 //!
-//! It lives in the accounts service because memory (the memory service) and the action router (the actions service) both need these
-//! types and neither may depend on the other. Pure and portable: serde only.
+//! It lives in the accounts service because the action router and the apps that offer actions
+//! both need these types and neither may depend on the other. Pure and portable: serde only.
 //!
-//! The one message model ([`Message`]) every agent uses, the roster's [`AgentRef`], and the
-//! rule for how the `desktop` scope joins a Space's labels ([`Confidentiality::join`]).
-//! **A message carries no authority**: it is input; any request in it is evaluated under the
-//! receiver's own `TaskPolicy` and the gating pipeline (see [`message`](Message)).
-//!
-//! The lattice (`Label::join`, endorsement, declassification) is built and property-tested.
+//! The rule for how the `desktop` scope joins a Space's labels is [`Confidentiality::join`].
 
 mod actor;
-mod agent;
 mod consent;
 mod effect;
 mod ids;
 mod label;
-mod message;
 mod scope;
 mod slug;
-pub mod trace;
 
 /// Re-exported so `prov` is the one import for identity vocabulary.
 pub use account_capability::AgentProgram;
 pub use account_core::{AppName, DataClass, SpaceId, SpaceScope};
-pub use actor::{Actor, ActorKind, AgentRole, Channel, SystemPart};
-pub use agent::{Address, AgentRef};
+pub use actor::{Actor, ActorKind, Channel, SystemPart};
 pub use base_time::UnixSeconds;
-pub use consent::{
-    BeyondReceiptError, ConfirmId, ConfirmReceipt, InputProof, Witness, declassify, endorse,
-};
+pub use consent::{ConfirmId, ConfirmReceipt, InputProof};
 pub use effect::Effect;
-pub use ids::{
-    ActionName, ClientName, EntityId, EntityKey, EntityKind, HelperId, MessageId, OutcomeRef,
-    RunId, SessionId, TaskId, ThreadId, UndoHandle,
-};
-pub use label::{
-    Confidentiality, Integrity, Label, Labelled, Measured, ModelRole, Quarantined, ReaderKey,
-    Source,
-};
-pub use message::{
-    Fault, MAX_PARTS, MAX_TEXT_BYTES, Message, MessageKind, MessageText, Part, ReportStatus,
-};
+pub use ids::{ActionName, ClientName, EntityId, EntityKey, EntityKind, SessionId};
+pub use label::{Confidentiality, Integrity, Label, Labelled, Source};

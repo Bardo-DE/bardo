@@ -143,7 +143,6 @@ async fn desk(answers: usize) -> Desk {
         id: provenance::ConfirmId::parse("c-1").expect("id"),
         input: provenance::InputProof::HardwareSeat,
         at: UnixSeconds(1),
-        covers: provenance::Confidentiality::Secret,
     };
     let yes = ConfirmAnswer::Allowed {
         scope: GrantScope::Once,

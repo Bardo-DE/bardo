@@ -5,7 +5,7 @@ use action_core::{
     ConfirmAnswer, ConfirmEnd, ConfirmOffer, ConfirmRequest, NeverOffer, SheetLimits,
 };
 use permission_core::{LimitLevel, LimitNote, StandingGrantId};
-use provenance::{Confidentiality, ConfirmReceipt, InputProof, UnixSeconds};
+use provenance::{ConfirmReceipt, InputProof, UnixSeconds};
 
 use super::{
     Pending, Reply, Serial, SheetChoice, SheetEffect, SheetEvent, Sheets, sheet_view, step,
@@ -49,7 +49,6 @@ fn never_answers_with_the_sheets_receipt_only_when_the_request_offers_it() {
         id: id("c-1"),
         input: InputProof::SheetFallback,
         at: AT,
-        covers: Confidentiality::Secret,
     };
     let answered = SheetEvent::Answered {
         id: id("c-1"),

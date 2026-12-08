@@ -163,7 +163,6 @@ fn plain_variables(
 /// What the route requires of the network mode, and what network makes sense for it.
 fn check_network(at: &str, route: Route, network: NetworkMode) -> Result<(), ConfigError> {
     match (route, network) {
-        (_, NetworkMode::EndpointOnly) => Err(bad(at, "network is none, allowlist or host")),
         (Route::Handoff, NetworkMode::None) => Err(bad(
             at,
             "a handed-off key is for a program that reaches its provider: network allowlist or host",

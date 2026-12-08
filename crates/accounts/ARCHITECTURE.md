@@ -204,9 +204,7 @@ reaches `reqwest`, `hyper` and `tokio` (http-reqwest); `tailnet` reaches `hyper`
 | credentials, where they are filed | `account-core::secret`; attributes in `account-secrets::attributes` |
 | the wire protocol and its framing | `account-wire` |
 | a Space's id and scope | `account-core::space` |
-| who acted, labels, effects, the confirmation witness | `prov`, in its own repo (Bardo-DE/bardo) |
-| a message between agents (an agent, a worker, the person; across Spaces too), its thread, kind and typed parts | `prov::message` (there is no other return, result or report type) |
-| the roster's agent reference and a message's address | `prov::agent` |
+| who acted, labels, effects, the confirmation receipt | `prov`, in its own repo (Bardo-DE/bardo) |
 | how the `desktop` scope joins a Space's labels | `prov::scope` |
 | provider file format (a capability row is flat: `kind` and the capability's fields beside `family`; the list of shipped files is built from `providers/` by `account-provider`'s build script) | `account-provider::spec` + `parse` |
 | the facts of an auth kind (how it signs in again, its identity kind, the secret it presents, its first state) | `account_core::AuthKind::facts` |
@@ -503,16 +501,6 @@ D-Bus on the desktop). Where each mailo piece lands:
   string newtype: every frame names its `VocabVersion` and the registry has a migration table, so a
   peer on another vocabulary is refused whole; a slug on the bus is read by `from_slug`, which is
   `None` for a word it does not know.
-- **A message carries no authority.** `prov::Message` is the one model for every exchange
-  between agents: a request from an agent to a worker, a worker's
-  progress and final report, the person's direct turn to a subagent (the person is a sender,
-  `AgentRef::User`), a note, and a message across Spaces. A message is input. Nothing in it
-  grants the receiver a permission, a budget or a memory read; a `Request` is evaluated under
-  the receiver's own `TaskPolicy` and the router's gating pipeline as if the receiver had
-  thought of it, and an untrusted sender's request is only a suggestion. Its label (the
-  sender's taint included) travels and the receiver joins it into its own. A message may cross
-  Spaces but keeps both ends' Spaces and never grants a memory read in the other. `from` is
-  stamped by the transport from the caller (`Message::sender_matches`), never self-asserted.
 - **The `desktop` scope is a sub-scope of every Space.** It holds only facts the person stated
   (`desktop_admits`); `Confidentiality::join` drops `desktop` when another Space is present, so
   reading a desktop fact into a `work` task leaves the task `Private({work})`.

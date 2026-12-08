@@ -26,10 +26,9 @@ impl Confinement {
     #[must_use]
     pub fn summary(&self) -> &'static str {
         match (self.level, self.net) {
-            (
-                Some(LandlockLevel::Full),
-                NetworkMode::None | NetworkMode::EndpointOnly | NetworkMode::Allowlist,
-            ) => "Files and network limited",
+            (Some(LandlockLevel::Full), NetworkMode::None | NetworkMode::Allowlist) => {
+                "Files and network limited"
+            }
             (Some(LandlockLevel::Full | LandlockLevel::FilesOnly), _) => {
                 "Files limited, network not limited by the kernel"
             }
@@ -42,7 +41,6 @@ impl Confinement {
     pub fn network(&self) -> String {
         match self.net {
             NetworkMode::None => "Cannot reach the network".to_owned(),
-            NetworkMode::EndpointOnly => "Can reach only its model".to_owned(),
             NetworkMode::Allowlist => format!("Can reach only: {}", self.sites.join(", ")),
             NetworkMode::Host => "Can reach the whole network".to_owned(),
         }
