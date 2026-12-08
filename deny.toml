@@ -36,7 +36,6 @@ allow = [
 exceptions = [
     { crate = "sqlcipher-src", allow = ["blessing", "WTFPL"] },
     # libFuzzer (LLVM's, BSD-style), in the fuzz targets only; nothing shipped links it.
-    { crate = "libfuzzer-sys", allow = ["NCSA"] },
     # The xxHash port dioxus-core 0.8 hashes templates with: the Boost licence, permissive, attribution only.
     { crate = "xxhash-rust", allow = ["BSL-1.0"] },
 ]
@@ -76,9 +75,7 @@ skip = [
     { crate = "block-buffer@0.10.4", reason = "kept by digest (newest here: 0.12.1)" },
     { crate = "block-padding@0.3.3", reason = "kept by inout (newest here: 0.4.2)" },
     { crate = "cbc@0.1.2", reason = "kept by oo7 (newest here: 0.2.1)" },
-    { crate = "chacha20@0.9.1", reason = "kept by chacha20poly1305 (newest here: 0.10.2)" },
     { crate = "cipher@0.4.4", reason = "kept by aes, cbc, chacha20, chacha20poly1305 (newest here: 0.5.2)" },
-    { crate = "constant_time_eq@0.4.2", reason = "kept by blake3 (newest here: 0.6.1)" },
     { crate = "convert_case@0.8.0", reason = "kept by dioxus-core-macro, dioxus-html-internal-macro, dioxus-stores-macro (newest here: 0.10.0)" },
     { crate = "cpufeatures@0.2.17", reason = "kept by aes, chacha20, const-hex, keccak (newest here: 0.3.1)" },
     { crate = "crypto-common@0.1.7", reason = "kept by aead, cipher, digest, universal-hash (newest here: 0.2.2)" },
@@ -141,7 +138,9 @@ skip = [
     { crate = "read-fonts@0.44.0", reason = "kept by pdfrum-font, pdfrum-type1, skrifa (newest here: 0.46.0)" },
     { crate = "skrifa@0.42.1", reason = "kept by subsetter (newest here: 0.49.0)" },
     { crate = "skrifa@0.47.0", reason = "kept by pdfrum-anyrender, pdfrum-edit, pdfrum-font (newest here: 0.49.0)" },
+    { crate = "foldhash@0.1.5", reason = "kept by spellbook (newest here: 0.2.0)" },
     { crate = "hashbrown@0.13.2", reason = "kept by fallible_collections (newest here: 0.17.1)" },
+    { crate = "hashbrown@0.15.5", reason = "kept by spellbook (newest here: 0.17.1)" },
     { crate = "hashbrown@0.16.1", reason = "kept by gpu-allocator, naga, wgpu, wgpu-core (newest here: 0.17.1)" },
 ]
 # anyview allowed wildcards; airwaves and the plugin host denied them with allow-wildcard-paths. Lenient until the root
