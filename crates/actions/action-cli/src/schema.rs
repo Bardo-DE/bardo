@@ -1,45 +1,35 @@
-//! `describe`: the JSON Schema of an action's parameters as the command line takes them, built from
-//! The model layer's `Shape` and rendered by `Shape::to_json_schema`.
+//! `describe`: the JSON Schema of an action's parameters as the command line takes them.
 //!
 //! The command line's forms are the schema's forms: a thing is the text `<kind>:<key>`, a link or a
 //! path is text, a decimal and a duration are the text typed.
 
-use crate::exit::{Exit, ExitError};
 use crate::resolve::{short_name, slug};
 use action_manifest::{ActionDecl, Manifest, ParamDecl, ParamNeed};
 use action_vocab::ParamType;
-use base_ids::Count;
-use model_types::{CharCount, ChoiceText, Field, FieldName, SchemaDialect, Shape};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 /// The longest list of things a flag may repeat to.
 const MOST_THINGS: u32 = 1000;
 
-fn text(max: u32) -> Shape {
-    Shape::Text {
-        max: CharCount(max),
-    }
+fn text(max: u32) -> Value {
+    json!({ "type": "string", "maxLength": max })
 }
 
-fn shape_of_type(ty: &ParamType) -> Shape {
+fn schema_of_type(ty: &ParamType) -> Value {
     match ty {
         ParamType::Text { max, .. } => text(max.0),
-        ParamType::Integer { min, max } => Shape::Integer {
-            min: *min,
-            max: *max,
-        },
-        ParamType::Date => Shape::Date,
-        ParamType::DateTime => Shape::DateTime,
-        ParamType::Choice(options) => Shape::Choice(
-            options
-                .iter()
-                .map(|o| ChoiceText(o.id.as_str().to_owned()))
-                .collect(),
-        ),
-        ParamType::Entities(_) => Shape::List {
-            of: Box::new(text(600)),
-            max: Count(MOST_THINGS),
-        },
+        ParamType::Integer { min, max } => {
+            json!({ "type": "integer", "minimum": min, "maximum": max })
+        }
+        ParamType::Date => json!({ "type": "string", "format": "date" }),
+        ParamType::DateTime => json!({ "type": "string", "format": "date-time" }),
+        ParamType::Choice(options) => {
+            let ids: Vec<&str> = options.iter().map(|o| o.id.as_str()).collect();
+            json!({ "type": "string", "enum": ids })
+        }
+        ParamType::Entities(_) => {
+            json!({ "type": "array", "items": text(600), "maxItems": MOST_THINGS })
+        }
         ParamType::Entity(_) => text(600),
         ParamType::Decimal { .. } | ParamType::Duration => text(40),
         ParamType::File => text(4096),
@@ -48,49 +38,27 @@ fn shape_of_type(ty: &ParamType) -> Shape {
     }
 }
 
-fn field(param: &ParamDecl) -> Result<Field, ExitError> {
-    let name = FieldName::new(param.name.as_str()).map_err(|e| {
-        ExitError::because(
-            Exit::Usage,
-            format!("{} cannot be described as a schema field", param.name),
-            &e,
-        )
-    })?;
-    let shape = shape_of_type(&param.ty);
-    Ok(Field {
-        name,
-        shape: match param.need {
-            ParamNeed::Required => shape,
-            ParamNeed::Optional | ParamNeed::Defaulted(_) => Shape::Optional(Box::new(shape)),
-        },
-    })
-}
-
-/// The shape of an action's arguments: one field per parameter, optional ones optional.
-///
-/// # Errors
-///
-/// Returns [`Failure`] as a usage failure when the input is not what the action takes; the failure
-/// says what is wrong.
-pub fn shape(action: &ActionDecl) -> Result<Shape, ExitError> {
-    action
+/// The JSON Schema of an action's arguments: an object with one property per parameter, the
+/// required ones listed, no additional properties.
+#[must_use]
+pub fn json_schema(action: &ActionDecl) -> Value {
+    let properties: Map<String, Value> = action
         .params
         .iter()
-        .map(field)
-        .collect::<Result<Vec<_>, _>>()
-        .map(Shape::Record)
-}
-
-/// The JSON Schema of an action's arguments.
-///
-/// # Errors
-///
-/// Returns [`Failure`] as a usage failure when the input is not what the action takes; the failure
-/// says what is wrong.
-pub fn json_schema(action: &ActionDecl) -> Result<Value, ExitError> {
-    let rendered = shape(action)?.to_json_schema(SchemaDialect::Plain);
-    serde_json::from_str(rendered.0.as_str())
-        .map_err(|e| ExitError::because(Exit::Usage, "the schema did not render", &e))
+        .map(|p: &ParamDecl| (p.name.as_str().to_owned(), schema_of_type(&p.ty)))
+        .collect();
+    let required: Vec<&str> = action
+        .params
+        .iter()
+        .filter(|p| matches!(p.need, ParamNeed::Required))
+        .map(|p| p.name.as_str())
+        .collect();
+    json!({
+        "type": "object",
+        "properties": properties,
+        "required": required,
+        "additionalProperties": false,
+    })
 }
 
 fn type_word(ty: &ParamType) -> &'static str {
@@ -145,17 +113,13 @@ pub fn action_row(app: &Manifest, action: &ActionDecl) -> Value {
 }
 
 /// What `describe` prints as JSON.
-///
-/// # Errors
-///
-/// Returns [`Failure`] as a usage failure when the input is not what the action takes; the failure
-/// says what is wrong.
-pub fn described(app: &Manifest, action: &ActionDecl) -> Result<Value, ExitError> {
+#[must_use]
+pub fn described(app: &Manifest, action: &ActionDecl) -> Value {
     let mut row = action_row(app, action);
     if let Value::Object(map) = &mut row {
         map.insert("vocab".into(), json!(action_vocab::IntentsVocab::CURRENT));
         map.insert("app".into(), json!(slug(&app.app)));
-        map.insert("schema".into(), json_schema(action)?);
+        map.insert("schema".into(), json_schema(action));
     }
-    Ok(row)
+    row
 }

@@ -1,5 +1,5 @@
-//! The agent programs the person lists in `agents.toml`: what to run, how it takes a model endpoint
-//! or a key, what it may see and write, and how much network it gets.
+//! The agent programs the person lists in `agents.toml`: what to run, how it gets a key, what it
+//! may see and write, and how much network it gets.
 //!
 //! Nothing starts unless `agent.acp.agents` is on and the program is listed here; a prompt cannot
 //! add one.
@@ -8,24 +8,18 @@
 //! [[agent]]
 //! program = "claude-code"
 //! command = "/home/me/.local/bin/claude-agent-acp"
-//! route = "endpoint"                 # endpoint (inferd, P4) | handoff (a key, P2) | login
-//! network = "endpoint_only"          # none | endpoint_only | allowlist | host
+//! route = "handoff"                  # handoff (a key from the accounts service) | login
+//! network = "allowlist"              # none | allowlist | host
+//! allow = ["api.anthropic.com"]
 //! key_env = "ANTHROPIC_API_KEY"
-//! base_url_env = "ANTHROPIC_BASE_URL"
-//! protocol = "anthropic_messages"
 //! reads = ["/home/me/.local/share/node"]    # read-only: where the program is installed
 //! state = ["/home/me/.claude"]              # read-write: its own login and settings
 //! home = "/home/me"
-//! label = "Claude Code"             # optional: what the audit and the journal call it
+//! label = "Claude Code"             # optional: what the person calls it
 //! tools = true                      # true (default) | false: the desktop's actions as an MCP server
 //! profile = "claude-code"            # optional: confine the program's own extras (see `managed`)
 //! sign_in = "oauth-personal"         # optional: the way the agent signs itself in at start
 //! model = "claude-sonnet-4"          # optional: the model to switch to, one the agent offers
-//! checkpoints = "agent"              # optional: the actions service | agent, who keeps the history of its file changes
-//! resume = ["--resume", "{session}"]  # optional: the app's own arguments to pick a conversation up in a terminal
-//! [agent.endpoint]
-//! kind = "account"
-//! id = "anthropic-main"
 //! ```
 //!
 //! An agent that has to reach its provider can be given just the sites it needs instead of the host's
@@ -62,7 +56,6 @@
 mod check;
 
 use crate::reach::Reach;
-use action_core::Rewind;
 use agent_acp_host::{ModelId, SignIn};
 use agent_registry::dirs::AgentsDir;
 use agent_registry::launch::LaunchError;
@@ -71,45 +64,20 @@ use permission_core::ProgramName;
 use sandbox_core::NetworkMode;
 use sandbox_core::egress::EgressHostError;
 
-use account_capability::{AgentProgram, AgentProtocol, EnvName};
+use account_capability::{AgentProgram, EnvName};
 use account_core::DataClass;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
-/// How the agent gets a model.
+/// How the agent gets a key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Route {
-    /// inferd opens a per-session loopback endpoint (P4): the agent gets a base URL and a
-    /// per-session token, and the real key never leaves the accounts service. The default.
-    Endpoint,
-    /// accountd hands the agent's process a key (P2), for an agent that cannot take a base URL.
+    /// accountd hands the agent's process a key, for an agent that takes one from its
+    /// environment.
     Handoff,
     /// The agent signs itself in (a subscription, its own key): the actions service gives it nothing.
     Login,
-}
-
-/// Which model the endpoint serves.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Endpoint {
-    /// `account` (an API-key account) or `model` (a model on this computer).
-    pub kind: EndpointKind,
-    /// The account id, or the catalogue model id.
-    pub id: String,
-    /// Model ids the agent may name; empty means any.
-    #[serde(default)]
-    pub models: Vec<String>,
-}
-
-/// What an endpoint route points at.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum EndpointKind {
-    /// An API-key account at a provider.
-    Account,
-    /// A model on this computer or an attached engine.
-    Model,
 }
 
 /// The default of `tools`: the agent is offered the desktop's actions.
@@ -136,10 +104,7 @@ struct Raw {
     #[serde(default)]
     ports: Vec<u16>,
     key_env: Option<String>,
-    base_url_env: Option<String>,
-    protocol: Option<AgentProtocol>,
     class: Option<DataClass>,
-    endpoint: Option<Endpoint>,
     #[serde(default)]
     reads: Vec<String>,
     #[serde(default)]
@@ -157,8 +122,6 @@ struct Raw {
     profile: Option<String>,
     sign_in: Option<String>,
     model: Option<String>,
-    checkpoints: Option<Rewind>,
-    resume: Option<Vec<String>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -218,7 +181,7 @@ pub struct Entry {
     pub command: AbsPath,
     /// Its arguments.
     pub args: Vec<String>,
-    /// How it gets a model.
+    /// How it gets a key.
     pub route: Route,
     /// The network it gets.
     pub network: NetworkMode,
@@ -226,14 +189,8 @@ pub struct Entry {
     pub reach: Option<Reach>,
     /// The variable it reads a key from.
     pub key_env: Option<EnvName>,
-    /// The variable that overrides its model endpoint.
-    pub base_url_env: Option<EnvName>,
-    /// The protocol it speaks to a model.
-    pub protocol: AgentProtocol,
     /// The data class the route carries.
     pub class: DataClass,
-    /// The endpoint route's target.
-    pub endpoint: Option<Endpoint>,
     /// Read-only paths (the program's installation).
     pub reads: Vec<AbsPath>,
     /// Read-write paths (its own login and settings): per program, never shared.
@@ -248,11 +205,11 @@ pub struct Entry {
     pub logout: Vec<String>,
     /// Whether the agent is offered the desktop's actions over the per-session tool edge
     /// (`agent_acp_host::ToolsEdge`): `session/new` offers an MCP server whose calls are router
-    /// calls of this session. Off, the agent has its own tools and the host's `fs/*` and
+    /// calls. Off, the agent has its own tools and the host's `fs/*` and
     /// `terminal/*` only.
     pub tools: bool,
-    /// What the person calls it, shown in the audit and the journal. Written here and nowhere
-    /// else: never taken from what the agent says of itself.
+    /// What the person calls it. Written here and nowhere else: never taken from what the agent
+    /// says of itself.
     pub label: Option<String>,
     /// Whether the person named the `claude-code` preset, which confines what the program brings
     /// of its own (its account's connectors, skills and plugins, its own permission prompt for
@@ -267,33 +224,6 @@ pub struct Entry {
     /// The registry id it was installed under, when it came from the registry: its record of
     /// what it offered is kept under that name.
     pub registry: Option<String>,
-    /// Who keeps the history of the files it changes (`checkpoints`): `Actions` saves a restore
-    /// point before each turn, `Agent` leaves it to the agent's own. Unwritten, it is `Agent`
-    /// for the `claude-code` profile (whose own rewind the person expects) and `Actions` for any
-    /// other. The host passes it to the router when the session opens; the agent never says it.
-    pub rewind: Rewind,
-    /// The arguments that make the app's own command-line program pick one conversation up,
-    /// with `{session}` standing for the app's own id of it; none when the app has no such
-    /// flag. Unwritten, it is `--resume {session}` for the `claude-code` profile.
-    pub resume: Option<Vec<String>>,
-}
-
-/// What stands for the app's own id of a conversation in [`Entry::resume`].
-pub const SESSION_MARK: &str = "{session}";
-
-impl Entry {
-    /// The arguments that make the app's own command-line program pick the conversation `own`
-    /// up (the app's own id for it, put where `{session}` stands); none when the entry has no
-    /// such flag.
-    #[must_use]
-    pub fn resume_line(&self, own: &str) -> Option<Vec<String>> {
-        let args = self.resume.as_ref()?;
-        Some(
-            args.iter()
-                .map(|arg| arg.replace(SESSION_MARK, own))
-                .collect(),
-        )
-    }
 }
 
 /// Every listed program, by name.

@@ -36,8 +36,8 @@ pub enum Visibility {
     /// Every agent and client that may use the app.
     #[default]
     Everyone,
-    /// Only the host the app stands for (the external agent's host): no planner, MCP client or
-    /// policy writer of an ordinary session is told its actions exist.
+    /// Only the host the app stands for (the external agent's host): no MCP client
+    /// or other agent is told its actions exist.
     HostOnly,
 }
 
@@ -91,9 +91,9 @@ pub enum Cardinality {
 /// One relation of an entity kind: the app resolves it, for a thing of the kind, to things of
 /// another kind.
 ///
-/// The planner never reads untrusted content, so this is how it gets, as a handle, the sender of a
-/// thread or the owner of a file, to use where an action takes a thing of that kind. Resolving is a
-/// read of the kind's related action, so it goes through the whole gate.
+/// This is how a caller gets the sender of a thread or the owner of a file, to use where an
+/// action takes a thing of that kind. Resolving is a read of the kind's related action, so it
+/// goes through the whole gate.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RelationDecl {
     /// Its name, one of the kind's `relation` choices.
@@ -172,8 +172,6 @@ pub struct ActionDecl {
     pub result: ResultShape,
     /// A key chord the launcher may show.
     pub keys: KeyHint,
-    /// Whether it writes lasting agent memory.
-    pub lasting: Lasting,
     /// Whether the app can describe the change before making it.
     pub dry_run: DryRun,
 }
@@ -207,27 +205,6 @@ pub struct ParamDecl {
     pub need: ParamNeed,
     /// Where its value goes: the router gates arguments by the integrity of the sinks they feed.
     pub sink: ArgSink,
-    /// Set when the router fills this parameter itself: the planner is not shown it and a call
-    /// that sends it is refused. Absent from a file means the caller gives it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub filled: Option<Filled>,
-}
-
-/// What the router fills a parameter with, just before the app is called. The parameter is
-/// optional text: left out of the planner's schema, and empty when the router has nothing to put.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", content = "v", rename_all = "snake_case")]
-pub enum Filled {
-    /// The newest turn the person typed in the conversation the call works for, as their
-    /// trusted words.
-    PersonWords,
-    /// The app's own records in memory about the conversation the call works for: a JSON array of
-    /// their bodies, oldest first, labelled with the join of the records' labels. `kinds` is the
-    /// kind pattern the app's records have (`computer_use.*`).
-    OwnHistory {
-        /// Which of the app's record kinds are its history.
-        kinds: String,
-    },
 }
 
 /// Whether a parameter must be given.
@@ -311,19 +288,6 @@ pub enum KeyHint {
     Chord(String),
 }
 
-/// Whether an action writes lasting agent memory.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Lasting {
-    /// No.
-    No,
-    /// Yes: a fact the companion keeps.
-    AgentMemory,
-    /// Untrusted input lands in the pending queue (`memory.propose`); the queue is the
-    /// confirmation.
-    Staged,
-}
-
 /// Whether the app can describe a change before it makes it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -370,7 +334,6 @@ impl EntityDecl {
                 ty: ParamType::Choice(options),
                 need: ParamNeed::Required,
                 sink: ArgSink::Inert,
-                filled: None,
             }],
             effect: Effect::Read,
             classified: false,
@@ -380,7 +343,6 @@ impl EntityDecl {
             latency: Latency::Quick,
             result: ResultShape::Entities(first.to.clone()),
             keys: KeyHint::None,
-            lasting: Lasting::No,
             dry_run: DryRun::None,
         })
     }

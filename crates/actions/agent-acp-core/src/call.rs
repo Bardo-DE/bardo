@@ -11,7 +11,7 @@ use permission_core::{
     DERIVES_PARAM, Derivation, FILES_READ, FILES_SENSITIVE, FILES_WRITE, NETWORK_PARAM,
     PermissionKind, REPORTED, TERMINAL_RUN, acp_agent_action, derives_choice, network_choice,
 };
-use provenance::{Integrity, Label, Labelled, ModelRole, Source};
+use provenance::{ClientName, Integrity, Label, Labelled, Source};
 use std::collections::BTreeSet;
 
 /// A handle the host holds for what is too big or too private for a sheet or a reviewer.
@@ -61,42 +61,6 @@ pub struct RunFacts {
     pub network: bool,
 }
 
-/// A permission request, reduced to what the router can rule on. The agent's own title is not
-/// carried: the sheet draws the manifest's words and the typed arguments, not an agent's prose.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PermissionAsk {
-    /// The kind it named.
-    pub kind: PermissionKind,
-    /// The paths it names, all inside the session's directory (the rest were refused already).
-    pub paths: Vec<AbsPath>,
-    /// The most care any of them needs.
-    pub care: Care,
-    /// The command, for an execute.
-    pub command: Option<Command>,
-    /// The address, for a fetch.
-    pub url: Option<String>,
-}
-
-impl PermissionAsk {
-    /// The kind it is ruled as: a request the router could not scope (an edit that names no
-    /// file, an execute with no command, a fetch with no address) or that touches a place that
-    /// later runs code is `other`, destructive until classified, which asks every time and never
-    /// offers "always".
-    #[must_use]
-    pub fn ruled_as(&self) -> PermissionKind {
-        match self.kind {
-            PermissionKind::Edit | PermissionKind::Move | PermissionKind::Delete
-                if self.paths.is_empty() || self.care == Care::Sensitive =>
-            {
-                PermissionKind::Other
-            }
-            PermissionKind::Execute if self.command.is_none() => PermissionKind::Other,
-            PermissionKind::Fetch if self.url.is_none() => PermissionKind::Other,
-            kind => kind,
-        }
-    }
-}
-
 /// One call the agent asked of its host, formed and confined.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AgentCall {
@@ -127,8 +91,6 @@ pub enum AgentCall {
         /// The staged request.
         stage: StageId,
     },
-    /// `session/request_permission`.
-    Permission(PermissionAsk),
     /// A tool call the agent reports having run itself: asked of the router only so that what it
     /// brought in is taken into the session's taint.
     Reported(PermissionKind),
@@ -138,13 +100,15 @@ pub enum AgentCall {
 }
 
 /// What the router is told of a value the agent supplied. Every label it gives is overwritten by
-/// the router's own for this role (`Voice::Agent`); this is what it would be if it were not.
+/// the router's own for this role; this is what it would be if it were not.
 fn given() -> Label {
     Label {
         integrity: Integrity::Untrusted,
         confidentiality: provenance::Confidentiality::Public,
         classes: BTreeSet::new(),
-        sources: BTreeSet::from([Source::Model(ModelRole::Planner)]),
+        sources: BTreeSet::from([Source::Mcp(
+            ClientName::parse("acp-agent").expect("`acp-agent` is a valid client name"),
+        )]),
     }
 }
 
@@ -227,7 +191,6 @@ impl AgentCall {
                     (NETWORK_PARAM, choice(network_choice(facts.network))?),
                 ])?,
             ),
-            AgentCall::Permission(ask) => permission(ask)?,
             AgentCall::Reported(kind) => (
                 REPORTED.to_owned(),
                 TargetValue::Nothing,
@@ -239,33 +202,9 @@ impl AgentCall {
             action: acp_agent_action(&name)?,
             target,
             args,
-            origin: Origin::Companion,
+            origin: Origin::Mcp,
         })
     }
-}
-
-fn permission(ask: &PermissionAsk) -> Option<(String, TargetValue, Args)> {
-    let kind = ask.ruled_as();
-    let name = kind.action_name();
-    Some(match (kind, &ask.command, &ask.url) {
-        (PermissionKind::Edit | PermissionKind::Move | PermissionKind::Delete, _, _) => {
-            (name, files(&ask.paths)?, Args::new())
-        }
-        (PermissionKind::Execute, Some(command), _) => (
-            name,
-            TargetValue::Nothing,
-            args([
-                ("command", Value::Text(command.line.clone())),
-                ("cwd", file(&command.cwd)?),
-            ])?,
-        ),
-        (PermissionKind::Fetch, _, Some(url)) => (
-            name,
-            TargetValue::Nothing,
-            args([("url", Value::Url(url.clone()))])?,
-        ),
-        _ => (name, TargetValue::Nothing, Args::new()),
-    })
 }
 
 #[cfg(test)]
@@ -306,65 +245,6 @@ mod tests {
         };
         let asked = sensitive.request().expect("request");
         assert_eq!(asked.action.name.as_str(), FILES_SENSITIVE);
-    }
-
-    #[test]
-    fn a_permission_the_router_cannot_scope_is_ruled_as_other() {
-        let ask = |kind, paths: Vec<AbsPath>, command, url| PermissionAsk {
-            kind,
-            paths,
-            care: Care::Plain,
-            command,
-            url,
-        };
-        let cases = [
-            (
-                ask(PermissionKind::Edit, vec![], None, None),
-                PermissionKind::Other,
-            ),
-            (
-                ask(PermissionKind::Edit, vec![abs("/work/app/a")], None, None),
-                PermissionKind::Edit,
-            ),
-            (
-                ask(PermissionKind::Execute, vec![], None, None),
-                PermissionKind::Other,
-            ),
-            (
-                ask(PermissionKind::Fetch, vec![], None, None),
-                PermissionKind::Other,
-            ),
-            (
-                ask(
-                    PermissionKind::Fetch,
-                    vec![],
-                    None,
-                    Some("https://a.test/".into()),
-                ),
-                PermissionKind::Fetch,
-            ),
-            (
-                ask(PermissionKind::Think, vec![], None, None),
-                PermissionKind::Think,
-            ),
-            (
-                PermissionAsk {
-                    care: Care::Sensitive,
-                    ..ask(
-                        PermissionKind::Edit,
-                        vec![abs("/work/app/.git/hooks/x")],
-                        None,
-                        None,
-                    )
-                },
-                PermissionKind::Other,
-            ),
-        ];
-        for (ask, want) in cases {
-            assert_eq!(ask.ruled_as(), want, "{ask:?}");
-            let request = AgentCall::Permission(ask).request().expect("request");
-            assert_eq!(request.action.name.as_str(), want.action_name());
-        }
     }
 
     #[test]

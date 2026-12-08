@@ -21,11 +21,11 @@ pub use classify::{CallClass, Classification, ClassifyAnswer, ClassifyFault, Del
 pub use clock::Clock;
 pub use ids::{
     ActionRef, CallId, CardActionId, ChoiceId, EntityRef, FileRef, Handle, IconName, IntentsVocab,
-    LabelText, NoteSlug, NoteSlugError, ParamName, RelationName, StepId, TextTargetRef, TurnId,
+    LabelText, ParamName, RelationName, StepId, TextTargetRef, TurnId,
     UndoId, UndoToken, UtteranceId, ViewName, WindowKey, action_prefix,
 };
 pub use marks::{hides, plain_text, reorders};
-pub use request::{CallRequest, Origin, RECALL_ACTION, RECALL_APP};
+pub use request::{CallRequest, Origin};
 pub use units::{CharCount, Days, Depth, Generation, Millis, Scale, Seconds};
 pub use value::{Args, ChoiceDecl, CivilDate, Decimal, ParamType, TargetValue, Value};
 pub use workspace::{Workspace, WorkspaceError};

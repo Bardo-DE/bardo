@@ -1,7 +1,7 @@
 //! The call lifecycle as a pure step (call lifecycle §4.1 with the addendum's rows): the router
 //! feeds it events and carries out the effects it returns.
 //!
-//! The decision before dispatch is [`gate`](crate::gate); this machine sequences review, preview,
+//! The decision before dispatch is [`gate`](crate::gate); this machine sequences preview,
 //! confirmation and dispatch around it.
 
 use crate::gate::Pending;
@@ -10,9 +10,7 @@ use action_core::{
     AppRefusal, AuditRecord, CallEnd, CallProgress, CallRefusal, ConfirmAnswer, ConfirmEnd,
     ConfirmId, ConfirmRequest, GrantScope, Outcome, Undoable,
 };
-use action_review::{Gate, ReviewVerdict, escalate, tighten};
 use action_vocab::ParamName;
-use permission_core::{ReviewError, Ruling, Stage};
 use provenance::SpaceScope;
 
 /// Where a call is.
@@ -22,13 +20,6 @@ pub enum CallState {
     Received,
     /// Being gated.
     Gating,
-    /// A reviewer may tighten it.
-    Reviewing {
-        /// The stages planned.
-        planned: Vec<Stage>,
-        /// The verdicts so far.
-        done: Vec<(Stage, Result<ReviewVerdict, ReviewError>)>,
-    },
     /// Asking the app to describe the change (a failure falls back to the plain argument lines).
     Previewing,
     /// Waiting for the person.
@@ -55,8 +46,6 @@ pub enum CallEvent {
     ArgsChecked(Result<(), ArgsRefused>),
     /// The gate decided.
     Gated(Pending),
-    /// A stage answered or failed.
-    Verdict(Stage, Result<ReviewVerdict, ReviewError>),
     /// The router asked the app to describe the change (a failure falls back to the argument
     /// lines) and built the sheet from the answer: this is what the person will be shown.
     Previewed(Box<ConfirmRequest>),
@@ -79,8 +68,6 @@ pub enum CallEffect {
     Audit(Box<AuditRecord>),
     /// Tell the requester how far it is.
     Progress(CallProgress),
-    /// Run this stage.
-    StartReview(Stage),
     /// Ask the app for a dry run.
     DryRun,
     /// Draw this on the sheet.
@@ -93,7 +80,7 @@ pub enum CallEffect {
     RecordTerminalGrant,
     /// Remember the person's "never" for this action, and count the refusal as theirs.
     RecordNever,
-    /// Charge the ledger and call the app.
+    /// Call the app.
     Dispatch,
     /// Count a denial against the breaker.
     NoteDenial,
@@ -118,14 +105,8 @@ pub fn call_step(state: CallState, event: CallEvent) -> (CallState, Vec<CallEffe
             (refused(CallRefusal::BadArgs { param, why }), vec![])
         }
         (S::Received, V::ArgsChecked(Ok(()))) => (S::Gating, vec![]),
-        (S::Received | S::Gating | S::Reviewing { .. } | S::Previewing, V::Halted) => {
-            (halted(), vec![])
-        }
+        (S::Received | S::Gating | S::Previewing, V::Halted) => (halted(), vec![]),
         (S::Gating, V::Gated(pending)) => gated(pending),
-        (S::Reviewing { planned, mut done }, V::Verdict(which, result)) => {
-            done.push((which, result));
-            reviewed(planned, done)
-        }
         (S::Previewing, V::Previewed(request)) => {
             let id = request.id.clone();
             (
@@ -195,56 +176,11 @@ fn halted() -> CallState {
 fn gated(pending: Pending) -> (CallState, Vec<CallEffect>) {
     match pending {
         Pending::Run => dispatched(),
-        Pending::NeedsReview(planned) => match planned.first().copied() {
-            Some(first) => (
-                CallState::Reviewing {
-                    planned,
-                    done: vec![],
-                },
-                vec![
-                    CallEffect::Progress(CallProgress::Reviewing),
-                    CallEffect::StartReview(first),
-                ],
-            ),
-            None => previewing(),
-        },
         Pending::Confirm(_) => previewing(),
         Pending::Refuse(why) => {
             let denial = matches!(why, CallRefusal::Denied(_)).then_some(CallEffect::NoteDenial);
             (refused(why), denial.into_iter().collect())
         }
-    }
-}
-
-/// The stages that have not answered, in plan order, or the call's fate when all have.
-fn reviewed(
-    planned: Vec<Stage>,
-    done: Vec<(Stage, Result<ReviewVerdict, ReviewError>)>,
-) -> (CallState, Vec<CallEffect>) {
-    let planned = match done.first() {
-        Some((Stage::Quick, quick)) if done.len() == 1 => escalate(&planned, quick),
-        _ => planned,
-    };
-    let denied = done
-        .iter()
-        .any(|(_, v)| matches!(v, Ok(ReviewVerdict::Deny { .. })));
-    let next = planned
-        .iter()
-        .find(|s| !done.iter().any(|(d, _)| d == *s))
-        .copied();
-    match next {
-        Some(stage) if !denied => (
-            CallState::Reviewing { planned, done },
-            vec![CallEffect::StartReview(stage)],
-        ),
-        _ => match tighten(&Ruling::AllowJudged(vec![]), &planned, &done) {
-            Gate::Run => dispatched(),
-            Gate::Confirm => previewing(),
-            Gate::Refuse(code) => (
-                refused(CallRefusal::Denied(code)),
-                vec![CallEffect::NoteDenial],
-            ),
-        },
     }
 }
 

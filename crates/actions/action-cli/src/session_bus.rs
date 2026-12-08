@@ -1,7 +1,6 @@
-//! The desktop's buses: actiond and the assistant, both on the session bus.
+//! The desktop's bus: actiond, on the session bus.
 
 use action_client::{DbusTransport, Intents, TransportError};
-use companion_client::DbusCompanion;
 
 /// The session bus.
 #[derive(Debug, Clone, Copy)]
@@ -15,14 +14,5 @@ impl SessionBus {
     /// Returns [`TransportError`] when the request got no reply.
     pub async fn intents(&self) -> Result<Intents<DbusTransport>, TransportError> {
         DbusTransport::connect().await.map(Intents::over)
-    }
-
-    /// Connects to the assistant.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`TransportError`] when the request got no reply.
-    pub async fn companion(&self) -> Result<DbusCompanion, TransportError> {
-        DbusCompanion::connect().await
     }
 }

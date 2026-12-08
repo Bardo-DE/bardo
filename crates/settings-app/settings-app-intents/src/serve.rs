@@ -26,7 +26,7 @@ pub async fn serve(
     let peers = Arc::new(desktop_peers(connection));
     export_application(connection, provider.window(), peers).await?;
     let context = SettingsContext(provider.app().clone());
-    serve_on(connection, provider, context.clone(), context).await
+    serve_on(connection, provider, context).await
 }
 
 /// [`serve`], with a test's stand-ins for the router and the shell.
@@ -46,7 +46,7 @@ pub async fn serve_with<K: Callers>(
 ) -> Result<(), ServeError> {
     export_application(connection, provider.window(), peers).await?;
     let context = SettingsContext(provider.app().clone());
-    serve_on_with(connection, provider, context.clone(), context, callers).await
+    serve_on_with(connection, provider, context, callers).await
 }
 
 /// Why the session bus could not be served.

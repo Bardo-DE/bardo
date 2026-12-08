@@ -1,10 +1,9 @@
 //! The halt and the journal: stopping everything, resuming, and undoing what agents did. The
-//! app's own stack stays the truth for Cmd+Z; the journal follows it and can undo a task.
+//! app's own stack stays the truth for Cmd+Z; the journal follows it.
 
 use crate::router::Router;
 use crate::seams::{AppLink, Seams};
 use action_context::session::SessionEvent;
-use action_context::session::age;
 use action_core::EventSink;
 use action_core::{
     AuditRecord, Confirmer, Halt, HaltCause, UndoEntry, UndoFault, UndoScope, UndoState,
@@ -122,18 +121,6 @@ impl<S: Seams> Router<S> {
             .iter()
             .rev()
             .filter(|e| role != CallerRole::Cli || e.actor == Actor::Cli)
-            .filter(|e| {
-                filter
-                    .run
-                    .as_ref()
-                    .is_none_or(|r| e.run.as_ref() == Some(r))
-            })
-            .filter(|e| {
-                filter
-                    .session
-                    .as_ref()
-                    .is_none_or(|s| e.session.as_ref() == Some(s))
-            })
             .take(filter.limit.0 as usize)
             .cloned()
             .collect();
@@ -213,23 +200,7 @@ impl<S: Seams> Router<S> {
         scope: UndoScope,
     ) -> IntentsReply {
         let by = actor_of(caller, role);
-        let plan = {
-            let st = self.locked();
-            let sessions: Vec<_> = match &scope {
-                UndoScope::Task(task) => {
-                    let mut own: Vec<_> = st
-                        .sessions
-                        .iter()
-                        .filter(|(_, r)| &r.task == task)
-                        .map(|(id, _)| id.clone())
-                        .collect();
-                    own.sort_by_key(age);
-                    own
-                }
-                UndoScope::Entry(_) | UndoScope::Run(_) => vec![],
-            };
-            st.journal.plan_undo(&scope, &sessions)
-        };
+        let plan = self.locked().journal.plan_undo(&scope);
         let mut undone = 0u32;
         let mut stopped = None;
         for id in plan {

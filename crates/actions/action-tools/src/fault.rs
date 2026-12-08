@@ -1,5 +1,5 @@
 //! Why a tool call produced no outcome. Coarse on purpose: a client is not an oracle for the
-//! policy, so a refusal says which kind it was and never which rule, reviewer or app text.
+//! policy, so a refusal says which kind it was and never which rule or app text.
 
 use action_core::{AppRefusal, CallRefusal};
 use action_manifest::ArgsError;
@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, thiserror::Error)]
 #[serde(tag = "kind", content = "v", rename_all = "snake_case")]
 pub enum ToolRefusedError {
-    /// Policy or a reviewer said no; only the coarse code.
+    /// Policy said no; only the coarse code.
     #[error("denied ({0:?})")]
     Denied(DenyCode),
     /// The person was asked and did not say yes (or did not answer).
@@ -22,9 +22,6 @@ pub enum ToolRefusedError {
     /// The breaker paused the session.
     #[error("paused")]
     Paused,
-    /// A budget ran out.
-    #[error("over budget")]
-    OverBudget,
     /// The router has no such action.
     #[error("no such action")]
     NoSuchAction,
@@ -37,9 +34,6 @@ pub enum ToolRefusedError {
     /// The app did not answer in time.
     #[error("timed out")]
     TimedOut,
-    /// The session's record could not be kept, so nothing was done.
-    #[error("not recorded")]
-    NotRecorded,
     /// The app said no; what it said may quote the person's content and is never passed on.
     #[error("the app refused")]
     AppRefused,
@@ -52,14 +46,12 @@ impl From<&CallRefusal> for ToolRefusedError {
             CallRefusal::Unconfirmed(_) => ToolRefusedError::NotConfirmed,
             CallRefusal::Halted(_) => ToolRefusedError::Halted,
             CallRefusal::Paused(_) => ToolRefusedError::Paused,
-            CallRefusal::OverBudget(_) => ToolRefusedError::OverBudget,
             CallRefusal::NoSuchAction(_) => ToolRefusedError::NoSuchAction,
             CallRefusal::BadArgs { .. } | CallRefusal::App(AppRefusal::NeedsParam { .. }) => {
                 ToolRefusedError::BadArguments
             }
             CallRefusal::AppUnavailable(_) => ToolRefusedError::AppUnavailable,
             CallRefusal::Timeout => ToolRefusedError::TimedOut,
-            CallRefusal::NotRecorded => ToolRefusedError::NotRecorded,
             CallRefusal::App(_) => ToolRefusedError::AppRefused,
         }
     }

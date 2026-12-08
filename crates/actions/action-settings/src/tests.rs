@@ -2,14 +2,9 @@
 
 use super::*;
 use crate::keys::table;
+use settings_store::UnknownKey;
 use settings_store::rules::Rule;
-use settings_store::{InvalidKey, UnknownKey};
 use std::collections::BTreeSet;
-
-/// A spend cap of `n` millionths of a US dollar.
-fn micro_usd(n: i64) -> model_types::Money {
-    model_types::Money::usd(n, 6)
-}
 
 fn schema() -> toml::Table {
     SCHEMA.parse().expect("the schema is TOML")
@@ -113,7 +108,7 @@ fn the_schema_has_the_shape_the_settings_app_loads() {
 }
 
 #[test]
-fn the_intelligence_page_shows_the_assistant_rows_and_the_two_modes_and_the_rest_is_advanced() {
+fn the_page_shows_the_assistant_rows_and_the_two_modes() {
     let shown: Vec<String> = rows()
         .iter()
         .filter(|r| r["exposure"].as_str() == Some("basic"))
@@ -124,15 +119,11 @@ fn the_intelligence_page_shows_the_assistant_rows_and_the_two_modes_and_the_rest
         [
             "agent.start_mode",
             "agent.auto.inside",
-            "agent.auto.other",
             "agent.auto.send",
             "agent.auto.delete",
-            "agent.auto.screen",
             "agent.manual.inside",
-            "agent.manual.other",
             "agent.manual.send",
             "agent.manual.delete",
-            "agent.manual.screen",
             "agent.mcp.expose",
             "agent.acp.agents"
         ]
@@ -253,9 +244,8 @@ fn every_schema_key_is_read_by_the_daemon() {
 
 #[test]
 fn each_key_lands_in_the_typed_value_the_design_names() {
-    use permission_core::{AskOrRun, Mode, OtherRow, ScreenRow};
+    use permission_core::{AskOrRun, Mode};
     let read_one = |p: &str, v: toml::Value| read(&doc(p, v), AgentSettings::default()).value;
-    let int = toml::Value::Integer;
     let word = |w: &str| toml::Value::String(w.to_owned());
     assert_eq!(
         read_one("agent.start_mode", word("manual"))
@@ -273,23 +263,14 @@ fn each_key_lands_in_the_typed_value_the_design_names() {
         rows_of("auto", "inside", "asks").auto.inside,
         AskOrRun::Asks
     );
-    assert_eq!(rows_of("auto", "other", "asks").auto.other, OtherRow::Asks);
     assert_eq!(rows_of("auto", "send", "runs").auto.send, AskOrRun::Runs);
     assert_eq!(
         rows_of("auto", "delete", "runs").auto.delete,
         AskOrRun::Runs
     );
     assert_eq!(
-        rows_of("auto", "screen", "each").auto.screen,
-        ScreenRow::Each
-    );
-    assert_eq!(
         rows_of("manual", "inside", "runs").manual.inside,
         AskOrRun::Runs
-    );
-    assert_eq!(
-        rows_of("manual", "other", "check").manual.other,
-        OtherRow::Check
     );
     assert_eq!(
         rows_of("manual", "send", "runs").manual.send,
@@ -299,21 +280,9 @@ fn each_key_lands_in_the_typed_value_the_design_names() {
         rows_of("manual", "delete", "runs").manual.delete,
         AskOrRun::Runs
     );
-    assert_eq!(
-        rows_of("manual", "screen", "once").manual.screen,
-        ScreenRow::Once
-    );
     let on = toml::Value::Boolean(true);
     assert!(read_one("agent.mcp.expose", on.clone()).expose);
-    assert!(read_one("agent.acp.expose", on.clone()).acp);
     assert!(read_one("agent.acp.agents", on).agents);
-    assert_eq!(
-        read_one("agent.budget.spend_microusd", int(2_500_000))
-            .agent
-            .budget
-            .spend,
-        Some(micro_usd(2_500_000))
-    );
 }
 
 #[test]
@@ -336,17 +305,16 @@ fn a_bad_value_falls_back_for_that_key_alone() {
         };
         for value in bad {
             // A second, good key in the same file still applies.
-            let spend = "agent.budget.spend_microusd";
-            let (other, good) = if p == spend {
-                ("agent.start_mode", toml::Value::String("manual".into()))
+            let (other, good) = if p == "agent.start_mode" {
+                ("agent.mcp.expose", toml::Value::Boolean(true))
             } else {
-                (spend, toml::Value::Integer(100))
+                ("agent.start_mode", toml::Value::String("manual".into()))
             };
             let text = merged(&[(p, value.clone()), (other, good)]);
             let loaded = read(&text, AgentSettings::default());
             let mut want = AgentSettings::default();
-            if other == spend {
-                want.agent.budget.spend = Some(micro_usd(100));
+            if other == "agent.mcp.expose" {
+                want.expose = true;
             } else {
                 want.agent.start_mode = permission_core::Mode::Manual;
             }
@@ -360,16 +328,11 @@ fn a_bad_value_falls_back_for_that_key_alone() {
 #[test]
 fn a_fallback_is_the_base_value_not_the_default() {
     let mut base = AgentSettings::default();
-    base.agent.budget.spend = Some(micro_usd(11));
-    let loaded = read("[agent.budget]\nspend_microusd = -1\n", base);
+    base.agent.start_mode = permission_core::Mode::Manual;
+    let loaded = read("[agent]\nstart_mode = \"reckless\"\n", base);
     assert_eq!(loaded.value, base);
-    assert_eq!(
-        loaded.invalid,
-        vec![InvalidKey {
-            path: "agent.budget.spend_microusd".into(),
-            reason: "outside 0..=1000000000".into(),
-        }]
-    );
+    assert_eq!(loaded.invalid.len(), 1);
+    assert_eq!(loaded.invalid[0].path, "agent.start_mode");
 }
 
 #[test]
@@ -383,21 +346,21 @@ fn a_file_that_is_not_toml_keeps_every_base_value_and_says_so() {
 #[test]
 fn unknown_keys_are_reported_and_version_is_not_one() {
     let loaded = read(
-        "version = 1\n[agent.budget]\nbogus = 1\n[agent.mcp]\nexpose = true\n[other]\nx = 1\n",
+        "version = 1\n[agent.mcp]\nbogus = 1\nexpose = true\n[other]\nx = 1\n",
         AgentSettings::default(),
     );
     assert!(loaded.value.expose);
     assert_eq!(
         loaded.unknown,
         [
-            UnknownKey("agent.budget.bogus".to_owned()),
+            UnknownKey("agent.mcp.bogus".to_owned()),
             UnknownKey("other.x".to_owned())
         ]
     );
     assert_eq!(
         loaded.lines("actiond"),
         [
-            "actiond: settings: agent.budget.bogus: no such key, ignored",
+            "actiond: settings: agent.mcp.bogus: no such key, ignored",
             "actiond: settings: other.x: no such key, ignored"
         ]
     );

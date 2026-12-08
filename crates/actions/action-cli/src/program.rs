@@ -1,22 +1,14 @@
 //! The whole `bardo-do` program over what the process hands it: the command line, standard input
-//! and output, the environment, the clock and the buses.
+//! and output, and the bus.
 //!
-//! Nothing here reads a global; `main` (and the acceptance harness's copy of it) collects those and
-//! passes them in.
+//! Nothing here reads a global; `main` collects those and passes them in.
 
 use crate::SessionBus;
-use crate::{
-    Command, Exit, Invocation, JsonFlag, NoBus, Report, Stdin, Stdout, ask_companion, exit,
-    needs_bus, parse, run_in,
-};
+use crate::{Exit, Invocation, NoBus, Report, Stdin, Stdout, exit, needs_bus, run};
 use action_client::Intents;
-use provenance::{SpaceId, UnixSeconds};
 
 /// Reads standard input to its end. Called only when the command line names `-`.
 pub type ReadStdin = fn() -> Stdin;
-
-/// An environment variable, if it is set.
-pub type EnvLookup = fn(&str) -> Option<String>;
 
 /// What the process hands the program.
 #[derive(Debug, Clone)]
@@ -27,61 +19,15 @@ pub struct Process {
     pub stdout: Stdout,
     /// How to read standard input.
     pub stdin: ReadStdin,
-    /// How to read the environment.
-    pub env: EnvLookup,
-    /// The time now.
-    pub now: UnixSeconds,
-}
-
-fn unavailable(what: &impl std::fmt::Display) -> Report {
-    Report {
-        stdout: String::new(),
-        stderr: format!("bardo-do: {what}\n"),
-        exit: Exit::Unavailable,
-    }
-}
-
-/// `bardo-do ask`: actiond records the turn, companiond is asked.
-async fn ask(
-    buses: &SessionBus,
-    text: &str,
-    space: SpaceId,
-    json: JsonFlag,
-    process: &Process,
-) -> Report {
-    let intents = match buses.intents().await {
-        Ok(intents) => intents,
-        Err(why) => return unavailable(&why),
-    };
-    let companion = match buses.companion().await {
-        Ok(companion) => companion,
-        Err(why) => return unavailable(&why),
-    };
-    ask_companion(
-        &intents,
-        &companion,
-        text,
-        space,
-        process.now,
-        process.stdout,
-        json,
-    )
-    .await
 }
 
 /// Runs the program on what `process` hands it, and says what it prints and how it ends.
 pub async fn execute(process: Process, buses: SessionBus) -> Report {
-    if let Ok(parsed) = parse(&process.words)
-        && let Command::Ask { text, space } = &parsed.command
-    {
-        return ask(&buses, text, space.clone(), parsed.json, &process).await;
-    }
     let stdin = if process.words.iter().any(|w| w == "-") {
         (process.stdin)()
     } else {
         Stdin::Closed
     };
-    let roots = agent_skills::Roots::from_env(&process.env);
     let bus = needs_bus(&process.words);
     let invocation = Invocation {
         words: process.words,
@@ -89,10 +35,10 @@ pub async fn execute(process: Process, buses: SessionBus) -> Report {
         stdout: process.stdout,
     };
     if !bus {
-        return run_in(&Intents::over(NoBus), invocation, &roots).await;
+        return run(&Intents::over(NoBus), invocation).await;
     }
     match buses.intents().await {
-        Ok(intents) => run_in(&intents, invocation, &roots).await,
+        Ok(intents) => run(&intents, invocation).await,
         Err(why) => {
             let failure = exit::of_client(&why.into());
             Report {

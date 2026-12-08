@@ -8,7 +8,7 @@
 //! error there, never a silent skip.
 
 use crate::limit::{Limit, LimitCaller, LimitKey, LimitLevel, LimitMaker, LimitScope};
-use crate::mode::{AskOrRun, Mode, ModeRows, OtherRow, ScreenRow};
+use crate::mode::{AskOrRun, Mode, ModeRows};
 use crate::review::Strictness;
 use account_core::AppName;
 use action_vocab::ActionRef;
@@ -36,14 +36,10 @@ pub struct FloorFile {
 pub enum LockedRow {
     /// Changes it can undo, within what the person asked.
     Inside,
-    /// Other changes it can undo.
-    Other,
     /// Sending.
     Send,
     /// Deleting.
     Delete,
-    /// Using another app's window.
-    Screen,
 }
 
 /// One locked entry as written: `app` and `action` narrow it, `from` is the weakest effect it
@@ -114,7 +110,7 @@ impl Floor {
                     from: entry.from,
                     level: entry.level,
                 };
-                Ok(Limit::new(key, LimitMaker::Floor, None, UnixSeconds(0)))
+                Ok(Limit::new(key, LimitMaker::Floor, UnixSeconds(0)))
             })
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Self {
@@ -152,10 +148,8 @@ impl Floor {
         self.rows.iter().fold(rows, |mut rows, locked| {
             match locked {
                 LockedRow::Inside => rows.inside = AskOrRun::Asks,
-                LockedRow::Other => rows.other = OtherRow::Asks,
                 LockedRow::Send => rows.send = AskOrRun::Asks,
                 LockedRow::Delete => rows.delete = AskOrRun::Asks,
-                LockedRow::Screen => rows.screen = ScreenRow::Each,
             }
             rows
         })

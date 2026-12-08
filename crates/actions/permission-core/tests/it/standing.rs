@@ -202,13 +202,13 @@ fn an_opaque_or_unscoped_call_is_never_covered() {
 
 #[test]
 fn a_grant_covers_for_its_caller_only() {
-    let editor = GrantCaller::Editor(provenance::ClientName::parse("zed").expect("client"));
+    let editor = GrantCaller::Mcp(provenance::ClientName::parse("zed").expect("client"));
     let agent = GrantCaller::AcpAgent(ProgramName::parse("claude-code").expect("program"));
     let grant = StandingGrant::new(editor.clone(), files("/a/b"), provenance::UnixSeconds(1));
     let call = paths(&["/a/b/c"]);
     assert!(grant.covers(&editor, &call));
     assert!(!grant.covers(&agent, &call));
-    assert!(!grant.covers(&GrantCaller::Companion, &call));
+    assert!(!grant.covers(&GrantCaller::Cli, &call));
     assert_ne!(
         grant.id,
         StandingGrant::new(agent, files("/a/b"), provenance::UnixSeconds(1)).id
@@ -236,7 +236,7 @@ fn grants_round_trip_through_their_text_and_ids_are_checked() {
 
 #[test]
 fn holding_and_dropping_grants_is_by_id() {
-    let editor = GrantCaller::Editor(provenance::ClientName::parse("zed").expect("client"));
+    let editor = GrantCaller::Mcp(provenance::ClientName::parse("zed").expect("client"));
     let a = StandingGrant::new(editor.clone(), files("/a"), provenance::UnixSeconds(1));
     let b = StandingGrant::new(editor, files("/b"), provenance::UnixSeconds(2));
     let held = held_with(held_with(vec![], a.clone()), b.clone());

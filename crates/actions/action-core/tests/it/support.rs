@@ -12,8 +12,8 @@ use action_manifest::{
 use action_vocab::{CharCount, IntentsVocab, LabelText, ParamName, ParamType};
 use base_ids::Count;
 use provenance::{
-    ActionName, Actor, AgentRole, Effect, EntityId, EntityKey, EntityKind, Label, Labelled,
-    SessionId, Source, SpaceId, UnixSeconds,
+    ActionName, Effect, EntityId, EntityKey, EntityKind, Label, Labelled, Source, SpaceId,
+    UnixSeconds,
 };
 use std::collections::BTreeSet;
 
@@ -54,12 +54,6 @@ pub fn untrusted_mail(in_space: &str) -> Label {
 }
 pub fn lab<T>(value: T, label: Label) -> Labelled<T> {
     Labelled { value, label }
-}
-pub fn planner() -> Actor {
-    Actor::Companion {
-        session: SessionId::parse("s-1").expect("session"),
-        role: AgentRole::Planner,
-    }
 }
 
 pub fn decl(name: &str, effect: Effect, undo: bool) -> ActionDecl {

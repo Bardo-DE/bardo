@@ -101,7 +101,6 @@ async fn an_unnamed_connection_is_the_cli_only_in_a_terminal_scope() {
         let journal = nameless
             .call(IntentsRequest::ControlJournal(JournalFilter {
                 run: None,
-                session: None,
                 limit: base_ids::Count(5),
             }))
             .await

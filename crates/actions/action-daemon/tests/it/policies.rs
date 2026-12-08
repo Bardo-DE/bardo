@@ -1,5 +1,5 @@
 //! The policy files the daemon reads: the preset of the first data directory that has one, the
-//! person's and the assistant's, and the administrator's; and a rebuild put in force on a router.
+//! person's and the administrator's; and a rebuild put in force on a router.
 
 use action_core::AgentConfig;
 use action_daemon::{PolicyDirs, PresetOrigin, load_policies, read_sources, reload_policies};
@@ -81,7 +81,6 @@ fn every_layer_is_read_in_name_order_and_the_first_preset_wins() {
     put(&preset(&scratch.mine), "grid.cedar", PRESET);
     put(&dirs.person, "b.cedar", NO_READS);
     put(&dirs.person, "a.cedar", NO_READS);
-    put(&dirs.assistant(), "x.cedar", NO_READS);
     put(&dirs.admin, "floor.cedar", NO_READS);
     let sources = read_sources(&dirs);
     let files: Vec<String> = sources.iter().map(|s| s.origin.to_string()).collect();
@@ -100,7 +99,6 @@ fn every_layer_is_read_in_name_order_and_the_first_preset_wins() {
             Layer::Preset,
             Layer::Person,
             Layer::Person,
-            Layer::Assistant,
             Layer::Admin
         ]
     );

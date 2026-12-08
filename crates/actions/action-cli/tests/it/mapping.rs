@@ -5,7 +5,7 @@ use action_cli::params::{Reading, Stdin, StdinSlot, arguments, target};
 use action_cli::resolve::Apps;
 use action_manifest::ActionDecl;
 use action_manifest::parse as parse_manifest;
-use action_vocab::{CivilDate, Decimal, Handle, Scale, Seconds, TargetValue, Value};
+use action_vocab::{CivilDate, Decimal, Scale, Seconds, TargetValue, Value};
 use provenance::{EntityId, EntityKey, EntityKind, UnixSeconds};
 
 const DEMO: &str = r#"
@@ -263,7 +263,6 @@ fn each_declared_type_maps_from_its_words() {
         ),
         ("parent", "demo.item:a1", Value::Entity(item("a1"))),
         ("parent", "a1", Value::Entity(item("a1"))),
-        ("parent", "#7", Value::Handle(Handle(7))),
         (
             "friend",
             "other.thing:z",
@@ -278,7 +277,6 @@ fn each_declared_type_maps_from_its_words() {
             "https://example.org/a",
             Value::Url("https://example.org/a".into()),
         ),
-        ("title", "#3", Value::Handle(Handle(3))),
     ];
     for (name, raw, want) in rows {
         assert_eq!(one(name, raw), want, "--{name} {raw}");
@@ -343,8 +341,6 @@ fn words_that_do_not_fit_are_usage_errors_that_say_why() {
     }
     let twice = map(&[("title", "a"), ("title", "b")], Stdin::Closed).expect_err("twice");
     assert!(twice.contains("given twice"), "{twice}");
-    let list = map(&[("title", "t"), ("peers", "#3")], Stdin::Closed).expect_err("handle in list");
-    assert!(list.contains("held handle"), "{list}");
 }
 
 #[test]

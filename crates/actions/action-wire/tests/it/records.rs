@@ -1,13 +1,8 @@
 //! Wire shapes and words of the wire crate.
 
 use crate::support::*;
-use action_gate_wire::{ComputerUseAsk, EffectBasis};
 use action_vocab::{ActionRef, Args, CallRequest, CallerRole, Origin, TargetValue};
-use action_wire::{GrantAsk, IntentsReply, IntentsRequest, Member};
-use computer_use_action::{ComputerUseAction, RunMode, WindowTrust};
-use computer_use_geometry::WindowSpace;
-use permission_core::Level;
-use provenance::Effect;
+use action_wire::{IntentsReply, IntentsRequest, Member};
 use serde::{Serialize, de::DeserializeOwned};
 
 fn round<T: Serialize + DeserializeOwned + PartialEq + std::fmt::Debug>(value: &T) -> String {
@@ -18,41 +13,8 @@ fn round<T: Serialize + DeserializeOwned + PartialEq + std::fmt::Debug>(value: &
 }
 
 #[test]
-fn the_computer_use_ask_carries_an_untrusted_screen_label() {
-    let ask = ComputerUseAsk {
-        run: provenance::RunId::parse("r-1").expect("r"),
-        step: 4,
-        app: app("org.mozilla.Firefox"),
-        trust: WindowTrust::Flatpak,
-        mode: RunMode::InPlace,
-        space: space("work"),
-        action: ComputerUseAction::<WindowSpace>::Observe,
-        node: None,
-        effect: Effect::Read,
-        basis: EffectBasis::DefaultTable,
-        screen: untrusted_mail("work"),
-    };
-    round(&ask);
-}
-
-#[test]
 fn the_cli_role_word_is_pinned() {
     assert_eq!(round(&CallerRole::Cli), r#""cli""#);
-}
-
-#[test]
-fn an_old_grant_request_reads_as_always_allow() {
-    // A grant request written before limits has no level: it is an always-allow.
-    let now = GrantAsk {
-        app: app("org.bardo.Mail"),
-        space: space("work"),
-        level: Level::Never,
-        run: None,
-    };
-    let mut old = serde_json::to_value(&now).expect("json");
-    old.as_object_mut().expect("object").remove("level");
-    let ask: GrantAsk = serde_json::from_value(old).expect("an old request still reads");
-    assert_eq!(ask.level, Level::AlwaysAllow);
 }
 
 #[test]
@@ -67,7 +29,6 @@ fn a_dry_run_is_a_member_of_its_own() {
             args: Args::new(),
             origin: Origin::Cli,
         },
-        session: None,
     };
     assert_eq!(request.member(), Member::DryRun);
     round(&request);

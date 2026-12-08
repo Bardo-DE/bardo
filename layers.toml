@@ -172,8 +172,6 @@ kind = "unclassified"
 lints = "baseline"
 [crate.action-gate-wire]
 kind = "unclassified"
-[crate.action-host]
-kind = "unclassified"
 [crate.action-live]
 kind = "unclassified"
 [crate.action-log]
@@ -208,6 +206,8 @@ kind = "unclassified"
 kind = "unclassified"
 [crate.agent-acp-core]
 kind = "unclassified"
+[crate.agent-acp-dbus]
+kind = "unclassified"
 [crate.agent-acp-host]
 kind = "unclassified"
 [crate.agent-acp-server]
@@ -231,8 +231,6 @@ kind = "unclassified"
 [crate.agent-reader-daemon]
 kind = "unclassified"
 [crate.agent-registry]
-kind = "unclassified"
-[crate.agent-session]
 kind = "unclassified"
 [crate.agent-session-fake]
 kind = "test-support"
@@ -2012,11 +2010,6 @@ forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls
 why = "The durable-session backend over the task model: the same portable rules, no bus or runtime."
 
 [[reach]]
-crate = "agent-session"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml", "inotify", "landlock", "libspa"]
-why = "The durable session is portable and pure: no bus, runtime, HTTP, Cedar or toml; the log is a seam."
-
-[[reach]]
 crate = "action-checkpoint"
 forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml", "inotify", "landlock", "libspa"]
 why = "Restore points: the rules and the store seam, pure; the git store is another crate (a process)."
@@ -2032,6 +2025,11 @@ forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls
 why = "Our own ACP rules, pure: no runtime, bus, HTTP, Cedar or toml; the connections are bardo-agent-acp's and agent-acp-host's."
 
 [[reach]]
+crate = "agent-acp-dbus"
+forbid = ["reqwest", "hyper", "hyper-util", "rustls", "pipewire", "oo7", "ort", "fastembed", "rusqlite", "rmcp", "cedar-policy", "toml", "notify"]
+why = "The caller's side of Agent1: zbus (with its tokio feature) and nothing of the agent protocol, the process runner or the network."
+
+[[reach]]
 crate = "agent-acp-server"
 forbid = ["zbus", "zvariant", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "inotify", "landlock", "libspa"]
 why = "The ACP server edge: the lib is portable; no bus, HTTP, Cedar or MCP SDK. The protocol's types and the JSON-RPC connection come from agent-client-protocol."
@@ -2045,11 +2043,6 @@ why = "The ACP client edge, an external agent as a session backend: it reaches t
 crate = "agent-launch"
 forbid = ["reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "landlock", "libseccomp", "sandbox-fake"]
 why = "Starts the external agents: the bus is the `dbus` feature's, the runtime is its processes'; no HTTP, desktop stack, database, Cedar or MCP SDK, and nothing that links a sandbox library or the scripted sandbox (a dev-dependency only)."
-
-[[reach]]
-crate = "action-host"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml", "inotify", "landlock", "libspa"]
-why = "The host side of a confirm sheet: values, a oneshot channel and the session seam; no bus, runtime, network or toml."
 
 [[reach]]
 crate = "action-procroot"
@@ -2203,8 +2196,8 @@ why = "what this crate reaches through any path is limited to its tier"
 [[tiers]]
 name = "actions"
 tiers = [
-  ["action-vocab", "action-manifest", "permission-core", "companion-model", "action-core", "action-gate-wire", "action-wire", "agent-skills", "permission-policy", "action-review", "action-context", "action-gate", "action-router", "companion-wire", "companion-core", "agent-loop", "agent-session", "action-checkpoint", "action-tools", "speech-wire", "speech-loop", "speech-audio", "companion-memory-core", "agent-acp-core", "agent-registry", "action-eval-core"],
-  ["action-store", "agent-skills-disk", "agent-planner", "companion-tasks", "companion-helpers", "agent-native", "companion-memory", "agent-models", "agent-reader", "action-fake", "agent-session-fake", "agent-launch-fake", "action-checkpoint-git", "agent-acp-server", "agent-acp-host", "action-host", "agent-launch", "agent-install", "action-settings", "action-settings-fs", "action-dbus", "action-client", "action-provider", "companion-client", "speech-dbus", "speech-pipewire", "action-log", "action-procroot", "action-trace"],
+  ["action-vocab", "action-manifest", "permission-core", "companion-model", "action-core", "action-gate-wire", "action-wire", "agent-skills", "permission-policy", "action-review", "action-context", "action-gate", "action-router", "companion-wire", "companion-core", "agent-loop", "action-checkpoint", "action-tools", "speech-wire", "speech-loop", "speech-audio", "companion-memory-core", "agent-acp-core", "agent-registry", "action-eval-core"],
+  ["action-store", "agent-skills-disk", "agent-planner", "companion-tasks", "companion-helpers", "agent-native", "companion-memory", "agent-models", "agent-reader", "action-fake", "agent-session-fake", "agent-launch-fake", "action-checkpoint-git", "agent-acp-server", "agent-acp-host", "agent-launch", "agent-install", "action-settings", "action-settings-fs", "action-dbus", "agent-acp-dbus", "action-client", "action-provider", "companion-client", "speech-dbus", "speech-pipewire", "action-log", "action-procroot", "action-trace"],
   ["agent-acp-bin", "action-eval", "action-accept", "action-live", "action-mcp", "action-cli", "action-daemon", "companion-daemon", "agent-reader-daemon", "speech-daemon"],
 ]
 why = "pure crates first, then client and IO crates, then programs: a crate depends only on its own tier or a lower one"
@@ -2307,12 +2300,6 @@ forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*"
 why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
 
 [[direct]]
-crate = "agent-session"
-features = "all"
-forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
-why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program or UI crate directly (a new *-dbus crate must be added to this list)"
-
-[[direct]]
 crate = "action-checkpoint"
 features = "all"
 forbid = ["tokio", "zbus", "rustix", "nix", "hyper", "reqwest", "bardo*", "ui-*", "account-client-dbus", "account-dbus", "caller-identity-dbus", "compositor-dbus", "computer-use-dbus", "inference-dbus", "memory-dbus", "outputs-dbus", "portal-dbus", "settings-dbus", "shell-dbus", "updater-dbus"]
@@ -2370,7 +2357,7 @@ why = "pure tier: names no runtime, bus, system-call layer, HTTP client, program
 [[source]]
 path = "crates/actions/*/src"
 pattern = '\bstd::fs\b|\bstd::\{[^}]*\bfs\b|\bstd::env\b|\bstd::\{[^}]*\benv\b|\bstd::process\b|\bstd::\{[^}]*\bprocess\b|\bstd::net\b|\bstd::\{[^}]*\bnet\b|\bSystemTime::now\b|\bInstant::now\b|\bthread::sleep\b|\btokio::'
-except = ["crates/actions/action-store", "crates/actions/agent-skills-disk", "crates/actions/agent-planner", "crates/actions/companion-tasks", "crates/actions/companion-helpers", "crates/actions/agent-native", "crates/actions/companion-memory", "crates/actions/agent-models", "crates/actions/agent-reader", "crates/actions/action-fake", "crates/actions/agent-session-fake", "crates/actions/agent-launch-fake", "crates/actions/action-checkpoint-git", "crates/actions/agent-acp-server", "crates/actions/agent-acp-host", "crates/actions/action-host", "crates/actions/agent-launch", "crates/actions/agent-install", "crates/actions/action-settings", "crates/actions/action-settings-fs", "crates/actions/action-dbus", "crates/actions/action-client", "crates/actions/action-provider", "crates/actions/companion-client", "crates/actions/action-log", "crates/actions/action-procroot", "crates/actions/action-trace", "crates/actions/agent-acp-bin", "crates/actions/action-eval", "crates/actions/action-accept", "crates/actions/action-live", "crates/actions/action-mcp", "crates/actions/action-cli", "crates/actions/action-daemon", "crates/actions/companion-daemon", "crates/actions/agent-reader-daemon", "crates/actions/fuzz"]
+except = ["crates/actions/action-store", "crates/actions/agent-skills-disk", "crates/actions/agent-planner", "crates/actions/companion-tasks", "crates/actions/companion-helpers", "crates/actions/agent-native", "crates/actions/companion-memory", "crates/actions/agent-models", "crates/actions/agent-reader", "crates/actions/action-fake", "crates/actions/agent-session-fake", "crates/actions/agent-launch-fake", "crates/actions/action-checkpoint-git", "crates/actions/agent-acp-server", "crates/actions/agent-acp-host", "crates/actions/agent-launch", "crates/actions/agent-install", "crates/actions/action-settings", "crates/actions/action-settings-fs", "crates/actions/action-dbus", "crates/actions/action-client", "crates/actions/action-provider", "crates/actions/companion-client", "crates/actions/action-log", "crates/actions/action-procroot", "crates/actions/action-trace", "crates/actions/agent-acp-bin", "crates/actions/action-eval", "crates/actions/action-accept", "crates/actions/action-live", "crates/actions/action-mcp", "crates/actions/action-cli", "crates/actions/action-daemon", "crates/actions/companion-daemon", "crates/actions/agent-reader-daemon", "crates/actions/fuzz"]
 why = "pure tier: no file, environment, process, network, clock, sleep or tokio in src/"
 
 [[source]]
@@ -2388,7 +2375,7 @@ path = "crates/actions/*/src"
 # `Label` is left out: the script exempted files naming provenance's `Label` (the provenance
 # crate's own word for a value's origin), and that is the only `Label` these crates use.
 pattern = '\b(Help|Sheet|SettingRow|ui_settings)\b'
-except = ["crates/actions/action-vocab", "crates/actions/action-manifest", "crates/actions/permission-core", "crates/actions/companion-model", "crates/actions/action-core", "crates/actions/action-gate-wire", "crates/actions/action-wire", "crates/actions/agent-skills", "crates/actions/permission-policy", "crates/actions/action-review", "crates/actions/action-context", "crates/actions/action-gate", "crates/actions/action-router", "crates/actions/companion-wire", "crates/actions/companion-core", "crates/actions/agent-loop", "crates/actions/agent-session", "crates/actions/action-checkpoint", "crates/actions/action-tools", "crates/actions/companion-memory-core", "crates/actions/agent-acp-core", "crates/actions/agent-registry", "crates/actions/action-eval-core", "crates/actions/agent-acp-bin", "crates/actions/action-eval", "crates/actions/action-accept", "crates/actions/action-live", "crates/actions/action-mcp", "crates/actions/action-cli", "crates/actions/action-daemon", "crates/actions/companion-daemon", "crates/actions/agent-reader-daemon", "crates/actions/fuzz"]
+except = ["crates/actions/action-vocab", "crates/actions/action-manifest", "crates/actions/permission-core", "crates/actions/companion-model", "crates/actions/action-core", "crates/actions/action-gate-wire", "crates/actions/action-wire", "crates/actions/agent-skills", "crates/actions/permission-policy", "crates/actions/action-review", "crates/actions/action-context", "crates/actions/action-gate", "crates/actions/action-router", "crates/actions/companion-wire", "crates/actions/companion-core", "crates/actions/agent-loop", "crates/actions/action-checkpoint", "crates/actions/action-tools", "crates/actions/companion-memory-core", "crates/actions/agent-acp-core", "crates/actions/agent-registry", "crates/actions/action-eval-core", "crates/actions/agent-acp-bin", "crates/actions/action-eval", "crates/actions/action-accept", "crates/actions/action-live", "crates/actions/action-mcp", "crates/actions/action-cli", "crates/actions/action-daemon", "crates/actions/companion-daemon", "crates/actions/agent-reader-daemon", "crates/actions/fuzz"]
 why = "client tier: no app or UI words (Label, Help, Sheet, SettingRow, ui_settings) in src/"
 
 [[source]]
@@ -2771,7 +2758,7 @@ why = "the allowed edges between the viewer's own crates (ARCHITECTURE.md sectio
 [[edges]]
 crate = "anyview-platform"
 features = "all"
-exactly = ["account-core", "action-core", "action-dbus", "action-manifest", "action-provider", "action-vocab", "action-wire", "anyview-core", "base-fs", "base-ids", "base-words", "base-xdg", "provenance", "service-locator"]
+exactly = ["account-core", "action-core", "action-dbus", "action-manifest", "action-provider", "action-vocab", "anyview-core", "base-fs", "base-ids", "base-words", "base-xdg", "provenance", "service-locator"]
 why = "the allowed edges between the viewer's own crates (ARCHITECTURE.md section 1)"
 
 [[edges]]
@@ -5047,7 +5034,7 @@ why = "the crate's direct dependencies on workspace crates are exactly the ones 
 crate = "settings-app-intents"
 features = "all"
 exactly = ["account-core", "action-core", "action-dbus", "action-manifest", "action-provider",
-  "action-vocab", "action-wire", "base-ids", "base-time", "caller-roles", "provenance",
+  "action-vocab", "base-ids", "base-time", "caller-roles", "provenance",
   "settings-app-callers", "settings-app-client", "settings-app-files", "settings-app-link",
   "settings-app-model", "settings-types"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
@@ -6804,7 +6791,6 @@ findings = [
   "layers.toml action-client reaches toml:",
   "layers.toml action-core reaches toml:",
   "layers.toml action-gate-wire reaches toml:",
-  "layers.toml action-host reaches toml:",
   "layers.toml action-procroot reaches toml:",
   "layers.toml action-provider reaches toml:",
   "layers.toml action-review reaches toml:",
@@ -6812,7 +6798,6 @@ findings = [
   "layers.toml action-wire reaches toml:",
   "layers.toml agent-acp-core reaches toml:",
   "layers.toml agent-loop reaches toml:",
-  "layers.toml agent-session reaches toml:",
   "layers.toml companion-core reaches toml:",
   "layers.toml companion-memory-core reaches toml:",
   "layers.toml companion-model reaches toml:",
@@ -6850,17 +6835,13 @@ findings = [
   "layers.toml action-live reaches hyper:",
   "layers.toml action-live reaches reqwest:",
   "layers.toml action-live reaches rustls:",
-  "layers.toml agent-acp-bin reaches hyper-util:",
-  "layers.toml agent-acp-bin reaches hyper:",
-  "layers.toml agent-acp-bin reaches reqwest:",
-  "layers.toml agent-acp-bin reaches rustls:",
   "layers.toml agent-install reaches hyper-util:",
   "layers.toml agent-install reaches hyper:",
   "layers.toml agent-install reaches reqwest:",
   "layers.toml agent-install reaches rustls:",
   "layers.toml agent-install reaches tokio:",
 ]
-why = "agent-install now downloads through http-reqwest instead of running curl as a process, and agent-acp-bin, action-accept and action-live take agent-install"
+why = "agent-install now downloads through http-reqwest instead of running curl as a process, and action-accept and action-live take agent-install"
 
 [[known]]
 findings = [

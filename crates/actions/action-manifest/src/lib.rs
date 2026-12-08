@@ -15,9 +15,9 @@ mod validate;
 
 pub use args::{ArgError, ArgsError, TARGET_KEY, TargetError, args_from_json, target_from_json};
 pub use manifest::{
-    ActionDecl, AgentReach, ArgSink, Cardinality, DryRun, EntityDecl, Filled, KeyHint, Lasting,
-    Latency, Manifest, ParamDecl, ParamNeed, PropDecl, RELATION_ARG, RelationDecl, ResultShape,
-    TargetKind, TitleTrust, Visibility, related_name,
+    ActionDecl, AgentReach, ArgSink, Cardinality, DryRun, EntityDecl, KeyHint, Latency, Manifest,
+    ParamDecl, ParamNeed, PropDecl, RELATION_ARG, RelationDecl, ResultShape, TargetKind,
+    TitleTrust, Visibility, related_name,
 };
 #[cfg(feature = "manifest-file")]
 pub use manifest_file::{ManifestFileError, parse};

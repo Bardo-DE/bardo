@@ -67,7 +67,6 @@ async fn terminal_with_a_grant() -> Arc<action_router::Router<action_fake::FakeS
             IntentsRequest::Perform {
                 activation: None,
                 call: archive(),
-                session: None,
                 parent_window: None,
             },
         )
@@ -111,7 +110,6 @@ async fn the_persons_session_ending_takes_the_terminals_grants_with_it() {
             IntentsRequest::Perform {
                 activation: None,
                 call: archive(),
-                session: None,
                 parent_window: None,
             },
         )

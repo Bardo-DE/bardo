@@ -1,8 +1,8 @@
 //! The router's undo journal rows. The app's own stack stays the truth for Cmd+Z; the journal
-//! labels who did what and lets the person undo a run or a task.
+//! labels who did what and lets the person undo it.
 
 use action_vocab::{ActionRef, LabelText, UndoId, UndoToken};
-use provenance::{Actor, RunId, SessionId, TaskId, UnixSeconds};
+use provenance::{Actor, SessionId, UnixSeconds};
 use serde::{Deserialize, Serialize};
 
 /// One undoable thing somebody did.
@@ -20,8 +20,6 @@ pub struct UndoEntry {
     pub said: LabelText,
     /// The app's token.
     pub token: UndoToken,
-    /// The computer-use run, if one.
-    pub run: Option<RunId>,
     /// The session.
     pub session: Option<SessionId>,
     /// Where it stands.
@@ -65,8 +63,4 @@ pub enum UndoFault {
 pub enum UndoScope {
     /// One entry.
     Entry(UndoId),
-    /// A run's available entries, newest first, stopping at the first failure.
-    Run(RunId),
-    /// A task's.
-    Task(TaskId),
 }

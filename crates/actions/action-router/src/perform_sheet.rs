@@ -8,14 +8,13 @@ use action_core::{
     AppRefusal, AuditRecord, ConfirmAnswer, ConfirmAnswerKind, ConfirmEnd, ConfirmId,
     ConfirmRequest, Confirmer, EventSink, Invocation,
 };
-use action_gate::brief_sheet::brief_answer;
 use action_gate::call::CallEvent;
 use action_gate::confirm::confirm_request;
 use action_gate::driven::{Next, Run};
 use action_gate::gate::Pending;
 use action_gate::prepared::Prepared;
 use base_time::Clock as _;
-use permission_core::{AskReason, PolicyId};
+use permission_core::AskReason;
 
 impl<S: Seams> Router<S> {
     pub(crate) async fn dry_run(&self, p: &Prepared, run: &mut Run) -> Next {
@@ -42,14 +41,7 @@ impl<S: Seams> Router<S> {
             call: p.id,
             action: p.decl.name.clone(),
             target: p.request.target.clone(),
-            // What the caller sent, then what the router filled (`check_call` kept the two apart).
-            args: p
-                .request
-                .args
-                .iter()
-                .chain(&p.filled)
-                .map(|(name, arg)| (name.clone(), arg.clone()))
-                .collect(),
+            args: p.request.args.clone(),
             actor: p.who.actor.clone(),
             origin: p.request.origin,
             space: p.space.clone(),
@@ -59,15 +51,14 @@ impl<S: Seams> Router<S> {
     /// The sheet for a call that goes to the person: its reasons, the preview the app gave (or
     /// the plain argument lines), and a freshly minted id.
     pub(crate) fn sheet_for(&self, p: &Prepared, run: &Run) -> Option<ConfirmRequest> {
-        let mut st = self.locked();
-        let n = st.mint();
+        let n = self.locked().mint();
         let id = ConfirmId::parse(&format!("c-{n}")).ok()?;
-        let record = p.who.session.as_ref().and_then(|s| st.sessions.get(s));
+        let taint = self.taint.note_of(p.who.session.as_ref());
         let reasons = asked_why(p);
         Some(confirm_request(
             id,
             p,
-            record,
+            taint,
             &reasons,
             run.preview.as_ref(),
             self.agent_config().confirm_expiry,
@@ -105,7 +96,6 @@ impl<S: Seams> Router<S> {
             self.seams.confirmer().cancel(&id).await;
             return Next::Event(CallEvent::Halted);
         }
-        let answer = Self::brief_settled(p, run, answer);
         let yes = match &answer {
             ConfirmAnswer::Allowed { scope, receipt, .. } => {
                 Some((ConfirmAnswerKind::Allowed(scope.clone()), receipt))
@@ -137,36 +127,17 @@ impl<S: Seams> Router<S> {
         if self.halt_scope(&p.space).is_some() {
             return Next::Event(CallEvent::Halted);
         }
-        let answer = Self::brief_settled(p, run, answer);
         if let ConfirmAnswer::Allowed { receipt, .. } = &answer {
             run.receipt = Some(receipt.clone());
         }
         Next::Event(CallEvent::Answered(answer))
     }
-
-    /// A brief sheet's answer as it counts (see `brief_answer`), with the words the person
-    /// confirmed noted on the run.
-    pub(crate) fn brief_settled(
-        p: &Prepared,
-        run: &mut Run,
-        answer: ConfirmAnswer,
-    ) -> ConfirmAnswer {
-        let answer = brief_answer(p, answer);
-        if let ConfirmAnswer::Allowed {
-            written: Some(words),
-            ..
-        } = &answer
-        {
-            run.written = Some(words.clone());
-        }
-        answer
-    }
 }
 
-/// Why the person is asked: the gate's reasons, or the reviewers' tightening.
+/// Why the person is asked: the gate's reasons.
 pub(crate) fn asked_why(p: &Prepared) -> Vec<AskReason> {
     match &p.pending {
         Pending::Confirm(r) => r.clone(),
-        _ => vec![AskReason::Rule(PolicyId("review".into()))],
+        Pending::Run | Pending::Refuse(_) => Vec::new(),
     }
 }

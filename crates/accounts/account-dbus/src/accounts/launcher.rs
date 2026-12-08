@@ -1,5 +1,5 @@
 //! `org.bardo.Accounts1.Launcher` at `/org/bardo/Accounts1` on accountd's name: what the agent
-//! launcher (bardo-agent-acp) asks of the daemon that holds the AI keys. Callable only by a connection
+//! launcher (bardo-agent) asks of the daemon that holds the AI keys. Callable only by a connection
 //! whose caller role is `AgentLauncher` (a unit's row in the caller table); accountd refuses
 //! every other sender `AccessDenied`.
 //!

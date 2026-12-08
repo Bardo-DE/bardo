@@ -23,13 +23,11 @@ pub enum Exit {
     Unavailable,
     /// 7: halted or paused (the kill switch, the breaker).
     Halted,
-    /// 8: the companion waits for the person (a confirmation is answered in the shell).
-    NeedsYou,
 }
 
 impl Exit {
     /// Every code, in order.
-    pub const ALL: [Exit; 8] = [
+    pub const ALL: [Exit; 7] = [
         Exit::Done,
         Exit::Usage,
         Exit::Refused,
@@ -37,7 +35,6 @@ impl Exit {
         Exit::AppFailed,
         Exit::Unavailable,
         Exit::Halted,
-        Exit::NeedsYou,
     ];
 
     /// The process exit status.
@@ -51,7 +48,6 @@ impl Exit {
             Exit::AppFailed => 5,
             Exit::Unavailable => 6,
             Exit::Halted => 7,
-            Exit::NeedsYou => 8,
         }
     }
 
@@ -66,7 +62,6 @@ impl Exit {
             Exit::AppFailed => "app_failed",
             Exit::Unavailable => "unavailable",
             Exit::Halted => "halted",
-            Exit::NeedsYou => "needs_you",
         }
     }
 }
@@ -176,7 +171,6 @@ pub fn of_refusal(refusal: &CallRefusal) -> ExitError {
             (Exit::AppFailed, "the app failed the call".to_owned())
         }
         CallRefusal::Denied(_) => (Exit::Refused, "refused by policy".to_owned()),
-        CallRefusal::OverBudget(_) => (Exit::Refused, "refused: over budget".to_owned()),
         CallRefusal::Unconfirmed(ConfirmEnd::Expired) => (
             Exit::Declined,
             "nobody answered the confirmation in time".to_owned(),
@@ -194,10 +188,6 @@ pub fn of_refusal(refusal: &CallRefusal) -> ExitError {
         ),
         CallRefusal::AppUnavailable(app) => (Exit::Unavailable, format!("{app} is not available")),
         CallRefusal::Timeout => (Exit::AppFailed, "the app did not answer in time".to_owned()),
-        CallRefusal::NotRecorded => (
-            Exit::Unavailable,
-            "the session's record could not be kept, so nothing was done".to_owned(),
-        ),
     };
     with_detail(ExitError::new(exit, what), refusal)
 }
@@ -229,14 +219,8 @@ pub fn of_client(error: &ClientError) -> ExitError {
         ClientError::Refused(WireRefusal::NotAllowed) => {
             ExitError::new(Exit::Refused, "refused: a terminal may not do that")
         }
-        ClientError::Refused(WireRefusal::NoSuchSession) => {
-            ExitError::new(Exit::Unavailable, "the terminal's session is gone")
-        }
         ClientError::Refused(WireRefusal::Malformed) => {
             ExitError::new(Exit::Usage, "bardo-actiond could not read the request")
-        }
-        ClientError::Refused(WireRefusal::Send(_) | WireRefusal::Read(_)) => {
-            ExitError::new(Exit::AppFailed, "the request was refused")
         }
         // A failure this build does not know yet: report the link as not answering properly.
         _ => ExitError::new(

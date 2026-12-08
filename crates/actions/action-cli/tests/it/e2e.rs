@@ -13,8 +13,6 @@
 
 #[path = "../../../action-daemon/tests/it/support/apps.rs"]
 mod apps;
-#[path = "../../../action-daemon/tests/it/support/memoryd.rs"]
-mod memoryd;
 
 use action_client::{DbusTransport, Intents};
 use action_core::{ConfirmAnswer, ConfirmEnd, ConfirmOffer, GrantScope};
@@ -23,7 +21,6 @@ use action_dbus::callers::Identity;
 use action_vocab::ActionRef;
 use apps::{Answer, FakeShell, SharedMail, answering_actiond, introduce, serve_mail};
 use base_testkit::PrivateBus;
-use memoryd::FakeMemoryd;
 use permission_core::AskReason;
 use provenance::{Actor, ConfirmId, ConfirmReceipt, InputProof, SpaceScope, UnixSeconds};
 use std::process::Output;
@@ -60,8 +57,6 @@ struct Desk {
     actiond: Option<Running>,
     shell: FakeShell,
     mail: SharedMail,
-    /// memoryd, as the audit trail reaches it.
-    memoryd: std::sync::Arc<FakeMemoryd>,
     /// The control centre, as the shell plays it: a caller that owns the shell's names.
     control: Intents<DbusTransport>,
     _connections: Vec<action_dbus::BusConnection>,
@@ -93,9 +88,6 @@ impl Desk {
             answering_actiond(&mail_connection, &daemon_connection, dir.path()),
         )
         .await;
-        let memory_connection = bus.connect().await;
-        let memoryd = FakeMemoryd::recording();
-        memoryd.serve(&memory_connection).await;
         let shell_connection = bus.connect().await;
         let shell = FakeShell::start(
             &shell_connection,
@@ -120,7 +112,6 @@ impl Desk {
         std::fs::write(&system.callers, action_daemon::callers::SHIPPED).expect("system callers");
         let mut setup =
             Setup::from_env(&system, &env).expect("the shipped configuration and the manifests");
-        setup.audit_every = std::time::Duration::from_millis(100);
         setup.signals.every = std::time::Duration::from_millis(30);
         setup.proc_root = ProcRoot::Honoured(dir.path().join("proc"));
         // Every connection here is this process: the test says that the one that serves the shell's
@@ -148,14 +139,8 @@ impl Desk {
             actiond: Some(actiond),
             shell,
             mail,
-            memoryd,
             control,
-            _connections: vec![
-                mail_connection,
-                memory_connection,
-                shell_connection,
-                daemon_connection,
-            ],
+            _connections: vec![mail_connection, shell_connection, daemon_connection],
         }
     }
 
@@ -239,14 +224,6 @@ async fn the_real_bardo_do_reaches_the_real_actiond_on_a_private_bus() {
     let apps = desk.bardo(&["apps"]).await;
     assert_eq!(code(&apps), 0, "{}", say(&apps));
     assert!(text(&apps.stdout).contains("mail"), "{}", say(&apps));
-    // The two providers actiond hosts itself are listed without any file installed.
-    for hosted in ["memory", "companion"] {
-        assert!(
-            text(&apps.stdout).contains(hosted),
-            "{hosted}: {}",
-            say(&apps)
-        );
-    }
     let listed = desk.bardo(&["mail", "--list"]).await;
     assert_eq!(code(&listed), 0, "{}", say(&listed));
     assert!(text(&listed.stdout).contains("thread.archive"));
@@ -320,7 +297,7 @@ async fn the_real_bardo_do_reaches_the_real_actiond_on_a_private_bus() {
 
     // A hidden action is refused without asking anyone: exit 3.
     let before = desk.shell.shown().len();
-    let hidden = desk.bardo(&["memory", "forget", "memory.fact:f1"]).await;
+    let hidden = desk.bardo(&["mail", "thread.open", "t1"]).await;
     assert_eq!(code(&hidden), 3, "{}", say(&hidden));
     assert_eq!(
         desk.shell.shown().len(),
@@ -338,10 +315,8 @@ async fn the_real_bardo_do_reaches_the_real_actiond_on_a_private_bus() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn three_refusals_in_a_row_pause_the_terminal_until_the_control_centre_resumes_it() {
     let desk = Desk::start().await;
-    for key in ["f1", "f2", "f3"] {
-        let hidden = desk
-            .bardo(&["memory", "forget", &format!("memory.fact:{key}")])
-            .await;
+    for key in ["t1", "t2", "t3"] {
+        let hidden = desk.bardo(&["mail", "thread.open", key]).await;
         assert_eq!(code(&hidden), 3, "{}", say(&hidden));
     }
     let paused = desk.bardo(&["mail", "thread.read", "t2"]).await;
@@ -383,41 +358,6 @@ async fn with_actiond_stopped_every_call_exits_6_and_sends_nothing() {
     assert!(!desk.mail.0.is_archived("t2"));
 }
 
-/// What the terminal did reaches memoryd as the audit trail: one `actions.call` record, in the
-/// Space the call ran in, acted by the terminal, naming the thing it read.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn what_the_terminal_did_is_in_memory_as_audit_records() {
-    let desk = Desk::start().await;
-    let read = desk.bardo(&["mail", "thread.read", "t2"]).await;
-    assert_eq!(code(&read), 0, "{}", say(&read));
-    let record = base_testkit::eventually_some("the call reached memoryd", || {
-        desk.memoryd
-            .stored()
-            .into_iter()
-            .find(|r| r.body.kind().as_str() == "actions.call")
-    })
-    .await;
-    assert_eq!(record.actor, Actor::Cli);
-    assert_eq!(record.effect, provenance::Effect::Read);
-    assert_eq!(
-        record.space,
-        provenance::SpaceId::desktop(),
-        "a terminal's session is in the desktop Space"
-    );
-    let memory_core::EventBody::Area(payload) = &record.body else {
-        panic!("{:?}", record.body)
-    };
-    assert!(payload.json.as_str().contains("mail.thread.read"));
-    assert!(
-        payload
-            .things
-            .iter()
-            .any(|(t, _)| t.thing.key.as_str() == "t2"),
-        "it names what it touched: {:?}",
-        payload.things
-    );
-}
-
 async fn first<T>(stream: &mut (impl futures_util::Stream<Item = T> + Unpin)) -> T {
     use futures_util::StreamExt;
     tokio::time::timeout(std::time::Duration::from_secs(5), stream.next())
@@ -435,10 +375,8 @@ async fn the_breaker_pausing_the_terminal_is_a_signal() {
         .await
         .expect("proxy");
     let mut tripped = control.receive_breaker_tripped().await.expect("subscribed");
-    for key in ["f1", "f2", "f3"] {
-        let hidden = desk
-            .bardo(&["memory", "forget", &format!("memory.fact:{key}")])
-            .await;
+    for key in ["t1", "t2", "t3"] {
+        let hidden = desk.bardo(&["mail", "thread.open", key]).await;
         assert_eq!(code(&hidden), 3, "{}", say(&hidden));
     }
     let signal = first(&mut tripped).await;

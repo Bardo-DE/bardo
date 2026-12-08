@@ -12,25 +12,12 @@ use crate::support::world::*;
 use action_client::{Transport, TransportError};
 use action_core::*;
 use action_dbus::{Bus, introspection};
-use action_gate_wire::{ComputerUseAsk, EffectBasis};
 use action_vocab::{
-    ActionRef, Args, CallRequest, Caller, CallerRole, Generation, Handle, LabelText, NoteSlug,
-    Origin, ParamName, TargetValue, TurnId, UndoId, Workspace,
+    ActionRef, Args, CallRequest, CallerRole, Generation, Origin, ParamName, TargetValue, UndoId,
 };
-use action_wire::{
-    CallerId, GrantAsk, IntentsReply, IntentsRequest, JournalFilter, Member, NoteAsk, ReadAsk,
-    RecallAsk, SessionNote, SessionOpen, WidenAsk, WireRefusal,
-};
+use action_wire::{CallerId, IntentsReply, IntentsRequest, JournalFilter, Member, WireRefusal};
 use base_ids::Count;
-use computer_use_action::{RunMode, WindowTrust};
-use memory_core::{
-    BodyMode, Episode, EpisodeId, EpisodeKind, EpisodeOutcome, RecentQuery, Skeleton, TrustFilter,
-};
-use permission_core::{ActionMatch, Level, TaskPolicy, TaskPolicyState};
-use provenance::{
-    ActionName, Address, AgentRef, Effect, EntityId, EntityKey, EntityKind, Label, MessageKind,
-    SessionId, SpaceId, SpaceScope, UnixSeconds,
-};
+use provenance::{ActionName, EntityId, EntityKey, EntityKind, SpaceId, SpaceScope, UnixSeconds};
 use std::collections::BTreeSet;
 
 fn space(name: &str) -> SpaceId {
@@ -62,44 +49,6 @@ fn call(name: &str, key: &str) -> CallRequest {
         target: TargetValue::Entities(vec![thread(key)]),
         args: Args::new(),
         origin: Origin::Launcher,
-    }
-}
-
-fn computer_use_ask() -> ComputerUseAsk {
-    ComputerUseAsk {
-        run: provenance::RunId::parse("r-1").expect("run"),
-        step: 1,
-        app: mail(),
-        trust: WindowTrust::Bardo,
-        mode: RunMode::InPlace,
-        space: space("work"),
-        action:
-            computer_use_action::ComputerUseAction::<computer_use_geometry::WindowSpace>::Observe,
-        node: None,
-        effect: Effect::Read,
-        basis: EffectBasis::DefaultTable,
-        screen: Label::trusted_user(),
-    }
-}
-
-fn episode() -> Episode {
-    Episode {
-        id: EpisodeId::parse("t-1").expect("episode"),
-        agent: AgentRef::Companion,
-        kind: EpisodeKind::Task,
-        parent: None,
-        space: space("work"),
-        started: UnixSeconds(0),
-        ended: UnixSeconds(1),
-        outcome: EpisodeOutcome::Done,
-        skeleton: Skeleton {
-            label: Label::trusted_user(),
-            asked: vec![],
-            steps: vec![],
-            touched: vec![],
-            results: vec![],
-        },
-        narrative: None,
     }
 }
 
@@ -139,17 +88,12 @@ impl Pair {
 async fn every_member_over_the_bus_answers_what_the_router_answers() {
     let world = Box::pin(World::serving(mail_router(), everything_config())).await;
     let (everything, _keep) = world.client(&[EVERYTHING]).await;
-    // The connection is introduced as the sheet host, the highest standing one app holds: the roles
-    // that need `computer_use` or `compositor` in the table are not backed, and it has no more than that.
+    // The connection is introduced as the sheet host, the highest standing one app holds: the role
+    // that needs `compositor` in the table is not backed, and it has no more than that.
     let all_roles: Vec<CallerRole> = CallerRole::ALL
         .iter()
         .copied()
-        .filter(|r| {
-            !matches!(
-                r,
-                CallerRole::App | CallerRole::ComputerUse | CallerRole::Compositor
-            )
-        })
+        .filter(|r| !matches!(r, CallerRole::App | CallerRole::Compositor))
         .collect();
     let mut pair = Pair {
         transport: everything,
@@ -164,11 +108,7 @@ async fn every_member_over_the_bus_answers_what_the_router_answers() {
     let IntentsReply::Manifests(manifests) = pair.both(IntentsRequest::Manifests).await else {
         panic!("manifests");
     };
-    assert!(
-        manifests.len() >= 4,
-        "the fixtures and the built-ins: {}",
-        manifests.len()
-    );
+    assert!(!manifests.is_empty(), "the fixtures: {}", manifests.len());
 
     // The index is the owning app's, so another connection pushes it.
     let batch = IndexBatch {
@@ -212,204 +152,13 @@ async fn every_member_over_the_bus_answers_what_the_router_answers() {
     pair.both(IntentsRequest::Search(ask)).await;
     pair.both(IntentsRequest::SearchCancel(Generation(1))).await;
 
-    // A session, a turn, the task policy, a refused widening, context, handles, reading.
-    let open = SessionOpen {
-        space: space("work"),
-        agent: AgentRef::Companion,
-        parent: None,
-        cwd: None,
-        started_from: None,
-        external: None,
-        helper: None,
-        acts_for: None,
-    };
-    let IntentsReply::SessionOpened(opened) = pair.both(IntentsRequest::SessionOpen(open)).await
-    else {
-        panic!("session");
-    };
-    let session = opened.session;
-    let turn = TurnIn {
-        text: "tidy my inbox".into(),
-        origin: Origin::Launcher,
-        keep: ContextKeep {
-            query: Keep::Dropped,
-            results: Keep::Dropped,
-            selection: Keep::Dropped,
-            window: Keep::Dropped,
-        },
-        via: TurnVia::Typed,
-        mode: None,
-    };
-    let IntentsReply::TurnRecorded(turn_id) = pair
-        .both(IntentsRequest::SessionTurn {
-            session: session.clone(),
-            turn,
-        })
-        .await
-    else {
-        panic!("turn");
-    };
-    pair.both(IntentsRequest::SessionTaskPolicy {
-        session: session.clone(),
-    })
-    .await;
-    let widen = pair
-        .both(IntentsRequest::SessionWiden {
-            session: session.clone(),
-            widen: WidenAsk {
-                turn: TurnId(turn_id.0 + 1000),
-                change: sample_policy(&opened.task),
-            },
-        })
-        .await;
-    assert_eq!(
-        widen,
-        IntentsReply::Refused(WireRefusal::Malformed),
-        "a turn the person never said"
-    );
-    pair.both(IntentsRequest::Context {
-        session: session.clone(),
-        app: mail(),
-    })
-    .await;
-    pair.both(IntentsRequest::SessionResolve {
-        session: session.clone(),
-        handle: Handle(1),
-    })
-    .await;
-    pair.both(IntentsRequest::SessionDisplay {
-        session: session.clone(),
-        handle: Handle(1),
-    })
-    .await;
-    pair.both(IntentsRequest::SessionDisplayLabelled {
-        session: session.clone(),
-        handle: Handle(1),
-    })
-    .await;
-    pair.both(IntentsRequest::SessionRead {
-        session: session.clone(),
-        ask: ReadAsk {
-            ask: ReaderAsk {
-                inputs: vec![Handle(1)],
-                want: ValueSchema::Integer { min: 0, max: 9 },
-                task: ReaderTask::Classify,
-            },
-        },
-    })
-    .await;
-    pair.both(IntentsRequest::SessionNote {
-        session: session.clone(),
-        note: NoteAsk::Episode(Box::new(episode())),
-    })
-    .await;
-    pair.both(IntentsRequest::SessionNote {
-        session: session.clone(),
-        note: NoteAsk::Record(SessionNote {
-            slug: NoteSlug::parse("opened").expect("slug"),
-            json: memory_core::JsonText::parse(r#"{"kind":"closed"}"#).expect("json"),
-        }),
-    })
-    .await;
-    pair.both(IntentsRequest::SessionHandles {
-        session: session.clone(),
-    })
-    .await;
-    pair.both(IntentsRequest::SessionStored {
-        ask: action_wire::StoredAsk::List,
-    })
-    .await;
-    pair.both(IntentsRequest::SessionNarrow {
-        session: session.clone(),
-        turn: UserTurn {
-            id: TurnId(1),
-            text: "only read it".into(),
-            at: UnixSeconds(1),
-            from: Caller::launcher(),
-            via: TurnVia::Typed,
-            mode: None,
-        },
-    })
-    .await;
-    for ask in [RecallAsk::Primer, RecallAsk::Profile, RecallAsk::Spaces] {
-        pair.both(IntentsRequest::SessionRecall {
-            session: session.clone(),
-            ask,
-        })
-        .await;
-    }
-    pair.both(IntentsRequest::SessionRecall {
-        session: session.clone(),
-        ask: memory_core_recall(),
-    })
-    .await;
-
-    // Messages: a note to the person, and the person's inbox.
-    let draft = MessageDraft {
-        to: Address {
-            agent: AgentRef::User,
-            space: space("work"),
-        },
-        thread: None,
-        in_reply_to: None,
-        kind: MessageKind::Note,
-        parts: vec![DraftPart::Text(provenance::MessageText::new("all done"))],
-    };
-    // The restore points: refused until the router serves them, the same over the bus.
-    let missing_session = SessionId::parse("s-none").expect("session");
-    pair.both(IntentsRequest::CheckpointList {
-        session: missing_session.clone(),
-    })
-    .await;
-    pair.both(IntentsRequest::CheckpointPlan {
-        session: missing_session.clone(),
-        id: CheckpointId(1),
-    })
-    .await;
-    pair.both(IntentsRequest::CheckpointWatch {
-        workspace: Workspace::parse("/tmp/watched").expect("workspace"),
-        label: "an agent in pane 2".into(),
-        rewind: Rewind::Actions,
-    })
-    .await;
-    pair.both(IntentsRequest::CheckpointMark {
-        session: missing_session,
-    })
-    .await;
-    pair.both(IntentsRequest::CheckpointWatchAgent {
-        workspace: Workspace::parse("/tmp/watched").expect("workspace"),
-        label: "an agent in pane 2".into(),
-        rewind: Rewind::Actions,
-        agent: companion_model::WatchedAgent {
-            program: permission_core::ProgramName::parse("claude-code").expect("program"),
-            session: companion_model::AppSessionId::parse("0a1b-2c3d").expect("id"),
-        },
-    })
-    .await;
-    pair.both(IntentsRequest::CheckpointHandover {
-        session: SessionId::parse("s-none").expect("session"),
-        to: companion_model::RunsIn::Desktop,
-        agent: None,
-    })
-    .await;
-    pair.both(IntentsRequest::CheckpointWatched).await;
-    pair.both(IntentsRequest::MessageSend {
-        session: session.clone(),
-        draft,
-    })
-    .await;
-    pair.both(IntentsRequest::MessageInbox(InboxAsk {
-        agent: AgentRef::User,
-        after: None,
-    }))
-    .await;
+    pair.both(IntentsRequest::Context { app: mail() }).await;
 
     // Calls: a read, a dry run, a write, a refusal that is an answer, and the journal's undo.
     let read = pair
         .both(IntentsRequest::Perform {
             activation: None,
             call: call("mail.thread.read", "t2"),
-            session: None,
             parent_window: None,
         })
         .await;
@@ -420,7 +169,6 @@ async fn every_member_over_the_bus_answers_what_the_router_answers() {
     let dry = pair
         .both(IntentsRequest::DryRun {
             call: call("mail.thread.archive", "t2"),
-            session: None,
         })
         .await;
     assert!(matches!(dry, IntentsReply::Preview(_)), "{dry:?}");
@@ -428,7 +176,6 @@ async fn every_member_over_the_bus_answers_what_the_router_answers() {
         .both(IntentsRequest::Perform {
             activation: None,
             call: call("mail.thread.archive", "t2"),
-            session: None,
             parent_window: None,
         })
         .await;
@@ -440,7 +187,6 @@ async fn every_member_over_the_bus_answers_what_the_router_answers() {
         .both(IntentsRequest::Perform {
             activation: None,
             call: call("mail.thread.nonesuch", "t2"),
-            session: None,
             parent_window: None,
         })
         .await;
@@ -451,7 +197,6 @@ async fn every_member_over_the_bus_answers_what_the_router_answers() {
     let refused_dry = pair
         .both(IntentsRequest::DryRun {
             call: call("mail.thread.nonesuch", "t2"),
-            session: None,
         })
         .await;
     assert!(
@@ -468,7 +213,6 @@ async fn every_member_over_the_bus_answers_what_the_router_answers() {
     let IntentsReply::Journal(rows) = pair
         .both(IntentsRequest::ControlJournal(JournalFilter {
             run: None,
-            session: None,
             limit: Count(10),
         }))
         .await
@@ -478,17 +222,6 @@ async fn every_member_over_the_bus_answers_what_the_router_answers() {
     let entry = rows.first().map_or(UndoId(1), |row| row.id);
     pair.both(IntentsRequest::Undo(entry)).await;
     pair.both(IntentsRequest::UndoAll(UndoScope::Entry(entry)))
-        .await;
-
-    // The computer-use gate, its ask whole: the caller's own level and the run.
-    pair.both(IntentsRequest::GateGrant(GrantAsk {
-        app: mail(),
-        space: space("work"),
-        level: Level::Never,
-        run: Some(provenance::RunId::parse("r-1").expect("run")),
-    }))
-    .await;
-    pair.both(IntentsRequest::GateCheck(computer_use_ask()))
         .await;
 
     // The control centre: state, halt, resume, and the terminal's grants.
@@ -513,18 +246,6 @@ async fn every_member_over_the_bus_answers_what_the_router_answers() {
         permission_core::StandingGrantId::parse("sg-0000000000000000").expect("id"),
     ))
     .await;
-    pair.both(IntentsRequest::SessionTurnEnded {
-        session: session.clone(),
-        turn: action_vocab::TurnId(1),
-        how: action_core::TurnEnd::Answered,
-    })
-    .await;
-    pair.both(IntentsRequest::SessionMode(action_wire::SessionModeAsk {
-        session: session.clone(),
-        mode: permission_core::Mode::Manual,
-    }))
-    .await;
-    pair.both(IntentsRequest::SessionClose { session }).await;
 
     let missing: Vec<Member> = Member::ALL
         .iter()
@@ -535,34 +256,6 @@ async fn every_member_over_the_bus_answers_what_the_router_answers() {
         missing.is_empty(),
         "members never called over the bus: {missing:?}"
     );
-}
-
-fn memory_core_recall() -> RecallAsk {
-    RecallAsk::Recent(RecentQuery {
-        since: UnixSeconds(0),
-        kinds: vec![],
-        trust: TrustFilter::Any,
-        limit: Count(5),
-        bodies: BodyMode::Without,
-    })
-}
-
-fn sample_policy(task: &provenance::TaskId) -> TaskPolicy {
-    TaskPolicy {
-        task: task.clone(),
-        space: space("work"),
-        from: vec![],
-        actions: BTreeSet::from([ActionMatch::AppUpTo(mail(), Effect::Destructive)]),
-        kinds: BTreeSet::new(),
-        ceiling: Effect::Destructive,
-        max_count: Count(100),
-        recipients: vec![],
-        destinations: vec![],
-        paths: vec![],
-        expires: UnixSeconds(i64::MAX),
-        rationale: LabelText::parse("test policy").expect("words"),
-        state: TaskPolicyState::Active,
-    }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -631,18 +324,7 @@ async fn the_interfaces_actiond_serves_are_the_declared_ones() {
     // The bus adds the standard interfaces; what is ours is every `org.bardo.Intents1.*`
     // interface but `Request`, which lives at the request objects.
     let declared = introspection(Bus::Intents);
-    for interface in [
-        "Registry",
-        "Index",
-        "Search",
-        "Run",
-        "Context",
-        "Session",
-        "Checkpoint",
-        "Message",
-        "Gate",
-        "Control",
-    ] {
+    for interface in ["Registry", "Index", "Search", "Run", "Context", "Control"] {
         let name = format!("org.bardo.Intents1.{interface}");
         let theirs = block(&declared, &name);
         let ours = block(&served, &name);

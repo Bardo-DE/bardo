@@ -9,18 +9,13 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-account-capability = {path = "../../accounts/account-capability"}
 base-ids = { path = "../../base/base-ids" }
-action-review = {path = "../action-review"}
 base-path = { path = "../../base/base-path" }
 action-context = {path = "../action-context"}
 action-core = {path = "../action-core"}
 action-manifest = {path = "../action-manifest"}
 permission-core = {path = "../permission-core"}
 action-vocab = {path = "../action-vocab"}
-action-wire = {path = "../action-wire"}
-model-genai-names = {path = "../../models/model-genai-names"}
-model-types = {path = "../../models/model-types"}
 permission-policy = {path = "../permission-policy"}
 account-core = {path = "../../accounts/account-core"}
 provenance = {path = "../../provenance/provenance"}

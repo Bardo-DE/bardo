@@ -31,7 +31,6 @@ reach = "hidden"
 latency = "long"
 result = { kind = "value", v = { ty = { kind = "text", v = { max = 64, multiline = false } }, trust = { kind = "app_authored" } } }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]

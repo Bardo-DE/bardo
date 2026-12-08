@@ -1,26 +1,21 @@
 //! `DbusTransport::call`: one match from a request to the member of `org.bardo.Intents1` that
 //! carries it. Bodies are the JSON of the typed value named in `action-dbus`; a request that
 //! `actiond` refuses before it is a call arrives as a bus error (`IntentsError`) and comes back
-//! as `IntentsReply::Refused`, a refused call or message as part of its body.
+//! as `IntentsReply::Refused`, a refused call as part of its body.
 //!
-//! Six members answer a Request object (`Run.Perform`, `Run.Undo`, `Run.UndoAll`,
-//! `Session.Widen`, `Gate.Grant`, `Gate.Check`): the reply is the `Response` signal at the
+//! Three members answer a Request object (`Run.Perform`, `Run.Undo`, `Run.UndoAll`): the reply is the `Response` signal at the
 //! returned path, whose body is the JSON of the typed answer under code 0, or of a
 //! `WireRefusal` under code 2. The signal is subscribed to before the call, so an answer that
 //! is quicker than the method's own reply is not lost, and it counts only from actiond's own
 //! connection.
 
 use crate::transport::TransportError;
-use action_core::{CallRefusal, ContextView, Delivery, Outcome, ReadFault, UndoFault};
+use action_core::{CallRefusal, ContextSnapshot, Outcome, UndoFault};
 use action_dbus::{
-    BusConnection, CheckpointProxy, ContextProxy, ControlProxy, Details, GateProxy, INTENTS_BUS,
-    IndexProxy, IntentsError, MessageProxy, RegistryProxy, RunProxy, SearchProxy, SessionProxy,
+    BusConnection, ContextProxy, ControlProxy, Details, INTENTS_BUS, IndexProxy, IntentsError,
+    RegistryProxy, RunProxy, SearchProxy,
 };
-use action_vocab::TurnId;
-use action_wire::{
-    IntentsReply, IntentsRequest, RecallView, SessionOpened, StoredView, UndoReport, WidenAnswer,
-    WireRefusal,
-};
+use action_wire::{IntentsReply, IntentsRequest, UndoReport, WireRefusal};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use zbus::zvariant::OwnedObjectPath;
@@ -43,9 +38,7 @@ fn bus<E: std::fmt::Display>(error: E) -> TransportError {
 fn refusal_of(error: zbus::Error) -> Result<WireRefusal, TransportError> {
     match IntentsError::from(error) {
         IntentsError::NotAllowed(_) => Ok(WireRefusal::NotAllowed),
-        IntentsError::NoSuchSession(_) => Ok(WireRefusal::NoSuchSession),
         IntentsError::Malformed(_) => Ok(WireRefusal::Malformed),
-        IntentsError::Locked(_) => Ok(WireRefusal::Locked),
         IntentsError::ZBus(error) => Err(fault_of(error)),
     }
 }
@@ -151,41 +144,23 @@ fn with_activation(mut options: Details, token: Option<&action_core::ActivationT
     options
 }
 
-/// `Gate.Check` and `Run.Perform` for a caller that watches them: the option tells actiond to say
-/// how far the request is, and for a gate check to wait for `Proceed` before it draws the sheet.
-/// Any other request is answered in one piece.
+/// `Run.Perform` for a caller that watches it: the option tells actiond to say how far the
+/// request is. Any other request is answered in one piece.
 pub(crate) async fn watch(
     connection: &BusConnection,
     request: IntentsRequest,
 ) -> Result<crate::watch::Watched, TransportError> {
     let options = watching_options();
     match request {
-        IntentsRequest::GateCheck(ask) => {
-            let proxy = GateProxy::new(connection).await.map_err(bus)?;
-            let ask = to_json(&ask)?;
-            let start = proxy.check(&ask, &options);
-            let started =
-                crate::watch_bus::watching(connection, start, crate::watch_bus::gate_reading)
-                    .await?;
-            match started {
-                Ok(watched) => Ok(watched),
-                Err(error) => Ok(crate::watch::Watched::answered(refused(error)?)),
-            }
-        }
         IntentsRequest::Perform {
             call,
-            session,
             parent_window,
             activation,
         } => {
             let options = with_activation(options, activation.as_ref());
             let run = RunProxy::new(connection).await.map_err(bus)?;
-            let (call, session, window) = (
-                to_json(&call)?,
-                to_json(&session)?,
-                to_json(&parent_window)?,
-            );
-            let start = run.perform(&call, &session, &window, &options);
+            let (call, window) = (to_json(&call)?, to_json(&parent_window)?);
+            let start = run.perform(&call, &window, &options);
             let started =
                 crate::watch_bus::watching(connection, start, crate::watch_bus::perform_reading)
                     .await?;
@@ -244,26 +219,21 @@ pub(crate) async fn call(connection: &BusConnection, request: IntentsRequest) ->
         }
         Q::Perform {
             call,
-            session,
             parent_window,
             activation,
         } => {
             let options = with_activation(options, activation.as_ref());
             let run = RunProxy::new(c).await.map_err(bus)?;
-            let (call, session, window) = (
-                to_json(&call)?,
-                to_json(&session)?,
-                to_json(&parent_window)?,
-            );
-            let start = run.perform(&call, &session, &window, &options);
+            let (call, window) = (to_json(&call)?, to_json(&parent_window)?);
+            let start = run.perform(&call, &window, &options);
             response(
                 requested(c, start).await,
                 |end: Result<Outcome, CallRefusal>| IntentsReply::Performed(Box::new(end)),
             )
         }
-        Q::DryRun { call, session } => {
+        Q::DryRun { call } => {
             let run = RunProxy::new(c).await.map_err(bus)?;
-            let answer = run.dry_run(&to_json(&call)?, &to_json(&session)?).await;
+            let answer = run.dry_run(&to_json(&call)?).await;
             called(answer, IntentsReply::Preview)
         }
         Q::Preview(entity) => {
@@ -292,218 +262,12 @@ pub(crate) async fn call(connection: &BusConnection, request: IntentsRequest) ->
                 IntentsReply::UndoneAll(r)
             })
         }
-        Q::Context { session, app } => {
+        Q::Context { app } => {
             let context = ContextProxy::new(c).await.map_err(bus)?;
-            let answer = context.current(session.as_str(), app.as_str()).await;
-            called(answer, |view: ContextView| {
+            let answer = context.current(app.as_str()).await;
+            called(answer, |view: ContextSnapshot| {
                 IntentsReply::Context(Box::new(view))
             })
-        }
-        Q::SessionOpen(open) => {
-            let session = SessionProxy::new(c).await.map_err(bus)?;
-            let answer = session.open(&to_json(&open)?).await;
-            body(answer, |s: SessionOpened| IntentsReply::SessionOpened(s))
-        }
-        Q::SessionTurn { session, turn } => {
-            let proxy = SessionProxy::new(c).await.map_err(bus)?;
-            match proxy
-                .turn(session.as_str(), &to_json(&turn)?, &options)
-                .await
-            {
-                Ok(id) => Ok(IntentsReply::TurnRecorded(TurnId(id))),
-                Err(error) => refused(error),
-            }
-        }
-        Q::SessionMode(ask) => {
-            let proxy = SessionProxy::new(c).await.map_err(bus)?;
-            nothing(proxy.set_mode(ask.session.as_str(), ask.mode.word()).await)
-        }
-        Q::SessionClose { session } => {
-            let proxy = SessionProxy::new(c).await.map_err(bus)?;
-            nothing(proxy.close(session.as_str()).await)
-        }
-        Q::SessionTurnEnded { session, turn, how } => {
-            let proxy = SessionProxy::new(c).await.map_err(bus)?;
-            nothing(
-                proxy
-                    .turn_ended(session.as_str(), turn.0, &to_json(&how)?)
-                    .await,
-            )
-        }
-        Q::SessionResolve { session, handle } => {
-            let proxy = SessionProxy::new(c).await.map_err(bus)?;
-            body(
-                proxy.resolve(session.as_str(), handle.0).await,
-                IntentsReply::Resolved,
-            )
-        }
-        Q::SessionDisplay { session, handle } => {
-            let proxy = SessionProxy::new(c).await.map_err(bus)?;
-            match proxy.display(session.as_str(), handle.0).await {
-                Ok(text) => Ok(IntentsReply::Text(text)),
-                Err(error) => refused(error),
-            }
-        }
-        Q::SessionDisplayLabelled { session, handle } => {
-            let proxy = SessionProxy::new(c).await.map_err(bus)?;
-            body(
-                proxy.display_labelled(session.as_str(), handle.0).await,
-                IntentsReply::Displayed,
-            )
-        }
-        Q::SessionRead { session, ask } => {
-            let proxy = SessionProxy::new(c).await.map_err(bus)?;
-            let answer = proxy
-                .read(session.as_str(), &to_json(&ask.ask)?, &options)
-                .await;
-            body(answer, |end: Result<_, ReadFault>| match end {
-                Ok(value) => IntentsReply::Read(value),
-                Err(fault) => IntentsReply::Refused(WireRefusal::Read(fault)),
-            })
-        }
-        Q::SessionTaskPolicy { session } => {
-            let proxy = SessionProxy::new(c).await.map_err(bus)?;
-            body(
-                proxy.task_policy(session.as_str()).await,
-                |policy: Option<permission_core::TaskPolicy>| {
-                    IntentsReply::TaskPolicy(policy.map(Box::new))
-                },
-            )
-        }
-        Q::SessionWiden { session, widen } => {
-            let proxy = SessionProxy::new(c).await.map_err(bus)?;
-            let change = to_json(&widen.change)?;
-            let start = proxy.widen(session.as_str(), widen.turn.0, &change);
-            response(requested(c, start).await, |a: WidenAnswer| {
-                IntentsReply::Widened(a)
-            })
-        }
-        Q::SessionNote { session, note } => {
-            let proxy = SessionProxy::new(c).await.map_err(bus)?;
-            nothing(proxy.note(session.as_str(), &to_json(&note)?).await)
-        }
-        Q::SessionNarrow { session, turn } => {
-            let proxy = SessionProxy::new(c).await.map_err(bus)?;
-            nothing(proxy.narrow(session.as_str(), &to_json(&turn)?).await)
-        }
-        Q::SessionHandles { session } => {
-            let proxy = SessionProxy::new(c).await.map_err(bus)?;
-            body(
-                proxy.handles(session.as_str()).await,
-                |cards: Vec<action_core::HandleCard>| IntentsReply::Handles(cards),
-            )
-        }
-        Q::SessionRecall { session, ask } => {
-            let proxy = SessionProxy::new(c).await.map_err(bus)?;
-            let answer = proxy
-                .recall(session.as_str(), &to_json(&ask)?, &options)
-                .await;
-            body(answer, |view: RecallView| IntentsReply::Recalled(view))
-        }
-        Q::SessionStored { ask } => {
-            let proxy = SessionProxy::new(c).await.map_err(bus)?;
-            body(proxy.stored(&to_json(&ask)?).await, |view: StoredView| {
-                IntentsReply::Stored(view)
-            })
-        }
-        Q::CheckpointList { session } => {
-            let proxy = CheckpointProxy::new(c).await.map_err(bus)?;
-            body(
-                proxy.list(session.as_str()).await,
-                |list: action_core::CheckpointList| IntentsReply::Checkpoints(Box::new(list)),
-            )
-        }
-        Q::CheckpointPlan { session, id } => {
-            let proxy = CheckpointProxy::new(c).await.map_err(bus)?;
-            body(
-                proxy.plan(session.as_str(), id.0).await,
-                IntentsReply::CheckpointPlan,
-            )
-        }
-        Q::CheckpointWatch {
-            workspace,
-            label,
-            rewind,
-        } => {
-            let proxy = CheckpointProxy::new(c).await.map_err(bus)?;
-            body(
-                proxy
-                    .watch(workspace.as_str(), &label, &to_json(&rewind)?)
-                    .await,
-                IntentsReply::CheckpointWatching,
-            )
-        }
-        Q::CheckpointMark { session } => {
-            let proxy = CheckpointProxy::new(c).await.map_err(bus)?;
-            match proxy.mark(session.as_str()).await {
-                Ok(id) => Ok(IntentsReply::TurnRecorded(TurnId(id))),
-                Err(error) => refused(error),
-            }
-        }
-        Q::CheckpointWatchAgent {
-            workspace,
-            label,
-            rewind,
-            agent,
-        } => {
-            let proxy = CheckpointProxy::new(c).await.map_err(bus)?;
-            body(
-                proxy
-                    .watch_agent(
-                        workspace.as_str(),
-                        &label,
-                        &to_json(&rewind)?,
-                        &to_json(&agent)?,
-                    )
-                    .await,
-                IntentsReply::CheckpointWatchingAgent,
-            )
-        }
-        Q::CheckpointHandover { session, to, agent } => {
-            let proxy = CheckpointProxy::new(c).await.map_err(bus)?;
-            let agent = match agent {
-                Some(agent) => to_json(&agent)?,
-                None => String::new(),
-            };
-            body(
-                proxy
-                    .handover(session.as_str(), &to_json(&to)?, &agent)
-                    .await,
-                IntentsReply::HandedOver,
-            )
-        }
-        Q::CheckpointWatched => {
-            let proxy = CheckpointProxy::new(c).await.map_err(bus)?;
-            body(proxy.watched().await, IntentsReply::Watched)
-        }
-        Q::MessageSend { session, draft } => {
-            let proxy = MessageProxy::new(c).await.map_err(bus)?;
-            let answer = proxy
-                .send(session.as_str(), &to_json(&draft)?, &options)
-                .await;
-            body(
-                answer,
-                |end: Result<Delivery, action_core::SendRefusal>| match end {
-                    Ok(delivery) => IntentsReply::Delivered(delivery),
-                    Err(why) => IntentsReply::Refused(WireRefusal::Send(why)),
-                },
-            )
-        }
-        Q::MessageInbox(ask) => {
-            let proxy = MessageProxy::new(c).await.map_err(bus)?;
-            body(proxy.inbox(&to_json(&ask)?).await, IntentsReply::Inbox)
-        }
-        Q::GateGrant(ask) => {
-            let proxy = GateProxy::new(c).await.map_err(bus)?;
-            let ask = to_json(&ask)?;
-            let start = proxy.grant(&ask);
-            response(requested(c, start).await, IntentsReply::Granted)
-        }
-        Q::GateCheck(ask) => {
-            let proxy = GateProxy::new(c).await.map_err(bus)?;
-            let ask = to_json(&ask)?;
-            let start = proxy.check(&ask, &options);
-            response(requested(c, start).await, IntentsReply::Gate)
         }
         Q::ControlHalt { scope, cause } => {
             let proxy = ControlProxy::new(c).await.map_err(bus)?;

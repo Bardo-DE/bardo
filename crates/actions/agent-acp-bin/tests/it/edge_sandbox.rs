@@ -4,12 +4,10 @@
 //! only; the court is a stand-in that holds the mail fixture's manifest and never performs.
 
 use action_manifest::ValidManifest;
-use action_vocab::TurnId;
 use agent_acp_core::call::AgentCall;
-use agent_acp_core::court::{Court, CourtError, OpenAgent, Ruled};
+use agent_acp_core::court::{Court, Ruled};
 use agent_acp_host::{ToolsEdge, ToolsOffer};
 use base_path::AbsPath;
-use provenance::SessionId;
 use sandbox_core::{Access, AgentNet, AgentRun, Argv, Bind, EnvVar, Profile, agent_bwrap_args};
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -22,21 +20,7 @@ impl Court for Stand {
         clippy::unused_async_trait_impl,
         reason = "the trait method is async; this implementation has nothing to await"
     )]
-    async fn open(&mut self, _open: OpenAgent) -> Result<SessionId, CourtError> {
-        Err(CourtError::Unavailable)
-    }
-    #[expect(
-        clippy::unused_async_trait_impl,
-        reason = "the trait method is async; this implementation has nothing to await"
-    )]
-    async fn turn(&mut self, _session: &SessionId, _text: &str) -> Result<TurnId, CourtError> {
-        Err(CourtError::Unavailable)
-    }
-    #[expect(
-        clippy::unused_async_trait_impl,
-        reason = "the trait method is async; this implementation has nothing to await"
-    )]
-    async fn call(&mut self, _session: &SessionId, _n: u64, _call: &AgentCall) -> Ruled {
+    async fn call(&mut self, _n: u64, _call: &AgentCall) -> Ruled {
         Ruled::Lost
     }
     #[expect(
@@ -46,7 +30,6 @@ impl Court for Stand {
     async fn registry(&mut self) -> Option<Vec<ValidManifest>> {
         action_fake::mail_manifest().ok().map(|m| vec![m])
     }
-    async fn close(&mut self, _session: &SessionId) {}
 }
 
 fn on_path(name: &str) -> Option<std::path::PathBuf> {
@@ -84,9 +67,8 @@ async fn a_process_in_the_sandbox_with_no_network_reaches_its_sessions_edge_and_
         run_dir: dir.path().to_path_buf(),
         bridge: abs(&python),
     };
-    let session = SessionId::parse("s-1").expect("session");
     let program = permission_core::ProgramName::parse("claude-code").expect("program");
-    let edge = ToolsEdge::start(&offer, &session, &program, Stand).expect("edge");
+    let edge = ToolsEdge::start(&offer, &program, Stand).expect("edge");
     let run = |socket: &base_path::AbsPath, token: &str| {
         let run = AgentRun::new(
             Argv::new(

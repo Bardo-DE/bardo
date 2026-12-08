@@ -1,13 +1,11 @@
 //! The signals of `org.bardo.Intents1` that say something changed inside the router: a manifest,
-//! the undo journal, a session the breaker paused, a conversation whose mode changed, a message
-//! that arrived. The router is pure
-//! and answers requests; it does not push. Each signal is therefore the difference between two
-//! looks at its state (`Marks`), taken a moment apart by the daemon (`pump`), so every way the
-//! state can change (a call finishing, a message sent by the hosted Companion provider, a rescan
-//! of the installed manifests) says so the same way.
+//! the undo journal, a session the breaker paused. The router is pure and answers requests; it
+//! does not push. Each signal is therefore the difference between two looks at its state
+//! (`Marks`), taken a moment apart by the daemon (`pump`), so every way the state can change (a
+//! call finishing, a rescan of the installed manifests) says so the same way.
 //!
-//! A signal is content-free: an app name, a number of rows, a session id, an agent. The first
-//! look is the starting point and says nothing.
+//! A signal is content-free: an app name, a number of rows, a session id. The first look is the
+//! starting point and says nothing.
 
 use crate::builtin::{builtin_manifests, is_builtin};
 use crate::manifests::load_manifests;
@@ -17,8 +15,7 @@ use action_context::session::SessionState;
 use action_dbus::{BusConnection, INTENTS_PATH};
 use action_manifest::ValidManifest;
 use action_router::{Router, Seams};
-use permission_core::Mode;
-use provenance::{AgentRef, MessageId, SessionId};
+use provenance::SessionId;
 use std::collections::{BTreeMap, BTreeSet};
 use std::hash::{Hash, Hasher};
 use std::path::PathBuf;
@@ -31,10 +28,6 @@ pub struct Marks {
     journal: (u64, u64),
     /// The sessions the breaker has paused.
     paused: BTreeSet<SessionId>,
-    /// The mode of each conversation.
-    modes: BTreeMap<SessionId, Mode>,
-    /// The messages waiting for each agent.
-    waiting: BTreeSet<(AgentRef, MessageId)>,
     /// A digest of each installed manifest.
     manifests: BTreeMap<AppName, u64>,
 }
@@ -48,10 +41,6 @@ pub enum Changed {
     Journal(u64),
     /// The breaker paused this session (`Control.BreakerTripped`).
     Breaker(SessionId),
-    /// A conversation's mode changed, whoever changed it (`Session.ModeChanged`).
-    Mode(SessionId, Mode),
-    /// A message arrived for this agent (`Message.Arrived`).
-    Arrived(AgentRef),
 }
 
 fn digest<T: serde::Serialize>(value: &T) -> u64 {
@@ -69,21 +58,6 @@ pub fn marks_of<S: Seams>(router: &Router<S>) -> Marks {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     let rows = st.journal.entries();
-    let waiting = st
-        .sessions
-        .values()
-        .flat_map(|r| {
-            let to = AgentRef::of(&r.actor);
-            r.inbox
-                .iter()
-                .filter_map(move |m| Some((to.clone()?, m.id.clone())))
-        })
-        .chain(
-            st.inboxes
-                .iter()
-                .flat_map(|(to, held)| held.iter().map(|m| (to.agent.clone(), m.id.clone()))),
-        )
-        .collect();
     Marks {
         journal: (
             digest(&rows.iter().map(|e| (e.id, &e.state)).collect::<Vec<_>>()),
@@ -95,12 +69,6 @@ pub fn marks_of<S: Seams>(router: &Router<S>) -> Marks {
             .filter(|(_, r)| matches!(r.state, SessionState::Paused { .. }))
             .map(|(id, _)| id.clone())
             .collect(),
-        modes: st
-            .sessions
-            .iter()
-            .map(|(id, r)| (id.clone(), r.mode))
-            .collect(),
-        waiting,
         manifests: st
             .registry
             .all()
@@ -109,8 +77,8 @@ pub fn marks_of<S: Seams>(router: &Router<S>) -> Marks {
     }
 }
 
-/// What changed between two looks, in a fixed order: manifests, the journal, the breaker, modes,
-/// then arrivals. A thing that was there before and is there still says nothing.
+/// What changed between two looks, in a fixed order: manifests, the journal, then the breaker. A
+/// thing that was there before and is there still says nothing.
 #[must_use]
 pub fn changes(before: &Marks, after: &Marks) -> Vec<Changed> {
     let apps: BTreeSet<&AppName> = before
@@ -127,25 +95,7 @@ pub fn changes(before: &Marks, after: &Marks) -> Vec<Changed> {
         .paused
         .difference(&before.paused)
         .map(|s| Changed::Breaker(s.clone()));
-    // A session that was there before and is in another mode now; a new one says its mode when
-    // it opens.
-    let moded = after
-        .modes
-        .iter()
-        .filter(|(id, mode)| before.modes.get(*id).is_some_and(|was| was != *mode))
-        .map(|(id, mode)| Changed::Mode(id.clone(), *mode));
-    let agents: BTreeSet<&AgentRef> = after
-        .waiting
-        .difference(&before.waiting)
-        .map(|(agent, _)| agent)
-        .collect();
-    let arrived = agents.into_iter().map(|a| Changed::Arrived(a.clone()));
-    manifests
-        .chain(journal)
-        .chain(paused)
-        .chain(moded)
-        .chain(arrived)
-        .collect()
+    manifests.chain(journal).chain(paused).collect()
 }
 
 /// Says one change on the bus, to everyone who listens.
@@ -170,29 +120,8 @@ pub async fn emit(connection: &BusConnection, change: &Changed) -> zbus::Result<
             "BreakerTripped",
             serde_json::Value::String(session.to_string()),
         ),
-        Changed::Mode(..) => (
-            "org.bardo.Intents1.Session",
-            "ModeChanged",
-            serde_json::Value::Null,
-        ),
-        Changed::Arrived(agent) => (
-            "org.bardo.Intents1.Message",
-            "Arrived",
-            serde_json::Value::String(serde_json::to_string(agent).unwrap_or_default()),
-        ),
     };
     let none = None::<zbus::names::BusName<'_>>;
-    if let Changed::Mode(session, mode) = change {
-        return connection
-            .emit_signal(
-                none,
-                INTENTS_PATH,
-                "org.bardo.Intents1.Session",
-                "ModeChanged",
-                &(session.to_string(), mode.word()),
-            )
-            .await;
-    }
     match body {
         serde_json::Value::String(text) => {
             connection

@@ -1,5 +1,5 @@
 //! What one running agent holds and gives back: the `Registry` of processes by credential, the
-//! `Release` of what was lent for a session, and the `Child` the backend keeps.
+//! `Release` of what was lent for a session, and the `Child` the session keeps.
 
 use crate::accounts::Accounts;
 use crate::confine::Confinement;
@@ -7,7 +7,6 @@ use crate::procs::Proc;
 use account_core::{ProcessCredentialId, SessionToken};
 use agent_acp_host::AgentChild;
 use sandbox::egress::Proxy;
-use sandbox::forward::Bridge;
 use sandbox_core::NetworkMode;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -73,9 +72,7 @@ pub(crate) struct Release<A, P> {
     pub(crate) accounts: Arc<A>,
     pub(crate) registry: Registry<P>,
     pub(crate) session: SessionToken,
-    pub(crate) endpoint: Option<String>,
     pub(crate) credential: Option<ProcessCredentialId>,
-    pub(crate) bridge: Option<Bridge>,
     pub(crate) proxy: Option<Proxy>,
     pub(crate) dir: Option<PathBuf>,
 }
@@ -87,11 +84,7 @@ impl<A: Accounts, P: Proc> Release<A, P> {
             self.registry.remove(&id);
             let _ = self.accounts.revoke(&id).await;
         }
-        if let Some(endpoint) = self.endpoint.take() {
-            let _ = self.accounts.close_endpoint(&endpoint).await;
-        }
         let _ = self.accounts.end_session(&self.session).await;
-        drop(self.bridge.take());
         drop(self.proxy.take());
         if let Some(dir) = self.dir.take() {
             let _ = std::fs::remove_dir_all(dir);
@@ -99,7 +92,7 @@ impl<A: Accounts, P: Proc> Release<A, P> {
     }
 }
 
-/// The running agent as the backend holds it.
+/// The running agent as the session holds it.
 pub struct Child<A: Accounts + 'static, P: Proc + 'static> {
     pub(crate) proc: Arc<Mutex<P>>,
     pub(crate) release: Option<Release<A, P>>,

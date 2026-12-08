@@ -19,6 +19,5 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 params = []

@@ -6,28 +6,15 @@
 
 use crate::router::Router;
 use crate::seams::{GrantStore, Seams};
-use account_core::AppName;
-use action_core::{AppRefusal, FailText, Follow, Invocation, Outcome, Preview, Undoable};
-use action_gate::limits::{choice_arg, level_of, reach_of, text_arg};
 use action_gate::prepared::Prepared;
-use action_vocab::{ActionRef, LabelText, ParamName};
 use base_time::Clock as _;
 use permission_core::{
-    Limit, LimitCall, LimitCaller, LimitKey, LimitLevel, LimitMaker, LimitScope, Limited, Said,
-    Tighten, limited,
+    Limit, LimitCall, LimitCaller, LimitKey, LimitLevel, LimitMaker, LimitScope, Limited, limited,
 };
-use provenance::{ActionName, Actor, SpaceScope};
-
-fn failed(why: &str) -> AppRefusal {
-    AppRefusal::Failed(FailText(why.to_owned()))
-}
-
-fn param(name: &str) -> ParamName {
-    ParamName::parse(name).expect("a fixed parameter name is valid")
-}
+use provenance::SpaceScope;
 
 impl<S: Seams> Router<S> {
-    /// What the limits (the person's, the assistant's and the floor's) say about `call`.
+    /// What the limits (the person's and the floor's) say about `call`.
     pub(crate) fn limits_on(&self, call: &LimitCall<'_>) -> Limited {
         limited(&self.seams.grants().limits(), self.floor.locked(), call)
     }
@@ -57,93 +44,7 @@ impl<S: Seams> Router<S> {
             from: p.decl.effect,
             level: LimitLevel::Never,
         };
-        let limit = Limit::new(key, LimitMaker::Person, None, self.seams.clock().now());
+        let limit = Limit::new(key, LimitMaker::Person, self.seams.clock().now());
         self.write_rule(&limit);
-    }
-
-    /// `companion.limit.add`: the assistant tightens on the person's word. Ask first or never,
-    /// for an app, an action or everything, here or everywhere. There is no allow to give and no
-    /// removal to ask for: only the person removes a limit, through the revoke path. The limit is
-    /// a forbid rule in the assistant's rules file, which the loader holds to forbids.
-    pub(crate) fn limit_add(&self, inv: &Invocation) -> Result<Outcome, AppRefusal> {
-        let Actor::Companion { session, .. } = &inv.actor else {
-            return Err(AppRefusal::Unsupported);
-        };
-        let level = level_of(choice_arg(inv, "level").as_deref()).ok_or_else(|| {
-            AppRefusal::NeedsParam {
-                param: param("level"),
-                options: Vec::new(),
-            }
-        })?;
-        let from = reach_of(choice_arg(inv, "reach").as_deref())
-            .ok_or_else(|| failed("that is not a kind of change"))?;
-        let app = text_arg(inv, "app")
-            .map(|t| {
-                AppName::parse(&t).map_err(|e| failed(&format!("that is not an app name: {e}")))
-            })
-            .transpose()?;
-        let action = text_arg(inv, "action")
-            .map(|t| {
-                ActionName::parse(&t)
-                    .map_err(|e| failed(&format!("that is not an action name: {e}")))
-            })
-            .transpose()?;
-        let scope = match (app, action) {
-            (None, None) => LimitScope::Everything,
-            (Some(app), None) => LimitScope::App(app),
-            (Some(app), Some(name)) => {
-                let named = ActionRef { app, name };
-                if self.locked().registry.action(&named).is_none() {
-                    return Err(failed("there is no such action"));
-                }
-                LimitScope::Action(named)
-            }
-            (None, Some(_)) => return Err(failed("an action needs its app")),
-        };
-        let space = match choice_arg(inv, "space").as_deref() {
-            Some("everywhere") => SpaceScope::Any,
-            None | Some("here") => SpaceScope::Only(inv.space.clone()),
-            Some(_) => return Err(failed("that is not a place")),
-        };
-        let said = self.words_the_person_said(session, text_arg(inv, "said"));
-        let limit = Tighten {
-            level,
-            scope,
-            space,
-            from,
-            said,
-        }
-        .limit(self.seams.clock().now());
-        self.write_rule(&limit);
-        Ok(Outcome {
-            value: None,
-            said: LabelText::parse(match level {
-                LimitLevel::AlwaysAsk => "Will ask first",
-                LimitLevel::Never => "Will not do that",
-            })
-            .ok(),
-            show: Preview::None,
-            undo: Undoable::No,
-            follow: Follow::Nothing,
-        })
-    }
-
-    /// `words`, kept only when the person really said them in this session: the assistant may
-    /// quote, and a quote that is not in the person's turns is dropped, so the reason shown
-    /// is then a plain phrase made from the limit.
-    fn words_the_person_said(
-        &self,
-        session: &provenance::SessionId,
-        words: Option<String>,
-    ) -> Option<Said> {
-        let said = Said::parse(&words?).ok()?;
-        let wanted = said.as_str().to_lowercase();
-        let st = self.locked();
-        let record = st.sessions.get(session)?;
-        record
-            .turns
-            .iter()
-            .any(|t| t.text.to_lowercase().contains(&wanted))
-            .then_some(said)
     }
 }

@@ -15,7 +15,7 @@ pub fn read(text: &str, base: AgentSettings) -> Loaded<AgentSettings> {
     let rules = RuleTable {
         keys: &keys,
         also_known: &[],
-        ignored_prefixes: &["assistant."],
+        ignored_prefixes: &[],
     };
     read_rules(text, base, &rules, |_, _, _| {})
 }

@@ -1,4 +1,4 @@
-//! A key handed to a process the launcher spawns (agent-session ask P2, lane p2-handoff): what
+//! A key handed to a process the launcher spawns: what
 //! `Launcher::issue_credential` returns, how the launcher sets a child up with it, and the
 //! [`Revoked`] that tells the launcher accountd ended it.
 //!

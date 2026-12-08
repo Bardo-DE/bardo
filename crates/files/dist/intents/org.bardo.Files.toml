@@ -32,7 +32,6 @@ reach = "offered"
 latency = "instant"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -53,7 +52,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 params = []
 
@@ -68,7 +66,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -96,7 +93,6 @@ reach = "offered"
 latency = "long"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -117,7 +113,6 @@ reach = "offered"
 latency = "long"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -138,7 +133,6 @@ reach = "ask_always"
 latency = "instant"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 params = []
 
@@ -153,7 +147,6 @@ reach = "offered"
 latency = "instant"
 result = { kind = "value", v = { ty = { kind = "text", v = { max = 65536, multiline = true } }, trust = { kind = "third_party", v = { kind = "file" } } } }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 params = []
 
@@ -168,6 +161,5 @@ reach = "offered"
 latency = "instant"
 result = { kind = "value", v = { ty = { kind = "text", v = { max = 4096, multiline = false } }, trust = { kind = "third_party", v = { kind = "file" } } } }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 params = []

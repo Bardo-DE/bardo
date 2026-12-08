@@ -6,7 +6,7 @@ use account_core::AppName;
 use action_context::labels::app_label;
 use action_core::ArgFault;
 use action_manifest::{ActionDecl, ParamNeed, TargetKind, fits};
-use action_vocab::{Args, ParamName, ParamType, TargetValue, Value};
+use action_vocab::{Args, ParamName, TargetValue};
 use provenance::Labelled;
 
 /// The name a fault about the target carries.
@@ -18,31 +18,7 @@ pub fn target_name() -> ParamName {
     ParamName::parse("target").expect("`target` is a valid parameter name")
 }
 
-/// Whether `text` is nothing but a handle's name, as `#3`.
-fn is_handle_name(text: &str) -> bool {
-    text.trim()
-        .strip_prefix('#')
-        .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
-}
-
-/// The first text parameter whose whole value is a handle's name, as given (before handles are
-/// resolved): a handle goes in as `{"handle": n}`, and its name as words searches for the name.
-///
-/// # Errors
-/// The parameter, and `HandleAsText`, when a text parameter's whole value is a handle's name.
-pub fn no_handle_names(decl: &ActionDecl, args: &Args) -> Result<(), (ParamName, ArgFault)> {
-    let named = decl.params.iter().find(|p| {
-        matches!(p.ty, ParamType::Text { .. })
-            && matches!(args.get(&p.name), Some(given) if matches!(&given.value, Value::Text(t) if is_handle_name(t)))
-    });
-    match named {
-        Some(p) => Err((p.name.clone(), ArgFault::HandleAsText)),
-        None => Ok(()),
-    }
-}
-
-/// The arguments with defaults filled in (a parameter the router fills is not the caller's to
-/// send: `WrongType`), or the first parameter that is wrong and why.
+/// The arguments with defaults filled in, or the first parameter that is wrong and why.
 ///
 /// # Errors
 /// The first parameter (or the target) that is missing, stray, of the wrong type or out of its
@@ -62,10 +38,6 @@ pub fn check_call(
     }
     for p in &decl.params {
         match (args.get(&p.name), &p.need) {
-            // The router fills these itself, after the check: a caller that sends one is wrong.
-            (Some(_), _) if p.filled.is_some() => {
-                return Err((p.name.clone(), ArgFault::WrongType));
-            }
             (Some(given), _) if fits(&given.value, &p.ty) => {}
             (Some(_), _) => return Err((p.name.clone(), ArgFault::WrongType)),
             (None, ParamNeed::Required) => return Err((p.name.clone(), ArgFault::Missing)),

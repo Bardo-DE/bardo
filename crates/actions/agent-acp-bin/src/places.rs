@@ -1,0 +1,111 @@
+//! Where this computer keeps what the host needs: the configuration and data directories, the
+//! `PATH`, the runtime directory and the few variables an agent's own login needs.
+//! Read once from the environment the program's `main` passes in, so nothing below `main` reads
+//! the environment.
+
+use agent_launch::login::VisibleLogin;
+use agent_registry::dirs::AgentsDir;
+use base_xdg::Xdg;
+use settings_store_fs::Locator;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+/// The variables an agent's own login or logout command is given to show itself.
+const LOGIN_VARS: [&str; 6] = [
+    "HOME",
+    "PATH",
+    "DISPLAY",
+    "WAYLAND_DISPLAY",
+    "XDG_RUNTIME_DIR",
+    "DBUS_SESSION_BUS_ADDRESS",
+];
+
+/// The environment `main` hands in: a variable's value, or none.
+type Env = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
+
+/// The places and search path of this computer, as the environment gave them.
+#[derive(Clone)]
+pub struct Places {
+    env: Env,
+    locator: Locator,
+    data: PathBuf,
+    path: String,
+    runtime: Option<PathBuf>,
+    login: Vec<(String, String)>,
+}
+
+impl std::fmt::Debug for Places {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Places")
+            .field("data", &self.data)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Places {
+    /// Reads the places through `env`, which the places keep for the variables read later.
+    pub fn read(env: impl Fn(&str) -> Option<String> + Send + Sync + 'static) -> Self {
+        let env: Env = Arc::new(env);
+        let get = |name: &str| (*env)(name);
+        let data = Xdg::new(&get)
+            .data_home()
+            .unwrap_or_else(|_| PathBuf::from(".local/share"))
+            .join("bardo")
+            .join("actions");
+        Self {
+            locator: action_settings_fs::locator(&get),
+            data,
+            path: get("PATH").unwrap_or_default(),
+            runtime: Xdg::new(&get).runtime_dir(),
+            login: LOGIN_VARS
+                .iter()
+                .filter_map(|k| get(k).map(|v| ((*k).to_owned(), v)))
+                .collect(),
+            env,
+        }
+    }
+
+    /// The value of the variable `name`, as `main` handed the environment in.
+    #[must_use]
+    pub fn var(&self, name: &str) -> Option<String> {
+        (*self.env)(name)
+    }
+
+    /// The settings locator.
+    #[must_use]
+    pub fn locator(&self) -> &Locator {
+        &self.locator
+    }
+
+    /// The first configuration directory (the person's own).
+    #[must_use]
+    pub fn config_dir(&self) -> PathBuf {
+        self.locator.dirs().first().cloned().unwrap_or_default()
+    }
+
+    /// Where agents from the registry are installed (`bardo-agents --dir`): `agents` in the
+    /// data directory.
+    #[must_use]
+    pub fn agents_dir(&self) -> AgentsDir {
+        AgentsDir::at(&self.data.join("agents"))
+    }
+
+    /// The program search path.
+    #[must_use]
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+
+    /// The runtime directory only the person can enter, when the environment names one.
+    #[must_use]
+    pub fn runtime_dir(&self) -> Option<&Path> {
+        self.runtime.as_deref()
+    }
+
+    /// What runs an agent's own login or logout command: given the variables it needs to show
+    /// itself, chosen here because the launcher crate reads no environment.
+    #[must_use]
+    pub fn login_runner(&self) -> VisibleLogin {
+        VisibleLogin::new(self.login.clone())
+    }
+}

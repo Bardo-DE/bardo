@@ -15,9 +15,8 @@ use action_core::{
 };
 use action_dbus::callers::{Identity, actiond_only};
 use action_manifest::{Manifest, ValidManifest, validate};
-use action_provider::{ContextSource, IntentProvider, SummonTarget};
+use action_provider::{ContextSource, IntentProvider};
 use action_vocab::{EntityRef, FileRef, LabelText, TargetValue, UndoToken};
-use action_wire::{SummonAnswer, SummonOrigin, SummonSerial};
 use anyview_core::FilePath;
 use base_ids::Count;
 use provenance::{Actor, Confidentiality, EntityId, Integrity, Label, Labelled, Source};
@@ -64,7 +63,7 @@ pub(super) async fn serve(
     let window = PrivateWindow::new(&manifest);
     let provider = ViewerIntents::new(manifest, sender);
     let callers = Arc::new(Identity::on(connection.clone(), actiond_only(), proc_root));
-    action_provider::serve_on_with(connection, provider, window, NoPrompt, callers)
+    action_provider::serve_on_with(connection, provider, window, callers)
         .await
         .map_err(|error| PlatformError::Bus {
             call: "offer the viewer to the agent layer",
@@ -226,14 +225,5 @@ impl ContextSource for PrivateWindow {
             text_target: TextTarget::None,
             privacy: WindowPrivacy::Private,
         }
-    }
-}
-
-/// The viewer has no prompt field to summon into.
-pub(super) struct NoPrompt;
-
-impl SummonTarget for NoPrompt {
-    fn summon(&self, _serial: SummonSerial, _origin: SummonOrigin) -> SummonAnswer {
-        SummonAnswer::Declined
     }
 }

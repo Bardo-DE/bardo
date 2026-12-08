@@ -3,7 +3,7 @@
 //! switch its own actions between `hidden` and `offered`, nothing else. The answer is asked of
 //! the owner of the app's own bus name (the identity check `Perform` uses), kept per app, and
 //! laid over the manifest each time the manifests are loaded (`LiveReach::overlay`), so the
-//! registry, the manifests clients read and the planners' menus all see one reach. It is asked
+//! registry, the manifests clients read and the menus of the agents all see one reach. It is asked
 //! again when the app's name appears or vanishes and when any provider says `ReachChanged`; a
 //! stranger's signal only makes actiond ask again, never decides anything.
 

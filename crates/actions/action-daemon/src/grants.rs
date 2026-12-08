@@ -26,8 +26,7 @@ pub struct FileGrants {
     writing: WriteLock,
     /// The shipped defaults files, read-only, layered under what the person's file holds.
     defaults: Vec<PathBuf>,
-    /// Where the rules files are: the person's directory and the assistant's inside it. None
-    /// writes no rules.
+    /// Where the rules files are: the person's directory. None writes no rules.
     rules: Option<PolicyDirs>,
 }
 
@@ -44,8 +43,7 @@ impl FileGrants {
     }
 
     /// The same store writing "never" and "ask first" rules into the rules files of `dirs`
-    /// (`never.cedar` in the person's, `assistant.cedar` in the assistant's), and reading the
-    /// policy back from them.
+    /// (`never.cedar` in the person's), and reading the policy back from them.
     #[must_use]
     pub fn with_rules(self, dirs: PolicyDirs) -> Self {
         Self {
@@ -119,7 +117,7 @@ impl FileGrants {
         let Some(dirs) = &self.rules else {
             return false;
         };
-        [RuleFile::Never, RuleFile::Assistant]
+        [RuleFile::Never]
             .into_iter()
             .map(|file| rule_path(dirs, file))
             .find_map(|path| {
@@ -166,7 +164,6 @@ impl FileGrants {
 fn rule_path(dirs: &PolicyDirs, file: RuleFile) -> PathBuf {
     match file {
         RuleFile::Never => dirs.person.join(file.name()),
-        RuleFile::Assistant => dirs.assistant().join(file.name()),
     }
 }
 

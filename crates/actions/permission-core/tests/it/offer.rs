@@ -15,13 +15,12 @@ fn facts<'a>(effect: Effect, why: &'a [AskReason], untrusted: &'a [ArgSink]) -> 
         why,
         untrusted,
         breaker_tripped: false,
-        over_budget: false,
         exec: None,
     }
 }
 
-fn editor() -> GrantCaller {
-    GrantCaller::Editor(provenance::ClientName::parse("zed").expect("client"))
+fn agent() -> GrantCaller {
+    GrantCaller::AcpAgent(ProgramName::parse("claude-code").expect("program"))
 }
 
 #[test]
@@ -46,11 +45,6 @@ fn the_offer_rule_table() {
             "permanent delete",
             facts(Effect::Destructive, plain, &[]),
             Some(Withheld::NeverGrantable(Effect::Destructive)),
-        ),
-        (
-            "outside the task",
-            facts(Effect::UndoableWrite, &[R::OutsideTask], &[]),
-            Some(Withheld::OutsideTask),
         ),
         (
             "untrusted sink on an outbound",
@@ -118,13 +112,10 @@ fn the_offer_rule_table() {
 }
 
 #[test]
-fn a_tripped_breaker_or_spent_budget_withholds_before_anything_else() {
-    let mut f = facts(Effect::Destructive, &[AskReason::OutsideTask], &[]);
+fn a_tripped_breaker_withholds_before_anything_else() {
+    let mut f = facts(Effect::Destructive, &[AskReason::CrossSpace], &[]);
     f.breaker_tripped = true;
     assert_eq!(blocker(&f), Some(Withheld::BreakerTripped));
-    f.breaker_tripped = false;
-    f.over_budget = true;
-    assert_eq!(blocker(&f), Some(Withheld::OverBudget));
 }
 
 #[test]
@@ -139,32 +130,32 @@ fn the_offer_names_the_narrowest_scope_or_says_why_not() {
     let f = facts(Effect::UndoableWrite, &[AskReason::FirstUse], &[]);
     let call = paths(&["/home/u/docs/x.txt"]);
     assert_eq!(
-        may_offer(&editor(), &call, &f),
+        may_offer(&agent(), &call, &f),
         AlwaysOffer::Offered(files("/home/u/docs"))
     );
     let two = paths(&["/home/u/docs/a/x", "/home/u/docs/b/y"]);
     assert_eq!(
-        may_offer(&editor(), &two, &f),
+        may_offer(&agent(), &two, &f),
         AlwaysOffer::Offered(files("/home/u/docs"))
     );
     let root = paths(&["/x"]);
     assert_eq!(
-        may_offer(&editor(), &root, &f),
+        may_offer(&agent(), &root, &f),
         AlwaysOffer::Withheld(Withheld::TooBroad)
     );
     let cmd = command("cargo test -p core", "/w/p");
     assert_eq!(
-        may_offer(&editor(), &cmd, &f),
+        may_offer(&agent(), &cmd, &f),
         AlwaysOffer::Offered(terminal("cargo test", "/w/p"))
     );
     let flag = command("ls -la", "/w/p");
     assert_eq!(
-        may_offer(&editor(), &flag, &f),
+        may_offer(&agent(), &flag, &f),
         AlwaysOffer::Offered(terminal("ls", "/w/p"))
     );
     let to = sends(vec![addr("a@x.org")]);
     assert_eq!(
-        may_offer(&editor(), &to, &f),
+        may_offer(&agent(), &to, &f),
         AlwaysOffer::Offered(outbound(addr("a@x.org")))
     );
     let unscoped = CallFacts {
@@ -172,11 +163,11 @@ fn the_offer_names_the_narrowest_scope_or_says_why_not() {
         args: ArgFacts::Unscoped,
     };
     assert_eq!(
-        may_offer(&editor(), &unscoped, &f),
+        may_offer(&agent(), &unscoped, &f),
         AlwaysOffer::Withheld(Withheld::Unscoped)
     );
     assert_eq!(
-        may_offer(&GrantCaller::Companion, &call, &f),
+        may_offer(&GrantCaller::Cli, &call, &f),
         AlwaysOffer::Withheld(Withheld::CallerCannotHold)
     );
 }
@@ -187,10 +178,7 @@ fn any_reason() -> impl Strategy<Value = AskReason> {
         Just(AskReason::Tainted),
         Just(AskReason::CrossSpace),
         Just(AskReason::AskAlways),
-        Just(AskReason::OutsideTask),
         Just(AskReason::RuleOfTwo),
-        Just(AskReason::LastingFromUntrusted),
-        Just(AskReason::Disagreement),
         Just(AskReason::EvaluationFailed),
         Just(AskReason::Effect(Effect::Outbound)),
         Just(AskReason::UntrustedSink(ArgSink::Path)),
@@ -217,7 +205,6 @@ proptest! {
         untrusted in proptest::collection::vec(
             prop_oneof![Just(ArgSink::Body), Just(ArgSink::Path), Just(ArgSink::Recipient)], 0..3),
         tripped in any::<bool>(),
-        spent in any::<bool>(),
         ask_always in any::<bool>(),
         irreversible in any::<bool>(),
     ) {
@@ -228,20 +215,18 @@ proptest! {
             why: &why,
             untrusted: &untrusted,
             breaker_tripped: tripped,
-            over_budget: spent,
             exec: None,
         };
         let offered = matches!(
-            may_offer(&editor(), &paths(&["/a/b/c"]), &f),
+            may_offer(&agent(), &paths(&["/a/b/c"]), &f),
             AlwaysOffer::Offered(_)
         );
         let lifts = blocker(&f).is_none();
         if offered { prop_assert!(lifts); }
         if lifts {
-            prop_assert!(!tripped && !spent && !ask_always);
-            prop_assert!(effect != Effect::Destructive);
-            prop_assert!(!why.contains(&AskReason::OutsideTask));
+            prop_assert!(!tripped && !ask_always);
             prop_assert!(!why.contains(&AskReason::RuleOfTwo));
+            prop_assert!(effect != Effect::Destructive);
             let risky = effect >= Effect::Outbound || irreversible;
             if risky { prop_assert!(untrusted.is_empty()); }
         }
@@ -287,21 +272,14 @@ fn an_executes_session_taint_excuses_only_a_command_of_its_own_with_no_way_out()
     // Every other call keeps the rule.
     assert_eq!(blocker(&with(None)), Some(Withheld::UntrustedIntoSink));
     // A reason that is not the session's taint is still a reason.
-    let outside = AskFacts {
+    let elsewhere = AskFacts {
         exec: exec(Some("own"), Some("closed"), "ls"),
-        ..facts(Effect::Outbound, &[R::OutsideTask], &[])
+        ..facts(Effect::Outbound, &[R::CrossSpace], &[])
     };
-    assert_eq!(blocker(&outside), Some(Withheld::OutsideTask));
-    // A tripped breaker comes first, and a way out beats the other reasons.
-    let tripped = AskFacts {
-        breaker_tripped: true,
-        ..out
-    };
-    assert_eq!(blocker(&tripped), Some(Withheld::BreakerTripped));
-}
-
-fn agent() -> GrantCaller {
-    GrantCaller::AcpAgent(ProgramName::parse("claude-code").expect("program"))
+    assert_eq!(
+        blocker(&elsewhere),
+        Some(Withheld::StillAsks(R::CrossSpace))
+    );
 }
 
 fn mail_read(name: &str) -> CallFacts {
@@ -324,13 +302,6 @@ fn an_agents_read_is_offered_the_one_action_even_when_the_session_is_tainted() {
     );
     assert_eq!(
         may_offer(&agent(), &call, &f),
-        AlwaysOffer::Offered(StandingScope::Reads {
-            action: call.action.clone()
-        })
-    );
-    // An editor, a write, a hidden or ask-always action and the agent pseudo-app are not offered it.
-    assert_ne!(
-        may_offer(&editor(), &call, &f),
         AlwaysOffer::Offered(StandingScope::Reads {
             action: call.action.clone()
         })

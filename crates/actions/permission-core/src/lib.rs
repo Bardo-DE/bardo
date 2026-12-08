@@ -1,8 +1,8 @@
 //! The actions service's permission model: how a call is judged, what the person has allowed, and the limits
-//! and rules that hold regardless. Strictness and review rulings, the modes and their rows, grants
+//! and rules that hold regardless. Strictness and rulings, the modes and their rows, grants
 //! (per action and per Space), standing grants and the offer rule that decides when to offer one,
-//! limits, the rule files and the admin floor, the agent's own actions and the commands it runs
-//! (`exec_*`, `execute`), and the per-task policy with its trusted patterns and the reach menu.
+//! limits, the rule files and the admin floor, and the outside agent's own actions and the
+//! commands it runs (`exec_*`, `execute`).
 //!
 //! Pure and portable: serde, `sandbox` for path covers, `url` for host patterns, `action-vocab`
 //! for ids and values, `action-manifest` for what an action declares, `account-core` for app names
@@ -18,16 +18,13 @@ mod grant;
 mod grant_space;
 mod limit;
 mod mode;
-mod pattern;
-mod policy_change;
-mod reach_menu;
 mod review;
 mod rules;
+mod sinks;
 mod space_access;
 mod standing;
 mod standing_match;
 mod standing_offer;
-mod task_policy;
 
 pub use agent_app::{
     ACP_AGENT_APP, FILES_READ, FILES_SENSITIVE, FILES_WRITE, PermissionKind, REPORTED,
@@ -51,19 +48,13 @@ pub use grant_space::{
 };
 pub use limit::{
     Level, Limit, LimitCall, LimitCaller, LimitKey, LimitLevel, LimitMaker, LimitNote, LimitScope,
-    Limited, NotATighteningError, Said, SaidError, Tighten, decode_limits, encode_limits, limited,
-    limits_with, limits_without,
+    Limited, NotATighteningError, decode_limits, encode_limits, limited, limits_with,
+    limits_without,
 };
-pub use mode::{AskOrRun, Mode, ModeRows, OtherRow, RowSets, ScreenRow};
-pub use policy_change::{PolicyChange, PolicyChangeKind};
-pub use reach_menu::{
-    COMPANION_APP, HAND_ON_JOB, PROPOSE_ROUTINE, SKILL_LOAD, TASK_START, offered_to,
-};
-pub use review::{
-    AskReason, BreakerTrip, DenyCode, Impact, PolicyId, ReasonCode, ReasonText, ReviewError,
-    ReviewMark, Ruling, Stage, Strictness, VerdictKind,
-};
+pub use mode::{AskOrRun, Mode, ModeRows, RowSets};
+pub use review::{AskReason, BreakerTrip, DenyCode, PolicyId, Ruling, Strictness};
 pub use rules::{RuleFile, generated_rules, rule_ids, rule_text, with_rule, without_rule};
+pub use sinks::{SessionSaw, SinkIntegrity};
 pub use space_access::{SpaceAccess, SpaceError, space_access};
 pub use standing::{
     AddressError, CommandError, CommandPrefix, Domain, DomainError, Recipient, ScopeKind,
@@ -73,8 +64,4 @@ pub use standing::{
 pub use standing_match::{ArgFacts, CallFacts, find_standing_for};
 pub use standing_offer::{
     AlwaysOffer, AskFacts, Withheld, blocker, holds_standing, may_offer, scope_for,
-};
-pub use task_policy::{
-    ActionMatch, ArgLabels, Coverage, SessionSaw, SinkIntegrity, TaskPolicy, TaskPolicyState,
-    TrustedPattern, Widening, compare, covers, covers_reach, intersection,
 };

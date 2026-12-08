@@ -1,5 +1,5 @@
-//! The actions service's client API, the caller side of `org.bardo.Intents1`: a caller (the shell, companiond, an
-//! MCP edge) holds [`Intents`] over a [`Transport`] and asks the router. (The app side, the
+//! The actions service's client API, the caller side of `org.bardo.Intents1`: a caller (the shell, the `bardo-do`
+//! command line, an MCP edge) holds [`Intents`] over a [`Transport`] and asks the router. (The app side, the
 //! `IntentProvider` an app implements, is `action-provider`.) The transport is the only thing that changes between the desktop's D-Bus
 //! (`DbusTransport`, feature `dbus`) and a test or an embedding host (`InProcess`, feature
 //! `in_process`, which is the only way this crate reaches the router, cedar and permission-policy).
@@ -8,9 +8,7 @@
 mod awaiting;
 #[cfg(feature = "dbus")]
 mod bus;
-mod checkpoint_calls;
 mod intents;
-mod session_calls;
 mod transport;
 mod watch;
 #[cfg(feature = "dbus")]
@@ -26,7 +24,4 @@ pub use transport::DbusTransport;
 #[cfg(feature = "in_process")]
 pub use transport::InProcess;
 pub use transport::{Transport, TransportError};
-pub use watch::{
-    Boxed, Events, GateEvent, GateSteer, GateWatch, PerformEvent, PerformWatch, Said, Steering,
-    Watched,
-};
+pub use watch::{Boxed, Events, PerformEvent, PerformWatch, Said, Steering, Watched};

@@ -1,12 +1,12 @@
 //! A target in another Space: the shadow index says which Spaces an entity belongs to (an entity id
-//! names none), so a call on a thing scoped elsewhere is cross-Space, and Cedar sends it to the
-//! person even when it is a read.
+//! names none), so a call on a thing scoped elsewhere is cross-Space, and an outside program is
+//! denied it even when it is a read.
 
 use crate::support::*;
 use action_context::spacing::{SpaceOf, relation_of};
 use action_core::*;
 use action_manifest::TargetKind;
-use action_vocab::{CallRequest, CallerRole, Origin};
+use action_vocab::CallerRole;
 use action_wire::{CallerId, IntentsReply, IntentsRequest, WireRefusal};
 use permission_policy::SpaceRelation;
 use provenance::{EntityId, EntityKey, EntityKind, SpaceScope, UnixSeconds};
@@ -50,22 +50,9 @@ async fn index(
 }
 
 #[tokio::test]
-async fn cross_space_target_asks() {
-    let router = router();
-    ready(&router).await;
-    index(&router, "t1", SpaceScope::Only(space("home"))).await;
-    // t1 is the home Space's, the session is in work: a read, which never asks, now does.
-    let outcome = perform(&router, call("mail.thread.read", &["t1"], vec![])).await;
-    assert!(
-        !router.seams.confirmer.requests().is_empty(),
-        "a cross-Space target reaches the person: {outcome:?}"
-    );
-}
-
-#[tokio::test]
 async fn a_target_of_this_space_or_every_space_or_unknown_does_not_ask() {
     let router = router();
-    ready(&router).await;
+    ready(&router);
     index(&router, "t1", SpaceScope::Only(space("work"))).await;
     index(&router, "t2", SpaceScope::Any).await;
     for key in ["t1", "t2", "t-unknown"] {
@@ -77,19 +64,14 @@ async fn a_target_of_this_space_or_every_space_or_unknown_does_not_ask() {
 #[tokio::test]
 async fn an_mcp_client_is_denied_a_cross_space_target() {
     let router = router();
-    ready(&router).await;
+    ready(&router);
     index(&router, "t1", SpaceScope::Only(space("home"))).await;
-    let mcp = caller("org.example.Claude", CallerRole::Mcp);
     let reply = ask(
         &router,
-        &mcp,
+        &mcp(),
         IntentsRequest::Perform {
             activation: None,
-            call: CallRequest {
-                origin: Origin::Mcp,
-                ..call("mail.thread.read", &["t1"], vec![])
-            },
-            session: None,
+            call: call("mail.thread.read", &["t1"], vec![]),
             parent_window: None,
         },
     )

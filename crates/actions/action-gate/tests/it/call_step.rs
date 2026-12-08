@@ -1,11 +1,10 @@
-//! The call lifecycle as a table: one row per transition of the lifecycle section 4.1.
+//! The call lifecycle as a table: one row per transition.
 
 use action_core::*;
 use action_gate::call::{ArgsRefused, CallEffect, CallEvent, CallState, call_step};
 use action_gate::gate::Pending;
-use action_review::{ReviewReason, ReviewVerdict};
 use action_vocab::{LabelText, ParamName, Seconds, UndoToken};
-use permission_core::{AskReason, DenyCode, ReasonCode, ReasonText, ReviewError, Stage};
+use permission_core::{AskReason, DenyCode};
 use provenance::{ConfirmReceipt, InputProof, SpaceScope, UnixSeconds};
 
 fn app() -> account_core::AppName {
@@ -36,43 +35,7 @@ fn sheet(id: &str) -> ConfirmRequest {
         anchor: Anchor::Launcher,
         expires: Seconds(120),
         editor: None,
-        helper: None,
-        brief: None,
     }
-}
-
-#[expect(
-    clippy::unnecessary_wraps,
-    reason = "stands in for a reviewer's result, which the call events carry as a `Result`"
-)]
-fn allow() -> Result<ReviewVerdict, ReviewError> {
-    Ok(ReviewVerdict::Allow)
-}
-
-#[expect(
-    clippy::unnecessary_wraps,
-    reason = "stands in for a reviewer's result, which the call events carry as a `Result`"
-)]
-fn flag() -> Result<ReviewVerdict, ReviewError> {
-    Ok(ReviewVerdict::Ask {
-        why: ReviewReason {
-            code: ReasonCode::Uncertain,
-            text: ReasonText("unsure".into()),
-        },
-    })
-}
-
-#[expect(
-    clippy::unnecessary_wraps,
-    reason = "stands in for a reviewer's result, which the call events carry as a `Result`"
-)]
-fn deny() -> Result<ReviewVerdict, ReviewError> {
-    Ok(ReviewVerdict::Deny {
-        why: ReviewReason {
-            code: ReasonCode::Exfiltration,
-            text: ReasonText("no".into()),
-        },
-    })
 }
 
 fn receipt() -> ConfirmReceipt {
@@ -91,16 +54,6 @@ fn outcome(undo: Undoable) -> Outcome {
         show: Preview::None,
         undo,
         follow: Follow::Nothing,
-    }
-}
-
-fn reviewing(
-    planned: &[Stage],
-    done: Vec<(Stage, Result<ReviewVerdict, ReviewError>)>,
-) -> CallState {
-    CallState::Reviewing {
-        planned: planned.to_vec(),
-        done,
     }
 }
 
@@ -171,16 +124,6 @@ fn rows() -> Vec<Row> {
             dispatch(),
         ),
         (
-            "review starts at the first planned stage",
-            S::Gating,
-            V::Gated(Pending::NeedsReview(vec![Stage::Quick, Stage::Deliberate])),
-            reviewing(&[Stage::Quick, Stage::Deliberate], vec![]),
-            vec![
-                E::Progress(CallProgress::Reviewing),
-                E::StartReview(Stage::Quick),
-            ],
-        ),
-        (
             "ask previews first",
             S::Gating,
             V::Gated(Pending::Confirm(vec![AskReason::Tainted])),
@@ -195,89 +138,8 @@ fn rows() -> Vec<Row> {
             vec![E::NoteDenial],
         ),
         (
-            "a halt or a budget is no denial",
-            S::Gating,
-            V::Gated(Pending::Refuse(CallRefusal::OverBudget(BudgetKind::Calls))),
-            refused(CallRefusal::OverBudget(BudgetKind::Calls)),
-            vec![],
-        ),
-        (
             "a halt at the gate",
             S::Gating,
-            V::Halted,
-            refused(CallRefusal::Halted(SpaceScope::Any)),
-            vec![],
-        ),
-        (
-            "a quick pass of a low-impact call runs it",
-            reviewing(&[Stage::Quick], vec![]),
-            V::Verdict(Stage::Quick, allow()),
-            S::Dispatched,
-            dispatch(),
-        ),
-        (
-            "a quick flag escalates to the deliberate stage",
-            reviewing(&[Stage::Quick], vec![]),
-            V::Verdict(Stage::Quick, flag()),
-            reviewing(
-                &[Stage::Quick, Stage::Deliberate],
-                vec![(Stage::Quick, flag())],
-            ),
-            vec![E::StartReview(Stage::Deliberate)],
-        ),
-        (
-            "a flag that the deliberate stage allows still asks",
-            reviewing(
-                &[Stage::Quick, Stage::Deliberate],
-                vec![(Stage::Quick, flag())],
-            ),
-            V::Verdict(Stage::Deliberate, allow()),
-            S::Previewing,
-            preview(),
-        ),
-        (
-            "a high-impact call waits for every planned stage",
-            reviewing(
-                &[Stage::Quick, Stage::Deliberate, Stage::SecondOpinion],
-                vec![(Stage::Quick, allow())],
-            ),
-            V::Verdict(Stage::Deliberate, allow()),
-            reviewing(
-                &[Stage::Quick, Stage::Deliberate, Stage::SecondOpinion],
-                vec![(Stage::Quick, allow()), (Stage::Deliberate, allow())],
-            ),
-            vec![E::StartReview(Stage::SecondOpinion)],
-        ),
-        (
-            "all three stages allowing runs it",
-            reviewing(
-                &[Stage::Quick, Stage::Deliberate, Stage::SecondOpinion],
-                vec![(Stage::Quick, allow()), (Stage::Deliberate, allow())],
-            ),
-            V::Verdict(Stage::SecondOpinion, allow()),
-            S::Dispatched,
-            dispatch(),
-        ),
-        (
-            "a deny ends the review at once and counts",
-            reviewing(
-                &[Stage::Quick, Stage::Deliberate, Stage::SecondOpinion],
-                vec![],
-            ),
-            V::Verdict(Stage::Quick, deny()),
-            refused(CallRefusal::Denied(DenyCode::NotAllowed)),
-            vec![E::NoteDenial],
-        ),
-        (
-            "a reviewer that fails asks",
-            reviewing(&[Stage::Quick], vec![]),
-            V::Verdict(Stage::Quick, Err(ReviewError::Timeout)),
-            S::Previewing,
-            preview(),
-        ),
-        (
-            "a halt drops the review",
-            reviewing(&[Stage::Quick], vec![]),
             V::Halted,
             refused(CallRefusal::Halted(SpaceScope::Any)),
             vec![],
@@ -405,43 +267,8 @@ fn call_step_table() {
 }
 
 #[test]
-fn a_halt_cancels_the_sheet_and_the_review() {
+fn a_halt_cancels_the_sheet() {
     let (state, effects) = call_step(CallState::Confirming(confirm_id()), CallEvent::Halted);
     assert_eq!(state, refused(CallRefusal::Halted(SpaceScope::Any)));
     assert_eq!(effects, vec![CallEffect::CancelConfirm]);
-    let (state, effects) = call_step(
-        CallState::Reviewing {
-            planned: vec![Stage::Quick, Stage::Deliberate],
-            done: vec![],
-        },
-        CallEvent::Halted,
-    );
-    assert_eq!(state, refused(CallRefusal::Halted(SpaceScope::Any)));
-    assert!(
-        effects.is_empty(),
-        "no further stage starts once the review is dropped: {effects:?}"
-    );
-}
-
-#[test]
-fn only_the_tighten_rule_lets_a_reviewed_call_run() {
-    // Every verdict a planned stage can give, in every position of a two-stage plan.
-    let verdicts = [allow(), flag(), deny(), Err(ReviewError::Unavailable)];
-    for quick in &verdicts {
-        for deliberate in &verdicts {
-            let (state, _) = call_step(
-                CallState::Reviewing {
-                    planned: vec![Stage::Quick, Stage::Deliberate],
-                    done: vec![(Stage::Quick, quick.clone())],
-                },
-                CallEvent::Verdict(Stage::Deliberate, deliberate.clone()),
-            );
-            let both_allow = quick == &allow() && deliberate == &allow();
-            assert_eq!(
-                state == CallState::Dispatched,
-                both_allow,
-                "quick {quick:?}, deliberate {deliberate:?}"
-            );
-        }
-    }
 }

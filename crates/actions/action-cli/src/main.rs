@@ -13,10 +13,6 @@ fn read_stdin() -> Stdin {
     }
 }
 
-fn env(key: &str) -> Option<String> {
-    std::env::var(key).ok()
-}
-
 fn main() -> ExitCode {
     std::panic::set_hook(Box::new(|_| {}));
     let process = Process {
@@ -27,8 +23,6 @@ fn main() -> ExitCode {
             Stdout::Pipe
         },
         stdin: read_stdin,
-        env,
-        now: base_time::Clock::now(&base_clock::SystemClock),
     };
     let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
         .enable_all()

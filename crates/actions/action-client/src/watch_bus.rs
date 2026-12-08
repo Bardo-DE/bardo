@@ -164,11 +164,6 @@ pub(crate) async fn watching(
     }))
 }
 
-/// `IntentsReply` of a `Gate.Check` `Response`.
-pub(crate) fn gate_reading(answer: (u32, String)) -> Result<IntentsReply, TransportError> {
-    crate::bus::response(Ok(answer), IntentsReply::Gate)
-}
-
 /// `IntentsReply` of a `Run.Perform` `Response`.
 pub(crate) fn perform_reading(answer: (u32, String)) -> Result<IntentsReply, TransportError> {
     crate::bus::response(

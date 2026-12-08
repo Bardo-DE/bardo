@@ -1,20 +1,77 @@
-//! Where an agent's start went wrong.
+//! Why an agent could not be started or used, and where its start went wrong.
 //!
-//! `BackendError::Unavailable` is one fault for many causes (a folder the sandbox may not write, a
+//! `AgentError::Unavailable` is one fault for many causes (a folder the sandbox may not write, a
 //! process that did not start, an agent that answered nonsense); the person is told one sentence,
 //! so the cause is written to the log at the step where it is dropped, and [`Step`] names that
 //! step.
 
-use agent_session::BackendError;
 use std::fmt;
+
+/// One thing the person can choose: its id as it is written in `agents.toml`, and its name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Choice {
+    /// The id, as `agents.toml` writes it.
+    pub id: String,
+    /// What the agent calls it, in words a person reads.
+    pub name: String,
+}
+
+/// The things on offer, for a refusal that asks the person to pick one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Choices(pub Vec<Choice>);
+
+impl fmt::Display for Choices {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let line: Vec<String> = self
+            .0
+            .iter()
+            .map(|c| format!("{} ({})", c.name, c.id))
+            .collect();
+        f.write_str(&line.join(", "))
+    }
+}
+
+/// Why an agent could not do what it was asked.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum AgentError {
+    /// Not started, or already closed.
+    #[error("the agent is not running a session")]
+    NotRunning,
+    /// A turn is still being answered.
+    #[error("a turn is already in progress")]
+    Busy,
+    /// The process did not answer.
+    #[error("the agent is unavailable")]
+    Unavailable,
+    /// The agent is not signed in, or refused the sign-in it was given.
+    #[error("the agent needs signing in")]
+    SignInNeeded,
+    /// The configured way of signing in is not one the agent offers.
+    #[error("the agent does not offer the configured way of signing in")]
+    SignInUnsupported,
+    /// The agent needs signing in and `agents.toml` names no way: these are the ways it offers.
+    #[error("the agent needs signing in; choose one of: {0}")]
+    SignInChoose(Choices),
+    /// The configured model is not one the agent offers: these are.
+    #[error("that model is not offered; choose one of: {0}")]
+    ModelNotOffered(Choices),
+    /// The agent offers no way of choosing a model, and one is configured.
+    #[error("the agent does not let a model be chosen")]
+    ModelNotChoosable,
+    /// The agent refused the model that was chosen.
+    #[error("the agent did not switch to the chosen model")]
+    ModelRefused,
+    /// No permission request by that number is waiting for an answer.
+    #[error("no such permission request")]
+    NoSuchRequest,
+    /// The option is not one the permission request offered.
+    #[error("the permission request did not offer that option")]
+    OptionNotOffered,
+}
 
 /// The step of starting an agent that failed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Step {
-    /// The opening names no agent program or no folder.
-    Opening,
-    /// The router did not open the agent's session.
-    Router,
     /// The folder the agent works in was refused.
     Folder,
     /// The agent process did not start.
@@ -38,8 +95,6 @@ impl Step {
     #[must_use]
     pub fn words(self) -> &'static str {
         match self {
-            Step::Opening => "the opening names no agent or folder",
-            Step::Router => "the router did not open the session",
             Step::Folder => "the working folder was refused",
             Step::Spawn => "the agent did not start",
             Step::Resolve => "the working folder could not be resolved",
@@ -57,9 +112,9 @@ impl Step {
     }
 
     /// `Unavailable`, with the step and its cause written to the log.
-    pub fn unavailable(self, cause: &dyn fmt::Display) -> BackendError {
+    pub fn unavailable(self, cause: &dyn fmt::Display) -> AgentError {
         tracing::warn!("{}", self.told(cause));
-        BackendError::Unavailable
+        AgentError::Unavailable
     }
 }
 
@@ -75,14 +130,12 @@ mod tests {
         assert!(told.contains("network forwarder"), "{told}");
         let other = Step::Spawn.told(&"the sandbox did not start");
         assert_ne!(told, other);
-        assert_eq!(Step::Spawn.unavailable(&cause), BackendError::Unavailable);
+        assert_eq!(Step::Spawn.unavailable(&cause), AgentError::Unavailable);
     }
 
     #[test]
     fn every_step_has_its_own_words() {
         let steps = [
-            Step::Opening,
-            Step::Router,
             Step::Folder,
             Step::Spawn,
             Step::Resolve,

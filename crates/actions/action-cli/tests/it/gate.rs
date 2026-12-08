@@ -104,19 +104,19 @@ async fn a_standing_grant_skips_the_ask_and_nothing_else_does() {
 #[tokio::test]
 async fn a_hidden_action_is_refused_and_unlisted() {
     let desk = Desk::new();
-    let report = desk.bardo(&["memory", "forget", "memory.fact:f1"]).await;
+    let report = desk.bardo(&["mail", "thread.open", "t1"]).await;
     assert_eq!(report.exit, Exit::Refused, "{report:?}");
     assert_eq!(desk.sheets(), 0, "nobody is asked about a hidden action");
-    let listed = json(&desk.bardo(&["memory", "--list"]).await);
+    let listed = json(&desk.bardo(&["mail", "--list"]).await);
     let names: Vec<&str> = listed["actions"]
         .as_array()
         .expect("actions")
         .iter()
         .filter_map(|a| a["action"].as_str())
         .collect();
-    assert!(!names.contains(&"forget"), "{names:?}");
-    assert!(names.contains(&"recall"), "{names:?}");
-    let described = desk.bardo(&["describe", "memory", "forget"]).await;
+    assert!(!names.contains(&"thread.open"), "{names:?}");
+    assert!(names.contains(&"thread.read"), "{names:?}");
+    let described = desk.bardo(&["describe", "mail", "thread.open"]).await;
     assert_eq!(
         described.exit,
         Exit::Usage,
@@ -144,7 +144,7 @@ async fn a_dry_run_prints_the_preview_and_asks_nobody() {
     assert!(desk.router.seams.link.mail.sent().is_empty());
     // A dry run of a hidden action is refused, not previewed.
     let hidden = desk
-        .bardo(&["memory", "forget", "memory.fact:f1", "--dry-run"])
+        .bardo(&["mail", "thread.open", "t1", "--dry-run"])
         .await;
     assert_eq!(hidden.exit, Exit::Refused, "{hidden:?}");
 }

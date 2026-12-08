@@ -3,11 +3,12 @@
 
 use crate::call::{CallEvent, CallState};
 use crate::prepared::Prepared;
-use account_capability::ModelId;
-use action_core::{CallEnd, CallRefusal, ConfirmId, DecidedBy, Outcome, Preview, StepEnd};
-use action_review::{DecisionMark, DenialMark, DeniedBy, ReviewVerdict};
+use action_core::{
+    CallEnd, CallRefusal, ConfirmId, DecidedBy, DecisionMark, DenialMark, DeniedBy, Outcome,
+    Preview,
+};
 use action_vocab::UndoId;
-use permission_core::{AskReason, PolicyId, ReasonCode, ReviewError, Ruling, Stage};
+use permission_core::{AskReason, PolicyId, Ruling};
 
 /// How a call ended, with what the audit and the caller need of it.
 #[derive(Debug, Clone)]
@@ -23,16 +24,12 @@ pub struct Driven {
 #[derive(Debug)]
 pub struct Run {
     pub state: CallState,
-    pub verdicts: Vec<(Stage, Result<ReviewVerdict, ReviewError>)>,
-    pub codes: Vec<(Stage, ReasonCode)>,
     pub preview: Option<Preview>,
     pub receipt: Option<provenance::ConfirmReceipt>,
     pub outcome: Option<Outcome>,
     pub denied_by: Option<DeniedBy>,
     pub undo: Option<UndoId>,
     pub confirm: Option<ConfirmId>,
-    /// For a brief sheet: the words the person confirmed.
-    pub written: Option<action_core::BriefText>,
 }
 
 impl Default for Run {
@@ -47,29 +44,21 @@ impl Run {
     pub fn new() -> Self {
         Self {
             state: CallState::Received,
-            verdicts: vec![],
-            codes: vec![],
             preview: None,
             receipt: None,
             outcome: None,
             denied_by: None,
             undo: None,
             confirm: None,
-            written: None,
         }
     }
 
-    /// Who decided the call: the person if they answered, else the last reviewer that ran, else
-    /// policy alone.
+    /// Who decided the call: the person if they answered, else policy alone.
     #[must_use]
     pub fn decided_by(&self, p: &Prepared) -> DecidedBy {
-        match (&self.receipt, self.codes.last()) {
-            (Some(receipt), _) => DecidedBy::User(receipt.clone()),
-            (None, Some((stage, code))) => DecidedBy::Reviewer {
-                code: *code,
-                stage: *stage,
-            },
-            (None, None) => DecidedBy::Policy(ruling_ids(&p.ruling)),
+        match &self.receipt {
+            Some(receipt) => DecidedBy::User(receipt.clone()),
+            None => DecidedBy::Policy(ruling_ids(&p.ruling)),
         }
     }
 }
@@ -85,7 +74,7 @@ pub enum Next {
 
 fn ruling_ids(ruling: &Ruling) -> Vec<PolicyId> {
     match ruling {
-        Ruling::Deny(ids) | Ruling::AllowJudged(ids) | Ruling::AllowFinal(ids) => ids.clone(),
+        Ruling::Deny(ids) | Ruling::Allow(ids) => ids.clone(),
         Ruling::Ask(reasons) => reasons
             .iter()
             .filter_map(|r| match r {
@@ -93,16 +82,6 @@ fn ruling_ids(ruling: &Ruling) -> Vec<PolicyId> {
                 _ => None,
             })
             .collect(),
-    }
-}
-
-/// The reason code a reviewer's verdict, or its failure, comes to.
-#[must_use]
-pub fn code_of(verdict: &Result<ReviewVerdict, ReviewError>) -> ReasonCode {
-    match verdict {
-        Ok(ReviewVerdict::Allow) => ReasonCode::WithinRequest,
-        Ok(ReviewVerdict::Ask { why } | ReviewVerdict::Deny { why }) => why.code,
-        Err(_) => ReasonCode::ReviewerFailed,
     }
 }
 
@@ -115,22 +94,8 @@ pub fn unissued() -> ConfirmId {
     ConfirmId::parse("c-0").expect("`c-0` is a valid confirmation id")
 }
 
-/// The model id the reviewer of `stage` is named by.
-///
-/// # Panics
-/// Never: the three reviewer names are valid model ids.
-#[must_use]
-pub fn reviewer_model(stage: Stage) -> ModelId {
-    let name = match stage {
-        Stage::Quick => "reviewer-quick",
-        Stage::Deliberate => "reviewer-deliberate",
-        Stage::SecondOpinion => "reviewer-second",
-    };
-    ModelId::parse(name).expect("a reviewer name is a valid model id")
-}
-
-/// The breaker's mark for a call that ended: allowed if it ran, denied if policy, a reviewer or
-/// the person said no, and nothing for a halt, a budget or an app that failed.
+/// The breaker's mark for a call that ended: allowed if it ran, denied if policy or the person
+/// said no, and nothing for a halt or an app that failed.
 #[must_use]
 pub fn decision_of(
     driven: &Driven,
@@ -148,24 +113,5 @@ pub fn decision_of(
             }))
         }
         (CallEnd::Refused(_), _) => None,
-    }
-}
-
-/// How a call's end reads in the session history.
-#[must_use]
-pub fn step_end(driven: &Driven, outcome: Option<&Outcome>) -> StepEnd {
-    match &driven.end {
-        CallEnd::Done => StepEnd::Done {
-            said: outcome.and_then(|o| o.said.clone()),
-            value: outcome
-                .and_then(|o| o.value.as_ref())
-                .map(|v| match &v.value {
-                    action_vocab::Value::Handle(h) => action_core::Reveal::Handle(*h),
-                    other => action_core::Reveal::Plain(other.clone()),
-                }),
-            undo: driven.undo,
-        },
-        CallEnd::Refused(CallRefusal::Unconfirmed(end)) => StepEnd::Unconfirmed(*end),
-        CallEnd::Refused(refusal) => StepEnd::Refused(refusal.clone()),
     }
 }

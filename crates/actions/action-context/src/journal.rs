@@ -3,7 +3,7 @@
 
 use action_core::{UndoEntry, UndoScope, UndoState};
 use action_vocab::{ActionRef, LabelText, Seconds, UndoId, UndoToken};
-use provenance::{Actor, RunId, SessionId, UnixSeconds};
+use provenance::{Actor, SessionId, UnixSeconds};
 
 /// The journal.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -30,7 +30,6 @@ impl UndoJournal {
         action: ActionRef,
         said: LabelText,
         token: UndoToken,
-        run: Option<RunId>,
         session: Option<SessionId>,
     ) -> UndoId {
         let id = UndoId(self.entries.last().map_or(1, |e| e.id.0 + 1));
@@ -41,7 +40,6 @@ impl UndoJournal {
             action,
             said,
             token,
-            run,
             session,
             state: UndoState::Available,
         });
@@ -70,22 +68,14 @@ impl UndoJournal {
             .is_some()
     }
 
-    /// The rows an undo of `scope` would undo, newest first, only those still available. A
-    /// task's rows are those of its sessions.
+    /// The rows an undo of `scope` would undo, newest first, only those still available.
     #[must_use]
-    pub fn plan_undo(&self, scope: &UndoScope, task_sessions: &[SessionId]) -> Vec<UndoId> {
-        let inside = |e: &UndoEntry| match scope {
-            UndoScope::Entry(id) => e.id == *id,
-            UndoScope::Run(run) => e.run.as_ref() == Some(run),
-            UndoScope::Task(_) => e
-                .session
-                .as_ref()
-                .is_some_and(|s| task_sessions.contains(s)),
-        };
+    pub fn plan_undo(&self, scope: &UndoScope) -> Vec<UndoId> {
+        let UndoScope::Entry(id) = scope;
         self.entries
             .iter()
             .rev()
-            .filter(|e| e.state == UndoState::Available && inside(e))
+            .filter(|e| e.state == UndoState::Available && e.id == *id)
             .map(|e| e.id)
             .collect()
     }

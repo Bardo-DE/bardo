@@ -1,7 +1,5 @@
 //! Which paths inside the agent's writable workspace are bound read-only again: every `.git`
-//! directory, so an agent cannot plant a hook or a config that runs later outside the sandbox
-//! (the sandbox half of the checkpoint repository's rule that a hostile `.git` never runs), and
-//! any other path the host names (the checkpoint repository, when it sits under the workspace).
+//! directory, so an agent cannot plant a hook or a config that runs later outside the sandbox.
 
 use base_path::AbsPath;
 use std::path::Path;

@@ -1,9 +1,9 @@
-//! What a successful run prints as JSON: `{vocab, outcome, undo, entities, handles}` for a call,
-//! with the things and the held handles the outcome mentions listed apart so a script can pass
-//! them to the next command (`<kind>:<key>` or `#<n>`).
+//! What a successful run prints as JSON: `{vocab, outcome, undo, entities}` for a call, with the
+//! things the outcome mentions listed apart so a script can pass them to the next command
+//! (`<kind>:<key>`).
 
-use action_core::{ContextView, EntityLine, Follow, Hit, Outcome, Preview, Reveal, SelectionView};
-use action_vocab::{Handle, IntentsVocab, UndoId, Value as Val};
+use action_core::{ContextSnapshot, Follow, Here, Hit, Outcome, Preview, Selection};
+use action_vocab::{IntentsVocab, UndoId, Value as Val};
 use provenance::EntityId;
 use serde_json::{Value, json};
 
@@ -17,22 +17,21 @@ pub fn entity_word(id: &EntityId) -> String {
     format!("{}:{}", id.kind, id.key)
 }
 
-fn value_things(value: &Val, things: &mut Vec<EntityId>, held: &mut Vec<Handle>) {
+fn value_things(value: &Val, things: &mut Vec<EntityId>) {
     match value {
         Val::Entity(e) => things.push(e.clone()),
         Val::Entities(es) => things.extend(es.iter().cloned()),
-        Val::Handle(h) => held.push(*h),
-        Val::List(items) => items.iter().for_each(|v| value_things(v, things, held)),
-        Val::Record(fields) => fields.values().for_each(|v| value_things(v, things, held)),
+        Val::List(items) => items.iter().for_each(|v| value_things(v, things)),
+        Val::Record(fields) => fields.values().for_each(|v| value_things(v, things)),
         _ => {}
     }
 }
 
-/// The things and the handles an outcome names, each once, in order.
-pub fn mentioned(outcome: &Outcome) -> (Vec<EntityId>, Vec<Handle>) {
-    let (mut things, mut held) = (Vec::new(), Vec::new());
+/// The things an outcome names, each once, in order.
+pub fn mentioned(outcome: &Outcome) -> Vec<EntityId> {
+    let mut things = Vec::new();
     if let Some(value) = &outcome.value {
-        value_things(&value.value, &mut things, &mut held);
+        value_things(&value.value, &mut things);
     }
     if let Follow::Open(e) = &outcome.follow {
         things.push(e.clone());
@@ -46,13 +45,12 @@ pub fn mentioned(outcome: &Outcome) -> (Vec<EntityId>, Vec<Handle>) {
         seen.push(t.clone());
         fresh
     });
-    held.dedup();
-    (things, held)
+    things
 }
 
 /// A finished call.
 pub fn outcome_json(outcome: &Outcome, undo: Option<UndoId>) -> Value {
-    let (things, held) = mentioned(outcome);
+    let things = mentioned(outcome);
     json!({
         "vocab": IntentsVocab::CURRENT,
         "outcome": {
@@ -63,13 +61,12 @@ pub fn outcome_json(outcome: &Outcome, undo: Option<UndoId>) -> Value {
         },
         "undo": undo.map(|id| json!({ "id": id.0 })),
         "entities": things.iter().map(entity_json).collect::<Vec<_>>(),
-        "handles": held.iter().map(|h| h.0).collect::<Vec<_>>(),
     })
 }
 
 /// A dry run.
 pub fn dry_run_json(preview: &Preview) -> Value {
-    json!({ "vocab": IntentsVocab::CURRENT, "preview": preview, "entities": [], "handles": [] })
+    json!({ "vocab": IntentsVocab::CURRENT, "preview": preview, "entities": [] })
 }
 
 /// A search.
@@ -83,39 +80,26 @@ pub fn hits_json(hits: &[Hit]) -> Value {
             "why": h.why,
         })).collect::<Vec<_>>(),
         "entities": hits.iter().map(|h| entity_json(&h.entity.id)).collect::<Vec<_>>(),
-        "handles": [],
     })
 }
 
-fn line_handles(line: &EntityLine, held: &mut Vec<u64>) {
-    for words in [&line.title, &line.subtitle] {
-        if let Reveal::Handle(h) = words {
-            held.push(h.0);
-        }
+/// What the app shows now.
+pub fn context_json(view: &ContextSnapshot) -> Value {
+    let mut things: Vec<Value> = view
+        .visible
+        .items
+        .iter()
+        .map(|l| entity_json(&l.id))
+        .collect();
+    if let Selection::Entities { items, .. } = &view.selection {
+        things.extend(items.iter().map(|l| entity_json(&l.id)));
     }
-}
-
-/// What the app shows now: its text is held as handles where it is somebody else's.
-pub fn context_json(view: &ContextView) -> Value {
-    let mut held = Vec::new();
-    let mut things = Vec::new();
-    let mut note = |line: &EntityLine| {
+    if let Here::Entity(line) = &view.here {
         things.push(entity_json(&line.id));
-        line_handles(line, &mut held);
-    };
-    view.visible.items.iter().for_each(&mut note);
-    if let SelectionView::Entities { items, .. } = &view.selection {
-        items.iter().for_each(&mut note);
     }
-    if let action_core::HereView::Entity(line) = &view.here {
-        note(line);
-    }
-    held.sort_unstable();
-    held.dedup();
     json!({
         "vocab": IntentsVocab::CURRENT,
         "context": view,
         "entities": things,
-        "handles": held,
     })
 }

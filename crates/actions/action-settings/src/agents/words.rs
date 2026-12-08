@@ -1,8 +1,6 @@
 //! Person-facing text of the agent rows: plain words, no protocol names, no developer terms. The
 //! Settings app draws these strings as they are.
 
-use action_core::Rewind;
-
 use super::model::{AgentRow, Availability, ModelState, Offers, SignInState, Source};
 
 impl AgentRow {
@@ -39,15 +37,6 @@ impl AgentRow {
                 Availability::NoLongerOffered => format!("Model: {id} (no longer offered)"),
                 Availability::NotCheckedYet => format!("Model: {id} (not checked yet)"),
             },
-        }
-    }
-
-    /// Who keeps the history of the files it changes: "Restore points: kept by actions".
-    #[must_use]
-    pub fn rewind_line(&self) -> &'static str {
-        match self.rewind {
-            Rewind::Actions => "Restore points: kept by actions",
-            Rewind::Agent => "Restore points: kept by the agent",
         }
     }
 

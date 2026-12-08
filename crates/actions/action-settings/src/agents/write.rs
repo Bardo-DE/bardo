@@ -1,7 +1,6 @@
-//! Writes the person's choices into `agents.toml`: the model, the way of signing in and who keeps
-//! the history of the files of one entry, and nothing else. The file is edited in place, so comments and every other field stay.
+//! Writes the person's choices into `agents.toml`: the model and the way of signing in of one entry, and
+//! nothing else. The file is edited in place, so comments and every other field stay.
 
-use action_core::Rewind;
 use toml_edit::{DocumentMut, Item, value};
 
 /// What to do with one field of the entry.
@@ -108,24 +107,4 @@ fn entry_of<'a>(
                 .find(|t| t.get("program").and_then(Item::as_str) == Some(program))
         })
         .ok_or(ChoiceError::NoSuchAgent)
-}
-
-/// `text` with `checkpoints` (who keeps the history of the files the agent changes) set in the
-/// entry listed as `program`.
-///
-/// Written out in full, so a later change of the default does not move a choice the person made.
-/// Pure.
-///
-/// # Errors
-///
-/// [`ChoiceError`] when `text` is not readable TOML or no such agent is listed.
-pub fn edit_agent_rewind(text: &str, program: &str, rewind: Rewind) -> Result<String, ChoiceError> {
-    let mut doc: DocumentMut = text.parse().map_err(ChoiceError::Syntax)?;
-    let entry = entry_of(&mut doc, program)?;
-    let word = match rewind {
-        Rewind::Actions => "actions",
-        Rewind::Agent => "agent",
-    };
-    entry.insert("checkpoints", value(word));
-    Ok(doc.to_string())
 }

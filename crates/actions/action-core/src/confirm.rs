@@ -2,12 +2,10 @@
 //! on it comes from the manifest, the router's own formatting of typed arguments, or the app's
 //! dry-run preview; agent prose is never shown, and untrusted values are drawn quoted.
 
-use crate::brief::{BriefSheet, BriefText};
 use crate::preview::{FileMove, Preview};
 use account_core::AppName;
 use action_vocab::{EntityRef, LabelText, Seconds, WindowKey};
 use base_ids::Count;
-use companion_model::helper::HelperName;
 use permission_core::AlwaysOffer;
 use permission_core::AskReason;
 use permission_core::LimitNote;
@@ -78,7 +76,7 @@ pub enum ConfirmDetail {
     Plain,
 }
 
-/// Whether the session read anything untrusted.
+/// Whether the call's session read anything untrusted.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "v", rename_all = "snake_case")]
 pub enum TaintNote {
@@ -206,15 +204,6 @@ pub struct ConfirmRequest {
     /// from before it existed read as none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub editor: Option<EditorRoute>,
-    /// The helper the call is a job of, by the name the person gave it: the sheet says it is the
-    /// one asking. Sheets from before helpers read as none.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub helper: Option<HelperName>,
-    /// For a sheet that asks the person to check a brief: the draft as an editable field, with
-    /// the stretches to look at. A surface that does not know it draws a plain sheet from
-    /// `lines`, and its answer carries no words, so it confirms nothing.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub brief: Option<BriefSheet>,
 }
 
 /// What every sheet must say.
@@ -296,27 +285,13 @@ impl ConfirmRequest {
             anchor,
             expires,
             editor: None,
-            helper: None,
-            brief: None,
         }
-    }
-
-    /// The same request for a brief the person is to check.
-    #[must_use]
-    pub fn for_brief(self, brief: Option<BriefSheet>) -> Self {
-        ConfirmRequest { brief, ..self }
     }
 
     /// The same request for a call in a session an editor drives.
     #[must_use]
     pub fn for_editor(self, editor: Option<EditorRoute>) -> Self {
         ConfirmRequest { editor, ..self }
-    }
-
-    /// The same request for a call one of the person's helpers makes.
-    #[must_use]
-    pub fn for_helper(self, helper: Option<HelperName>) -> Self {
-        ConfirmRequest { helper, ..self }
     }
 
     /// The same request with these limits.
@@ -345,10 +320,6 @@ pub enum ConfirmAnswer {
         scope: GrantScope,
         /// The proof.
         receipt: ConfirmReceipt,
-        /// For a brief sheet: the field's content when the person pressed the button. Every
-        /// other sheet answers none.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        written: Option<BriefText>,
     },
     /// Yes, and from now until logout the same action may run from the terminal without
     /// asking. Only a call made through `bardo-do` honours it; the router drops it for any other
@@ -370,8 +341,8 @@ pub enum ConfirmAnswer {
 }
 
 impl ConfirmAnswer {
-    /// For a sheet that did not offer "allow from the terminal" (a computer-use step, a widened
-    /// policy): that answer was never on it, so it counts as the router withdrawing the sheet.
+    /// For a sheet that did not offer "allow from the terminal": that answer was never on it, so
+    /// it counts as the router withdrawing the sheet.
     #[must_use]
     pub fn without_terminal_grant(self) -> ConfirmAnswer {
         match self {

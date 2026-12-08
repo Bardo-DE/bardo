@@ -2,14 +2,10 @@
 
 use action_client::{ClientError, Intents, Transport, TransportError};
 use action_core::*;
-use action_gate_wire::{ComputerUseAsk, EffectBasis, GateAnswer};
-use action_vocab::{ActionRef, Args, CallRequest, Handle, Origin, TargetValue, TurnId, Workspace};
-use action_wire::{
-    Displayed, GrantAnswer, GrantAsk, IntentsReply, IntentsRequest, Member, WireRefusal,
-};
-use computer_use_action::{RunMode, WindowTrust};
+use action_vocab::{ActionRef, Args, CallRequest, Origin, TargetValue};
+use action_wire::{IntentsReply, IntentsRequest, Member, WireRefusal};
 use permission_core::DenyCode;
-use provenance::{ActionName, AppName, SessionId};
+use provenance::{ActionName, AppName};
 use std::collections::VecDeque;
 use std::sync::Mutex;
 
@@ -55,53 +51,6 @@ fn call() -> CallRequest {
     }
 }
 
-fn ask_for_run() -> ComputerUseAsk {
-    ComputerUseAsk {
-        run: provenance::RunId::parse("r-1").expect("run"),
-        step: 1,
-        app: AppName::parse("org.bardo.Mail").expect("app"),
-        trust: WindowTrust::Bardo,
-        mode: RunMode::InPlace,
-        space: provenance::SpaceId::parse("work").expect("space"),
-        action:
-            computer_use_action::ComputerUseAction::<computer_use_geometry::WindowSpace>::Observe,
-        node: None,
-        effect: provenance::Effect::Read,
-        basis: EffectBasis::DefaultTable,
-        screen: provenance::Label::trusted_user(),
-    }
-}
-
-#[tokio::test]
-async fn the_gate_methods_send_their_ask_and_read_only_their_own_reply() {
-    let intents = Intents::over(Scripted::answering(vec![
-        Ok(IntentsReply::Granted(GrantAnswer::Granted)),
-        Ok(IntentsReply::Gate(GateAnswer::Run)),
-        Ok(IntentsReply::Done),
-        Ok(IntentsReply::Granted(GrantAnswer::Granted)),
-    ]));
-    let grant = GrantAsk {
-        app: AppName::parse("org.bardo.Mail").expect("app"),
-        space: provenance::SpaceId::parse("work").expect("space"),
-        level: permission_core::Level::default(),
-        run: None,
-    };
-    assert_eq!(
-        intents.gate_grant(grant.clone()).await,
-        Ok(GrantAnswer::Granted)
-    );
-    assert_eq!(intents.gate_check(ask_for_run()).await, Ok(GateAnswer::Run));
-    assert_eq!(
-        intents.gate_check(ask_for_run()).await,
-        Err(ClientError::Unexpected),
-        "a reply for another request is not a gate answer"
-    );
-    assert_eq!(
-        intents.gate_check(ask_for_run()).await,
-        Err(ClientError::Unexpected)
-    );
-}
-
 #[tokio::test]
 async fn perform_sends_the_call_and_keeps_the_calls_own_refusal_apart_from_a_refused_request() {
     let denied = IntentsReply::Performed(Box::new(Err(CallRefusal::Denied(DenyCode::NeedsUser))));
@@ -109,9 +58,9 @@ async fn perform_sends_the_call_and_keeps_the_calls_own_refusal_apart_from_a_ref
         Ok(denied),
         Ok(IntentsReply::Refused(WireRefusal::NotAllowed)),
     ]));
-    let first = intents.perform(call(), None, None).await.expect("a reply");
+    let first = intents.perform(call(), None).await.expect("a reply");
     assert_eq!(first, Err(CallRefusal::Denied(DenyCode::NeedsUser)));
-    let second = intents.perform(call(), None, None).await;
+    let second = intents.perform(call(), None).await;
     assert_eq!(second, Err(ClientError::Refused(WireRefusal::NotAllowed)));
 }
 
@@ -129,127 +78,66 @@ async fn the_request_the_router_sees_is_the_one_asked_for() {
     let transport = std::sync::Arc::new(Scripted::answering(vec![
         Ok(IntentsReply::Done),
         Ok(IntentsReply::Done),
-        Ok(IntentsReply::CheckpointWatching(
-            SessionId::parse("s-5").expect("session"),
-        )),
-        Ok(IntentsReply::TurnRecorded(TurnId(7))),
     ]));
     let intents = Intents::over(Shared(std::sync::Arc::clone(&transport)));
-    let session = SessionId::parse("s-4").expect("session");
+    let scope = provenance::SpaceScope::Any;
+    intents.resume(scope.clone()).await.expect("resumed");
     intents
-        .session_close(session.clone())
+        .halt(scope.clone(), HaltCause::StopKey)
         .await
-        .expect("closed");
-    intents
-        .session_turn_ended(session.clone(), TurnId(2), TurnEnd::Failed)
-        .await
-        .expect("ended");
-    let workspace = Workspace::parse("/work/project").expect("workspace");
-    let watching = intents
-        .checkpoint_watch(workspace.clone(), "an agent".into(), Rewind::Agent)
-        .await
-        .expect("watching");
-    let marked = intents
-        .checkpoint_mark(watching.clone())
-        .await
-        .expect("marked");
-    assert_eq!(marked, TurnId(7));
+        .expect("halted");
     let seen = transport.seen.lock().expect("lock");
-    let ended = IntentsRequest::SessionTurnEnded {
-        session: session.clone(),
-        turn: TurnId(2),
-        how: TurnEnd::Failed,
-    };
-    let watch = IntentsRequest::CheckpointWatch {
-        workspace,
-        label: "an agent".into(),
-        rewind: Rewind::Agent,
-    };
-    let mark = IntentsRequest::CheckpointMark { session: watching };
     assert_eq!(
         *seen,
-        [IntentsRequest::SessionClose { session }, ended, watch, mark]
+        [
+            IntentsRequest::ControlResume {
+                scope: scope.clone()
+            },
+            IntentsRequest::ControlHalt {
+                scope,
+                cause: HaltCause::StopKey
+            },
+        ]
     );
-    assert_eq!(seen[0].member(), Member::SessionClose);
-    assert_eq!(seen[1].member(), Member::SessionTurnEnded);
-    assert_eq!(seen[2].member(), Member::CheckpointWatch);
-    assert_eq!(seen[3].member(), Member::CheckpointMark);
+    assert_eq!(seen[0].member(), Member::ControlResume);
+    assert_eq!(seen[1].member(), Member::ControlHalt);
 }
 
 #[tokio::test]
 async fn a_reply_of_the_wrong_kind_is_unexpected() {
     let intents = Intents::over(Scripted::answering(vec![Ok(IntentsReply::Done)]));
-    let got = intents
-        .session_display(SessionId::parse("s-1").expect("s"), Handle(1))
-        .await;
+    let got = intents.kill_switch().await;
     assert_eq!(got, Err(ClientError::Unexpected));
 }
 
 #[tokio::test]
 async fn a_transport_failure_is_a_transport_error() {
     let intents = Intents::over(Scripted::answering(vec![Err(TransportError::Closed)]));
-    let got = intents
-        .session_close(SessionId::parse("s-1").expect("s"))
-        .await;
+    let got = intents.resume(provenance::SpaceScope::Any).await;
     assert_eq!(got, Err(ClientError::Transport(TransportError::Closed)));
 }
 
 #[tokio::test]
-async fn text_for_the_screen_comes_back_as_text() {
-    let intents = Intents::over(Scripted::answering(vec![Ok(IntentsReply::Text(
-        "hello".into(),
-    ))]));
-    let got = intents
-        .session_display(SessionId::parse("s-1").expect("s"), Handle(1))
-        .await;
-    assert_eq!(got.as_deref(), Ok("hello"));
-}
-
-#[tokio::test]
-async fn text_for_the_screen_can_come_back_with_its_label() {
-    let shown = Displayed {
-        text: "hello".into(),
-        label: provenance::Label::trusted_user(),
-    };
+async fn a_transport_that_cannot_watch_gives_the_end_alone() {
+    use action_client::PerformEvent;
+    let ended = Box::new(Err(CallRefusal::Denied(DenyCode::NeedsUser)));
     let intents = Intents::over(Scripted::answering(vec![
-        Ok(IntentsReply::Displayed(shown.clone())),
-        Ok(IntentsReply::Text("hello".into())),
-    ]));
-    let session = SessionId::parse("s-1").expect("s");
-    assert_eq!(
-        intents
-            .session_display_labelled(session.clone(), Handle(1))
-            .await,
-        Ok(shown)
-    );
-    assert_eq!(
-        intents.session_display_labelled(session, Handle(1)).await,
-        Err(ClientError::Unexpected),
-        "plain text is not a labelled reply"
-    );
-}
-
-#[tokio::test]
-async fn a_transport_that_cannot_watch_gives_the_verdict_alone_and_proceed_does_nothing() {
-    use action_client::GateEvent;
-    let intents = Intents::over(Scripted::answering(vec![
-        Ok(IntentsReply::Gate(GateAnswer::Run)),
+        Ok(IntentsReply::Performed(ended.clone())),
         Ok(IntentsReply::Refused(WireRefusal::NotAllowed)),
         Ok(IntentsReply::Done),
     ]));
     let mut watch = intents
-        .gate_check_watched(ask_for_run())
+        .perform_watched(call(), None)
         .await
         .expect("a watch");
-    assert_eq!(watch.proceed().await, Ok(()));
-    assert_eq!(watch.next().await, Ok(GateEvent::Verdict(GateAnswer::Run)));
+    assert_eq!(watch.next().await, Ok(PerformEvent::Done(ended)));
     assert_eq!(
         watch.next().await,
         Err(ClientError::Transport(TransportError::Closed)),
-        "nothing follows a verdict"
+        "nothing follows the end"
     );
     let mut refused = intents
-        .gate_check_watched(ask_for_run())
+        .perform_watched(call(), None)
         .await
         .expect("a watch");
     assert_eq!(
@@ -257,7 +145,7 @@ async fn a_transport_that_cannot_watch_gives_the_verdict_alone_and_proceed_does_
         Err(ClientError::Refused(WireRefusal::NotAllowed))
     );
     let mut wrong = intents
-        .gate_check_watched(ask_for_run())
+        .perform_watched(call(), None)
         .await
         .expect("a watch");
     assert_eq!(wrong.next().await, Err(ClientError::Unexpected));

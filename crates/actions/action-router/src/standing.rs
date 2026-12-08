@@ -1,8 +1,7 @@
-//! Standing grants in the router (acp-sessions.md section 12, R1). A grant replaces only the
-//! confirmation step: it turns a call that would ask into one that goes to the reviewers, which
-//! can still refuse or ask, after the halt, budget, repeat, consent and policy refusals have
+//! Standing grants in the router. A grant replaces only the confirmation step: it turns a call
+//! that would ask into one that runs, after the halt, repeat, consent and policy refusals have
 //! already run. Whether it may do so, and whether "always" is offered, is the pure rule in
-//! `action_core`; this file reads the facts, carries out the decision and keeps the audit.
+//! `action_gate`; this file reads the facts, carries out the decision and keeps the audit.
 
 use crate::router::Router;
 use crate::seams::{GrantStore, Seams};

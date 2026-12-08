@@ -3,19 +3,13 @@
 
 use crate::transport::{Transport, TransportError};
 use action_core::{
-    ActivationToken, CallRefusal, ContextView, Delivery, HaltCause, Hit, InboundLine, InboxAsk,
-    KillSwitch, MessageDraft, Outcome, Preview, SearchAsk, SuggestAsk, TurnEnd, TurnIn, UndoEntry,
-    UndoScope,
+    ActivationToken, CallRefusal, ContextSnapshot, HaltCause, Hit, KillSwitch, Outcome, Preview,
+    SearchAsk, SuggestAsk, UndoEntry, UndoScope,
 };
-use action_gate_wire::{ComputerUseAsk, GateAnswer};
 use action_manifest::ValidManifest;
-use action_vocab::{ActionRef, CallRequest, EntityRef, Handle, TurnId, UndoId, WindowKey};
-use action_wire::{
-    Displayed, GrantAnswer, GrantAsk, IntentsReply, IntentsRequest, JournalFilter, Resolved,
-    SessionModeAsk, SessionOpen, SessionOpened, UndoReport, WidenAnswer, WidenAsk, WireRefusal,
-};
-use permission_core::Mode;
-use provenance::{AppName, EntityId, SessionId, SpaceScope};
+use action_vocab::{ActionRef, CallRequest, EntityRef, UndoId, WindowKey};
+use action_wire::{IntentsReply, IntentsRequest, JournalFilter, UndoReport, WireRefusal};
+use provenance::{AppName, EntityId, SpaceScope};
 
 /// Why a request did not give the reply its caller wanted.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -103,11 +97,9 @@ impl<T: Transport> Intents<T> {
     pub async fn perform(
         &self,
         call: CallRequest,
-        session: Option<SessionId>,
         parent_window: Option<WindowKey>,
     ) -> Result<Result<Outcome, CallRefusal>, ClientError> {
-        self.perform_activated(call, session, parent_window, None)
-            .await
+        self.perform_activated(call, parent_window, None).await
     }
 
     /// `perform` with the launcher's activation token, which actiond passes to the app when the
@@ -120,13 +112,11 @@ impl<T: Transport> Intents<T> {
     pub async fn perform_activated(
         &self,
         call: CallRequest,
-        session: Option<SessionId>,
         parent_window: Option<WindowKey>,
         activation: Option<ActivationToken>,
     ) -> Result<Result<Outcome, CallRefusal>, ClientError> {
         let request = IntentsRequest::Perform {
             call,
-            session,
             parent_window,
             activation,
         };
@@ -144,12 +134,8 @@ impl<T: Transport> Intents<T> {
     ///
     /// Returns [`ClientError`] when the request could not be made or the service's reply was not
     /// the one wanted.
-    pub async fn dry_run(
-        &self,
-        call: CallRequest,
-        session: Option<SessionId>,
-    ) -> Result<Preview, ClientError> {
-        self.ask(IntentsRequest::DryRun { call, session }, |r| match r {
+    pub async fn dry_run(&self, call: CallRequest) -> Result<Preview, ClientError> {
+        self.ask(IntentsRequest::DryRun { call }, |r| match r {
             IntentsReply::Preview(p) => Some(p),
             _ => None,
         })
@@ -245,8 +231,7 @@ impl<T: Transport> Intents<T> {
         .await
     }
 
-    /// Resumes `scope` after a halt (control centre). It also reopens the terminal sessions the
-    /// breaker paused in that scope: a terminal has no way to say it is the person.
+    /// Resumes `scope` after a halt (control centre).
     ///
     /// # Errors
     ///
@@ -347,7 +332,7 @@ impl<T: Transport> Intents<T> {
         .await
     }
 
-    /// Undoes a run, a task or an entry.
+    /// Undoes a run or an entry.
     ///
     /// # Errors
     ///
@@ -361,251 +346,15 @@ impl<T: Transport> Intents<T> {
         .await
     }
 
-    /// What the person is doing, as a planner may read it.
+    /// What the person is doing in `app`.
     ///
     /// # Errors
     ///
     /// Returns [`ClientError`] when the request could not be made or the service's reply was not
     /// the one wanted.
-    pub async fn context(
-        &self,
-        session: SessionId,
-        app: AppName,
-    ) -> Result<ContextView, ClientError> {
-        self.ask(IntentsRequest::Context { session, app }, |r| match r {
+    pub async fn context(&self, app: AppName) -> Result<ContextSnapshot, ClientError> {
+        self.ask(IntentsRequest::Context { app }, |r| match r {
             IntentsReply::Context(view) => Some(*view),
-            _ => None,
-        })
-        .await
-    }
-
-    /// Computer use: may a run use this app in this Space? The person is asked inside the router.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ClientError`] when the request could not be made or the service's reply was not
-    /// the one wanted.
-    pub async fn gate_grant(&self, ask: GrantAsk) -> Result<GrantAnswer, ClientError> {
-        self.ask(IntentsRequest::GateGrant(ask), |r| match r {
-            IntentsReply::Granted(answer) => Some(answer),
-            _ => None,
-        })
-        .await
-    }
-
-    /// Computer use: may this pixel step run? A confirmation is resolved inside the router
-    /// before it answers.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ClientError`] when the request could not be made or the service's reply was not
-    /// the one wanted.
-    pub async fn gate_check(&self, ask: ComputerUseAsk) -> Result<GateAnswer, ClientError> {
-        self.ask(IntentsRequest::GateCheck(ask), |r| match r {
-            IntentsReply::Gate(answer) => Some(answer),
-            _ => None,
-        })
-        .await
-    }
-
-    /// Opens a session.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ClientError`] when the request could not be made or the service's reply was not
-    /// the one wanted.
-    pub async fn session_open(&self, open: SessionOpen) -> Result<SessionOpened, ClientError> {
-        self.ask(IntentsRequest::SessionOpen(open), |r| match r {
-            IntentsReply::SessionOpened(opened) => Some(opened),
-            _ => None,
-        })
-        .await
-    }
-
-    /// Records the person's turn (launcher, field and terminal roles only).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ClientError`] when the request could not be made or the service's reply was not
-    /// the one wanted.
-    pub async fn session_turn(
-        &self,
-        session: SessionId,
-        turn: TurnIn,
-    ) -> Result<TurnId, ClientError> {
-        self.ask(IntentsRequest::SessionTurn { session, turn }, |r| match r {
-            IntentsReply::TurnRecorded(id) => Some(id),
-            _ => None,
-        })
-        .await
-    }
-
-    /// Switches a conversation between Auto and Manual from the next step (the shell and the
-    /// control centre only; refused as `Locked` when the administrator holds Manual).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ClientError`] when the request could not be made or the service's reply was not
-    /// the one wanted.
-    pub async fn session_mode(&self, session: SessionId, mode: Mode) -> Result<(), ClientError> {
-        let ask = SessionModeAsk { session, mode };
-        self.ask(IntentsRequest::SessionMode(ask), |r| match r {
-            IntentsReply::Done => Some(()),
-            _ => None,
-        })
-        .await
-    }
-
-    /// Closes a session.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ClientError`] when the request could not be made or the service's reply was not
-    /// the one wanted.
-    pub async fn session_close(&self, session: SessionId) -> Result<(), ClientError> {
-        self.ask(IntentsRequest::SessionClose { session }, |r| match r {
-            IntentsReply::Done => Some(()),
-            _ => None,
-        })
-        .await
-    }
-
-    /// Says the agent's turn is over, however it ended (the same roles as `session_turn`).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ClientError`] when the request could not be made or the service's reply was not
-    /// the one wanted.
-    pub async fn session_turn_ended(
-        &self,
-        session: SessionId,
-        turn: TurnId,
-        how: TurnEnd,
-    ) -> Result<(), ClientError> {
-        let request = IntentsRequest::SessionTurnEnded { session, turn, how };
-        self.ask(request, |r| match r {
-            IntentsReply::Done => Some(()),
-            _ => None,
-        })
-        .await
-    }
-
-    /// The text behind a handle, for the screen.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ClientError`] when the request could not be made or the service's reply was not
-    /// the one wanted.
-    pub async fn session_display(
-        &self,
-        session: SessionId,
-        handle: Handle,
-    ) -> Result<String, ClientError> {
-        self.ask(
-            IntentsRequest::SessionDisplay { session, handle },
-            |r| match r {
-                IntentsReply::Text(text) => Some(text),
-                _ => None,
-            },
-        )
-        .await
-    }
-
-    /// The text behind a handle with its label, for the screen: the label says whether the
-    /// content is the person's own or came from outside, so the screen can mark it.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ClientError`] when the request could not be made or the service's reply was not
-    /// the one wanted.
-    pub async fn session_display_labelled(
-        &self,
-        session: SessionId,
-        handle: Handle,
-    ) -> Result<Displayed, ClientError> {
-        self.ask(
-            IntentsRequest::SessionDisplayLabelled { session, handle },
-            |r| match r {
-                IntentsReply::Displayed(shown) => Some(shown),
-                _ => None,
-            },
-        )
-        .await
-    }
-
-    /// The text behind a handle and its label, for the quarantined reader (the `reader` role's
-    /// alone): the session now counts as having shown it to a reader.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ClientError`] when the request could not be made or the service's reply was not
-    /// the one wanted.
-    pub async fn session_resolve(
-        &self,
-        session: SessionId,
-        handle: Handle,
-    ) -> Result<Resolved, ClientError> {
-        self.ask(
-            IntentsRequest::SessionResolve { session, handle },
-            |r| match r {
-                IntentsReply::Resolved(resolved) => Some(resolved),
-                _ => None,
-            },
-        )
-        .await
-    }
-
-    /// Asks the person to widen the task policy.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ClientError`] when the request could not be made or the service's reply was not
-    /// the one wanted.
-    pub async fn session_widen(
-        &self,
-        session: SessionId,
-        widen: WidenAsk,
-    ) -> Result<WidenAnswer, ClientError> {
-        self.ask(
-            IntentsRequest::SessionWiden { session, widen },
-            |r| match r {
-                IntentsReply::Widened(answer) => Some(answer),
-                _ => None,
-            },
-        )
-        .await
-    }
-
-    /// Sends a message: a request, a note or a report, to an agent in any Space.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ClientError`] when the request could not be made or the service's reply was not
-    /// the one wanted.
-    pub async fn send(
-        &self,
-        session: SessionId,
-        draft: MessageDraft,
-    ) -> Result<Delivery, ClientError> {
-        self.ask(
-            IntentsRequest::MessageSend { session, draft },
-            |r| match r {
-                IntentsReply::Delivered(delivery) => Some(delivery),
-                _ => None,
-            },
-        )
-        .await
-    }
-
-    /// The messages that wait for an agent.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ClientError`] when the request could not be made or the service's reply was not
-    /// the one wanted.
-    pub async fn inbox(&self, ask: InboxAsk) -> Result<Vec<InboundLine>, ClientError> {
-        self.ask(IntentsRequest::MessageInbox(ask), |r| match r {
-            IntentsReply::Inbox(lines) => Some(lines),
             _ => None,
         })
         .await

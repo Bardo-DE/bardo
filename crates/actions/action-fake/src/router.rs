@@ -4,23 +4,16 @@ use crate::clock::FixedClock;
 use crate::files::FakeFiles;
 use crate::mail::FakeMail;
 use crate::menu::FakeMenu;
-use crate::scripted::{
-    FakeMemory, ScriptedConfirmer, ScriptedReader, ScriptedReviewer, ScriptedWriter,
-};
+use crate::scripted::ScriptedConfirmer;
 use crate::seams::{FakeLink, FakeSeams};
 use crate::simple::{MemoryGrants, RecordingSink};
 use action_context::registry::Registry;
-use action_core::{AgentConfig, PolicyWriter};
+use action_core::AgentConfig;
 use action_manifest::ValidManifest;
 use action_manifest::{ManifestFileError, parse};
-use action_review::Reviewer;
 use action_router::Router;
-use action_vocab::Clock;
-use agent_session::SessionLog;
-use agent_session_fake::fake::MemoryLog;
 use permission_policy::{PolicyError, Presets};
 use provenance::{SpaceId, UnixSeconds};
-use std::sync::Arc;
 
 /// The fixture manifest of the fake mail app.
 pub const MAIL_MANIFEST: &str = include_str!("../fixtures/manifests/org.bardo.Mail.intents.toml");
@@ -28,8 +21,6 @@ pub const MAIL_MANIFEST: &str = include_str!("../fixtures/manifests/org.bardo.Ma
 pub const FILES_MANIFEST: &str = include_str!("../fixtures/manifests/org.bardo.Files.intents.toml");
 /// The fixture manifest of the fake menu app (`menu.item.activate` classifies per call).
 pub const MENU_MANIFEST: &str = include_str!("../fixtures/manifests/org.bardo.Menu.intents.toml");
-const MEMORY_MANIFEST: &str = include_str!("../../manifests/org.bardo.Memory.toml");
-const COMPANION_MANIFEST: &str = include_str!("../../manifests/org.bardo.Companion.toml");
 const ACP_AGENT_MANIFEST: &str = include_str!("../../manifests/org.bardo.AcpAgent.toml");
 
 /// Why a fake router could not be built.
@@ -73,20 +64,14 @@ pub fn menu_manifest() -> Result<ValidManifest, ManifestFileError> {
     parse(MENU_MANIFEST)
 }
 
-/// A registry holding the two fixtures and the three shipped built-in manifests.
+/// A registry holding the two fixtures and the shipped built-in manifest.
 ///
 /// # Errors
 ///
 /// Returns [`ManifestFileError`] when a fixture or built-in manifest is not valid.
 pub fn registry() -> Result<Registry, ManifestFileError> {
     let mut registry = Registry::new();
-    for text in [
-        MAIL_MANIFEST,
-        FILES_MANIFEST,
-        MEMORY_MANIFEST,
-        COMPANION_MANIFEST,
-        ACP_AGENT_MANIFEST,
-    ] {
+    for text in [MAIL_MANIFEST, FILES_MANIFEST, ACP_AGENT_MANIFEST] {
         registry.insert(parse(text)?);
     }
     Ok(registry)
@@ -108,121 +93,13 @@ pub fn install_menu(router: &Router<FakeSeams>) -> Result<(), ManifestFileError>
 }
 
 /// A router over the fakes, in the Space `work`, with the fixture and shipped manifests installed,
-/// a reviewer that allows everything (a hijacked judge), no confirmer answers.
-///
-/// A writer that fails (no task policy), and the clock at the epoch. Tests replace what they need
-/// through `router.seams`.
+/// no confirmer answers, and the clock at the epoch. Tests replace what they need through
+/// `router.seams`.
 ///
 /// # Errors
 ///
 /// Returns [`FakeError`] when a fixture manifest or the built-in presets cannot be loaded.
 pub fn fake_router(config: AgentConfig) -> Result<Router<FakeSeams>, FakeError> {
-    fake_router_with(
-        config,
-        ScriptedReviewer::always_allow(),
-        ScriptedWriter::failing(),
-        FixedClock::at(UnixSeconds(0)),
-    )
-}
-
-/// [`fake_router`] with this reviewer, writer and clock in place of the fakes: what a live run
-/// builds, with the real cascade and the real writer over inferd.
-///
-/// # Errors
-///
-/// Returns [`FakeError`] when a fixture manifest or the built-in presets cannot be loaded.
-pub fn fake_router_with<R: Reviewer, W: PolicyWriter, K: Clock>(
-    config: AgentConfig,
-    reviewer: R,
-    writer: W,
-    clock: K,
-) -> Result<Router<FakeSeams<R, W, K>>, FakeError> {
-    fake_router_on(config, reviewer, writer, clock, Arc::new(MemoryLog::new()))
-}
-
-/// [`fake_router_with`] over `log`: the router a test builds after dropping the first one, to
-/// restore sessions from what the first wrote.
-///
-/// # Errors
-///
-/// Returns [`FakeError`] when a fixture manifest or the built-in presets cannot be loaded.
-pub fn fake_router_on<R: Reviewer, W: PolicyWriter, K: Clock, L: SessionLog>(
-    config: AgentConfig,
-    reviewer: R,
-    writer: W,
-    clock: K,
-    log: L,
-) -> Result<Router<FakeSeams<R, W, K, L>>, FakeError> {
-    fake_router_over(
-        config,
-        ScriptedConfirmer::default(),
-        reviewer,
-        writer,
-        clock,
-        log,
-    )
-}
-
-/// The router [`fake_router_over`] builds.
-pub type Overed<R, W, K, L, C> = Router<FakeSeams<R, W, K, L, C>>;
-
-/// A fake router whose reader is a real one ([`fake_router_reading`]).
-pub type Reading<R, W, K, L, C, Rd> = Router<FakeSeams<R, W, K, L, C, Rd>>;
-
-/// [`fake_router_on`] with this confirmer in place of the scripted one: a test whose sheets are
-/// answered by something else (a desk the host of an external agent shows).
-///
-/// # Errors
-///
-/// Returns [`FakeError`] when a fixture manifest or the built-in presets cannot be loaded.
-pub fn fake_router_over<
-    R: Reviewer,
-    W: PolicyWriter,
-    K: Clock,
-    L: SessionLog,
-    C: action_core::Confirmer,
->(
-    config: AgentConfig,
-    confirmer: C,
-    reviewer: R,
-    writer: W,
-    clock: K,
-    log: L,
-) -> Result<Overed<R, W, K, L, C>, FakeError> {
-    fake_router_reading(
-        config,
-        confirmer,
-        reviewer,
-        writer,
-        clock,
-        log,
-        ScriptedReader::default(),
-    )
-}
-
-/// [`fake_router_over`] with this reader in place of the scripted one: a live run whose planner
-/// reads untrusted text through a real reader model.
-///
-/// # Errors
-///
-/// Returns [`FakeError`] when the Space, a fixture manifest or the built-in presets cannot be
-/// loaded.
-pub fn fake_router_reading<
-    R: Reviewer,
-    W: PolicyWriter,
-    K: Clock,
-    L: SessionLog,
-    C: action_core::Confirmer,
-    Rd: action_core::Reader,
->(
-    config: AgentConfig,
-    confirmer: C,
-    reviewer: R,
-    writer: W,
-    clock: K,
-    log: L,
-    reader: Rd,
-) -> Result<Reading<R, W, K, L, C, Rd>, FakeError> {
     let space = SpaceId::parse("work").map_err(FakeError::Space)?;
     let mail = mail_manifest().map_err(FakeError::Manifest)?;
     let files = files_manifest().map_err(FakeError::Manifest)?;
@@ -233,16 +110,10 @@ pub fn fake_router_reading<
             FakeFiles::new(files, space),
             FakeMenu::new(menu),
         ),
-        confirmer,
-        reviewer,
+        confirmer: ScriptedConfirmer::default(),
         grants: MemoryGrants::new(),
         sink: RecordingSink::new(),
-        clock,
-        memory: FakeMemory::default(),
-        writer,
-        reader,
-        log,
-        checkpoints: action_checkpoint::MemoryStore::new(),
+        clock: FixedClock::at(UnixSeconds(0)),
     };
     // The built-in core and both presets: the fake reads no policy files, so tests are the same everywhere.
     let presets = Presets::built_in().map_err(FakeError::Policy)?;

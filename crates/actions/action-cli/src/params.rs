@@ -1,7 +1,7 @@
 //! Parameters as a terminal types them, converted by the manifest's declared type.
 //!
 //! Text (`-` reads stdin), a number, a choice (checked against the manifest), a date, an entity
-//! (`<kind>:<key>`, or a handle `#<n>` printed by an earlier command), a file, a link. A value is
+//! (`<kind>:<key>`), a file, a link. A value is
 //! checked here only far enough to say what is wrong; the router checks it again against the same
 //! manifest, and labels it `Untrusted, Source::Cli`.
 
@@ -11,7 +11,7 @@ use crate::when;
 use account_core::AppName;
 use action_manifest::TargetKind;
 use action_manifest::{ActionDecl, ParamNeed};
-use action_vocab::{Args, CharCount, FileRef, Handle, ParamName, ParamType, TargetValue, Value};
+use action_vocab::{Args, CharCount, FileRef, ParamName, ParamType, TargetValue, Value};
 use provenance::{Confidentiality, EntityId, EntityKey, EntityKind, Integrity, Label};
 use provenance::{Labelled, Source};
 use std::collections::{BTreeMap, BTreeSet};
@@ -68,10 +68,6 @@ fn typed() -> Label {
         classes: BTreeSet::new(),
         sources: BTreeSet::from([Source::Cli]),
     }
-}
-
-fn handle(raw: &str) -> Option<Handle> {
-    raw.strip_prefix('#')?.parse().ok().map(Handle)
 }
 
 /// `<kind>:<key>`, or a bare key when the kind is known from the declaration.
@@ -131,23 +127,6 @@ fn text(
 /// says what is wrong.
 pub fn value(ty: &ParamType, reading: &mut Reading<'_>, raw: &str) -> Result<Value, ExitError> {
     let usage = |why: String| ExitError::usage(why);
-    if handle(raw).is_some() && matches!(ty, ParamType::Entities(_)) {
-        return Err(usage(
-            "a list of things takes things, not a held handle".to_owned(),
-        ));
-    }
-    if let Some(held) = handle(raw)
-        && matches!(
-            ty,
-            ParamType::Text { .. }
-                | ParamType::Entity(_)
-                | ParamType::File
-                | ParamType::Url
-                | ParamType::Dynamic(_)
-        )
-    {
-        return Ok(Value::Handle(held));
-    }
     match ty {
         ParamType::Text { max, multiline } => text(*max, *multiline, reading, raw),
         ParamType::Dynamic(_) => text(CharCount(512), false, reading, raw),

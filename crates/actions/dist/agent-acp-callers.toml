@@ -1,12 +1,9 @@
-# Who may call bardo-agent-acp and bardo-agent on the bus. Same rules as the other callers files: the
+# Who may call bardo-agent on the bus, and who it takes to be the router. Same rules as the other callers files: the
 # unit behind the connection, its main process only, the system's file alone gives a fixed role.
 # Install as /etc/bardo/agent-acp-callers.toml; the user's ~/.config/bardo/actions/agent-acp-callers.toml is laid over it.
 #
-#   bardo-actiond     may ask or withdraw a sheet (org.bardo.Confirm1, under their own names)
-#   bardo-companiond  may hand bardo-agent a turn (org.bardo.AgentHost1.HandOver): only what the person
-#               typed to the assistant, for the agent they chose. bardo-agent, as
-#               org.bardo.AcpAgent, opens that agent's session and makes its calls; bardo-companiond
-#               opens no session of an outside agent.
+#   bardo-actiond  may call the provider of the agent's actions (org.bardo.AcpAgent): only after its router allowed a call
+#   bardo-shell    may list the agents and open and use a session (org.bardo.Agent1, org.bardo.AgentSession1)
 
 [[caller]]
 app = "org.bardo.Intents"
@@ -14,6 +11,7 @@ unit = "bardo-actiond.service"
 role = "agent"
 
 [[caller]]
-app = "org.bardo.Companion1"
-unit = "bardo-companiond.service"
-role = "agent"
+app = "org.bardo.Shell"
+unit = "bardo-shell.service"
+role = "sheet_host"
+exe = ["/usr/bin/bardo-shell", "/usr/local/bin/bardo-shell", "/opt/bardo/releases/*/bin/bardo-shell"]

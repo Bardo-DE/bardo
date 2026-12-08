@@ -47,7 +47,7 @@ pub trait Control {
     #[zbus(signal)]
     fn journal_changed(&self, rows: u64) -> zbus::Result<()>;
 
-    /// The breaker paused a session until the person speaks.
+    /// The breaker paused a session until the person acts again.
     #[zbus(signal)]
     fn breaker_tripped(&self, session: &str) -> zbus::Result<()>;
 }

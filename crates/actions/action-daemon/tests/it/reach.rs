@@ -1,6 +1,6 @@
 //! A provider's live reach (`org.bardo.IntentReach1`) on a private bus: the installed manifest of
 //! the stand-in "mail" keeps `mail.thread.open` hidden; the provider turns it on and off, and the
-//! menu a planner is given (every action that is not hidden) follows, with a `ManifestChanged`
+//! menu an agent is given (every action that is not hidden) follows, with a `ManifestChanged`
 //! each time. A provider can only switch what its manifest declares, and one that serves nothing
 //! leaves the file's value.
 
@@ -59,7 +59,7 @@ async fn rig() -> Rig {
     }
 }
 
-/// The names a planner is offered for mail: everything not hidden.
+/// The names an agent is offered for mail: everything not hidden.
 fn menu(router: &Router<FakeSeams>) -> Vec<String> {
     let st = router.state.lock().expect("lock");
     let manifest = st.registry.get(&app(MAIL)).expect("mail is installed");

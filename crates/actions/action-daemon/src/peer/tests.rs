@@ -72,29 +72,14 @@ fn a_table_of_callers_and_the_roles_their_standing_backs() {
             Some(("org.bardo.Shell", &[])),
         ),
         row(
-            "companiond's unit plays the companion role",
-            held("org.bardo.Companion1", Role::Agent),
-            Some(("org.bardo.Companion1", &[CallerRole::Companion])),
+            "the MCP edge's unit plays the mcp role",
+            held("org.bardo.ActionsMcp", Role::Agent),
+            Some(("org.bardo.ActionsMcp", &[CallerRole::Mcp])),
         ),
         row(
-            "an app scope called like companiond plays nothing",
-            held("org.bardo.Companion1", Role::App),
-            Some(("org.bardo.Companion1", &[])),
-        ),
-        row(
-            "readerd's unit plays the reader role",
-            held("org.bardo.Reader1", Role::Agent),
-            Some(("org.bardo.Reader1", &[CallerRole::Reader])),
-        ),
-        row(
-            "computer_use_daemon's unit plays the computer-use role, an agent of that app does not",
-            held("org.bardo.ComputerUse1", Role::ComputerUse),
-            Some(("org.bardo.ComputerUse1", &[CallerRole::ComputerUse])),
-        ),
-        row(
-            "an agent in the computer-use daemon's app is not computer_use_daemon",
-            held("org.bardo.ComputerUse1", Role::Agent),
-            Some(("org.bardo.ComputerUse1", &[])),
+            "an app scope called like the MCP edge plays nothing",
+            held("org.bardo.ActionsMcp", Role::App),
+            Some(("org.bardo.ActionsMcp", &[])),
         ),
     ];
     for r in rows {
@@ -104,22 +89,13 @@ fn a_table_of_callers_and_the_roles_their_standing_backs() {
 }
 
 #[test]
-fn the_acp_apps_count_only_while_their_settings_are_on() {
-    let acp = held("org.bardo.Acp", Role::Agent);
-    assert_eq!(who(&acp, &AcpGate::shut()), None);
-    let on = AcpGate::new(true);
-    assert_eq!(
-        who(&acp, &on),
-        Some((
-            "org.bardo.Acp".to_owned(),
-            vec![CallerRole::Editor, CallerRole::Companion]
-        ))
-    );
+fn the_agent_host_counts_only_while_its_setting_is_on() {
     let host = held("org.bardo.AcpAgent", Role::Agent);
-    assert_eq!(who(&host, &on), None);
-    on.set_agents(true);
+    let gate = AcpGate::shut();
+    assert_eq!(who(&host, &gate), None);
+    gate.set_agents(true);
     assert_eq!(
-        who(&host, &on),
+        who(&host, &gate),
         Some(("org.bardo.AcpAgent".to_owned(), vec![CallerRole::AcpAgent]))
     );
 }
@@ -175,23 +151,21 @@ fn a_process_is_identified_by_its_unit_and_a_scope_or_a_stranger_is_not_the_unit
         (1, "bardo-shell.service", Main::Yes),
         (2, "bardo-shell.scope", Main::No),
         (3, "bardo-shell.service", Main::No),
-        (4, "bardo-companiond.service", Main::Yes),
-        (5, "app-org.bardo.Companion1-1.scope", Main::No),
+        (4, "bardo-actions-mcp.service", Main::Yes),
+        (5, "app-org.bardo.ActionsMcp-1.scope", Main::No),
         (6, "vte-spawn-1b2c.scope", Main::No),
         (7, "curl.service", Main::Yes),
-        (8, "bardo-agent-acp.scope", Main::No),
-        (9, "bardo-computer-use.service", Main::Yes),
-        (10, "app-org.bardo.ComputerUse1-1.scope", Main::No),
+        (8, "bardo-agent.scope", Main::No),
         (11, "run-r4242.scope", Main::No),
     ] {
         put(root, pid, leaf, main);
     }
-    // A scope has no main process: the editor's host is matched by the program it runs.
-    std::os::unix::fs::symlink("/usr/bin/bardo-agent-acp", root.join("8").join("exe"))
-        .expect("exe");
-    let on = AcpGate::new(true);
+    // A scope has no main process: the agent host is matched by the program it runs.
+    std::os::unix::fs::symlink("/usr/bin/bardo-agent", root.join("8").join("exe")).expect("exe");
+    let on = AcpGate::shut();
+    on.set_agents(true);
     // A row: what it is, its pid, and the app and roles it is taken for (none: refused).
-    let rows: [Row<'_>; 12] = [
+    let rows: [Row<'_>; 10] = [
         ("the shell's unit", 1, Some(("org.bardo.Shell", SHELL))),
         ("the shell's old scope is nobody", 2, None),
         (
@@ -200,14 +174,14 @@ fn a_process_is_identified_by_its_unit_and_a_scope_or_a_stranger_is_not_the_unit
             None,
         ),
         (
-            "companiond's unit",
+            "the MCP edge's unit",
             4,
-            Some(("org.bardo.Companion1", &[CallerRole::Companion])),
+            Some(("org.bardo.ActionsMcp", &[CallerRole::Mcp])),
         ),
         (
-            "an app scope called like companiond",
+            "an app scope called like the MCP edge",
             5,
-            Some(("org.bardo.Companion1", &[])),
+            Some(("org.bardo.ActionsMcp", &[])),
         ),
         (
             "a terminal's child",
@@ -216,22 +190,9 @@ fn a_process_is_identified_by_its_unit_and_a_scope_or_a_stranger_is_not_the_unit
         ),
         ("a unit the table does not name", 7, None),
         (
-            "the editor's scope, while the setting is on",
+            "the agent host's scope, while the setting is on",
             8,
-            Some((
-                "org.bardo.Acp",
-                &[CallerRole::Editor, CallerRole::Companion],
-            )),
-        ),
-        (
-            "computer_use_daemon's unit",
-            9,
-            Some(("org.bardo.ComputerUse1", &[CallerRole::ComputerUse])),
-        ),
-        (
-            "an app scope called like computer_use_daemon",
-            10,
-            Some(("org.bardo.ComputerUse1", &[])),
+            Some(("org.bardo.AcpAgent", &[CallerRole::AcpAgent])),
         ),
         ("a scope nothing names", 11, None),
         ("no such process", 99, None),
@@ -242,9 +203,9 @@ fn a_process_is_identified_by_its_unit_and_a_scope_or_a_stranger_is_not_the_unit
         let expected = expected.map(|(n, roles)| (n.to_owned(), roles.to_vec()));
         assert_eq!(got, expected, "{what}");
     }
-    // The editor's scope is nobody while the setting is off.
-    let editor = found_in(root, 8, &table).expect("the scope is named");
-    assert_eq!(who(&editor, &AcpGate::shut()), None);
+    // The agent host's scope is nobody while the setting is off.
+    let host = found_in(root, 8, &table).expect("the scope is named");
+    assert_eq!(who(&host, &AcpGate::shut()), None);
 }
 
 #[test]

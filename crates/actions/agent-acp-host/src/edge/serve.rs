@@ -1,6 +1,5 @@
 //! The listening side of one session's tool edge.
 
-use super::menu::EdgeMenu;
 use super::offer::{EdgeBind, ToolsOffer};
 use super::token::{mint, nonce};
 use action_core::CallRefusal;
@@ -15,7 +14,7 @@ use base_path::AbsPath;
 use permission_core::BreakerTrip;
 use permission_core::ProgramName;
 
-use provenance::{ClientName, SessionId};
+use provenance::ClientName;
 use serde_json::Value as Json;
 use std::os::unix::fs::DirBuilderExt;
 use std::path::PathBuf;
@@ -26,7 +25,7 @@ use tokio::net::{UnixListener, UnixStream};
 use tokio::task::{JoinHandle, JoinSet};
 
 /// The first number an edge call takes in the court's table of calls in flight, far above the
-/// backend's own, which count up from nothing in this connection.
+/// session's own, which count up from nothing in this connection.
 const FIRST_CALL: u64 = 1 << 40;
 
 /// Why an edge could not be made.
@@ -51,33 +50,29 @@ pub struct ToolsEdge {
     task: JoinHandle<()>,
 }
 
-/// Where a connection leaves word that the router's breaker paused the session, for the backend
+/// Where a connection leaves word that the router's breaker paused the session, for the session
 /// to read: a pause seen by a call over the edge ends the turn as one seen by a file call does.
 type Tripped = Arc<Mutex<Option<BreakerTrip>>>;
 
 /// What a connection's handler needs, all fixed when the edge was made.
 struct Serving<C> {
     court: C,
-    session: SessionId,
     token: EdgeToken,
     client: ClientName,
     owner: u32,
     next: Arc<AtomicU64>,
     tripped: Tripped,
-    menu: EdgeMenu,
 }
 
 impl<C: Clone> Clone for Serving<C> {
     fn clone(&self) -> Self {
         Self {
             court: self.court.clone(),
-            session: self.session.clone(),
             token: self.token.clone(),
             client: self.client.clone(),
             owner: self.owner,
             next: Arc::clone(&self.next),
             tripped: Arc::clone(&self.tripped),
-            menu: self.menu.clone(),
         }
     }
 }
@@ -101,30 +96,15 @@ fn client_of(program: &ProgramName) -> ClientName {
 }
 
 impl ToolsEdge {
-    /// Makes the edge of `session`, for the agent of `program`, whose calls go to the router
+    /// Makes the edge of a session, for the agent of `program`, whose calls go to the router
     /// through `court`. Must run inside the tokio runtime.
     ///
     /// # Errors
     /// Returns [`EdgeError::Io`] when the private directory, token or socket cannot be made.
     pub fn start<C: Court>(
         offer: &ToolsOffer,
-        session: &SessionId,
         program: &ProgramName,
         court: C,
-    ) -> Result<Self, EdgeError> {
-        Self::start_with(offer, session, program, court, EdgeMenu::Everything)
-    }
-
-    /// [`Self::start`], offering only what `menu` allows.
-    ///
-    /// # Errors
-    /// Returns [`EdgeError::Io`] when the private directory, token or socket cannot be made.
-    pub fn start_with<C: Court>(
-        offer: &ToolsOffer,
-        session: &SessionId,
-        program: &ProgramName,
-        court: C,
-        menu: EdgeMenu,
     ) -> Result<Self, EdgeError> {
         let io = |_| EdgeError::Io;
         let owner = own_uid().ok_or(EdgeError::Io)?;
@@ -145,13 +125,11 @@ impl ToolsEdge {
         let tripped = Tripped::default();
         let serving = Serving {
             court,
-            session: session.clone(),
             token: token.clone(),
             client: client_of(program),
             owner,
             next: Arc::new(AtomicU64::new(FIRST_CALL)),
             tripped: Arc::clone(&tripped),
-            menu,
         };
         let task = tokio::spawn(accept(listener, serving));
         Ok(Self {
@@ -169,7 +147,7 @@ impl ToolsEdge {
         &self.bind
     }
 
-    /// The breaker's trip a call over the edge met, once: the backend ends the turn on it.
+    /// The breaker's trip a call over the edge met, once: the session ends the turn on it.
     #[must_use]
     pub fn take_trip(&self) -> Option<BreakerTrip> {
         self.tripped
@@ -251,7 +229,7 @@ impl<C: Court> Serving<C> {
         };
         match request.op {
             EdgeOp::List => EdgeReply::Tools(
-                listing(&registry, |action| self.menu.offers(action))
+                listing(&registry, |_| true)
                     .into_iter()
                     .map(|(tool, description)| EdgeTool { tool, description })
                     .collect(),
@@ -271,12 +249,10 @@ impl<C: Court> Serving<C> {
         tool: &str,
         arguments: Json,
     ) -> Result<Json, ToolError> {
-        let request = prepare(registry, tool, &arguments, &self.client, |action| {
-            self.menu.offers(action)
-        })?;
+        let request = prepare(registry, tool, &arguments, &self.client, |_| true)?;
         let n = self.next.fetch_add(1, Ordering::Relaxed);
         let call = AgentCall::Tool(Box::new(request));
-        match self.court.call(&self.session, n, &call).await {
+        match self.court.call(n, &call).await {
             Ruled::Done(outcome) => Ok(outcome_json(&outcome)),
             Ruled::Refused(refusal) => {
                 if let CallRefusal::Paused(trip) = &refusal {

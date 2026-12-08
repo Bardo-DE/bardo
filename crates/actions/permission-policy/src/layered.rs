@@ -1,4 +1,4 @@
-//! Building one policy set from layers. Failure never loosens: a bad person or assistant source
+//! Building one policy set from layers. Failure never loosens: a bad person source
 //! is left out and reported, a bad preset is replaced by the compiled-in preset, and a
 //! bad core or administrator source is an error the caller must answer by asking for everything.
 
@@ -14,7 +14,7 @@ use std::str::FromStr;
 pub struct Layered {
     /// The merged, validated set.
     pub pdp: Pdp,
-    /// The person's and assistant's sources that were left out, and a preset that was replaced.
+    /// The person's sources that were left out, and a preset that was replaced.
     pub skipped: Vec<Rejected>,
 }
 
@@ -124,7 +124,7 @@ impl Pdp {
     /// [`PolicySource::core`] and [`PolicySource::preset`]; with no preset source the built-in
     /// preset stands, unreported.
     ///
-    /// A source that is refused is handled by its layer: person and assistant sources are left
+    /// A source that is refused is handled by its layer: person sources are left
     /// out and listed in `skipped` (the limit rules Bardo generated in them are kept one by one); any bad preset source drops the whole preset for the built-in
     /// one (listed too); a bad core, built-in or administrator source is an error.
     ///
@@ -159,7 +159,7 @@ impl Pdp {
                     .map_err(LayerError::BuiltIn)?;
             }
         }
-        for source in in_layer(Layer::Person).chain(in_layer(Layer::Assistant)) {
+        for source in in_layer(Layer::Person) {
             if let Err(rejected) = book.admit(source) {
                 skipped.push(rejected);
                 book.keep_generated(source);

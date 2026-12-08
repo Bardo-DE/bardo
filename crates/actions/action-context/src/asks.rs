@@ -99,11 +99,16 @@ pub enum Seat<'a> {
 }
 
 impl Asks {
-    fn join(&mut self, key: &AskKey) -> Option<Receiver<ConfirmAnswer>> {
-        let (_, waiters) = self.open.iter_mut().find(|(k, _)| k == key)?;
-        let (tx, rx) = channel();
-        waiters.push(tx);
-        Some(rx)
+    /// Joins the open sheet of the same question, or opens one: `Some` is the wait for the
+    /// answer of the sheet already up, `None` means this call raised the sheet.
+    fn open_or_join(&mut self, key: &AskKey) -> Option<Receiver<ConfirmAnswer>> {
+        if let Some((_, waiters)) = self.open.iter_mut().find(|(k, _)| k == key) {
+            let (tx, rx) = channel();
+            waiters.push(tx);
+            return Some(rx);
+        }
+        self.open.push((key.clone(), Vec::new()));
+        None
     }
 
     fn take(&mut self, key: &AskKey) -> Waiters {
@@ -126,10 +131,9 @@ pub fn seat(state: &Mutex<RouterState>, shared: Shared) -> Seat<'_> {
         return Seat::Alone;
     };
     let mut st = locked(state);
-    if let Some(rx) = st.asks.join(&key) {
+    if let Some(rx) = st.asks.open_or_join(&key) {
         Seat::Waiter(rx)
     } else {
-        st.asks.open.push(((*key).clone(), Vec::new()));
         Seat::Asker(Opened {
             state,
             key,
@@ -177,7 +181,6 @@ fn for_waiter(answer: ConfirmAnswer) -> Option<ConfirmAnswer> {
         // The grant is recorded once, by the asker; the waiter runs on the same yes.
         ConfirmAnswer::Allowed { receipt, .. } | ConfirmAnswer::AllowedFromTerminal { receipt } => {
             Some(ConfirmAnswer::Allowed {
-                written: None,
                 scope: GrantScope::Once,
                 receipt,
             })

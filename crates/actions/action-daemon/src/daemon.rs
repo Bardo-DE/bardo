@@ -1,66 +1,47 @@
 //! The running daemon: the files it reads, the seams it builds over the session bus, the router
-//! over them, the bus served, the audit queue drained and the person's logout watched.
+//! over them, the bus served and the person's logout watched.
 
 use crate::acp_gate::AcpGate;
-use crate::audit::AuditLog;
-use crate::builtin::{HostedLink, builtin_manifests};
-use crate::builtin_checkpoints::CheckpointsPort;
-use crate::builtin_companion::CompanionPort;
+use crate::audit::JournalSink;
+use crate::builtin::builtin_manifests;
 use crate::callers;
 use crate::config::{ActiondConfig, ConfigError};
 use crate::floor::{FLOOR_FILE, read_floor};
 use crate::grants::FileGrants;
 use crate::index_files::IndexStore;
-use crate::infer::{InferdWriter, ReaderClient};
 use crate::link::DbusLink;
 use crate::logout::watch_logind;
 use crate::manifests::{Loaded, intents_dir, load_manifests};
 use crate::policies::{ADMIN_DIR, PolicyDirs, load_policies};
 use crate::policies_watch::follow as follow_policies;
 use crate::reach::{LiveReach, follow as follow_reach};
-use crate::reviewers::reviewer;
 use crate::search_files::ship_search_files;
 use crate::serve::{ServeError, closed, serve_on_gated};
 use crate::settings_watch::{apply, apply_next, watch_settings};
 use crate::sheet::SheetConfirmer;
 use crate::signals::{Cadence, pump};
 use crate::space_watch::SpaceKeeper;
-use crate::system::{DaemonLog, SystemSeams};
+use crate::system::SystemSeams;
 use account_callers::ProcRoot;
-use action_checkpoint_git::GitStore;
-use action_core::AuditRecord;
 use action_dbus::BusConnection;
-use action_dbus::InferWatch;
 use action_dbus::callers::{CallerTable, Identity};
-use action_router::{Router, Seams};
-use action_settings::{AgentSettings, REVIEW_CEILING};
-use agent_skills::{Roots, discover};
-use agent_skills_disk::DiskFolder;
+use action_router::Router;
+use action_settings::AgentSettings;
 use base_clock::SystemClock;
-use base_path::AbsPath;
 use base_xdg::{PathError, Xdg};
-use companion_memory::{MemoryServiceLink, MemorySessionLog};
-use companion_memory_core::QueuedSink;
 use permission_core::Floor;
-use provenance::SpaceId;
 use settings_store_fs::{Locator, WatchState};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-/// How often the audit queue is drained into memoryd, unless the setup says otherwise.
-const DRAIN_EVERY: Duration = Duration::from_secs(5);
-
-/// How often the restore points past their keeping are forgotten (once at start, then daily).
-const PRUNE_EVERY: Duration = Duration::from_hours(24);
-
 /// How long the daemon waits before following accountd's Spaces again after losing it.
 const SPACES_RETRY: Duration = Duration::from_secs(10);
 
 /// What only the acceptance harness's mains choose: where callers' cgroups are read from and
-/// whether the inferd watch writes to a file, and which administrator's files are read.
+/// which administrator's files are read.
 ///
-/// The shipped `main` passes the default (the system's `/proc`, no watch, the files under
+/// The shipped `main` passes the default (the system's `/proc`, the files under
 /// `/etc/bardo`) and no environment variable can change any of them; a build with the
 /// `test-system-callers` feature reads another callers table when `BARDO_ACTIOND_SYSTEM_CALLERS`
 /// names one.
@@ -71,8 +52,6 @@ pub struct HarnessSeams {
     /// The system's callers file, when the harness's main chose another than `/etc/bardo`'s: the
     /// harness is its own system, and a fixed role (the shell's) comes from no other file.
     pub system_callers: Option<PathBuf>,
-    /// What is kept of the exchanges with inferd.
-    pub trace: InferWatch,
     /// The administrator's floor file, when the harness's main chose another than `/etc/bardo`'s.
     pub floor: Option<PathBuf>,
     /// The administrator's policy directory, when the harness's main chose another than
@@ -85,7 +64,6 @@ impl Default for HarnessSeams {
         Self {
             proc_root: ProcRoot::Unset,
             system_callers: None,
-            trace: InferWatch::off(),
             floor: None,
             admin_permissions: None,
         }
@@ -174,15 +152,10 @@ pub struct Setup {
     pub manifests: Loaded,
     /// The consent file.
     pub grants: PathBuf,
-    /// Where the private files of the restore points are kept (`bardo/actions/checkpoints` under the
-    /// person's data directory, beside the consent file): never inside a repository.
-    pub checkpoints: PathBuf,
     /// The person's login session, when known (`XDG_SESSION_ID`).
     pub session: Option<String>,
     /// Where what the apps pushed to the index is kept between logins.
     pub index: IndexStore,
-    /// How often the audit queue is written to memoryd.
-    pub audit_every: Duration,
     /// The data directories the manifests are read from, rescanned while the daemon runs.
     pub data_dirs: Vec<PathBuf>,
     /// How often the router's state is looked at for signals, and the manifests rescanned.
@@ -196,8 +169,6 @@ pub struct Setup {
     pub proc_root: ProcRoot,
     /// Where the person's settings file is (`actions/settings.toml`, design/22 section 3.27).
     pub settings: Locator,
-    /// What is kept of the exchanges with inferd (off, unless the harness's main passed a watch).
-    pub trace: InferWatch,
     /// The administrator's floor: none unless the file exists.
     pub floor: Floor,
     /// Where the policy files are read from, and watched.
@@ -262,17 +233,14 @@ impl Setup {
             config,
             manifests: load_manifests(&data),
             grants,
-            checkpoints: data[0].join("bardo").join("actions").join("checkpoints"),
             session: env("XDG_SESSION_ID").filter(|v| !v.is_empty()),
             index: IndexStore::under(&data[0]),
-            audit_every: DRAIN_EVERY,
             data_dirs: data,
             signals: Cadence::default(),
             callers,
             identity: None,
             proc_root: ProcRoot::Unset,
             settings: action_settings_fs::locator(env),
-            trace: InferWatch::off(),
             floor,
             permissions,
         })
@@ -342,8 +310,7 @@ impl Running {
 
 /// Builds the router over the seams of `session` and serves `org.bardo.Intents1` on it.
 ///
-/// It drains the audit queue and, when `system` is given, ends the terminal's grants when logind
-/// removes the person's session.
+/// When `system` is given, it ends the terminal's grants when logind removes the person's session.
 ///
 /// # Errors
 ///
@@ -361,25 +328,23 @@ pub async fn start(
         config,
         manifests,
         grants,
-        checkpoints,
         index,
         session: login,
-        audit_every,
         data_dirs,
         signals,
         callers,
         identity,
         proc_root,
         settings,
-        trace,
         floor,
         permissions,
     } = setup;
     for (file, why) in &manifests.skipped {
         eprintln!("actiond: skipped {}: {why}", file.display());
     }
-    // The ACP name plays its roles only while the setting is on; the settings watch below keeps the
-    // gate current, for the bus (who is an editor) and for the sheets (whose process is trusted).
+    // The agent host's name plays its role only while the setting is on; the settings watch below
+    // keeps the gate current, for the bus (who is an agent host) and for the sheets (whose process
+    // is trusted).
     let acp = AcpGate::shut();
     let who = identity.unwrap_or_else(|| {
         Arc::new(Identity::on(
@@ -391,39 +356,16 @@ pub async fn start(
     let confirmer =
         SheetConfirmer::trusting(session.clone(), Arc::new(config.clone()), Arc::clone(&who))
             .gated(acp.clone(), &proc_root);
-    let port = CompanionPort::new();
-    let restore_port = CheckpointsPort::new();
-    let link = HostedLink::new(
-        DbusLink::new(session.clone()),
-        memory_client::DbusTransport::new(session.clone()),
-        port.clone(),
-        restore_port.clone(),
-    )
-    .map_err(|e| DaemonError::Policy(e.to_string()))?;
-    let kept = AbsPath::parse(&checkpoints.to_string_lossy())
-        .map_err(|e| DaemonError::State(format!("{}: {e}", checkpoints.display())))?;
     let seams = SystemSeams {
-        link,
+        link: DbusLink::new(session.clone()),
         confirmer,
-        // The router enforces the person's review times, live; the cascade's own are the ceiling.
-        reviewer: reviewer(session, config.reviewers.as_ref(), REVIEW_CEILING, &trace)
-            .ok_or_else(|| DaemonError::Policy("no reviewer set".into()))?,
         grants: FileGrants::at(grants)
             .with_defaults(&data_dirs)
             .with_rules(permissions.clone()),
-        sink: QueuedSink::new(),
+        sink: JournalSink,
         clock: SystemClock,
-        memory: MemoryServiceLink::over(memory_client::DbusTransport::new(session.clone())),
-        writer: InferdWriter::on_bus(session, trace.clone()),
-        reader: ReaderClient::new(session.clone()),
-        log: DaemonLog::Memory(MemorySessionLog::over(
-            memory_client::DbusTransport::new(session.clone()),
-            SpaceId::desktop(),
-            SystemClock,
-        )),
-        checkpoints: GitStore::new(kept),
     };
-    // The policy files, layered: a bad person or assistant file is skipped and a bad preset falls
+    // The policy files, layered: a bad person file is skipped and a bad preset falls
     // back to the built-in one (both logged); a bad administrator file stops the daemon.
     let loaded = load_policies(&permissions).map_err(|e| DaemonError::Policy(e.to_string()))?;
     for rejected in &loaded.skipped {
@@ -458,32 +400,7 @@ pub async fn start(
     // What the apps ship and what they pushed in earlier logins is searchable from the start.
     ship_search_files(&router, &data_dirs);
     index.restore(&router);
-    // The skills the data directories ship: valid files only; which are offered is checked against
-    // the registry at each load. What did not load, or is hidden for a missing action, is logged.
-    let found = discover(&Roots::from_dirs(&data_dirs), &DiskFolder);
-    for rejected in &found.rejected {
-        eprintln!(
-            "actiond: skill {}: {}",
-            rejected.dir.display(),
-            rejected.fault
-        );
-    }
-    router.install_skills(found.skills);
-    router
-        .hidden_skills()
-        .iter()
-        .for_each(|line| eprintln!("actiond: {line}"));
-    // A session the log already holds keeps its name: nothing opened from now on takes it. Each
-    // is restored when a request names it. Without memoryd the log is unreadable and the daemon
-    // starts anyway; sessions then cannot be recorded or restored.
-    if let Err(why) = router.adopt_sessions().await {
-        eprintln!("actiond: the session log is not usable ({why}): sessions are not recorded");
-        router.seams.log = DaemonLog::Off(action_router::NoLog);
-    }
     let router = Arc::new(router);
-    port.attach(&router);
-    restore_port.attach(&router);
-    acp.set(watched.current().value.acp);
     acp.set_agents(watched.current().value.agents);
     serve_on_gated(
         session,
@@ -501,7 +418,6 @@ pub async fn start(
     let blind = matches!(watched.state(), WatchState::Blind { .. });
     tasks.spawn("settings", async move {
         while let Some(loaded) = apply_next(&followed, &mut watched).await {
-            acp.set(loaded.value.acp);
             acp.set_agents(loaded.value.agents);
         }
         // A watch that could not start was announced at startup: its settings stay as first
@@ -532,24 +448,12 @@ pub async fn start(
     );
     tasks.spawn(
         "spaces",
-        SpaceKeeper::new(Arc::clone(&router), false, SPACES_RETRY).run(session.clone()),
+        SpaceKeeper::new(Arc::clone(&router), SPACES_RETRY).run(session.clone()),
     );
-    tasks.spawn("checkpoints", prune_checkpoints(Arc::clone(&router)));
     tasks.spawn(
         "policies",
         follow_policies(Arc::clone(&router), permissions),
     );
-    let queue = Arc::clone(&router);
-    let mut audit = AuditLog::over(memory_client::DbusTransport::new(session.clone()));
-    tasks.spawn("audit", async move {
-        loop {
-            tokio::time::sleep(audit_every).await;
-            let report = audit
-                .flush(&queue.seams.sink, |record| placed_by(&queue, record))
-                .await;
-            count_lost(&queue, report.lost);
-        }
-    });
     if let Some(system) = system {
         // Subscribed before `start` returns: a logout after that is never missed.
         match watch_logind(system).await {
@@ -564,53 +468,6 @@ pub async fn start(
         tasks,
         session: session.clone(),
     })
-}
-
-/// Forgets the restore points that are past their keeping, now and then every day: the newest
-/// few of each session stay, and nothing older than the days the person keeps them.
-async fn prune_checkpoints<S: Seams + 'static>(router: Arc<Router<S>>) {
-    loop {
-        let forgotten = router.prune_checkpoints().await;
-        if forgotten.0 > 0 {
-            eprintln!("actiond: forgot {} old restore points", forgotten.0);
-        }
-        tokio::time::sleep(PRUNE_EVERY).await;
-    }
-}
-
-/// Adds records the log lost to the counter `Control.State` shows.
-fn count_lost<S: Seams>(router: &Router<S>, lost: usize) {
-    if lost == 0 {
-        return;
-    }
-    let mut state = router
-        .state
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let more = u32::try_from(lost).unwrap_or(u32::MAX);
-    state.kill.audit_lost = base_ids::Count(state.kill.audit_lost.0.saturating_add(more));
-}
-
-/// Where a record that names no Space of its own happened, from the router's session and task
-/// tables: a breaker trip is the session's, a task policy the task's, a halt the Space it covers.
-fn placed_by<S: Seams>(router: &Router<S>, record: &AuditRecord) -> Option<SpaceId> {
-    let state = router
-        .state
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    match record {
-        AuditRecord::Breaker { session, .. } | AuditRecord::BriefConfirmed { session, .. } => {
-            state.sessions.get(session).map(|r| r.space.clone())
-        }
-        AuditRecord::TaskPolicy { task, .. } | AuditRecord::PolicyCorrected { task, .. } => {
-            state.tasks.get(task).map(|t| t.space.clone())
-        }
-        AuditRecord::Halt {
-            scope: provenance::SpaceScope::Only(space),
-            ..
-        } => Some(space.clone()),
-        _ => None,
-    }
 }
 
 /// The daemon: the session bus, the system bus for logind (absent, it is not watched), the

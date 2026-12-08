@@ -3,10 +3,9 @@
 
 use account_core::consent::Usage;
 use account_core::{AppName, DataClass, Isolation};
-use action_core::BudgetKind;
 use action_vocab::Origin;
 use base_ids::Count;
-use permission_core::{Impact, SessionSaw, SinkIntegrity};
+use permission_core::{SessionSaw, SinkIntegrity};
 use provenance::{ActionName, ActorKind, Confidentiality, Effect, Integrity, SpaceId};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -55,11 +54,9 @@ pub struct ActionFacts {
     pub classes: BTreeSet<DataClass>,
     /// Whether an agent may see it.
     pub reach: action_manifest::AgentReach,
-    /// Whether it writes lasting memory.
-    pub lasting: action_manifest::Lasting,
 }
 
-/// Where the target is relative to the session's Space.
+/// Where the target is relative to the caller's Space.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SpaceRelation {
@@ -85,29 +82,10 @@ pub enum GrantState {
     Denied,
 }
 
-/// Whether the call is inside the task policy: Cedar's two-state view of `Coverage`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum CoverageState {
-    /// Inside.
-    Inside,
-    /// Outside.
-    Outside,
-}
-
-impl From<&permission_core::Coverage> for CoverageState {
-    fn from(coverage: &permission_core::Coverage) -> Self {
-        match coverage {
-            permission_core::Coverage::Inside => CoverageState::Inside,
-            permission_core::Coverage::Outside(_) => CoverageState::Outside,
-        }
-    }
-}
-
 /// Whether the person gave a standing grant for this action from the terminal ("allow from the
 /// terminal: this action, until logout").
 ///
-/// The router reads it from the terminal session's task policy; only a `bardo-do` call has one.
+/// The router reads it from the terminal's grants; only a `bardo-do` call has one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TerminalGrant {
@@ -128,18 +106,8 @@ pub enum HaltFact {
     Halted,
 }
 
-/// Whether the call fits the session's budgets.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum BudgetFact {
-    /// It fits.
-    Within,
-    /// This budget would be over.
-    Over(BudgetKind),
-}
-
-/// The strongest limit that covers the call: the person's, the assistant's or the
-/// administrator's floor.
+/// The strongest limit that covers the call: the person's or the administrator's
+/// floor.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum LimitFact {
@@ -152,30 +120,15 @@ pub enum LimitFact {
     Never,
 }
 
-/// Whether the person already allowed the screen run this step belongs to: by the sheet that opened
-/// the run ("Let it use this app"), or by a standing grant for the app.
-///
-/// Every call that is not a screen step is `NotAsked`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum RunFact {
-    /// The person said yes to this run.
-    Allowed,
-    /// Nobody asked the person about a run (the call is not a step of one, or it was not allowed).
-    NotAsked,
-}
-
 /// Everything about the call that Cedar's rules read.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PolicyContext {
-    /// The session's Space.
+    /// The Space the call runs in.
     pub space: SpaceId,
     /// Where the target is.
     pub target_space: SpaceRelation,
     /// The integrity of the arguments.
     pub args: Integrity,
-    /// The planner's integrity.
-    pub planner: Integrity,
     /// How confidential what the call carries is.
     pub confidentiality: Confidentiality,
     /// Interactive or background.
@@ -190,31 +143,21 @@ pub struct PolicyContext {
     pub grant: GrantState,
     /// Whether the terminal holds a standing grant for this action.
     pub terminal: TerminalGrant,
-    /// Whether the call is inside the task policy.
-    pub coverage: CoverageState,
-    /// The task policy's effect ceiling.
-    pub task_ceiling: Effect,
-    /// What the session has seen, computed by the router.
+    /// What the caller has seen, computed by the router.
     pub saw: SessionSaw,
     /// The integrity of each sink.
     pub sinks: SinkIntegrity,
-    /// How much is at stake.
-    pub impact: Impact,
     /// Whether the call's Space is halted.
     pub halt: HaltFact,
-    /// Whether the call fits the budgets.
-    pub budget: BudgetFact,
     /// Whether the exact call was denied before, with the same arguments.
     pub repeat: bool,
     /// What the limits say.
     pub limit: LimitFact,
-    /// Whether the session is tainted for this call: it read untrusted content and the call
+    /// Whether the caller is tainted for this call: it read untrusted content and the call
     /// changes something. Reading stays clean, or one mail read would put a question on every
     /// read after.
     pub taint: bool,
-    /// Whether the person allowed the screen run this step belongs to.
-    pub run: RunFact,
-    /// The mode of the conversation the call belongs to.
+    /// The mode the call is ruled under.
     pub mode: permission_core::Mode,
     /// What that mode does without asking, from the settings and the administrator's floor.
     pub rows: permission_core::ModeRows,
@@ -234,7 +177,7 @@ pub struct PolicyRequest {
 }
 
 impl PolicyContext {
-    /// Whether the session has seen both private data and untrusted input: two legs of the Rule
+    /// Whether the caller has seen both private data and untrusted input: two legs of the Rule
     /// of Two.
     #[must_use]
     pub fn two_legs(&self) -> bool {

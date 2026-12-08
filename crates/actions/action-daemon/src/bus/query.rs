@@ -1,11 +1,9 @@
-//! The read-mostly interfaces: the registry, the index, search, context and messages.
+//! The read-mostly interfaces: the registry, the index, search and context.
 
 use super::{Gateway, json, parsed};
-use action_core::SendRefusal;
-use action_dbus::{Details, IntentsError};
+use action_dbus::IntentsError;
 use action_vocab::Generation;
-use action_wire::{IntentsReply, IntentsRequest, WireRefusal};
-use provenance::SessionId;
+use action_wire::{IntentsReply, IntentsRequest};
 use zbus::message::Header;
 use zbus::object_server::SignalEmitter;
 
@@ -106,12 +104,10 @@ pub(crate) struct ContextBus(pub(crate) Gateway);
 impl ContextBus {
     async fn current(
         &self,
-        session: String,
         app: String,
         #[zbus(header)] header: Header<'_>,
     ) -> Result<String, IntentsError> {
         let request = IntentsRequest::Context {
-            session: parsed(&session, SessionId::parse)?,
             app: parsed(&app, account_core::AppName::parse)?,
         };
         self.0
@@ -123,50 +119,4 @@ impl ContextBus {
             })
             .await
     }
-}
-
-pub(crate) struct MessageBus(pub(crate) Gateway);
-
-#[zbus::interface(name = "org.bardo.Intents1.Message")]
-impl MessageBus {
-    async fn send(
-        &self,
-        session: String,
-        draft: String,
-        options: Details,
-        #[zbus(header)] header: Header<'_>,
-    ) -> Result<String, IntentsError> {
-        let _ = options;
-        let request = IntentsRequest::MessageSend {
-            session: parsed(&session, SessionId::parse)?,
-            draft: json(&draft)?,
-        };
-        self.0
-            .answer(&header, request, |r| match r {
-                IntentsReply::Delivered(d) => Some(Ok(d)),
-                IntentsReply::Refused(WireRefusal::Send(why)) => Some(Err::<_, SendRefusal>(why)),
-                _ => None,
-            })
-            .await
-    }
-
-    async fn inbox(
-        &self,
-        ask: String,
-        #[zbus(header)] header: Header<'_>,
-    ) -> Result<String, IntentsError> {
-        self.0
-            .answer(
-                &header,
-                IntentsRequest::MessageInbox(json(&ask)?),
-                |r| match r {
-                    IntentsReply::Inbox(lines) => Some(lines),
-                    _ => None,
-                },
-            )
-            .await
-    }
-
-    #[zbus(signal)]
-    async fn arrived(emitter: &SignalEmitter<'_>, agent: &str) -> zbus::Result<()>;
 }

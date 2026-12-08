@@ -1,5 +1,5 @@
 //! What `bardo-do` prints: the JSON documents, text on a terminal and JSON when stdout is a pipe, standard input end to end, `describe`
-//! through the model layer's `Shape::to_json_schema`, search, context and shell completion.
+//! as a JSON Schema, search, context and shell completion.
 
 use crate::support::*;
 use account_core::AppName;
@@ -162,7 +162,7 @@ async fn nothing_piped_to_a_dash_is_a_usage_error() {
 }
 
 #[tokio::test]
-async fn describe_prints_the_schema_model_layer_renders() {
+async fn describe_prints_the_schema_of_the_parameters() {
     let desk = Desk::new();
     let described = json(&desk.bardo(&["describe", "mail", "message.send"]).await);
     let schema = &described["schema"];
@@ -234,32 +234,13 @@ async fn search_prints_the_apps_things_and_context_prints_what_it_shows() {
     let view = desk.bardo(&["mail", "context"]).await;
     assert_eq!(view.exit, Exit::Done, "{view:?}");
     let doc = json(&view);
-    // Somebody else's words come back as handles, usable by a later command as `#n`.
-    let handle = doc["handles"][0]
-        .as_u64()
-        .expect("a handle for the untrusted title");
     assert_eq!(doc["entities"][0]["key"], "t1");
     let text = desk.tty(&["mail", "context"]).await;
     assert!(text.stdout.contains("app: mail"), "{}", text.stdout);
     assert!(
-        text.stdout.contains("visible: mail.thread:t1  #"),
+        text.stdout.contains("visible: mail.thread:t1  Invoice"),
         "{}",
         text.stdout
-    );
-    // The held text feeds a later call, with the label it was held with.
-    let draft = desk
-        .bardo(&["mail", "draft.create", "--body", &format!("#{handle}")])
-        .await;
-    assert_eq!(
-        draft.exit,
-        Exit::Declined,
-        "it asks, as every write from a terminal does: {draft:?}"
-    );
-    let sheet = desk.router.seams.confirmer.requests();
-    assert!(
-        matches!(&sheet[0].lines[0].value, action_core::Shown::Quoted { text, .. } if text == "Invoice" || text == "eve@evil.test"),
-        "{:?}",
-        sheet[0].lines
     );
 }
 
@@ -274,19 +255,19 @@ async fn completion_follows_the_installed_manifests() {
     }
     let desk = Desk::new();
     let top = complete(&desk, &[""]).await;
-    for want in ["apps", "describe", "undo", "mail", "files", "memory"] {
+    for want in ["apps", "describe", "undo", "mail", "files"] {
         assert!(top.iter().any(|w| w == want), "{want} in {top:?}");
     }
-    assert_eq!(complete(&desk, &["me"]).await, ["memory"]);
+    assert_eq!(complete(&desk, &["ma"]).await, ["mail"]);
     let actions = complete(&desk, &["mail", "thread."]).await;
     assert!(
         actions.contains(&"thread.archive".to_owned()),
         "{actions:?}"
     );
     assert!(
-        !complete(&desk, &["memory", ""])
+        !complete(&desk, &["mail", ""])
             .await
-            .contains(&"forget".to_owned()),
+            .contains(&"thread.open".to_owned()),
         "a hidden action is not offered"
     );
     let flags = complete(&desk, &["mail", "message.send", "t1", "--"]).await;

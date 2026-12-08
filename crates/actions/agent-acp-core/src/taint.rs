@@ -5,7 +5,12 @@
 //! first cause, so a later narrowing (taint by path, or only content the agent then uses in a
 //! command) is a change to what counts here and to the label the performer gives, not a hunt
 //! through string compares.
+//!
+//! What the agent says it did on its own is a display record, trusted for nothing: a tool call
+//! it reports taints the session when it brings content in, and that is all it does.
 
+use crate::names;
+use agent_client_protocol::schema::v1::SessionUpdate;
 use base_path::AbsPath;
 use permission_core::PermissionKind;
 use provenance::Source;
@@ -18,8 +23,6 @@ pub enum TaintSource {
     /// A tool call the agent reported having run itself that brings content in (a read, a search,
     /// a fetch, a command).
     Reported(PermissionKind),
-    /// The session was resumed tainted: the log says it was, not which read did it.
-    Resumed,
 }
 
 /// Whether a tool call the agent reports brings untrusted content into the session.
@@ -33,6 +36,20 @@ pub fn brings_content(kind: PermissionKind) -> bool {
             | PermissionKind::Execute
             | PermissionKind::Other
     )
+}
+
+/// The kind of content a tool call the agent reports brings in, when it brings any: the start of
+/// a `tool_call` of a kind that reads, searches, fetches or runs. Nothing else the agent says
+/// counts.
+#[must_use]
+pub fn brought_in(update: &SessionUpdate) -> Option<PermissionKind> {
+    match update {
+        SessionUpdate::ToolCall(call) => {
+            let kind = names::permission(call.kind);
+            brings_content(kind).then_some(kind)
+        }
+        _ => None,
+    }
 }
 
 /// Where what a tainting kind brings in comes from: the network for a fetch, a file for the rest.
@@ -59,6 +76,19 @@ mod tests {
         }
         assert_eq!(source(PermissionKind::Fetch), Some(Source::Web));
         assert_eq!(source(PermissionKind::Read), Some(Source::File));
+    }
+
+    #[test]
+    fn a_reported_tool_call_taints_by_its_kind_and_nothing_else_does() {
+        use agent_client_protocol::schema::v1::{ContentBlock, ContentChunk, ToolCall, ToolKind};
+        let call = |kind| SessionUpdate::ToolCall(ToolCall::new("t", "x").kind(kind));
+        assert_eq!(
+            brought_in(&call(ToolKind::Fetch)),
+            Some(PermissionKind::Fetch)
+        );
+        assert_eq!(brought_in(&call(ToolKind::Edit)), None);
+        let words = SessionUpdate::AgentMessageChunk(ContentChunk::new(ContentBlock::from("hi")));
+        assert_eq!(brought_in(&words), None);
     }
 
     #[test]

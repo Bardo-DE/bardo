@@ -3,10 +3,10 @@
 //!
 //! - `config`: `agents.toml`, the programs the person lists; off unless `agent.acp.agents` is on
 //!   (the host checks it before it builds a spawner).
-//! - `accounts`: the seam to the accounts service (accountd's launcher interface, inferd's agent endpoints);
-//!   `dbus::DbusAccounts` is the real link; `agent-launch-fake` holds the test one.
-//! - `spawn`: `AgentSpawn`, the real `Spawn`: a launcher session, the model route (an inferd
-//!   endpoint, a handed-off key, or the agent's own sign-in), the environment built from nothing
+//! - `accounts`: the seam to the accounts service (accountd's launcher interface);
+//!   `dbus::DbusAccounts` is the real link.
+//! - `spawn`: `AgentSpawn`, the real `Spawn`: a launcher session, the key route (a handed-off key,
+//!   or the agent's own sign-in), the environment built from nothing
 //!   (`env`), the sandbox (`procs`, bubblewrap) with its network mode, and the duties that give
 //!   everything back when the session closes or the process ends.
 //! - `supervise`: registering the programs, ending a process whose credential accountd revoked,
@@ -23,6 +23,7 @@ mod confine;
 pub mod dbus;
 mod egress;
 pub mod env;
+mod lines;
 pub mod login;
 mod login_only;
 pub mod managed;
@@ -30,18 +31,14 @@ mod names;
 pub mod procs;
 mod protect;
 mod reach;
-mod recognise;
 mod registry;
 pub mod spawn;
 pub mod supervise;
 mod terminal;
 
-pub use accounts::{
-    AccountError, Accounts, AskKind, FaultSource, Heard, Issued, LoginAsk, OpenedEndpoint,
-    RouteWish,
-};
+pub use accounts::{AccountError, Accounts, AskKind, FaultSource, Heard, Issued, LoginAsk};
 pub use child::{Child, Registry};
-pub use config::{AgentsFile, ConfigError, Endpoint, EndpointKind, Entry, Route, SESSION_MARK};
+pub use config::{AgentsFile, ConfigError, Entry, Route};
 pub use confine::Confinement;
 pub use login_only::LoginOnly;
 pub use names::launcher_session;

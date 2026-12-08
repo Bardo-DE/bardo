@@ -12,7 +12,7 @@ use action_vocab::{LabelText, Seconds};
 use base_ids::Count;
 use base_testkit::PrivateBus;
 use caller_role_types::CallerRole;
-use permission_core::{ACP_AGENT_APP, AskReason};
+use permission_core::AskReason;
 use provenance::{Actor, ConfirmReceipt, Effect, InputProof, SpaceId, UnixSeconds};
 use std::sync::Arc;
 use std::time::Duration;
@@ -37,8 +37,6 @@ fn request(id: &str, expires: u32) -> ConfirmRequest {
         anchor: Anchor::Centre,
         expires: Seconds(expires),
         editor: None,
-        helper: None,
-        brief: None,
     }
 }
 
@@ -207,96 +205,6 @@ async fn a_sheet_nobody_answers_expires_and_a_shell_that_vanishes_dismisses() {
         .expect("it does not hang")
         .expect("joined");
     assert_eq!(ended, ConfirmAnswer::Ended(ConfirmEnd::Dismissed));
-}
-
-/// A sheet for a session whose host asked to show it itself (`bardo-agent --tty`).
-fn hosted(id: &str) -> ConfirmRequest {
-    ConfirmRequest {
-        editor: Some(EditorRoute {
-            client: provenance::ClientName::parse(ACP_AGENT_APP).expect("client"),
-            session: provenance::SessionId::parse("s-1").expect("session"),
-        }),
-        ..request(id, 120)
-    }
-}
-
-async fn gated_desk(agents: bool) -> Desk {
-    let dir = tempfile::tempdir().expect("scratch");
-    let bus = PrivateBus::start_in(dir.path());
-    let daemon = bus.connect().await;
-    let config = ActiondConfig::shipped().expect("the shipped configuration");
-    let gate = action_daemon::AcpGate::shut();
-    gate.set_agents(agents);
-    let who = identity(&dir, &daemon);
-    let sheet = SheetConfirmer::trusting(daemon, Arc::new(config.clone()), Arc::clone(&who))
-        .gated(
-            gate,
-            &action_daemon::ProcRoot::Honoured(dir.path().join("proc")),
-        )
-        .waiting(Duration::from_millis(100));
-    Desk {
-        _dir: dir,
-        bus,
-        sheet,
-        who,
-        config,
-    }
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_sheet_the_agent_host_asked_for_goes_to_its_confirm1_and_not_to_shell() {
-    let desk = gated_desk(true).await;
-    let (apart, other) = (desk.bus.connect().await, desk.bus.connect().await);
-    let shell = FakeShell::start(&apart, &["org.bardo.Confirm1", "org.bardo.Shell"]).await;
-    introduce(
-        &desk.who,
-        &apart,
-        &desk.config,
-        &["org.bardo.Confirm1", "org.bardo.Shell"],
-    );
-    let host = FakeShell::start(&other, &[ACP_AGENT_APP]).await;
-    introduce(&desk.who, &other, &desk.config, &[ACP_AGENT_APP]);
-    host.answer(vec![Answer::With(yes())]);
-    assert_eq!(desk.sheet.confirm(hosted("c-1")).await, yes());
-    assert_eq!(host.shown().len(), 1);
-    assert!(shell.shown().is_empty(), "the desktop was not asked");
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_sheet_for_an_agent_host_that_is_off_or_gone_expires_and_is_not_moved_to_shell() {
-    // The setting is off: the name is nobody, whoever owns it.
-    let off = gated_desk(false).await;
-    let (apart, other) = (off.bus.connect().await, off.bus.connect().await);
-    let shell = FakeShell::start(&apart, &["org.bardo.Confirm1", "org.bardo.Shell"]).await;
-    introduce(
-        &off.who,
-        &apart,
-        &off.config,
-        &["org.bardo.Confirm1", "org.bardo.Shell"],
-    );
-    let host = FakeShell::start(&other, &[ACP_AGENT_APP]).await;
-    introduce(&off.who, &other, &off.config, &[ACP_AGENT_APP]);
-    host.answer(vec![Answer::With(yes())]);
-    assert_eq!(
-        off.sheet.confirm(hosted("c-1")).await,
-        ConfirmAnswer::Ended(ConfirmEnd::Expired)
-    );
-    assert!(host.shown().is_empty());
-    // The setting is on and nobody owns the name.
-    let on = gated_desk(true).await;
-    let connection = on.bus.connect().await;
-    let shell_on = FakeShell::start(&connection, &["org.bardo.Confirm1", "org.bardo.Shell"]).await;
-    introduce(
-        &on.who,
-        &connection,
-        &on.config,
-        &["org.bardo.Confirm1", "org.bardo.Shell"],
-    );
-    assert_eq!(
-        on.sheet.confirm(hosted("c-2")).await,
-        ConfirmAnswer::Ended(ConfirmEnd::Expired)
-    );
-    assert!(shell.shown().is_empty() && shell_on.shown().is_empty());
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

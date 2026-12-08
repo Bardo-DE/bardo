@@ -29,7 +29,7 @@ pub fn installed(install: Install, name: &str) -> Vec<String> {
 }
 
 /// The daemon a unit named `<name>.service` is, when `<name>` is lower case letters, digits and
-/// dashes (`bardo-inferd`, `bardo-agent-acp`); a dotted unit (`org.bardo.Settings.service`) is an app that
+/// dashes (`bardo-inferd`, `bardo-agent`); a dotted unit (`org.bardo.Settings.service`) is an app that
 /// D-Bus activates, whose program the unit's name does not give.
 pub(super) fn daemon_name(unit: &str) -> Option<&str> {
     let name = unit.strip_suffix(".service")?;

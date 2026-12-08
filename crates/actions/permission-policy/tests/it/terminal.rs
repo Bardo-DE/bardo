@@ -1,10 +1,10 @@
 //! The terminal rows of the decision grid (cli.md section 3): `Actor::Cli`, the same in every
-//! preset. A read is final; an undoable, outbound or destructive act asks and never goes to
-//! a reviewer; an action that asks every time asks; a hidden action is denied. A standing grant
+//! preset. A read runs; an undoable, outbound or destructive act asks; an action that asks every
+//! time asks; a hidden action is denied. A standing grant
 //! the person gave from the sheet is the only way to skip the ask, and it lifts nothing else.
 
 use crate::support::*;
-use action_manifest::{AgentReach, Lasting};
+use action_manifest::AgentReach;
 use action_vocab::Origin;
 use permission_core::{AskReason, SessionSaw};
 use permission_policy::{GrantState, PolicyRequest, TerminalGrant};
@@ -15,14 +15,12 @@ fn every_preset() -> [(&'static str, InMode); 2] {
 }
 
 /// A call from `bardo-do`: arguments are untrusted (the person or an agent typed them), no
-/// class grants exist for a terminal, and the call is outside any derived task policy.
+/// class grants exist for a terminal.
 fn cli(effect: Effect, edit: impl FnOnce(&mut PolicyRequest)) -> PolicyRequest {
     with(effect, |r| {
         r.principal.kind = ActorKind::Cli;
         r.context.origin = Origin::Cli;
         r.context.args = Integrity::Untrusted;
-        r.context.planner = Integrity::Untrusted;
-        r.context.coverage = CoverageState::Outside;
         r.context.grant = GrantState::Once;
         r.context.terminal = TerminalGrant::NotGranted;
         edit(r);
@@ -33,17 +31,15 @@ fn granted(r: &mut PolicyRequest) {
     r.context.terminal = TerminalGrant::Granted;
 }
 
-use permission_policy::CoverageState;
-
 #[test]
 #[expect(clippy::too_many_lines, reason = "a table of cases, one row each")]
 fn terminal_grid() {
-    use Cell::{Ask, Deny, Final};
+    use Cell::{Ask, Deny, Run};
     use Effect::{Destructive, Outbound, Read, UndoableWrite};
     // (row, effect, edit, want)
     type Edit = fn(&mut PolicyRequest);
     let rows: Vec<(&str, Effect, Edit, Cell)> = vec![
-        ("read", Read, |_| {}, Final),
+        ("read", Read, |_| {}, Run),
         ("undoable asks", UndoableWrite, |_| {}, Ask),
         ("outbound asks", Outbound, |_| {}, Ask),
         ("destructive asks", Destructive, |_| {}, Ask),
@@ -54,26 +50,26 @@ fn terminal_grid() {
         ("hidden outbound is denied", Outbound, hidden, Deny),
         ("hidden destructive is denied", Destructive, hidden, Deny),
         ("denied consent is denied", Read, denied, Deny),
-        ("read with no class grant", Read, no_grant, Final),
+        ("read with no class grant", Read, no_grant, Run),
         (
-            "undoable trusted and inside still asks",
+            "undoable with trusted arguments still asks",
             UndoableWrite,
-            trusted_inside,
+            trusted,
             Ask,
         ),
         (
-            "outbound trusted and inside still asks",
+            "outbound with trusted arguments still asks",
             Outbound,
-            trusted_inside,
+            trusted,
             Ask,
         ),
         (
             "undoable with a standing grant",
             UndoableWrite,
             granted,
-            Final,
+            Run,
         ),
-        ("outbound with a standing grant", Outbound, granted, Final),
+        ("outbound with a standing grant", Outbound, granted, Run),
         (
             "destructive with a standing grant asks",
             Destructive,
@@ -128,16 +124,7 @@ fn terminal_grid() {
             },
             Ask,
         ),
-        (
-            "undoable grant, lasting memory from untrusted asks",
-            UndoableWrite,
-            |r| {
-                granted(r);
-                r.resource.lasting = Lasting::AgentMemory;
-            },
-            Ask,
-        ),
-        ("read with a standing grant", Read, granted, Final),
+        ("read with a standing grant", Read, granted, Run),
     ];
     for (name, effect, edit, want) in &rows {
         for (preset, set) in every_preset() {
@@ -160,42 +147,8 @@ fn denied(r: &mut PolicyRequest) {
 fn no_grant(r: &mut PolicyRequest) {
     r.context.grant = GrantState::None;
 }
-fn trusted_inside(r: &mut PolicyRequest) {
+fn trusted(r: &mut PolicyRequest) {
     r.context.args = Integrity::Trusted;
-    r.context.planner = Integrity::Trusted;
-    r.context.coverage = CoverageState::Inside;
-}
-
-#[test]
-fn a_terminal_never_goes_to_review() {
-    // Every non-read row, in every preset, trusted or not, inside or not: Ask or Final,
-    // never `AllowJudged`.
-    for (preset, pdp) in every_preset() {
-        for effect in [Effect::UndoableWrite, Effect::Outbound, Effect::Destructive] {
-            for terminal in [TerminalGrant::NotGranted, TerminalGrant::Granted] {
-                for (inside, trusted) in
-                    [(true, true), (true, false), (false, true), (false, false)]
-                {
-                    let request = cli(effect, |r| {
-                        r.context.terminal = terminal;
-                        if inside {
-                            r.context.coverage = CoverageState::Inside;
-                        }
-                        if trusted {
-                            r.context.args = Integrity::Trusted;
-                            r.context.planner = Integrity::Trusted;
-                        }
-                    });
-                    let got = pdp.decide(&request);
-                    assert_ne!(
-                        cell(&got),
-                        Cell::Judged,
-                        "{effect:?} {preset} {terminal:?} inside={inside} trusted={trusted}: {got:?}"
-                    );
-                }
-            }
-        }
-    }
 }
 
 #[test]
@@ -222,14 +175,13 @@ fn the_terminal_names_its_reason() {
 
 #[test]
 fn a_standing_grant_is_for_the_terminal_alone() {
-    // The same context on any other caller is not a grant: a companion still takes its own row.
+    // The same context on any other caller is not a grant: an outside agent still takes its own row.
     let pdp = pdp();
-    for kind in [ActorKind::Companion, ActorKind::Mcp, ActorKind::ComputerUse] {
+    for kind in [ActorKind::Acp, ActorKind::Mcp] {
         let request = with(Effect::Outbound, |r| {
             r.principal.kind = kind;
             r.context.terminal = TerminalGrant::Granted;
-            r.context.coverage = CoverageState::Outside;
         });
-        assert_ne!(cell(&pdp.decide(&request)), Cell::Final, "{kind:?}");
+        assert_ne!(cell(&pdp.decide(&request)), Cell::Run, "{kind:?}");
     }
 }

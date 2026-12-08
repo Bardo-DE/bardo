@@ -4,7 +4,27 @@ use agent_launch::{AgentsFile, ConfigError, Route};
 use sandbox_core::NetworkMode;
 use sandbox_core::egress::{EgressHostError, EgressRefusedError, Host};
 
-use super::support::{HANDOFF, LOGIN};
+/// An agent that takes a key: a handoff.
+const HANDOFF: &str = r#"
+[[agent]]
+program = "gemini-cli"
+command = "/opt/gemini/bin/gemini-acp"
+route = "handoff"
+network = "host"
+key_env = "GEMINI_API_KEY"
+"#;
+
+/// A subscription login: the agent's own sign-in, nothing from us, the host network.
+const LOGIN: &str = r#"
+[[agent]]
+program = "claude-code"
+command = "/home/me/.local/bin/claude-agent-acp"
+route = "login"
+network = "host"
+state = ["/home/me/.claude"]
+home = "/home/me"
+login = ["konsole", "-e", "claude", "login"]
+"#;
 
 #[test]
 fn the_network_defaults_to_none_and_host_is_only_what_the_person_wrote() {
@@ -71,34 +91,15 @@ fn a_file_that_does_not_make_sense_is_refused_whole() {
         entry("route = \"handoff\"\nnetwork = \"host\"\nkey_env = \"K\"")
     );
     let table: Vec<(&str, String, &str)> = vec![
-        // The endpoint route cannot reach its endpoint with no network.
-        (
-            "endpoint without network",
-            entry("route = \"endpoint\"\nnetwork = \"none\""),
-            "entry",
-        ),
-        // An endpoint route needs its pair of variables and its target.
-        (
-            "endpoint without variables",
-            entry("route = \"endpoint\"\nnetwork = \"endpoint_only\"\nkey_env = \"K\""),
-            "entry",
-        ),
-        (
-            "endpoint without target",
-            entry(
-                "route = \"endpoint\"\nnetwork = \"endpoint_only\"\nkey_env = \"K\"\nbase_url_env = \"B\"",
-            ),
-            "entry",
-        ),
         // A handed-off key is for a program that reaches its provider, and says so.
         (
             "handoff without network",
             entry("route = \"handoff\"\nkey_env = \"K\""),
             "entry",
         ),
-        // endpoint_only belongs to the endpoint route.
+        // There is no endpoint to reach, so endpoint_only is no network.
         (
-            "endpoint_only elsewhere",
+            "endpoint_only",
             login("network = \"endpoint_only\""),
             "entry",
         ),
@@ -186,8 +187,7 @@ fn the_shipped_example_reads_in_both_of_its_forms() {
     let text = include_str!("../../../dist/agents.example.toml");
     let file = AgentsFile::parse(text).expect("the example");
     assert_eq!(file.len(), 2);
-    // The commented entries, uncommented in place of the first, read too: the allowlist form
-    // and the endpoint form.
+    // The commented entry, uncommented in place of the first, reads too: the allowlist form.
     let uncomment = |block: &str| -> String {
         std::iter::once("[[agent]]\n".to_owned())
             .chain(block.lines().map(|l| {
@@ -198,10 +198,7 @@ fn the_shipped_example_reads_in_both_of_its_forms() {
             }))
             .collect()
     };
-    let (rest, endpoint) = text.rsplit_once("# [[agent]]").expect("endpoint form");
-    let file = AgentsFile::parse(&uncomment(endpoint)).expect("the endpoint form");
-    assert_eq!(file.len(), 1);
-    let (_, allowlist) = rest.rsplit_once("# [[agent]]").expect("allowlist form");
+    let (_, allowlist) = text.rsplit_once("# [[agent]]").expect("allowlist form");
     let allowlist = allowlist.split("\n\n").next().expect("block");
     AgentsFile::parse(&uncomment(allowlist)).expect("the allowlist form");
 }
@@ -361,118 +358,6 @@ fn a_registry_agent_that_is_not_installed_or_not_pinned_is_refused() {
     AgentsFile::parse_in(&both, Some(&dir)).unwrap_err();
 }
 
-#[test]
-fn checkpoints_say_who_keeps_the_history_and_the_claude_code_profile_defaults_to_the_agent() {
-    use action_core::Rewind;
-    let rows = [
-        ("nothing written", "", Rewind::Actions),
-        ("actions", "checkpoints = \"actions\"", Rewind::Actions),
-        ("agent", "checkpoints = \"agent\"", Rewind::Agent),
-        ("the preset", "profile = \"claude-code\"", Rewind::Agent),
-        (
-            "the preset, overruled",
-            "profile = \"claude-code\"\ncheckpoints = \"actions\"",
-            Rewind::Actions,
-        ),
-    ];
-    for (name, extra, want) in rows {
-        let text = format!(
-            "[[agent]]\nprogram = \"plain\"\ncommand = \"/usr/bin/true\"\nroute = \"login\"\n{extra}\n"
-        );
-        let file = AgentsFile::parse(&text).expect(name);
-        let entry = file.by_program(&"plain".parse_program()).expect("entry");
-        assert_eq!(entry.rewind, want, "{name}");
-    }
-    let odd = "[[agent]]\nprogram = \"plain\"\ncommand = \"/usr/bin/true\"\nroute = \"login\"\ncheckpoints = \"git\"\n";
-    assert!(matches!(refused(odd), ConfigError::Syntax(_)));
-}
-
-#[test]
-fn resume_names_the_session_and_the_claude_code_profile_has_the_well_known_flag() {
-    let text = |extra: &str| {
-        format!(
-            "[[agent]]\nprogram = \"plain\"\ncommand = \"/usr/bin/true\"\nroute = \"login\"\n{extra}\n"
-        )
-    };
-    let resume = |extra: &str| {
-        let file = AgentsFile::parse(&text(extra)).expect("parses");
-        file.by_program(&"plain".parse_program())
-            .expect("entry")
-            .resume
-            .clone()
-    };
-    assert_eq!(resume(""), None);
-    // The app's own id goes where `{session}` stands, and nowhere else.
-    let file = AgentsFile::parse(&text("profile = \"claude-code\"")).expect("parses");
-    let entry = file.by_program(&"plain".parse_program()).expect("entry");
-    assert_eq!(
-        entry.resume_line("0a1b-2c3d"),
-        Some(vec!["--resume".to_owned(), "0a1b-2c3d".to_owned()])
-    );
-    assert_eq!(
-        resume("profile = \"claude-code\""),
-        Some(vec!["--resume".to_owned(), "{session}".to_owned()])
-    );
-    assert_eq!(
-        resume("profile = \"claude-code\"\nresume = [\"-r={session}\"]"),
-        Some(vec!["-r={session}".to_owned()])
-    );
-    // Arguments that never name the session are no way to pick one up.
-    refused(&text("resume = [\"--continue\"]"));
-}
-
-#[test]
-fn a_command_line_a_terminal_saw_is_the_app_and_conversation_it_picks_up() {
-    const CASES: &[(&str, Option<(&str, &str)>)] = &[
-        (
-            "/usr/bin/claude --resume ab-1",
-            Some(("claude-code", "ab-1")),
-        ),
-        (
-            "/usr/bin/env -i K=V /usr/bin/bwrap --die-with-parent -- claude --resume ab-1",
-            Some(("claude-code", "ab-1")),
-        ),
-        ("/opt/flagged --session=x_9 --go", Some(("flagged", "x_9"))),
-        ("/opt/flagged --session=x_9", None),
-        ("/usr/bin/other --resume ab-1", None),
-        ("/usr/bin/claude --continue", None),
-        ("/usr/bin/claude --resume", None),
-        ("/usr/bin/claude --resume -x", None),
-        ("/usr/bin/plain --resume ab-1", None),
-    ];
-
-    use companion_model::SeenCommand;
-    let file = AgentsFile::parse(concat!(
-        "[[agent]]\nprogram = \"claude-code\"\ncommand = \"/usr/bin/claude\"\nroute = \"login\"\n",
-        "profile = \"claude-code\"\n",
-        "[[agent]]\nprogram = \"plain\"\ncommand = \"/usr/bin/plain\"\nroute = \"login\"\n",
-        "[[agent]]\nprogram = \"flagged\"\ncommand = \"/opt/flagged\"\nroute = \"login\"\n",
-        "resume = [\"--session={session}\", \"--go\"]\n",
-    ))
-    .expect("parses");
-    // The line, and the program (or none) and id it must give.
-    for (line, want) in CASES {
-        let seen = SeenCommand::parse(line.split(' ').map(str::to_owned).collect()).expect(line);
-        let got = file
-            .recognise(&seen)
-            .map(|agent| (agent.program.as_str().to_owned(), agent.session.to_string()));
-        let want = want.map(|(program, id)| (program.to_owned(), id.to_owned()));
-        assert_eq!(got, want, "{line}");
-    }
-    // What the host builds to resume is what it recognises.
-    for entry in ["claude-code", "flagged"] {
-        let entry = file
-            .get(&permission_core::ProgramName::parse(entry).expect("name"))
-            .expect("entry");
-        let mut words = vec![entry.command.as_str().to_owned()];
-        words.extend(entry.resume_line("0a1b-2c3d").expect("line"));
-        let seen = SeenCommand::parse(words).expect("seen");
-        let agent = file.recognise(&seen).expect("recognised");
-        assert_eq!(agent.program, entry.name);
-        assert_eq!(agent.session.as_str(), "0a1b-2c3d");
-    }
-}
-
 const ALLOWLIST_LOGIN: &str = "route = \"login\"\nnetwork = \"allowlist\"\n";
 
 fn site(list: &'static str, text: &str, why: EgressHostError) -> ConfigError {
@@ -584,13 +469,6 @@ fn an_allowlist_without_an_allow_entry_or_with_a_bad_port_or_in_the_wrong_place_
             "{network}"
         );
     }
-    // A model endpoint is on this computer's loopback, which a filter never lets through.
-    assert!(matches!(
-        refused(&entry(
-            "route = \"endpoint\"\nnetwork = \"allowlist\"\nallow = [\"a.example.com\"]\nkey_env = \"K\"\nbase_url_env = \"B\"\n[agent.endpoint]\nkind = \"account\"\nid = \"a\""
-        )),
-        ConfigError::Entry { .. }
-    ));
     // An unknown key is still refused.
     assert!(matches!(
         refused(&entry(&format!(

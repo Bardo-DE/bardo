@@ -1,9 +1,8 @@
-//! `$XDG_CONFIG_HOME/bardo/actions/actiond.toml`: which bus names play which role, the reviewer models
-//! and the proposed values. The serde form is the file; every key is written.
+//! `$XDG_CONFIG_HOME/bardo/actions/actiond.toml`: which bus names play which role and the proposed
+//! values. The serde form is the file; every key is written.
 
 use account_core::AppName;
 use action_core::AgentConfig;
-use action_review::ReviewerSet;
 use action_vocab::CallerRole;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -16,9 +15,6 @@ pub enum ConfigError {
     /// The text is not TOML in the expected shape.
     #[error("actiond.toml: {0}")]
     Toml(String),
-    /// The second opinion is the deliberate model's family.
-    #[error("the second opinion must come from another model family")]
-    SameFamily,
 }
 
 /// The daemon's configuration.
@@ -27,34 +23,22 @@ pub struct ActiondConfig {
     /// The bus names that play each role; one name may play several. A name that is in none is
     /// a plain app (its own actions, plus search, preview and suggest).
     pub roles: BTreeMap<CallerRole, Vec<AppName>>,
-    /// The reviewer models. Absent, the second opinion is missing and high-impact allows fall
-    /// back to asking (one resident model, QUESTIONS M2).
-    pub reviewers: Option<ReviewerSet>,
     /// The proposed values, as the settings give them.
     pub agent: AgentConfig,
 }
 
 impl ActiondConfig {
-    /// Reads and checks the file: the reviewer set, if there is one, has a second opinion of
-    /// another family.
+    /// Reads the file.
     ///
     /// # Errors
     ///
-    /// Returns a [`ConfigError`] when `text` is not a configuration, or the second opinion is of
-    /// the deliberate model's family.
+    /// Returns a [`ConfigError`] when `text` is not a configuration.
     pub fn parse(text: &str) -> Result<Self, ConfigError> {
-        let config: ActiondConfig =
-            toml::from_str(text).map_err(|e| ConfigError::Toml(e.to_string()))?;
-        if let Some(set) = &config.reviewers
-            && !set.second_is_other_family()
-        {
-            return Err(ConfigError::SameFamily);
-        }
-        Ok(config)
+        toml::from_str(text).map_err(|e| ConfigError::Toml(e.to_string()))
     }
 
     /// The configuration the package ships (`dist/actiond.toml`): the role names of Bardo
-    /// desktop, no reviewer set, the proposed values. What a machine with no file of its own
+    /// desktop and the proposed values. What a machine with no file of its own
     /// runs with.
     ///
     /// # Errors
@@ -69,7 +53,6 @@ impl ActiondConfig {
     pub fn empty() -> Self {
         Self {
             roles: BTreeMap::new(),
-            reviewers: None,
             agent: AgentConfig::default(),
         }
     }

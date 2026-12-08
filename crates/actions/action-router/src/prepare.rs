@@ -1,52 +1,43 @@
 //! Everything decided about a call before the first await: who acts, what the arguments are
-//! and what they are worth, what standing consent and the task policy say, what Cedar rules,
-//! and where the gate sends the call. Pure over the router's state and its clock.
+//! and what they are worth, what standing consent says, what Cedar rules, and where the gate
+//! sends the call. Pure over the router's state and its clock.
 
 use crate::router::Router;
 use crate::seams::{GrantStore, Seams};
-use account_core::consent::Verdict;
+use account_core::consent::{Usage, Verdict};
 use action_context::labels::{
-    arg_labels, args_confidentiality, label_args, planner_integrity, resolve_target, sink_integrity,
+    agent_integrity, args_confidentiality, label_args, plain_target, sink_integrity,
 };
-use action_context::owned::{owned_by_another, touched};
 use action_context::session::{
     CloseCause, SessionEffect, SessionEvent, SessionState, session_step,
 };
 use action_context::spacing::relation_of;
 use action_context::state::{RouterState, SessionRecord};
 use action_context::who::Who;
-use action_core::{BudgetKind, CallRefusal, Cost};
-use action_gate::argcheck::{check_call, no_handle_names, target_name};
-use action_gate::consent::{consent_for, within_reach};
-use action_gate::coverage::coverage;
-use action_gate::facts::{RunFacts, budget_fact, run_facts, taint_fact};
+use action_core::{CallRefusal, GoalKey, repeated};
+use action_gate::argcheck::{check_call, target_name};
+use action_gate::consent::consent_for;
+use action_gate::facts::{RunFacts, run_facts, taint_fact};
 use action_gate::gate::{GateInputs, Pending, gate};
 use action_gate::may_make::may_make;
-use action_gate::prepared::{
-    Early, Prepared, digest, entities, grant_state, proposed, typed_history, usage_of,
-};
+use action_gate::prepared::{Early, Prepared, digest, entities, grant_state};
 use action_gate::standing_ctx::StandingCtx;
-use action_gate::turn_start::{TurnStart, pass, rule};
-use action_manifest::{ActionDecl, Lasting};
-use action_review::{GoalKey, ReviewRequest, repeated};
-use action_vocab::{CallId, CallRequest, Classification, Depth, WindowKey};
+use action_manifest::ActionDecl;
+use action_vocab::{CallId, CallRequest, Classification, WindowKey};
 use base_ids::Count;
 use base_time::Clock as _;
 use permission_core::{
-    ActionGrant, DenyCode, Impact, LimitCall, Limited, Mode, ModeRows, Ruling, SpaceAccess,
-    space_access,
+    ActionGrant, DenyCode, LimitCall, Limited, Mode, ModeRows, Ruling, SpaceAccess, space_access,
 };
 use permission_policy::{
-    ActionFacts, BudgetFact, CoverageState, Op, PolicyContext, PolicyRequest, PrincipalFacts,
-    SpaceRelation,
+    ActionFacts, Op, PolicyContext, PolicyRequest, PrincipalFacts, SpaceRelation,
 };
-use provenance::{Effect, Integrity, SpaceId, SpaceScope};
+use provenance::{Effect, SpaceId, SpaceScope};
 
 /// Why a session takes no call: it is over, or the breaker paused it.
 fn admit(record: &SessionRecord) -> Result<(), CallRefusal> {
     if let SessionState::Closed(cause) = record.state {
         return Err(match cause {
-            CloseCause::WallExhausted => CallRefusal::OverBudget(BudgetKind::Wall),
             CloseCause::Closed | CloseCause::SpaceHalted => {
                 CallRefusal::Halted(SpaceScope::Only(record.space.clone()))
             }
@@ -62,18 +53,6 @@ fn admit(record: &SessionRecord) -> Result<(), CallRefusal> {
     }
 }
 
-/// How much is at stake in a call: outbound or destructive, many things, or lasting memory.
-fn impact_of(decl: &ActionDecl, count: Count, mass_at: Count) -> Impact {
-    if decl.effect >= Effect::Outbound
-        || count.0.saturating_mul(2) > mass_at.0
-        || decl.lasting == Lasting::AgentMemory
-    {
-        Impact::High
-    } else {
-        Impact::Low
-    }
-}
-
 /// What the router has worked out about a call before it asks Cedar.
 struct Facts<'a> {
     who: &'a Who,
@@ -81,9 +60,7 @@ struct Facts<'a> {
     request: &'a CallRequest,
     record: &'a SessionRecord,
     consent: &'a Verdict,
-    coverage: CoverageState,
     count: Count,
-    impact: Impact,
     relation: SpaceRelation,
     run: &'a RunFacts,
     repeat: bool,
@@ -101,9 +78,9 @@ impl<S: Seams> Router<S> {
             .args
             .values()
             .map(|a| a.label.integrity)
-            .chain([planner_integrity(&saw)])
+            .chain([agent_integrity(&saw)])
             .min()
-            .unwrap_or(Integrity::Trusted);
+            .unwrap_or(provenance::Integrity::Trusted);
         PolicyRequest {
             principal: PrincipalFacts {
                 kind: f.who.actor.kind(),
@@ -117,35 +94,24 @@ impl<S: Seams> Router<S> {
                 effect: f.decl.effect,
                 classes: f.decl.classes.clone(),
                 reach: f.decl.reach,
-                lasting: f.decl.lasting,
             },
             context: PolicyContext {
                 space: f.record.space.clone(),
                 target_space: f.relation,
                 args,
-                planner: planner_integrity(&saw),
                 confidentiality: args_confidentiality(&f.request.args),
-                usage: usage_of(&f.who.actor),
+                usage: Usage::Interactive,
                 origin: f.request.origin,
                 count: f.count,
                 mass_at: self.agent_config().mass_at,
                 grant: grant_state(f.consent),
-                terminal: action_gate::terminal::held(
-                    f.record,
-                    &f.request.action,
-                    self.seams.clock().now(),
-                ),
-                coverage: f.coverage,
-                task_ceiling: f.record.policy.as_ref().map_or(Effect::Read, |p| p.ceiling),
+                terminal: self.terminal.held(f.who, &f.request.action),
                 saw,
                 sinks: sink_integrity(f.decl, &f.request.args),
-                impact: f.impact,
                 halt: f.run.halt,
-                budget: f.run.budget,
                 repeat: f.repeat,
                 limit: f.run.limit,
                 taint: f.taint,
-                run: permission_policy::RunFact::NotAsked,
                 mode: f.mode,
                 rows: f.rows,
             },
@@ -159,14 +125,13 @@ impl<S: Seams> Router<S> {
         who: &Who,
         request: CallRequest,
         window: Option<WindowKey>,
-        depth: Depth,
     ) -> Result<Prepared, Box<Early>> {
-        self.prepare_as(None, None, who, request, window, depth)
+        self.prepare_as(None, None, who, request, window)
     }
 
     /// `prepare` for a call that may have been classified: the call keeps `id` if it has one,
-    /// and its effect, for Cedar, the budget, the taint rule and the audit, is the effect the
-    /// classification used (never above the declared one).
+    /// and its effect, for Cedar, the taint rule and the audit, is the effect the classification
+    /// used (never above the declared one).
     pub(crate) fn prepare_as(
         &self,
         id: Option<CallId>,
@@ -174,9 +139,7 @@ impl<S: Seams> Router<S> {
         who: &Who,
         request: CallRequest,
         window: Option<WindowKey>,
-        depth: Depth,
     ) -> Result<Prepared, Box<Early>> {
-        let now = self.seams.clock().now();
         let grants = self.seams.grants().grants();
         let mut st = self.locked();
         let id = id.unwrap_or_else(|| CallId(u64::from(st.mint())));
@@ -207,20 +170,17 @@ impl<S: Seams> Router<S> {
             decl.effect = c.used.min(decl.effect);
         }
         match &who.session {
-            None => Ok(Self::prepare_person(id, who, request, decl, window, depth)),
+            None => Ok(Self::prepare_person(id, who, request, decl, window)),
             Some(session) => {
                 let Some(record) = st.sessions.get(session) else {
                     return Err(early(decl.effect, CallRefusal::Halted(SpaceScope::Any)));
                 };
-                self.prepare_agent(
-                    &st, record, id, who, request, decl, window, depth, now, &grants, class,
-                )
+                self.prepare_agent(&st, record, id, who, request, decl, window, &grants, class)
             }
         }
     }
 
-    /// A call an agent made: arguments labelled and checked, then consent, coverage, Cedar and
-    /// the gate.
+    /// A call an agent made: arguments labelled and checked, then consent, Cedar and the gate.
     #[expect(
         clippy::too_many_arguments,
         reason = "the gate's inputs are gathered once by the caller and handed over as they are"
@@ -238,8 +198,6 @@ impl<S: Seams> Router<S> {
         request: CallRequest,
         decl: ActionDecl,
         window: Option<WindowKey>,
-        depth: Depth,
-        now: provenance::UnixSeconds,
         grants: &[ActionGrant],
         classified: Option<Classification>,
     ) -> Result<Prepared, Box<Early>> {
@@ -262,19 +220,13 @@ impl<S: Seams> Router<S> {
         {
             return Err(end(CallRefusal::Denied(DenyCode::NotAllowed)));
         }
-        let turn_start = rule(who, &request, &record.turns);
-        if turn_start == TurnStart::Refused {
-            return Err(end(CallRefusal::Denied(DenyCode::NotAllowed)));
-        }
-        let named = request.handles();
-        let target = resolve_target(record, request.target.clone()).map_err(|why| {
+        let target = plain_target(request.target.clone()).map_err(|why| {
             end(CallRefusal::BadArgs {
                 param: target_name(),
                 why,
             })
         })?;
-        let args = no_handle_names(&decl, &request.args)
-            .and_then(|()| label_args(record, &who.voice, request.args.clone()))
+        let args = label_args(record, &who.voice, request.args.clone())
             .and_then(|a| check_call(&decl, &request.action.app, &target, a))
             .map_err(|(param, why)| end(CallRefusal::BadArgs { param, why }))?;
         let request = CallRequest {
@@ -283,11 +235,6 @@ impl<S: Seams> Router<S> {
             ..request
         };
         let targets = entities(&request.target);
-        // One writer per thing: a write to what another live job owns is refused, whatever the
-        // policy, the grants and the permissions say.
-        if decl.effect > Effect::Read && owned_by_another(st, record, &touched(&request)) {
-            return Err(end(CallRefusal::Denied(DenyCode::OwnedByAnotherJob)));
-        }
         let count = Count(u32::try_from(targets.len()).unwrap_or(u32::MAX));
         let taint = taint_fact(record.saw.untrusted, decl.effect);
         let consent = consent_for(
@@ -296,31 +243,13 @@ impl<S: Seams> Router<S> {
             &decl,
             &request.action.app,
             &space,
-            usage_of(&who.actor),
+            Usage::Interactive,
         );
-        let consent = match turn_start {
-            TurnStart::Preapproved => pass(consent),
-            TurnStart::Unclaimed | TurnStart::Refused => consent,
-        };
-        let labels = arg_labels(&request.args, record);
-        // The person set a helper's reach on its card: a call inside it asks no first-use
-        // question. Outside it, and against a recorded denial, nothing changes.
-        let consent = match &record.helper {
-            Some(seat) => within_reach(
-                consent,
-                permission_core::covers_reach(&seat.reach, &decl, &request, &labels)
-                    == permission_core::Coverage::Inside,
-                taint,
-            ),
-            None => consent,
-        };
-        let cover = coverage(record.policy.as_ref(), &decl, &request, &labels, now);
         // The conversation's mode, read afresh for every call, so a switch applies from the next
         // step; the administrator's floor holds it, and locks rows to "asks".
         let (mode, rows) = self.mode_in_force(st, who.session.as_ref());
-        let impact = impact_of(&decl, count, self.agent_config().mass_at);
-        // Everything stateful is gathered here and ruled on by Cedar: the kill switch, the budgets,
-        // the breaker, the limits (the person's, the assistant's and the floor's) and the taint.
+        // Everything stateful is gathered here and ruled on by Cedar: the kill switch, the
+        // breaker, the limits (the person's and the floor's) and the taint.
         let caller = who.grant_caller();
         let limited = self.limits_on(&LimitCall {
             caller: &caller,
@@ -335,22 +264,7 @@ impl<S: Seams> Router<S> {
             kind: targets.first().map(|e| e.kind.clone()),
         };
         let digest = digest(&request.target, &request.args);
-        let cost = Cost {
-            effect: decl.effect,
-            entities: count,
-            depth,
-            reviewed: false,
-        };
-        let budget = &self.agent_config().budget;
-        let run = run_facts(
-            &st.kill,
-            &space,
-            &record.ledger,
-            budget,
-            &cost,
-            now,
-            &limited,
-        );
+        let run = run_facts(&st.kill, &space, &limited);
         let repeat = repeated(&record.breaker, &goal, digest);
         let presets = self.presets();
         let ruled = presets.pdp().decide_checked(&self.policy_request(&Facts {
@@ -359,9 +273,7 @@ impl<S: Seams> Router<S> {
             request: &request,
             record,
             consent: &consent,
-            coverage: CoverageState::from(&cover),
             count,
-            impact,
             relation: relation_of(st, &space, &decl.on, &targets),
             run: &run,
             repeat,
@@ -369,25 +281,15 @@ impl<S: Seams> Router<S> {
             mode,
             rows,
         }));
-        action_gate::policylog::log_faults(&ruled, &record.task);
+        action_gate::policylog::log_faults(&ruled);
         let ruling = ruled.ruling;
-        // A reviewed call also spends the reviews budget.
-        let cost = Cost {
-            reviewed: matches!(ruling, Ruling::AllowJudged(_)),
-            ..cost
-        };
-        let charged = budget_fact(&record.ledger, budget, &cost, now);
         let gated = gate(&GateInputs {
             ruling: &ruling,
-            impact,
             facts: &run,
-            charged,
         });
-        // A standing grant replaces only the ask: the refusals above have already run, and the
-        // reviewers still look at what it lets through.
+        // A standing grant replaces only the ask: the refusals above have already run.
         let breaker_tripped = admit(record).is_err();
-        let over_budget = matches!(charged, BudgetFact::Over(_));
-        let ctx = StandingCtx::new(caller, &decl, &request, breaker_tripped, over_budget);
+        let ctx = StandingCtx::new(caller, &decl, &request, breaker_tripped);
         // A limit outranks every allowance: under one, no standing grant or approval stands in
         // for the question (the policy has already asked or refused for it).
         let limited = match limited {
@@ -399,7 +301,6 @@ impl<S: Seams> Router<S> {
                 &self.seams.grants().standing(),
                 &record.approvals,
                 &decl,
-                impact,
                 gated,
             ),
             limit => (gated, ctx.limited(limit)),
@@ -407,30 +308,18 @@ impl<S: Seams> Router<S> {
         Ok(Prepared {
             id,
             who: who.clone(),
-            space: space.clone(),
-            review: Some(ReviewRequest {
-                space,
-                strictness: mode.strictness(),
-                turns: record.turns.clone(),
-                proposed: proposed(&decl, &request, &targets),
-                labels,
-                task_policy: record.policy.clone(),
-                history: typed_history(record),
-            }),
+            space,
             decl,
             request,
             ruling,
             pending,
             goal,
             digest,
-            cost,
             window,
             targets,
-            named,
             activation: None,
             classified,
             standing: Some(standing),
-            filled: action_vocab::Args::new(),
         })
     }
 
@@ -442,11 +331,8 @@ impl<S: Seams> Router<S> {
         request: CallRequest,
         decl: ActionDecl,
         window: Option<WindowKey>,
-        depth: Depth,
     ) -> Prepared {
         let targets = entities(&request.target);
-        let request_named = request.handles();
-        let count = Count(u32::try_from(targets.len()).unwrap_or(u32::MAX));
         let (pending, request) = match check_call(
             &decl,
             &request.action.app,
@@ -469,25 +355,16 @@ impl<S: Seams> Router<S> {
                 kind: targets.first().map(|e| e.kind.clone()),
             },
             digest: digest(&request.target, &request.args),
-            cost: Cost {
-                effect: decl.effect,
-                entities: count,
-                depth,
-                reviewed: false,
-            },
             decl,
             request,
-            ruling: Ruling::AllowFinal(vec![]),
+            ruling: Ruling::Allow(vec![]),
             pending,
-            review: None,
             window,
             targets,
-            named: request_named,
             activation: None,
             // The person's own calls are not gated, so they are not classified.
             classified: None,
             standing: None,
-            filled: action_vocab::Args::new(),
         }
     }
 }

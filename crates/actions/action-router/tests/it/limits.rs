@@ -1,18 +1,18 @@
 //! "Always ask" and "never": a limit outranks every allowance the person gave, a "never" answer
-//! refuses and is kept, the assistant can only tighten, and the administrator's floor binds
-//! where the person's files say otherwise.
+//! refuses and is kept, and the administrator's floor binds where the person's files say
+//! otherwise.
 
 use crate::support::*;
 use action_core::*;
 use action_fake::ScriptedConfirmer;
 use action_router::GrantStore;
-use action_vocab::{CallId, CallRequest, ChoiceId, Origin, TargetValue, Value};
+use action_vocab::CallRequest;
 use action_wire::{IntentsReply, IntentsRequest};
 use permission_core::{
-    AlwaysOffer, AskReason, COMPANION_APP, DenyCode, Floor, FloorEntry, FloorFile, Limit,
-    LimitCaller, LimitKey, LimitLevel, LimitMaker, LimitScope, rule_ids,
+    AlwaysOffer, AskReason, DenyCode, Floor, FloorEntry, FloorFile, Limit, LimitCaller, LimitKey,
+    LimitLevel, LimitMaker, LimitScope, rule_ids,
 };
-use provenance::{Actor, AgentRole, Effect, Labelled, SpaceScope};
+use provenance::{Effect, SpaceScope};
 
 fn archive() -> CallRequest {
     call("mail.thread.archive", &["t1"], vec![])
@@ -36,7 +36,7 @@ fn on_mail(level: LimitLevel, by: LimitMaker) -> Limit {
 #[tokio::test]
 async fn always_ask_beats_the_persons_always_allow_and_says_why() {
     let router = router();
-    ready(&router).await;
+    ready(&router);
     perform(&router, archive()).await.expect("allowed outright");
     assert!(router.seams.confirmer.requests().is_empty());
     let ask = on_mail(LimitLevel::AlwaysAsk, LimitMaker::Person);
@@ -62,19 +62,18 @@ async fn always_ask_beats_the_persons_always_allow_and_says_why() {
 #[tokio::test]
 async fn a_never_answer_refuses_and_is_kept() {
     let mut router = router();
-    ready(&router).await;
+    ready(&router);
     router
         .seams
         .grants
-        .add_limit(on_mail(LimitLevel::AlwaysAsk, LimitMaker::Assistant));
+        .add_limit(on_mail(LimitLevel::AlwaysAsk, LimitMaker::Person));
     router.seams.confirmer =
         ScriptedConfirmer::answering(vec![ConfirmAnswer::Never { receipt: receipt() }]);
     let refused = perform(&router, archive()).await.expect_err("never");
     assert_eq!(refused, CallRefusal::Unconfirmed(ConfirmEnd::Refused));
-    // The person's "never" is a rule in the person's file, not in the assistant's.
+    // The person's "never" is a rule in the person's file.
     let written = router.seams.grants.rule_texts();
     assert_eq!(rule_ids(&written.never).len(), 1, "{}", written.never);
-    assert!(written.assistant.is_empty(), "{}", written.assistant);
     assert!(router.seams.sink.records().iter().any(|r| matches!(
         r,
         AuditRecord::Confirm {
@@ -94,7 +93,7 @@ async fn a_never_answer_refuses_and_is_kept() {
 #[tokio::test]
 async fn a_locked_floor_entry_beats_the_persons_always_allow() {
     let mut router = router();
-    ready(&router).await;
+    ready(&router);
     router.floor = Floor::from_file(FloorFile {
         strictness: None,
         locked: vec![FloorEntry {
@@ -118,7 +117,6 @@ async fn a_locked_floor_entry_beats_the_persons_always_allow() {
         IntentsRequest::Perform {
             activation: None,
             call: archive(),
-            session: None,
             parent_window: None,
         },
     )
@@ -130,130 +128,4 @@ async fn a_locked_floor_entry_beats_the_persons_always_allow() {
         ),
         other => panic!("perform: {other:?}"),
     }
-}
-
-fn tighten(
-    router: &action_router::Router<action_fake::FakeSeams>,
-    session: &provenance::SessionId,
-    pairs: &[(&str, Value)],
-) -> Result<Outcome, AppRefusal> {
-    router.companion_perform(&Invocation {
-        call: CallId(1),
-        action: provenance::ActionName::parse("companion.limit.add").expect("action"),
-        target: TargetValue::Nothing,
-        args: pairs
-            .iter()
-            .map(|(name, value)| {
-                (
-                    param(name),
-                    Labelled {
-                        value: value.clone(),
-                        label: trusted(),
-                    },
-                )
-            })
-            .collect(),
-        actor: Actor::Companion {
-            session: session.clone(),
-            role: AgentRole::Planner,
-        },
-        origin: Origin::Companion,
-        space: space("work"),
-    })
-}
-
-fn choice(text: &str) -> Value {
-    Value::Choice(ChoiceId::parse(text).expect("choice"))
-}
-
-#[tokio::test]
-async fn the_assistant_can_tighten_but_never_loosen() {
-    let router = router();
-    let opened = ready(&router).await;
-    assert_eq!(COMPANION_APP, "org.bardo.Companion");
-    // "allow" is not a level the action reads.
-    let loosened = tighten(&router, &opened.session, &[("level", choice("allow"))]);
-    assert!(loosened.is_err(), "{loosened:?}");
-    assert!(router.seams.grants.limits().is_empty());
-    assert_eq!(router.seams.grants.rule_texts().assistant, "");
-    // A quote the person did not say is dropped; one they said is kept.
-    tighten(
-        &router,
-        &opened.session,
-        &[
-            ("level", choice("never")),
-            ("app", Value::Text("org.bardo.Mail".into())),
-            ("said", Value::Text("something nobody said".into())),
-        ],
-    )
-    .expect("tightened");
-    // A forbid in the assistant's file, for this Space, in plain words; nothing in the person's.
-    let written = router.seams.grants.rule_texts();
-    assert_eq!(
-        rule_ids(&written.assistant).len(),
-        1,
-        "{}",
-        written.assistant
-    );
-    assert!(
-        written.assistant.contains("forbid"),
-        "{}",
-        written.assistant
-    );
-    assert!(written.assistant.contains("context.space == \"work\""));
-    assert!(written.assistant.contains("You said never to do this."));
-    assert!(!written.assistant.contains("something nobody said"));
-    assert_eq!(written.never, "");
-    let refused = perform(&router, archive()).await.expect_err("never");
-    assert_eq!(refused, CallRefusal::Denied(DenyCode::Never));
-    router.seams.grants.clear();
-    tighten(
-        &router,
-        &opened.session,
-        &[
-            ("level", choice("ask")),
-            ("said", Value::Text("tidy my inbox".into())),
-        ],
-    )
-    .expect("tightened");
-    let kept = router.seams.grants.rule_texts().assistant;
-    assert!(kept.contains("tidy my inbox"), "{kept}");
-    assert!(kept.contains("perform_unasked"), "{kept}");
-}
-
-#[tokio::test]
-async fn an_ask_first_rule_makes_the_next_call_ask_and_removing_it_by_id_restores_the_old_way() {
-    let router = router();
-    let opened = ready(&router).await;
-    tighten(
-        &router,
-        &opened.session,
-        &[
-            ("level", choice("ask")),
-            ("app", Value::Text("org.bardo.Mail".into())),
-        ],
-    )
-    .expect("tightened");
-    let ids = rule_ids(&router.seams.grants.rule_texts().assistant);
-    assert_eq!(ids.len(), 1);
-    perform(&router, archive())
-        .await
-        .expect_err("asks, then dismissed");
-    let shown = router.seams.confirmer.requests();
-    assert_eq!(shown.len(), 1, "the rule made it ask");
-    let held = shown[0]
-        .limits
-        .held
-        .as_ref()
-        .expect("the sheet names the rule");
-    assert_eq!(held.id, ids[0]);
-    assert!(held.undo);
-    assert!(matches!(shown[0].always, AlwaysOffer::Withheld(_)));
-    // Undo is the one revoke path: the rule leaves the file and the next call runs unasked.
-    assert!(router.revoke_standing(&ids[0]));
-    assert!(rule_ids(&router.seams.grants.rule_texts().assistant).is_empty());
-    perform(&router, call("mail.thread.archive", &["t2"], vec![]))
-        .await
-        .expect("allowed again");
-    assert_eq!(router.seams.confirmer.requests().len(), 1);
 }

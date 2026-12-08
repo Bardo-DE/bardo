@@ -2,8 +2,8 @@
 
 use crate::support::*;
 use action_manifest::{
-    ActionDecl, AgentReach, ArgSink, Filled, Lasting, Manifest, ManifestError, ParamNeed,
-    TargetKind, ValidManifest, fits, validate,
+    ActionDecl, ArgSink, Manifest, ManifestError, ParamNeed, TargetKind, ValidManifest, fits,
+    validate,
 };
 use action_vocab::{CharCount, IntentsVocab, ParamType, Value};
 use provenance::{ActionName, Effect};
@@ -18,48 +18,21 @@ fn shipped(name: &str) -> Manifest {
 }
 
 #[test]
-fn shipped_manifests_parse_and_validate() {
-    for (file, prefix, actions) in [
-        ("org.bardo.Memory.toml", "memory", 4),
-        ("org.bardo.Companion.toml", "companion", 8),
-    ] {
-        let manifest = shipped(file);
-        assert_eq!(manifest.actions.len(), actions, "{file}");
-        let valid = validate(manifest.clone()).unwrap_or_else(|e| panic!("{file}: {e}"));
-        assert!(
-            valid
-                .manifest()
-                .actions
-                .iter()
-                .all(|a| a.name.as_str().starts_with(prefix))
-        );
-        // The serde form is the file format: a round trip through JSON changes nothing.
-        let json = serde_json::to_string(&valid).expect("json");
-        let back: ValidManifest = serde_json::from_str(&json).expect("valid manifest");
-        assert_eq!(back, valid);
-    }
-}
-
-#[test]
-fn memory_forget_is_hidden_from_agents_and_staged_writes_are_declared() {
-    let memory = shipped("org.bardo.Memory.toml");
-    let by = |n: &str| {
-        memory
+fn the_shipped_manifest_parses_and_validates() {
+    let file = "org.bardo.AcpAgent.toml";
+    let manifest = shipped(file);
+    let valid = validate(manifest.clone()).unwrap_or_else(|e| panic!("{file}: {e}"));
+    assert!(
+        valid
+            .manifest()
             .actions
             .iter()
-            .find(|a| a.name.as_str() == n)
-            .expect(n)
-    };
-    assert_eq!(by("memory.forget").reach, AgentReach::Hidden);
-    assert_eq!(by("memory.forget").effect, Effect::Destructive);
-    assert_eq!(by("memory.propose").lasting, Lasting::Staged);
-    assert_eq!(by("memory.recall").effect, Effect::Read);
-}
-
-#[test]
-fn companion_task_actions_only_read() {
-    let companion = shipped("org.bardo.Companion.toml");
-    assert!(companion.actions.iter().all(|a| a.effect == Effect::Read));
+            .all(|a| a.name.as_str().starts_with("acpagent"))
+    );
+    // The serde form is the file format: a round trip through JSON changes nothing.
+    let json = serde_json::to_string(&valid).expect("json");
+    let back: ValidManifest = serde_json::from_str(&json).expect("valid manifest");
+    assert_eq!(back, valid);
 }
 
 #[test]
@@ -85,17 +58,6 @@ fn validate_rejects_one_row_per_rule() {
     ];
     let mut no_sink = decl("mail.message.forward", Effect::Outbound, true);
     no_sink.params = vec![text_param("note", ArgSink::Body, ParamNeed::Optional)];
-
-    let filled = |need: ParamNeed, how: Filled| {
-        let mut a = decl("mail.thread.list", Effect::Read, false);
-        let mut p = text_param("said", ArgSink::Inert, need);
-        p.filled = Some(how);
-        a.params = vec![p];
-        manifest("org.bardo.Mail", vec![a])
-    };
-    let history = |kinds: &str| Filled::OwnHistory {
-        kinds: kinds.to_owned(),
-    };
 
     let mut newer = manifest("org.bardo.Mail", vec![]);
     newer.vocab = IntentsVocab(IntentsVocab::CURRENT.0 + 1);
@@ -171,43 +133,6 @@ fn validate_rejects_one_row_per_rule() {
             Some(E::DuplicateParam {
                 action: action("mail.thread.tag2"),
                 param: param("x"),
-            }),
-        ),
-        (
-            "ok: an optional filled parameter",
-            filled(ParamNeed::Optional, Filled::PersonWords),
-            None,
-        ),
-        (
-            "ok: an optional parameter filled from the app's history",
-            filled(ParamNeed::Optional, history("computer_use.*")),
-            None,
-        ),
-        (
-            "a filled parameter that is required",
-            filled(ParamNeed::Required, Filled::PersonWords),
-            Some(E::BadFilled {
-                action: action("mail.thread.list"),
-                param: param("said"),
-            }),
-        ),
-        (
-            "a filled parameter that is defaulted",
-            filled(
-                ParamNeed::Defaulted(Value::Text("x".into())),
-                Filled::PersonWords,
-            ),
-            Some(E::BadFilled {
-                action: action("mail.thread.list"),
-                param: param("said"),
-            }),
-        ),
-        (
-            "a history that names no kind pattern",
-            filled(ParamNeed::Optional, history("has space")),
-            Some(E::BadFilled {
-                action: action("mail.thread.list"),
-                param: param("said"),
             }),
         ),
         (
@@ -344,13 +269,13 @@ fn defaults_must_fit_their_type() {
         (
             "an offered key as text",
             Value::Text("app.zen_browser.zen".to_owned()),
-            ParamType::Dynamic(ActionName::parse("computeruse.run.start").expect("name")),
+            ParamType::Dynamic(ActionName::parse("mail.thread.pick").expect("name")),
             true,
         ),
         (
             "text of two lines for an offered key",
             Value::Text("app.one\napp.two".to_owned()),
-            ParamType::Dynamic(ActionName::parse("computeruse.run.start").expect("name")),
+            ParamType::Dynamic(ActionName::parse("mail.thread.pick").expect("name")),
             false,
         ),
     ];

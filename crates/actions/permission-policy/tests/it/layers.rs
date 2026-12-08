@@ -11,45 +11,39 @@ use permission_policy::{Layer, LayerError, Pdp, PolicyOrigin, PolicySource, SCHE
 use provenance::{ActionName, Effect, SpaceScope};
 use std::path::PathBuf;
 
-const CORE_IDS: [&str; 13] = [
+const CORE_IDS: [&str; 10] = [
     "hidden-from-agents",
     "grant-denied",
     "halted",
-    "over-budget",
     "repeated",
     "limit-never",
     "mcp-other-space",
-    "checkpoints-not-for-agents",
     "rule-of-two",
     "untrusted-sink",
-    "lasting-from-untrusted",
     "limit-ask",
     "tainted-always-asks",
 ];
 
-const PRESET_IDS: [&str; 17] = [
+const PRESET_IDS: [&str; 14] = [
     "attempt",
     "read-final",
     "user-launcher",
-    "undoable-trusted-inside-final",
-    "undoable-judged",
+    "undoable-trusted-final",
     "outbound-final",
     "destructive-final",
-    "screen-step-final",
     "cli-granted-final",
     "cross-space",
     "mass",
     "ask-always",
     "cli-asks",
     "cli-destructive-asks",
-    "screen-each-asks",
     "first-use",
     "mcp-asks",
 ];
 
 const NO_READS: &str = r#"
     @id("no-reads")
-    forbid (principal, action in [Bardo::Action::"perform_unasked", Bardo::Action::"perform_unjudged"], resource)
+    forbid (principal, action == Bardo::Action::"perform_unasked", resource)
     when { resource.effect == "read" };
 "#;
 const A_PERMIT: &str = r#"
@@ -100,7 +94,7 @@ fn core_and_the_preset_make_exactly_their_rules() {
 fn a_person_forbid_makes_a_read_ask() {
     assert_eq!(
         cell(&pdp().decide(&base(Effect::Read))),
-        Cell::Final,
+        Cell::Run,
         "without the rule"
     );
     let layered = Pdp::layered(
@@ -116,15 +110,7 @@ fn a_person_forbid_makes_a_read_ask() {
 }
 
 #[test]
-fn a_permit_in_the_assistant_layer_is_left_out_and_in_the_admin_layer_is_an_error() {
-    let assistant = Pdp::layered(
-        SCHEMA,
-        &with_extra(file(Layer::Assistant, "a.cedar", A_PERMIT)),
-    )
-    .expect("loads");
-    assert_eq!(assistant.skipped.len(), 1);
-    assert_eq!(assistant.skipped[0].layer, Layer::Assistant);
-    assert_eq!(ids(&assistant.pdp).len(), CORE_IDS.len() + PRESET_IDS.len());
+fn a_permit_in_the_admin_layer_is_an_error() {
     let admin = Pdp::layered(
         SCHEMA,
         &with_extra(file(Layer::Admin, "/etc/a.cedar", A_PERMIT)),
@@ -230,7 +216,7 @@ fn generated(level: LimitLevel, scope: LimitScope, space: SpaceScope, by: LimitM
         from: Effect::UndoableWrite,
         level,
     };
-    Limit::new(key, by, None, provenance::UnixSeconds(1))
+    Limit::new(key, by, provenance::UnixSeconds(1))
 }
 
 fn mail_send() -> LimitScope {
@@ -247,19 +233,17 @@ fn a_generated_rule_loads_in_its_layer_and_asks_or_refuses_where_its_limit_cover
         LimitLevel::AlwaysAsk,
         mail_send(),
         work.clone(),
-        LimitMaker::Assistant,
+        LimitMaker::Person,
     );
     let never = generated(LimitLevel::Never, mail_send(), work, LimitMaker::Person);
+    let rules = with_rule(&with_rule("", &ask), &never);
     let sources: Vec<PolicySource> = built_in()
         .into_iter()
-        .chain([
-            file(Layer::Assistant, "assistant.cedar", &with_rule("", &ask)),
-            file(Layer::Person, "never.cedar", &with_rule("", &never)),
-        ])
+        .chain([file(Layer::Person, "never.cedar", &rules)])
         .collect();
     let layered = Pdp::layered(SCHEMA, &sources).expect("loads");
     assert!(layered.skipped.is_empty(), "{:?}", layered.skipped);
-    // The person's never refuses; the assistant's ask-first only asks.
+    // The never refuses; the ask-first only asks.
     assert_eq!(
         layered.pdp.decide(&base(Effect::UndoableWrite)),
         Ruling::Deny(vec![PolicyId(never.id.as_str().to_owned())])
@@ -274,10 +258,10 @@ fn a_generated_rule_loads_in_its_layer_and_asks_or_refuses_where_its_limit_cover
     for uncovered in [elsewhere, base(Effect::Read), by_person] {
         assert_eq!(layered.pdp.decide(&uncovered), pdp().decide(&uncovered));
     }
-    // The ask-first rule alone asks, in its own words, and a permit written as a rule is not one.
+    // The ask-first rule alone asks, in its own words.
     let only_ask: Vec<PolicySource> = built_in()
         .into_iter()
-        .chain([file(Layer::Assistant, "assistant.cedar", &rule_text(&ask))])
+        .chain([file(Layer::Person, "never.cedar", &rule_text(&ask))])
         .collect();
     let layered = Pdp::layered(SCHEMA, &only_ask).expect("loads");
     assert!(layered.skipped.is_empty());
@@ -287,16 +271,6 @@ fn a_generated_rule_loads_in_its_layer_and_asks_or_refuses_where_its_limit_cover
             |w| matches!(w, AskReason::Said { rule, .. } if rule.0 == ask.id.as_str()))),
         "{ruling:?}"
     );
-    let sneaked = rule_text(&ask).replace("forbid", "permit");
-    let rejected = Pdp::layered(
-        SCHEMA,
-        &built_in()
-            .into_iter()
-            .chain([file(Layer::Assistant, "assistant.cedar", &sneaked)])
-            .collect::<Vec<_>>(),
-    )
-    .expect("loads");
-    assert_eq!(rejected.skipped.len(), 1);
 }
 
 #[test]
@@ -307,50 +281,31 @@ fn a_rules_file_that_does_not_load_still_holds_the_nevers_it_wrote() {
         LimitLevel::AlwaysAsk,
         mail_send(),
         SpaceScope::Any,
-        LimitMaker::Assistant,
+        LimitMaker::Person,
     );
     // A hand edit that does not parse, once above the generated rule and once below it.
     let hand_edited = format!(
         "forbid (this is not a rule\n{}\nforbid (also not",
         rule_text(&never)
     );
-    // The assistant's file has a permit by hand, which its layer refuses whole.
-    let permitted = format!("{A_PERMIT}\n\n{}", rule_text(&asks));
     let sources: Vec<PolicySource> = built_in()
         .into_iter()
-        .chain([
-            file(Layer::Person, "never.cedar", &hand_edited),
-            file(Layer::Assistant, "assistant.cedar", &permitted),
-        ])
+        .chain([file(Layer::Person, "never.cedar", &hand_edited)])
         .collect();
     let layered = Pdp::layered(SCHEMA, &sources).expect("loads");
-    // Both files are reported, by name.
+    // The file is reported, by name.
     let named: Vec<String> = layered
         .skipped
         .iter()
         .map(|r| r.origin.to_string())
         .collect();
-    assert_eq!(
-        named,
-        ["never.cedar", "assistant.cedar"],
-        "{:?}",
-        layered.skipped
-    );
-    // The "never" still refuses and the "ask first" still asks.
+    assert_eq!(named, ["never.cedar"], "{:?}", layered.skipped);
+    // The "never" still refuses.
     assert!(ids(&layered.pdp).contains(&never.id.as_str().to_owned()));
     assert_eq!(
         layered.pdp.decide(&base(Effect::UndoableWrite)),
         Ruling::Deny(vec![PolicyId(never.id.as_str().to_owned())])
     );
-    let elsewhere = with(Effect::UndoableWrite, |r| {
-        r.context.space = provenance::SpaceId::parse("home").expect("space");
-    });
-    assert!(
-        matches!(layered.pdp.decide(&elsewhere), Ruling::Ask(why) if why.iter().any(|reason| matches!(reason, AskReason::Said { rule, .. } if rule.0 == asks.id.as_str()))),
-        "the assistant's ask-first still asks"
-    );
-    // The hand-written permit did not load.
-    assert!(!ids(&layered.pdp).contains(&"let-all".to_owned()));
     // A generated rule that is bad by itself is left out, and the good one beside it stays.
     let broken = rule_text(&never).replace("forbid (", "forbid (((");
     let both = format!("{broken}\n\n{}", rule_text(&asks));

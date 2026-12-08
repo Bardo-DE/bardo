@@ -6,10 +6,10 @@
 
 use account_core::consent::Usage;
 use account_core::{AppName, DataClass, Isolation};
-use action_manifest::{AgentReach, Lasting};
+use action_manifest::AgentReach;
 use action_vocab::Origin;
 use base_ids::Count;
-use permission_core::{AskReason, Impact, Mode, ModeRows, Ruling, SessionSaw, SinkIntegrity};
+use permission_core::{AskReason, Mode, ModeRows, Ruling, SessionSaw, SinkIntegrity};
 use permission_policy::*;
 use provenance::{ActionName, ActorKind, Confidentiality, Effect, Integrity, SpaceId};
 use std::collections::BTreeSet;
@@ -19,13 +19,13 @@ pub const CLEAN: SessionSaw = SessionSaw {
     untrusted: false,
 };
 
-/// A call that is trusted, inside the task policy, under Auto: the starting point
-/// every row edits.
+/// A call from an outside agent with trusted arguments, under Auto: the starting point every row
+/// edits.
 pub fn base(effect: Effect) -> PolicyRequest {
     let mail = AppName::parse("org.bardo.Mail").expect("app");
     PolicyRequest {
         principal: PrincipalFacts {
-            kind: ActorKind::Companion,
+            kind: ActorKind::Acp,
             caller: mail.clone(),
             isolation: Isolation::InProcess,
         },
@@ -36,22 +36,18 @@ pub fn base(effect: Effect) -> PolicyRequest {
             effect,
             classes: BTreeSet::from([DataClass::Mail]),
             reach: AgentReach::Offered,
-            lasting: Lasting::No,
         },
         context: PolicyContext {
             space: SpaceId::parse("work").expect("space"),
             target_space: SpaceRelation::Same,
             args: Integrity::Trusted,
-            planner: Integrity::Trusted,
             confidentiality: Confidentiality::Public,
             usage: Usage::Interactive,
-            origin: Origin::Companion,
+            origin: Origin::Mcp,
             count: Count(1),
             mass_at: Count(20),
             grant: GrantState::Always,
             terminal: TerminalGrant::NotGranted,
-            coverage: CoverageState::Inside,
-            task_ceiling: Effect::Destructive,
             saw: CLEAN,
             sinks: SinkIntegrity {
                 recipient: Integrity::Trusted,
@@ -59,13 +55,10 @@ pub fn base(effect: Effect) -> PolicyRequest {
                 body: Integrity::Trusted,
                 path: Integrity::Trusted,
             },
-            impact: Impact::High,
             halt: HaltFact::Running,
-            budget: BudgetFact::Within,
             repeat: false,
             limit: LimitFact::Free,
             taint: false,
-            run: RunFact::NotAsked,
             mode: Mode::Auto,
             rows: ModeRows::AUTO,
         },
@@ -120,16 +113,14 @@ pub fn manual() -> InMode {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Cell {
-    Final,
-    Judged,
+    Run,
     Ask,
     Deny,
 }
 
 pub fn cell(ruling: &Ruling) -> Cell {
     match ruling {
-        Ruling::AllowFinal(_) => Cell::Final,
-        Ruling::AllowJudged(_) => Cell::Judged,
+        Ruling::Allow(_) => Cell::Run,
         Ruling::Ask(_) => Cell::Ask,
         Ruling::Deny(_) => Cell::Deny,
     }
@@ -138,22 +129,10 @@ pub fn cell(ruling: &Ruling) -> Cell {
 pub fn asks(ruling: &Ruling) -> &[AskReason] {
     match ruling {
         Ruling::Ask(why) => why,
-        Ruling::Deny(_) | Ruling::AllowJudged(_) | Ruling::AllowFinal(_) => &[],
+        Ruling::Deny(_) | Ruling::Allow(_) => &[],
     }
 }
 
 pub fn untrust_recipient(r: &mut PolicyRequest) {
     r.context.sinks.recipient = Integrity::Untrusted;
-}
-
-pub fn untrust_planner(r: &mut PolicyRequest) {
-    r.context.planner = Integrity::Untrusted;
-}
-
-pub fn outside(r: &mut PolicyRequest) {
-    r.context.coverage = CoverageState::Outside;
-}
-
-pub fn allowed_run(r: &mut PolicyRequest) {
-    r.context.run = RunFact::Allowed;
 }

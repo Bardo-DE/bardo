@@ -1,0 +1,47 @@
+<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<!--
+  bardo-agent, the host of outside coding agents. Bus name org.bardo.Agent, object /org/bardo/Agent.
+  Only the shell may call. Updates and permission requests are the agent client protocol's own JSON
+  (SessionUpdate and RequestPermissionRequest), sent as signals to the caller that opened the session.
+-->
+<node>
+ <interface name="org.bardo.Agent1">
+   <!-- The installed agents: (agent id, name the person reads). -->
+   <method name="Agents">
+     <arg type="a(ss)" direction="out"/>
+   </method>
+   <!-- Starts an agent in the folder cwd and opens a session; the reply is the session's object path,
+        /org/bardo/Agent/session/N. -->
+   <method name="Open">
+     <arg name="agent" type="s" direction="in"/>
+     <arg name="cwd" type="s" direction="in"/>
+     <arg type="o" direction="out"/>
+   </method>
+ </interface>
+ <interface name="org.bardo.AgentSession1">
+   <!-- Sends one text prompt. The reply comes when the agent's turn has ended; updates and
+        permission requests arrive as signals meanwhile. -->
+   <method name="Prompt">
+     <arg name="text" type="s" direction="in"/>
+   </method>
+   <!-- Cancels the turn in progress. -->
+   <method name="Cancel"/>
+   <!-- Answers a permission request: the id from Ask and one of the option ids the request offered. -->
+   <method name="Answer">
+     <arg name="request" type="s" direction="in"/>
+     <arg name="option" type="s" direction="in"/>
+   </method>
+   <method name="Close"/>
+   <signal name="Update">
+     <arg name="update" type="s"/>
+   </signal>
+   <signal name="Ask">
+     <arg name="request" type="s"/>
+     <arg name="json" type="s"/>
+   </signal>
+   <signal name="Ended">
+     <arg name="reason" type="s"/>
+   </signal>
+ </interface>
+</node>

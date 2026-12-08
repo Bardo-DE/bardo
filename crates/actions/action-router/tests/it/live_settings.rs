@@ -7,7 +7,7 @@ use permission_core::AskOrRun;
 #[tokio::test]
 async fn a_settings_change_applies_to_the_next_call_without_a_restart() {
     let router = router();
-    ready(&router).await;
+    ready(&router);
     assert_eq!(router.agent_config(), AgentConfig::default());
 
     // The person sets Auto's "inside" row to Asks while the router is serving: the next change

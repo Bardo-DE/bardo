@@ -67,5 +67,5 @@ fn a_role_is_its_snake_case_name() {
         serde_json::to_string(&CallerRole::AcpAgent).expect("encode"),
         r#""acp_agent""#
     );
-    assert_eq!(CallerRole::ALL.len(), 13);
+    assert_eq!(CallerRole::ALL.len(), 10);
 }

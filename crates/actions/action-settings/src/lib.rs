@@ -7,7 +7,6 @@
 
 mod agents;
 mod keys;
-mod places;
 mod read;
 #[cfg(test)]
 mod tests;
@@ -17,13 +16,8 @@ use action_core::AgentConfig;
 pub use agents::{
     AddError, AgentChoice, AgentRecords, AgentRow, Agents, Availability, ChoiceError, Found, KNOWN,
     KnownAgent, ModelState, NewAgent, Offers, Pick, REFRESH_PROGRAM, RefreshRequest, SignInState,
-    Source, dirs_of, edit_agent_add, edit_agent_choice, edit_agent_remove, edit_agent_rewind,
-    find_known, read_agents, unlisted,
-};
-pub use places::{
-    CloudAccount, CloudAllowed, Floor, Known, KnownPlace, ModelChoice, OwnComputer, PLACES_PATH,
-    Place, PlaceKind, PlaceName, PlaceSource, Places, PlacesLoaded, Routed, confirm_turn_on,
-    kind_label, no_place_says, read_places, route, write_places,
+    Source, dirs_of, edit_agent_add, edit_agent_choice, edit_agent_remove, find_known, read_agents,
+    unlisted,
 };
 pub use read::read;
 
@@ -33,28 +27,18 @@ pub const SCHEMA: &str = include_str!("../../dist/settings/actions.settings.toml
 /// The file the settings live in, under the configuration directory.
 pub const SETTINGS_FILE: &str = "actions/settings.toml";
 
-/// The reviewers' own timeouts when the router enforces its deadline: long ones, so the router's
-/// live deadline is the one that fires.
-pub const REVIEW_CEILING: action_core::ReviewTimeouts = action_core::ReviewTimeouts {
-    quick: action_vocab::Millis(10_000),
-    deliberate: action_vocab::Millis(30_000),
-    second: action_vocab::Millis(30_000),
-};
-
-/// Every value of the file, typed: what the router and the companion read, and whether the MCP and
-/// ACP edges are on.
+/// Every value of the file, typed: what the router reads, and whether the MCP edge is on and
+/// outside coding agents may run.
 ///
-/// The file stores the three switches as TOML `true` / `false`. All three are off by default: an
-/// edge that was never switched on serves nothing.
+/// The file stores the two switches as TOML `true` / `false`. Both are off by default: an edge
+/// that was never switched on serves nothing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AgentSettings {
     /// The proposed values, with the person's choices in them.
     pub agent: AgentConfig,
     /// `agent.mcp.expose`: whether external MCP clients may use the registry's offered actions.
     pub expose: bool,
-    /// `agent.acp.expose`: whether a code editor may drive the companion over ACP.
-    pub acp: bool,
-    /// `agent.acp.agents`: whether the actions service may run external coding agents as session backends.
+    /// `agent.acp.agents`: whether the actions service may run outside coding agents.
     pub agents: bool,
 }
 
@@ -65,7 +49,6 @@ impl AgentSettings {
         Self {
             agent,
             expose: false,
-            acp: false,
             agents: false,
         }
     }

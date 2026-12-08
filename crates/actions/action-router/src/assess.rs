@@ -11,7 +11,7 @@ use action_core::{AppRefusal, AuditRecord, CallEnd, CallRefusal};
 use action_gate::classify::{at_ceiling, classify_step, delegation_end};
 use action_gate::driven::Driven;
 use action_gate::prepared::{Early, Prepared};
-use action_vocab::{CallClass, CallRequest, Classification, Depth, WindowKey};
+use action_vocab::{CallClass, CallRequest, Classification, WindowKey};
 use base_time::Clock as _;
 
 impl<S: Seams> Router<S> {
@@ -22,9 +22,8 @@ impl<S: Seams> Router<S> {
         who: &Who,
         request: CallRequest,
         window: Option<WindowKey>,
-        depth: Depth,
     ) -> Result<Prepared, Box<Early>> {
-        let first = self.prepare(who, request.clone(), window.clone(), depth)?;
+        let first = self.prepare(who, request.clone(), window.clone())?;
         if !first.decl.classified || who.session.is_none() {
             return Ok(first);
         }
@@ -37,7 +36,7 @@ impl<S: Seams> Router<S> {
             self.locked().registry.action(a).is_some()
         });
         self.note_classified(&first, &class);
-        self.prepare_as(Some(first.id), Some(class), who, request, window, depth)
+        self.prepare_as(Some(first.id), Some(class), who, request, window)
     }
 
     /// The same call again, gated at the declared ceiling: what follows `ClassificationChanged`.
@@ -46,7 +45,6 @@ impl<S: Seams> Router<S> {
         &self,
         was: &Prepared,
         window: Option<WindowKey>,
-        depth: Depth,
     ) -> Result<Prepared, Box<Early>> {
         let ceiling = was
             .classified
@@ -59,7 +57,6 @@ impl<S: Seams> Router<S> {
             &was.who,
             was.request.clone(),
             window,
-            depth,
         )?;
         self.note_classified(&again, &retry);
         Ok(again)

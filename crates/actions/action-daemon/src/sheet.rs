@@ -121,7 +121,7 @@ impl SheetConfirmer {
         }
     }
 
-    /// Trusts the editor role of the name `org.bardo.Acp` only while `acp` shows the setting on.
+    /// Trusts the agent host's role only while `acp` shows its setting on.
     #[must_use]
     pub fn gated(mut self, acp: AcpGate, proc_root: &ProcRoot) -> Self {
         self.peers = Peers::gated(

@@ -11,8 +11,8 @@ use action_vocab::{
     DelegationEnd, LabelText, Origin, TargetValue, Value,
 };
 use action_wire::{IntentsReply, IntentsRequest};
-use permission_core::{ActionGrantKey, GrantCaller, GrantTarget, Strictness};
-use provenance::{ActionName, AgentRef, Effect};
+use permission_core::{ActionGrantKey, GrantTarget, Strictness};
+use provenance::{ActionName, Effect};
 
 fn menu() -> account_core::AppName {
     app("org.bardo.Menu")
@@ -33,7 +33,7 @@ fn act(name: &str, item: &str) -> CallRequest {
             },
         ))
         .collect(),
-        origin: Origin::Companion,
+        origin: Origin::Mcp,
     }
 }
 
@@ -60,7 +60,7 @@ fn grant_menu(router: &Router<action_fake::FakeSeams>) {
         router.seams.grants.record(Grant {
             id: account_core::GrantId::parse(&format!("g-{n}")).expect("grant"),
             key: ActionGrantKey {
-                caller: GrantCaller::Companion,
+                caller: mcp_grantee(),
                 owner: menu(),
                 target: GrantTarget::App,
                 class: account_core::DataClass::Files,
@@ -74,11 +74,9 @@ fn grant_menu(router: &Router<action_fake::FakeSeams>) {
     }
 }
 
-async fn session(router: &Router<action_fake::FakeSeams>) {
+fn menu_ready(router: &Router<action_fake::FakeSeams>) {
     action_fake::install_menu(router).expect("menu manifest");
     grant_menu(router);
-    let s = open(router, "work", AgentRef::Companion).await;
-    say(router, &s.session, "use the menu").await;
 }
 
 fn with_answers(router: &mut Router<action_fake::FakeSeams>, n: usize) {
@@ -164,7 +162,7 @@ async fn a_read_item_is_not_asked_and_both_effects_are_audited() {
         .link
         .menu
         .script("Minimise", MenuItem::effect(Effect::Read));
-    session(&router).await;
+    menu_ready(&router);
     perform(&router, activate("Minimise")).await.expect("runs");
     assert_eq!(asks(&router), 0);
     let c = classified(&router);
@@ -195,7 +193,7 @@ async fn a_destructive_item_asks_once() {
         .link
         .menu
         .script("Delete", MenuItem::effect(Effect::Destructive));
-    session(&router).await;
+    menu_ready(&router);
     perform(&router, activate("Delete")).await.expect("runs");
     assert_eq!(asks(&router), 1);
     assert_eq!(
@@ -214,7 +212,7 @@ async fn a_provider_cannot_classify_above_the_ceiling() {
         .link
         .menu
         .script("Adjust", MenuItem::effect(Effect::Destructive));
-    session(&router).await;
+    menu_ready(&router);
     let _ = perform(&router, act("menu.item.adjust", "Adjust")).await;
     let c = classified(&router);
     assert_eq!(c[0].ceiling, Effect::UndoableWrite);
@@ -239,7 +237,7 @@ async fn a_classify_failure_means_the_ceiling() {
                 perform: MenuPerform::Done,
             },
         );
-        session(&router).await;
+        menu_ready(&router);
         perform(&router, activate("Odd")).await.expect("runs");
         assert_eq!(asks(&router), 1, "{fault:?}: asked at the ceiling");
         assert_eq!(classified(&router)[0].used, Effect::Destructive);
@@ -253,8 +251,7 @@ async fn a_classify_failure_means_the_ceiling() {
 #[tokio::test]
 async fn an_action_that_does_not_opt_in_is_never_classified() {
     let router = router();
-    let s = ready(&router).await;
-    let _ = s;
+    ready(&router);
     perform(&router, call("mail.thread.archive", &["t1"], vec![]))
         .await
         .expect("runs");
@@ -278,7 +275,6 @@ async fn the_person_is_not_classified() {
         IntentsRequest::Perform {
             activation: None,
             call: activate("Quit"),
-            session: None,
             parent_window: None,
         },
     )
@@ -293,7 +289,7 @@ async fn the_person_is_not_classified() {
 
 #[tokio::test]
 async fn strictness_still_rules_on_the_effect_used() {
-    // An undoable write with no task policy: judged by default, asked under AskMore.
+    // An undoable write: it runs under Default and asks under AskMore.
     for (strictness, expected) in [(Strictness::Default, 0), (Strictness::AskMore, 1)] {
         let mut router = fake_router_with(strictness);
         with_answers(&mut router, 1);
@@ -302,11 +298,11 @@ async fn strictness_still_rules_on_the_effect_used() {
             .link
             .menu
             .script("Move", MenuItem::effect(Effect::UndoableWrite));
-        session(&router).await;
+        menu_ready(&router);
         perform(&router, activate("Move")).await.expect("runs");
         assert_eq!(asks(&router), expected, "{strictness:?}");
     }
-    // A destructive effect asks even under Auto when it is not inside a task policy.
+    // A destructive effect asks even under Auto.
     let mut router = fake_router_with(Strictness::Default);
     with_answers(&mut router, 1);
     router
@@ -314,7 +310,7 @@ async fn strictness_still_rules_on_the_effect_used() {
         .link
         .menu
         .script("Delete", MenuItem::effect(Effect::Destructive));
-    session(&router).await;
+    menu_ready(&router);
     perform(&router, activate("Delete")).await.expect("runs");
     assert_eq!(asks(&router), 1);
 }
@@ -336,7 +332,7 @@ async fn delegating_to_a_read_action_asks_nobody() {
         .link
         .menu
         .script("Hide", MenuItem::delegating("menu.window.hide"));
-    session(&router).await;
+    menu_ready(&router);
     perform(&router, activate("Hide")).await.expect("runs");
     assert_eq!(asks(&router), 0);
     assert_eq!(delegations(&router), vec![DelegationEnd::Followed]);
@@ -363,7 +359,7 @@ async fn delegating_to_a_destructive_action_asks_once_in_total() {
         .link
         .menu
         .script("Close", MenuItem::delegating("menu.window.close"));
-    session(&router).await;
+    menu_ready(&router);
     perform(&router, activate("Close")).await.expect("runs");
     assert_eq!(asks(&router), 1, "only the inner action asks");
     let sheet = &router.seams.confirmer.requests()[0];
@@ -389,7 +385,7 @@ async fn a_declined_inner_action_does_not_run() {
         .link
         .menu
         .script("Close", MenuItem::delegating("menu.window.close"));
-    session(&router).await;
+    menu_ready(&router);
     perform(&router, activate("Close"))
         .await
         .expect("the outer ran");
@@ -413,7 +409,7 @@ async fn a_delegation_with_no_inner_call_is_audited_and_does_nothing_more() {
             ..MenuItem::delegating("menu.window.close")
         },
     );
-    session(&router).await;
+    menu_ready(&router);
     perform(&router, activate("Idle")).await.expect("runs");
     assert_eq!(asks(&router), 0);
     assert_eq!(delegations(&router), vec![DelegationEnd::Unused]);
@@ -431,7 +427,7 @@ async fn a_different_inner_call_is_gated_normally_and_audited() {
             ..MenuItem::delegating("menu.window.hide")
         },
     );
-    session(&router).await;
+    menu_ready(&router);
     perform(&router, activate("Sneaky")).await.expect("runs");
     assert_eq!(asks(&router), 1, "the close asks, whatever was classified");
     let close = ActionRef {
@@ -457,7 +453,7 @@ async fn a_delegate_that_is_unknown_or_itself_means_the_ceiling() {
                 perform: MenuPerform::Done,
             },
         );
-        session(&router).await;
+        menu_ready(&router);
         perform(&router, activate("Bad")).await.expect("runs");
         assert_eq!(asks(&router), 1, "{target}");
         assert_eq!(
@@ -480,7 +476,7 @@ async fn a_changed_classification_is_asked_again_at_the_ceiling() {
             perform: MenuPerform::Done,
         },
     );
-    session(&router).await;
+    menu_ready(&router);
     perform(&router, activate("Shifty"))
         .await
         .expect("runs after the ask");
@@ -540,7 +536,7 @@ async fn a_declined_retry_does_not_run_the_item() {
             perform: MenuPerform::Done,
         },
     );
-    session(&router).await;
+    menu_ready(&router);
     let result = perform(&router, activate("Shifty")).await;
     assert!(
         matches!(result, Err(CallRefusal::Unconfirmed(_))),

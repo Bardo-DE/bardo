@@ -1,21 +1,17 @@
 //! The loop: what `next_event` does with each message the agent sends, and how a staged request
-//! runs. See `backend` for the rules this keeps.
+//! runs. See `session` for the rules this keeps.
 
-use super::backend::{AcpBackend, Called, Phase, Seams, Staged};
-use super::handlers::ok;
+use super::event::{Event, TurnEnd};
+use super::handlers::{Screened, ok};
 use super::link::{FromAgent, Plain, Reply, Work};
-use action_core::{StepLine, StepShown};
-use action_vocab::CallId;
+use super::session::{AcpSession, Asking, Phase, Seams, Staged};
 use agent_acp_core::call::AgentCall;
 use agent_acp_core::fault;
-use agent_acp_core::taint::TaintSource;
+use agent_acp_core::taint::{TaintSource, brought_in};
 use agent_client_protocol::schema::v1::{
     CreateElicitationResponse, ElicitationAction, Error, RequestPermissionOutcome,
     RequestPermissionResponse, SessionNotification,
 };
-use agent_session::{BackendEvent, CallEvent, CallOpen, TurnEnd};
-use permission_core::{FILES_READ, FILES_WRITE, TERMINAL_RUN, acp_agent_action};
-use provenance::Effect;
 use serde_json::Value;
 use std::time::Duration;
 
@@ -32,9 +28,9 @@ enum Next {
     Gone,
 }
 
-impl<X: Seams> AcpBackend<X> {
+impl<X: Seams> AcpSession<X> {
     /// Answers `to`. An agent that can no longer be answered is dead.
-    fn reply(&mut self, to: Reply, answer: Result<Value, Error>) {
+    pub(super) fn reply(&mut self, to: Reply, answer: Result<Value, Error>) {
         if to.respond_with_result(answer).is_err() {
             self.dead = true;
         }
@@ -69,16 +65,14 @@ impl<X: Seams> AcpBackend<X> {
         }
     }
 
-    pub(super) async fn pull(&mut self) -> Option<BackendEvent> {
+    pub(super) async fn pull(&mut self) -> Option<Event> {
         loop {
             if let Some(event) = self.ready.pop_front() {
                 return Some(event);
             }
             self.tell_owed().await;
-            if let Some(event) = self.step_staged().await {
-                return Some(event);
-            }
             if self.staged.is_some() {
+                self.run_staged().await;
                 continue;
             }
             if self.dead && self.phase == Phase::Answering {
@@ -88,10 +82,7 @@ impl<X: Seams> AcpBackend<X> {
             if self.phase != Phase::Answering {
                 return None;
             }
-            // An agent silent for the whole span is gone, as if it had closed its output.
-            let heard = tokio::time::timeout(self.waits.person, self.hear_next())
-                .await
-                .unwrap_or(Next::Gone);
+            let heard = self.hear_within().await;
             self.adopt_trip();
             match heard {
                 Next::Gone => self.dead = true,
@@ -102,6 +93,17 @@ impl<X: Seams> AcpBackend<X> {
                 }
             }
         }
+    }
+
+    /// The next message, but an agent silent for the whole span is gone, as if it had closed its
+    /// output. Not while the person is being asked: they may take as long as they take.
+    async fn hear_within(&mut self) -> Next {
+        if !self.asking.is_empty() {
+            return self.hear_next().await;
+        }
+        tokio::time::timeout(self.waits.person, self.hear_next())
+            .await
+            .unwrap_or(Next::Gone)
     }
 
     /// The router paused the session on a call over the tool edge: the agent is told to stop,
@@ -152,15 +154,14 @@ impl<X: Seams> AcpBackend<X> {
         if live.agent.as_ref() != Some(&note.session_id) {
             return;
         }
-        let heard = live.reported.hear(&mut self.next_call, note.update);
-        if let Some(kind) = heard.taint {
+        if let Some(kind) = brought_in(&note.update) {
             live.tainted_by.get_or_insert(TaintSource::Reported(kind));
             // What a tool the agent ran itself brought in is never seen here.
             self.performer.note_unseen(&live.session);
             self.next_ask += 1;
             self.owed.push_back((self.next_ask, kind));
         }
-        self.ready.extend(heard.events);
+        self.ready.push_back(Event::Update(Box::new(note.update)));
     }
 
     /// Tells the router what the agent's own tools brought in, so the session is tainted by it.
@@ -186,28 +187,10 @@ impl<X: Seams> AcpBackend<X> {
     }
 
     fn hold(&mut self, work: Work, reply: Reply) {
-        let (action, effect) = match &work {
-            Work::Read(_) => (FILES_READ, Effect::Read),
-            Work::Write(_) => (FILES_WRITE, Effect::UndoableWrite),
-            Work::Create(_) => (TERMINAL_RUN, permission_core::EXECUTE_AS),
-            Work::Permission(_) => ("", Effect::Read),
-        };
-        let call = acp_agent_action(action)
-            .filter(|_| !action.is_empty())
-            .map(|action| {
-                self.next_call += 1;
-                Called {
-                    call: CallId(self.next_call),
-                    action,
-                    effect,
-                }
-            });
         self.next_ask += 1;
         self.staged = Some(Staged {
             work,
             reply,
-            announced: call.is_none(),
-            call,
             stage: None,
             n: self.next_ask,
         });
@@ -229,23 +212,40 @@ impl<X: Seams> AcpBackend<X> {
         self.reply(reply, answer);
     }
 
-    /// Announces the staged call, or runs it. Returns the announcement when there is one.
-    async fn step_staged(&mut self) -> Option<BackendEvent> {
-        let staged = self.staged.as_mut()?;
-        if !staged.announced {
-            staged.announced = true;
-            let call = staged.call.clone()?;
-            return Some(BackendEvent::Call(CallEvent::Started(CallOpen {
-                call: call.call,
-                action: call.action,
-                effect: call.effect,
-            })));
-        }
+    /// Runs the staged request: the router rules on it, and the agent is answered as the router
+    /// ruled. A permission request is the person's to answer, so it goes out as an event and
+    /// waits for `answer_permission`.
+    async fn run_staged(&mut self) {
+        let Some(staged) = self.staged.as_ref() else {
+            return;
+        };
         let (work, n) = (staged.work.clone(), staged.n);
-        let ran = self.run(&work, n).await;
+        let ran = match self.run(&work, n).await {
+            Screened::Ran(ran) => ran,
+            Screened::Person(ask) => {
+                // Nothing is awaited from here: the request leaves `staged` and goes to the
+                // person in one step.
+                if let Some(staged) = self.staged.take() {
+                    self.ready.push_back(Event::Permission {
+                        request: n,
+                        ask: ask.clone(),
+                    });
+                    self.asking.insert(
+                        n,
+                        Asking {
+                            reply: staged.reply,
+                            ask: *ask,
+                        },
+                    );
+                }
+                return;
+            }
+        };
         // From here to the end of the function nothing is awaited: the call has run, and its
-        // reply, its end and the clearing of `staged` happen together.
-        let staged = self.staged.take()?;
+        // reply and the clearing of `staged` happen together.
+        let Some(staged) = self.staged.take() else {
+            return;
+        };
         self.reply(staged.reply, ran.reply);
         if let (Some(trip), None) = (ran.paused, self.pausing)
             && self.live.is_some()
@@ -255,16 +255,6 @@ impl<X: Seams> AcpBackend<X> {
             self.pausing = Some(trip);
             self.tell_cancel();
         }
-        staged.call.map(|call| {
-            BackendEvent::Call(CallEvent::Ended(StepLine {
-                call: call.call,
-                action: call.action,
-                effect: call.effect,
-                end: ran.end,
-                shown: StepShown::Full,
-                with: Vec::new(),
-            }))
-        })
     }
 
     /// Forgets the staged request, and the host's hold on it.
@@ -305,12 +295,6 @@ impl<X: Seams> AcpBackend<X> {
             if let Some(stage) = &staged.stage {
                 self.performer.drop_stage(stage);
             }
-            if let Some(call) = &staged.call {
-                // The announcement may still be unread; an orphan `Started` must not survive.
-                self.ready.retain(|e| {
-                    !matches!(e, BackendEvent::Call(CallEvent::Started(o)) if o.call == call.call)
-                });
-            }
             match staged.work {
                 Work::Permission(_) => {
                     let cancelled =
@@ -320,6 +304,7 @@ impl<X: Seams> AcpBackend<X> {
                 _ => self.reply(staged.reply, Err(fault::not_now("cancelled"))),
             }
         }
+        self.call_off_asks();
         self.tell_cancel();
     }
 }

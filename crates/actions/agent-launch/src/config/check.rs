@@ -1,16 +1,15 @@
 //! Reading one `[[agent]]` table into an [`Entry`]: every field checked, and the route that
 //! decides what the entry must say.
 
-use super::{ConfigError, Entry, Raw, Route, SESSION_MARK};
+use super::{ConfigError, Entry, Raw, Route};
 use crate::reach::Reach;
-use action_core::Rewind;
 use agent_acp_host::{ModelId, SignIn};
 use agent_registry::dirs::AgentsDir;
 use base_path::AbsPath;
 use permission_core::ProgramName;
 use sandbox_core::NetworkMode;
 
-use account_capability::{AgentProgram, AgentProtocol, EnvName};
+use account_capability::{AgentProgram, EnvName};
 use account_core::DataClass;
 
 /// The longest label, in characters.
@@ -44,31 +43,6 @@ fn bad(program: &str, why: &str) -> ConfigError {
 /// [`bad`] for a value that failed to parse: `why`, then what the parser said.
 fn bad_value(program: &str, why: &str, cause: &impl std::fmt::Display) -> ConfigError {
     bad(program, &format!("{why}: {cause}"))
-}
-
-/// The arguments that pick a conversation up, as written, or the well-known flag of the
-/// `claude-code` profile. One argument at least names the conversation, and none is empty.
-fn resume_of(
-    at: &str,
-    written: Option<Vec<String>>,
-    claude_code: bool,
-) -> Result<Option<Vec<String>>, ConfigError> {
-    let Some(args) = written else {
-        return Ok(claude_code.then(|| vec!["--resume".to_owned(), SESSION_MARK.to_owned()]));
-    };
-    let names_it = args.iter().any(|arg| arg.contains(SESSION_MARK));
-    let fine = names_it
-        && args
-            .iter()
-            .all(|arg| !arg.is_empty() && !arg.contains('\0'));
-    if fine {
-        Ok(Some(args))
-    } else {
-        Err(bad(
-            at,
-            "resume needs arguments, one of them naming {session}",
-        ))
-    }
 }
 
 fn abs(program: &str, text: &str) -> Result<AbsPath, ConfigError> {
@@ -162,28 +136,24 @@ fn source(at: &str, raw: &Raw, dir: Option<&AgentsDir>) -> Result<Source, Config
     }
 }
 
-/// The plain variables an entry sets: none may be a key, a base URL, a reserved name or hold a
-/// control character.
+/// The plain variables an entry sets: none may be a key, a reserved name or hold a control
+/// character.
 fn plain_variables(
     at: &str,
     set: &[(String, String)],
     key_env: Option<&EnvName>,
-    base_url_env: Option<&EnvName>,
 ) -> Result<Vec<(EnvName, String)>, ConfigError> {
     set.iter()
         .map(|(k, v)| {
             let name = EnvName::parse(k)
                 .map_err(|e| bad_value(at, "not an environment variable name", &e))?;
-            let fine = !forbidden(k)
-                && Some(&name) != key_env
-                && Some(&name) != base_url_env
-                && !v.chars().any(char::is_control);
+            let fine = !forbidden(k) && Some(&name) != key_env && !v.chars().any(char::is_control);
             if fine {
                 Ok((name, v.clone()))
             } else {
                 Err(bad(
                     at,
-                    "a `set` variable may not be a key, a base URL, PATH, HOME or a loader switch",
+                    "a `set` variable may not be a key, PATH, HOME or a loader switch",
                 ))
             }
         })
@@ -193,43 +163,17 @@ fn plain_variables(
 /// What the route requires of the network mode, and what network makes sense for it.
 fn check_network(at: &str, route: Route, network: NetworkMode) -> Result<(), ConfigError> {
     match (route, network) {
-        (Route::Endpoint, NetworkMode::None | NetworkMode::Allowlist) => {
-            return Err(bad(
-                at,
-                "the endpoint route needs endpoint_only (or host) network",
-            ));
-        }
-        (Route::Handoff, NetworkMode::None | NetworkMode::EndpointOnly) => {
-            return Err(bad(
-                at,
-                "a handed-off key is for a program that reaches its provider: network allowlist or host",
-            ));
-        }
-        (_, NetworkMode::EndpointOnly) if route != Route::Endpoint => {
-            return Err(bad(at, "endpoint_only is for the endpoint route"));
-        }
-        (
-            _,
-            NetworkMode::None
-            | NetworkMode::EndpointOnly
-            | NetworkMode::Allowlist
-            | NetworkMode::Host,
-        ) => {}
+        (_, NetworkMode::EndpointOnly) => Err(bad(at, "network is none, allowlist or host")),
+        (Route::Handoff, NetworkMode::None) => Err(bad(
+            at,
+            "a handed-off key is for a program that reaches its provider: network allowlist or host",
+        )),
+        _ => Ok(()),
     }
-    Ok(())
 }
 
 /// What the route requires an entry to name.
 fn check_route_needs(at: &str, route: Route, raw: &Raw) -> Result<(), ConfigError> {
-    if route == Route::Endpoint && (raw.base_url_env.is_none() || raw.key_env.is_none()) {
-        return Err(bad(at, "the endpoint route needs base_url_env and key_env"));
-    }
-    if route == Route::Endpoint && raw.endpoint.is_none() {
-        return Err(bad(
-            at,
-            "the endpoint route needs an [agent.endpoint] table",
-        ));
-    }
     if route == Route::Handoff && raw.key_env.is_none() {
         return Err(bad(at, "the handoff route needs key_env"));
     }
@@ -262,8 +206,7 @@ pub(super) fn check(raw: Raw, dir: Option<&AgentsDir>) -> Result<Entry, ConfigEr
     }
     let label = label(&at, raw.label.clone())?;
     let key_env = env(&at, raw.key_env.as_ref())?;
-    let base_url_env = env(&at, raw.base_url_env.as_ref())?;
-    let set = plain_variables(&at, &src.set, key_env.as_ref(), base_url_env.as_ref())?;
+    let set = plain_variables(&at, &src.set, key_env.as_ref())?;
     check_network(&at, route, raw.network)?;
     let reach = match raw.network {
         NetworkMode::Allowlist => Some(Reach::new(&at, &raw.allow, &raw.deny, &raw.ports)?),
@@ -280,10 +223,7 @@ pub(super) fn check(raw: Raw, dir: Option<&AgentsDir>) -> Result<Entry, ConfigEr
         network: raw.network,
         reach,
         key_env,
-        base_url_env,
-        protocol: raw.protocol.unwrap_or(AgentProtocol::AnthropicMessages),
         class: raw.class.unwrap_or(DataClass::Files),
-        endpoint: raw.endpoint,
         reads: src.reads,
         state: src.state,
         home: src.home,
@@ -306,11 +246,5 @@ pub(super) fn check(raw: Raw, dir: Option<&AgentsDir>) -> Result<Entry, ConfigEr
             .transpose()
             .map_err(|e| bad_value(&at, "a model id has no spaces or control characters", &e))?,
         registry: raw.registry.clone(),
-        rewind: raw.checkpoints.unwrap_or(if claude_code {
-            Rewind::Agent
-        } else {
-            Rewind::Actions
-        }),
-        resume: resume_of(&at, raw.resume, claude_code)?,
     })
 }

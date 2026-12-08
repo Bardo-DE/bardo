@@ -1,4 +1,4 @@
-//! `org.bardo.IntentProvider1`: what every provider (an app, `org.bardo.Shell`, `org.bardo.ComputerUse`) serves on its own bus name.
+//! `org.bardo.IntentProvider1`: what every provider (an app or `org.bardo.Shell`) serves on its own bus name.
 
 use account_dbus::Details;
 use zbus::fdo;
@@ -24,9 +24,6 @@ pub trait IntentProvider {
 
     /// What the person is looking at (`ContextSnapshot` JSON), answered by ds without app code.
     fn context(&self) -> zbus::Result<String>;
-
-    /// The companion was summoned (`SummonOrigin` JSON; answers `SummonAnswer`).
-    fn summon(&self, serial: u64, origin: &str) -> zbus::Result<String>;
 
     /// Search in kinds the app does not index.
     fn search(&self, text: &str, generation: u64) -> zbus::Result<String>;
@@ -96,15 +93,6 @@ impl IntentProviderSkeleton {
         reason = "a zbus interface method takes `&self` whether or not it reads it"
     )]
     fn context(&self) -> fdo::Result<String> {
-        Err(crate::introspect::frozen())
-    }
-
-    #[expect(
-        clippy::unused_self,
-        reason = "a zbus interface method takes `&self` whether or not it reads it"
-    )]
-    fn summon(&self, serial: u64, origin: String) -> fdo::Result<String> {
-        let _ = (serial, origin);
         Err(crate::introspect::frozen())
     }
 

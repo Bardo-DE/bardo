@@ -29,10 +29,7 @@ fn with(sandbox: FakeSandbox, seen: Seen) -> Bench {
     Bench {
         terminals: Terminals::new(sandbox),
         seen,
-        schema: serde_json::from_str(include_str!(
-            "../../../agent-acp-server/tests/schema/schema.json"
-        ))
-        .expect("schema"),
+        schema: serde_json::from_str(include_str!("../schema/schema.json")).expect("schema"),
     }
 }
 

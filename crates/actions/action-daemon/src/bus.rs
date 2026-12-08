@@ -5,12 +5,10 @@
 //! are the JSON of the typed values `action-client`'s transport reads. No member here carries a
 //! doc comment: zbus would copy it into the introspection.
 
-mod checkpoint;
 mod control;
 mod query;
 mod request;
 mod run;
-mod session;
 
 use crate::peer::{PeerError, Peers};
 use action_core::{Hit, SearchAsk};
@@ -24,11 +22,9 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
 use zbus::message::Header;
 
-pub(crate) use checkpoint::CheckpointBus;
 pub(crate) use control::ControlBus;
-pub(crate) use query::{ContextBus, IndexBus, MessageBus, RegistryBus, SearchBus};
-pub(crate) use run::{GateBus, RunBus};
-pub(crate) use session::SessionBus;
+pub(crate) use query::{ContextBus, IndexBus, RegistryBus, SearchBus};
+pub(crate) use run::RunBus;
 
 /// The router, as the bus sees it: one request from one caller, one reply.
 pub(crate) type Handler = Arc<
@@ -173,12 +169,6 @@ pub(crate) async fn export(connection: &zbus::Connection, gateway: &Gateway) -> 
     server.at(INTENTS_PATH, SearchBus(gateway.clone())).await?;
     server.at(INTENTS_PATH, RunBus(gateway.clone())).await?;
     server.at(INTENTS_PATH, ContextBus(gateway.clone())).await?;
-    server.at(INTENTS_PATH, SessionBus(gateway.clone())).await?;
-    server
-        .at(INTENTS_PATH, CheckpointBus(gateway.clone()))
-        .await?;
-    server.at(INTENTS_PATH, MessageBus(gateway.clone())).await?;
-    server.at(INTENTS_PATH, GateBus(gateway.clone())).await?;
     server.at(INTENTS_PATH, ControlBus(gateway.clone())).await?;
     Ok(())
 }

@@ -1,7 +1,6 @@
 //! Reads the rows from `agents.toml` text and the records beside the agents.
 
 use super::model::{AgentRow, Agents, Availability, ModelState, Offers, SignInState, Source};
-use action_core::Rewind;
 use agent_registry::offered::{Offered, Start};
 use agent_registry::slug::Slug;
 use std::path::Path;
@@ -76,18 +75,6 @@ fn seen(record: Option<Offered>) -> (Offers, SignInState) {
     (offers, sign_in)
 }
 
-/// What `checkpoints` says; unwritten (or not a word we know), the profile decides.
-fn rewind(entry: &toml::Table) -> Rewind {
-    match text(entry, "checkpoints").as_deref() {
-        Some("actions") => Rewind::Actions,
-        Some("agent") => Rewind::Agent,
-        _ => match text(entry, "profile").as_deref() {
-            Some("claude-code") => Rewind::Agent,
-            _ => Rewind::Actions,
-        },
-    }
-}
-
 fn row(entry: &toml::Table, records: &impl AgentRecords) -> Option<AgentRow> {
     let program = text(entry, "program")?;
     let source = source(entry, records);
@@ -101,7 +88,6 @@ fn row(entry: &toml::Table, records: &impl AgentRecords) -> Option<AgentRow> {
         label: text(entry, "label").unwrap_or_else(|| program.clone()),
         model: model(text(entry, "model"), &offers),
         way: text(entry, "sign_in"),
-        rewind: rewind(entry),
         program,
         source,
         offers,

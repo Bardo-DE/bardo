@@ -13,7 +13,6 @@ publish.workspace = true
 testing = []
 
 [dependencies]
-action-wire = {path = "../../actions/action-wire"}
 action-manifest = {path = "../../actions/action-manifest"}
 action-vocab = {path = "../../actions/action-vocab"}
 base-ids = { path = "../../base/base-ids" }

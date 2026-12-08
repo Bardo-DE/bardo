@@ -1,4 +1,4 @@
-//! An agent program's sign-in state (agent-session ask P1, design/31 R7, R8): the launcher runs
+//! An agent program's sign-in state (design/31 R7, R8): the launcher runs
 //! the agent and reports whether the agent says it is signed in. That word is the only thing
 //! The accounts service holds for an `AgentLogin` account: no token, no key, no path to the agent's own login
 //! files, which are the agent's and never read.

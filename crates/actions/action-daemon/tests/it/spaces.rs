@@ -4,7 +4,6 @@
 //! that the accounts service cannot read are dropped, never widened. The bus is private and accountd is a
 //! fake that serves only `Spaces1`.
 
-use crate::support::memoryd::FakeMemoryd;
 use crate::support::spaces::FakeSpaces;
 use account_core::consent::{Decision, Grant, GrantScope, Usage};
 use account_core::{AppName, DataClass, GrantId};
@@ -16,7 +15,6 @@ use permission_core::{ActionGrant, ActionGrantKey, GrantCaller, GrantTarget};
 use provenance::{ActionName, SpaceId, SpaceScope, UnixSeconds};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::time::Duration;
 
 fn app(name: &str) -> AppName {
@@ -71,7 +69,7 @@ fn an_app_cannot_hold_a_grant_over_another_apps_own_space() {
             GrantCaller::App(app("org.bardo.Photos")),
             only("app:org.bardo.Mail:1"),
         ),
-        grant("g-5", GrantCaller::Companion, SpaceScope::Any),
+        grant("g-5", GrantCaller::Cli, SpaceScope::Any),
     ];
     std::fs::write(
         dir.path().join("grants.json"),
@@ -85,8 +83,12 @@ fn an_app_cannot_hold_a_grant_over_another_apps_own_space() {
 fn removing_a_space_drops_its_grants_and_leaves_every_other() {
     let dir = tempfile::tempdir().expect("scratch");
     let store = FileGrants::at(dir.path().join("grants.json"));
-    store.record(grant("g-1", GrantCaller::Companion, only("work")));
-    store.record(grant("g-2", GrantCaller::ComputerUse, only("home")));
+    store.record(grant("g-1", GrantCaller::Cli, only("work")));
+    store.record(grant(
+        "g-2",
+        GrantCaller::App(app("org.bardo.Photos")),
+        only("home"),
+    ));
     store.record(grant("g-3", GrantCaller::Cli, SpaceScope::Any));
     let ended = store
         .end_space(&SpaceId::parse("work").expect("space"))
@@ -118,7 +120,6 @@ fn a_damaged_file_is_left_alone_when_a_space_goes() {
 struct Desk {
     _dir: tempfile::TempDir,
     _bus: PrivateBus,
-    memoryd: Arc<FakeMemoryd>,
     spaces: FakeSpaces,
     spaces_connection: zbus::Connection,
     path: PathBuf,
@@ -132,9 +133,6 @@ impl Desk {
     async fn start(listed: &[&str], prefill: impl FnOnce(&std::path::Path)) -> Desk {
         let dir = tempfile::tempdir().expect("scratch");
         let bus = PrivateBus::start_in(dir.path());
-        let memoryd = FakeMemoryd::recording();
-        let memory_connection = bus.connect().await;
-        memoryd.serve(&memory_connection).await;
         let spaces_connection = bus.connect().await;
         let spaces = FakeSpaces::serve(&spaces_connection, listed).await;
         let home = dir.path().display().to_string();
@@ -154,10 +152,8 @@ impl Desk {
         prefill(&setup.grants);
         setup.config = ActiondConfig {
             roles: BTreeMap::new(),
-            reviewers: None,
             agent: AgentConfig::default(),
         };
-        setup.audit_every = Duration::from_millis(50);
         setup.signals = Cadence {
             every: Duration::from_millis(30),
             rescan_every: 2,
@@ -170,11 +166,10 @@ impl Desk {
         Desk {
             _dir: dir,
             _bus: bus,
-            memoryd,
             spaces,
             spaces_connection,
             path,
-            _connections: vec![memory_connection, daemon_connection],
+            _connections: vec![daemon_connection],
             _actiond: actiond,
         }
     }
@@ -196,19 +191,6 @@ impl Desk {
         })
         .await
     }
-
-    async fn ended_records(&self) -> usize {
-        base_testkit::eventually_some("a grants-ended record", || {
-            let n = self
-                .memoryd
-                .stored()
-                .iter()
-                .filter(|r| r.body.kind().as_str() == "actions.grants_ended")
-                .count();
-            (n > 0).then_some(n)
-        })
-        .await
-    }
 }
 
 fn plant(path: &std::path::Path, grants: &[ActionGrant], swaps: &[(&str, &str)]) {
@@ -221,17 +203,17 @@ fn plant(path: &std::path::Path, grants: &[ActionGrant], swaps: &[(&str, &str)])
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn a_restart_drops_the_grants_of_a_space_that_went_and_audits_it() {
+async fn a_restart_drops_the_grants_of_a_space_that_went() {
     let desk = Desk::start(&["work"], |path| {
         plant(
             path,
             &[
-                grant("g-1", GrantCaller::Companion, only("work")),
-                grant("g-2", GrantCaller::Companion, only("home")),
-                grant("g-3", GrantCaller::Companion, SpaceScope::Any),
+                grant("g-1", GrantCaller::Cli, only("work")),
+                grant("g-2", GrantCaller::Cli, only("home")),
+                grant("g-3", GrantCaller::Cli, SpaceScope::Any),
                 grant(
                     "g-4",
-                    GrantCaller::ComputerUse,
+                    GrantCaller::App(app("org.bardo.Photos")),
                     only("app:org.bardo.Mail:2"),
                 ),
             ],
@@ -241,7 +223,6 @@ async fn a_restart_drops_the_grants_of_a_space_that_went_and_audits_it() {
     .await;
     let now = desk.held_when(|ids| !ids.contains(&"g-2".to_owned())).await;
     assert_eq!(now, ["g-1", "g-3", "g-4"]);
-    assert!(desk.ended_records().await >= 1, "the drop is audited");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -250,8 +231,8 @@ async fn an_old_entry_accounts_service_cannot_read_is_dropped_never_widened() {
         plant(
             path,
             &[
-                grant("g-1", GrantCaller::Companion, only("work")),
-                grant("g-2", GrantCaller::Companion, only("placeholder")),
+                grant("g-1", GrantCaller::Cli, only("work")),
+                grant("g-2", GrantCaller::Cli, only("placeholder")),
             ],
             &[("placeholder", "My Old Space")],
         );
@@ -267,7 +248,6 @@ async fn an_old_entry_accounts_service_cannot_read_is_dropped_never_widened() {
         !file.contains(r#""kind": "any""#),
         "nothing became every Space"
     );
-    assert!(desk.ended_records().await >= 1, "the drop is audited");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -276,9 +256,9 @@ async fn removing_a_space_while_running_drops_its_grants() {
         plant(
             path,
             &[
-                grant("g-1", GrantCaller::Companion, only("work")),
-                grant("g-2", GrantCaller::Companion, only("home")),
-                grant("g-3", GrantCaller::Companion, SpaceScope::Any),
+                grant("g-1", GrantCaller::Cli, only("work")),
+                grant("g-2", GrantCaller::Cli, only("home")),
+                grant("g-3", GrantCaller::Cli, SpaceScope::Any),
             ],
             &[],
         );
@@ -287,5 +267,4 @@ async fn removing_a_space_while_running_drops_its_grants() {
     desk.spaces.remove(&desk.spaces_connection, "work").await;
     let now = desk.held_when(|ids| !ids.contains(&"g-1".to_owned())).await;
     assert_eq!(now, ["g-2", "g-3"]);
-    assert!(desk.ended_records().await >= 1, "the removal is audited");
 }

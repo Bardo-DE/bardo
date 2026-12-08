@@ -1,21 +1,16 @@
 //! The signals that say something changed inside the router: the difference between two looks at
 //! its state (`changes`), and what a running daemon says on a private bus when a manifest file
-//! appears, a task starts, the breaker pauses a session. Signals are content-free: a name, a
-//! count, an id. (Also: a caller that may not search is refused.)
+//! appears or the journal grows. Signals are content-free: a name, a count. (Also: a caller that may not
+//! search is refused.)
 
 use crate::support::world::{World, everything_config, mail_router};
 use account_core::AppName;
-use action_context::session::SessionState;
 use action_core::*;
 use action_daemon::{Changed, changes, marks_of};
 use action_fake::fake_router;
 use action_router::Router;
-use action_vocab::{ActionRef, CallerRole, LabelText, Origin, UndoToken};
-use action_wire::{
-    CallerId, IntentsReply, IntentsRequest, SessionModeAsk, SessionOpen, SessionOpened,
-};
-use permission_core::{BreakerTrip, Mode};
-use provenance::{Actor, AgentRef, SpaceId};
+use action_vocab::{ActionRef, CallerRole, LabelText, UndoToken};
+use provenance::Actor;
 
 fn router() -> Router<action_fake::FakeSeams> {
     fake_router(AgentConfig::default()).expect("router")
@@ -23,32 +18,6 @@ fn router() -> Router<action_fake::FakeSeams> {
 
 fn files() -> AppName {
     AppName::parse("org.bardo.Files").expect("app")
-}
-
-fn companion() -> CallerId {
-    crate::support::world::caller("org.bardo.Companion", &[CallerRole::Companion])
-}
-
-async fn open(router: &Router<action_fake::FakeSeams>, agent: AgentRef) -> SessionOpened {
-    let reply = router
-        .handle(
-            &companion(),
-            IntentsRequest::SessionOpen(SessionOpen {
-                space: SpaceId::parse("work").expect("space"),
-                agent,
-                parent: None,
-                cwd: None,
-                started_from: None,
-                external: None,
-                helper: None,
-                acts_for: None,
-            }),
-        )
-        .await;
-    let IntentsReply::SessionOpened(opened) = reply else {
-        panic!("{reply:?}")
-    };
-    opened
 }
 
 #[test]
@@ -113,7 +82,6 @@ async fn a_row_in_the_journal_or_a_change_of_one_is_a_journal_change_with_the_ro
         LabelText::parse("Archived 1 thread").expect("words"),
         UndoToken::parse("u-1").expect("token"),
         None,
-        None,
     );
     let one = marks_of(&router);
     assert_eq!(changes(&before, &one), vec![Changed::Journal(1)]);
@@ -131,155 +99,22 @@ async fn a_row_in_the_journal_or_a_change_of_one_is_a_journal_change_with_the_ro
     );
 }
 
-#[tokio::test]
-async fn a_session_the_breaker_pauses_is_said_once_and_again_after_it_is_resumed_and_paused() {
-    let router = router();
-    let front = open(&router, AgentRef::Companion).await;
-    let before = marks_of(&router);
-    let pause = |on: bool| {
-        let mut st = router.state.lock().expect("lock");
-        let record = st.sessions.get_mut(&front.session).expect("session");
-        record.state = if on {
-            SessionState::Paused {
-                taint: false,
-                trip: BreakerTrip::Consecutive,
-            }
-        } else {
-            SessionState::Open(false)
-        };
-    };
-    pause(true);
-    let paused = marks_of(&router);
-    assert_eq!(
-        changes(&before, &paused),
-        vec![Changed::Breaker(front.session.clone())]
-    );
-    assert_eq!(changes(&paused, &marks_of(&router)), vec![], "said once");
-    pause(false);
-    let resumed = marks_of(&router);
-    assert_eq!(changes(&paused, &resumed), vec![]);
-    pause(true);
-    assert_eq!(
-        changes(&resumed, &marks_of(&router)),
-        vec![Changed::Breaker(front.session)]
-    );
-}
-
-#[tokio::test]
-async fn a_conversation_switched_to_another_mode_is_said_whoever_switched_it() {
-    let router = router();
-    let front = open(&router, AgentRef::Companion).await;
-    assert_eq!(front.mode, Mode::Auto, "the mode it opens in");
-    let shell = crate::support::world::caller("org.bardo.Shell", &[CallerRole::Launcher]);
-    let switch = |mode: Mode| {
-        IntentsRequest::SessionMode(SessionModeAsk {
-            session: front.session.clone(),
-            mode,
-        })
-    };
-    let before = marks_of(&router);
-    let reply = router.handle(&shell, switch(Mode::Manual)).await;
-    assert_eq!(reply, IntentsReply::Done);
-    let manual = marks_of(&router);
-    assert_eq!(
-        changes(&before, &manual),
-        vec![Changed::Mode(front.session.clone(), Mode::Manual)]
-    );
-    assert_eq!(changes(&manual, &marks_of(&router)), vec![], "said once");
-    // A switch to the mode it is in says nothing.
-    router.handle(&shell, switch(Mode::Manual)).await;
-    assert_eq!(changes(&manual, &marks_of(&router)), vec![]);
-    // A switch by a turn says it too.
-    let turn = TurnIn {
-        text: "back to it".into(),
-        origin: Origin::Launcher,
-        keep: ContextKeep {
-            query: Keep::Dropped,
-            results: Keep::Dropped,
-            selection: Keep::Dropped,
-            window: Keep::Dropped,
-        },
-        via: TurnVia::Typed,
-        mode: Some(Mode::Auto),
-    };
-    let recorded = router
-        .handle(
-            &shell,
-            IntentsRequest::SessionTurn {
-                session: front.session.clone(),
-                turn,
-            },
-        )
-        .await;
-    assert!(
-        matches!(recorded, IntentsReply::TurnRecorded(_)),
-        "{recorded:?}"
-    );
-    assert_eq!(
-        changes(&manual, &marks_of(&router)),
-        vec![Changed::Mode(front.session, Mode::Auto)]
-    );
-}
-
-#[tokio::test]
-async fn a_message_for_an_agent_is_an_arrival_for_that_agent_only_while_it_waits() {
-    let router = router();
-    let front = open(&router, AgentRef::Companion).await;
-    let worker_agent = AgentRef::Worker {
-        task: provenance::TaskId::parse("t-77").expect("task"),
-    };
-    open(&router, worker_agent.clone()).await;
-    let before = marks_of(&router);
-    let reply = router
-        .handle(
-            &companion(),
-            IntentsRequest::MessageSend {
-                session: front.session.clone(),
-                draft: MessageDraft {
-                    to: provenance::Address::new(
-                        worker_agent.clone(),
-                        SpaceId::parse("work").expect("space"),
-                    ),
-                    thread: None,
-                    in_reply_to: None,
-                    kind: provenance::MessageKind::Note,
-                    parts: vec![DraftPart::Text(provenance::MessageText::new("psst"))],
-                },
-            },
-        )
-        .await;
-    assert!(matches!(reply, IntentsReply::Delivered(_)), "{reply:?}");
-    let after = marks_of(&router);
-    assert_eq!(
-        changes(&before, &after),
-        vec![Changed::Arrived(worker_agent.clone())]
-    );
-
-    // Reading the inbox takes the message out: that is not an arrival.
-    router
-        .handle(
-            &companion(),
-            IntentsRequest::MessageInbox(InboxAsk {
-                agent: worker_agent,
-                after: None,
-            }),
-        )
-        .await;
-    assert_eq!(changes(&after, &marks_of(&router)), vec![]);
-}
-
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_caller_that_may_not_search_gets_no_hits() {
-    // The reader may resolve a handle and do nothing else: searching is not its business.
+    // The compositor may halt and nothing else: searching is not its business.
     let mut config = everything_config();
     config.roles.insert(
-        CallerRole::Reader,
-        vec![AppName::parse("org.bardo.Readerish").expect("app")],
+        CallerRole::Compositor,
+        vec![AppName::parse("org.bardo.Compositor").expect("app")],
     );
-    config.roles.retain(|role, _| *role == CallerRole::Reader);
+    config
+        .roles
+        .retain(|role, _| *role == CallerRole::Compositor);
     let world = Box::pin(World::serving(mail_router(), config)).await;
-    let (_, reader) = world.client(&["org.bardo.Readerish"]).await;
-    let proxy = action_dbus::SearchProxy::new(&reader).await.expect("proxy");
+    let (_, compositor) = world.client(&["org.bardo.Compositor"]).await;
+    let proxy = action_dbus::SearchProxy::new(&compositor)
+        .await
+        .expect("proxy");
     let scope = serde_json::to_string(&SearchScope::Everything).expect("scope");
     let refused = proxy.query("Invoice", &scope, 1).await;
     assert!(refused.is_err(), "{refused:?}");

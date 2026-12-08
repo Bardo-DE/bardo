@@ -6,12 +6,11 @@
 //!   `$XDG_DATA_HOME` is the person's own edit of it. An edited `auto` or `manual` folder from
 //!   before the two modes shared a grid is not read; it is named as unused.
 //! - person: `$XDG_CONFIG_HOME/bardo/actions/permissions/*.cedar`.
-//! - assistant: `$XDG_CONFIG_HOME/bardo/actions/permissions/assistant/*.cedar` (forbids only).
 //! - administrator: `/etc/bardo/permissions/*.cedar` (forbids only, never skipped).
 //!
 //! Files are read in name order. A file that cannot be read is handed to the loader as an
 //! unreadable source, so its layer decides what that means. One policy set is built, from the
-//! core, the preset, and the person's, assistant's and administrator's layers.
+//! core, the preset, and the person's and administrator's layers.
 
 use permission_policy::{
     Layer, LayerError, Pdp, PolicySource, Presets, ReadError, Rejected, SCHEMA,
@@ -78,12 +77,6 @@ impl PolicyDirs {
         })
     }
 
-    /// The assistant's directory, inside the person's.
-    #[must_use]
-    pub fn assistant(&self) -> PathBuf {
-        self.person.join("assistant")
-    }
-
     /// The directory the preset is read from, and whose it is: the first that holds a policy file.
     #[must_use]
     pub fn preset(&self) -> Option<(PathBuf, PresetOrigin)> {
@@ -148,7 +141,6 @@ pub fn read_sources(dirs: &PolicyDirs) -> Vec<PolicySource> {
     std::iter::once(PolicySource::core())
         .chain(folder)
         .chain(read_layer(Layer::Person, &dirs.person))
-        .chain(read_layer(Layer::Assistant, &dirs.assistant()))
         .chain(read_layer(Layer::Admin, &dirs.admin))
         .collect()
 }

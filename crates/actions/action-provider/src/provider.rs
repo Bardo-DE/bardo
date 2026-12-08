@@ -5,11 +5,10 @@ use action_core::{
 };
 use action_manifest::ValidManifest;
 use action_vocab::{EntityRef, UndoToken};
-use action_wire::{SummonAnswer, SummonOrigin, SummonSerial};
 use provenance::{Actor, EntityId};
 
-/// What an app implements to take part. `context` and `summon` have no method here: ds answers
-/// them through [`ContextSource`] and [`SummonTarget`], which `action-ui-adapter` implements.
+/// What an app implements to take part. `context` has no method here: ds answers it through
+/// [`ContextSource`], which `action-ui-adapter` implements.
 pub trait IntentProvider: Send + Sync {
     /// The app's manifest.
     fn manifest(&self) -> &ValidManifest;
@@ -70,11 +69,4 @@ pub trait IntentProvider: Send + Sync {
 pub trait ContextSource: Send + Sync {
     /// The context of the active window, taken now.
     fn snapshot(&self) -> ContextSnapshot;
-}
-
-/// Takes a summon. `action-ui-adapter` implements it over ds's companion port.
-pub trait SummonTarget: Send + Sync {
-    /// Answers a summon: the field became the prompt, an anchored prompt appeared, the previous
-    /// prompt returned, or not here.
-    fn summon(&self, serial: SummonSerial, origin: SummonOrigin) -> SummonAnswer;
 }

@@ -2,12 +2,13 @@
 
 use crate::auth::acting_role;
 use crate::seams::Seams;
+use crate::taint::Taint;
+use crate::terminal::TerminalGrants;
 use crate::watch::Watch;
 use action_context::state::RouterState;
 use action_core::AgentConfig;
 use action_vocab::CallerRole;
-use action_wire::{CallerId, IntentsReply, IntentsRequest, WidenAnswer, WidenAsk, WireRefusal};
-use base_time::Clock as _;
+use action_wire::{CallerId, IntentsReply, IntentsRequest, WireRefusal};
 use permission_core::Floor;
 use permission_policy::Presets;
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};
@@ -30,6 +31,10 @@ pub struct Router<S: Seams> {
     presets: RwLock<Arc<Presets>>,
     /// What it mutates.
     pub state: Mutex<RouterState>,
+    /// What the person let the terminal do without asking, until logout.
+    pub(crate) terminal: TerminalGrants,
+    /// What each session has read that was not the person's own.
+    pub(crate) taint: Taint,
 }
 
 impl<S: Seams> Router<S> {
@@ -42,6 +47,8 @@ impl<S: Seams> Router<S> {
             floor: Floor::none(),
             presets: RwLock::new(Arc::new(presets)),
             state: Mutex::new(RouterState::new()),
+            terminal: TerminalGrants::default(),
+            taint: Taint::default(),
         }
     }
 
@@ -100,11 +107,8 @@ impl<S: Seams> Router<S> {
         self.handle_watched(caller, request, Watch::none())
     }
 
-    /// `handle` for a request whose requester watches it: a computer-use gate check tells
-    /// `watch` when it is about to ask the person (`Progress(Confirming)`) and waits for its
-    /// `Proceed` before the sheet is drawn, and a withdrawn request takes its sheet back. A
-    /// `Run.Perform` tells `watch` how far the call is (`Reviewing`, `Previewing`,
-    /// `Confirming(id)`, `Dispatched`) and waits for nothing.
+    /// `handle` for a request whose requester watches it: a `Run.Perform` tells `watch` how far
+    /// the call is (`Previewing`, `Confirming(id)`, `Dispatched`) and waits for nothing.
     #[expect(
         clippy::manual_async_fn,
         reason = "the signature promises a `Send` future, which an `async fn` cannot say"
@@ -119,24 +123,14 @@ impl<S: Seams> Router<S> {
             let Some(role) = acting_role(&caller.roles, request.member()) else {
                 return IntentsReply::Refused(WireRefusal::NotAllowed);
             };
-            self.restore_named(caller, role, &request).await;
-            // One place refuses whatever would run something in a watch session.
-            if let Err(why) = self.watch_gate(caller, role, &request) {
-                return IntentsReply::Refused(why);
-            }
-            let reply = self.answer(caller, role, request, &watch).await;
-            self.settle(reply).await
+            self.answer(caller, role, request, &watch).await
         }
     }
 
-    #[expect(
-        clippy::too_many_lines,
-        reason = "the router's dispatch has one arm for each kind of request"
-    )]
     async fn answer(
         &self,
         caller: &CallerId,
-        role: action_vocab::CallerRole,
+        role: CallerRole,
         request: IntentsRequest,
         watch: &Watch,
     ) -> IntentsReply {
@@ -145,21 +139,14 @@ impl<S: Seams> Router<S> {
             R::Manifests => self.manifests(),
             R::IndexPush(batch) => self.index_push(caller, batch),
             R::IndexReset { epoch } => self.index_reset(caller, epoch),
-            R::Search(ask) => self.search_query(role, &ask),
+            R::Search(ask) => self.search_query(&ask),
             R::SearchCancel(_) => IntentsReply::Done,
             R::Perform {
                 call,
-                session,
                 parent_window,
                 activation,
             } => {
-                if let Err(why) = self.checkpoint_reach(caller, role, &call).await {
-                    return IntentsReply::Refused(why);
-                }
-                let now = self.seams.clock().now();
-                let who =
-                    self.locked()
-                        .who_for(caller, role, session.as_ref(), now, self.start_mode());
+                let who = self.locked().who_for(caller, role, self.start_mode());
                 // Only the launcher's token means anything: it is the person's own click.
                 let activation = activation.filter(|_| role == CallerRole::Launcher);
                 match who {
@@ -172,81 +159,18 @@ impl<S: Seams> Router<S> {
                     Err(why) => IntentsReply::Refused(why),
                 }
             }
-            R::DryRun { call, session } => {
-                if let Err(why) = self.checkpoint_reach(caller, role, &call).await {
-                    return IntentsReply::Refused(why);
-                }
-                let now = self.seams.clock().now();
-                let who =
-                    self.locked()
-                        .who_for(caller, role, session.as_ref(), now, self.start_mode());
+            R::DryRun { call } => {
+                let who = self.locked().who_for(caller, role, self.start_mode());
                 match who {
                     Ok(who) => self.run_dry(who, call).await,
                     Err(why) => IntentsReply::Refused(why),
                 }
             }
             R::Preview(id) => self.run_preview(&id).await,
-            R::Suggest(ask) => self.run_suggest(role, ask).await,
+            R::Suggest(ask) => self.run_suggest(ask).await,
             R::Undo(id) => self.run_undo(caller, role, id).await,
             R::UndoAll(scope) => self.run_undo_all(caller, role, scope).await,
-            R::Context { session, app } => {
-                // A terminal has one session of its own, which it cannot name.
-                let session = match role {
-                    CallerRole::Cli => {
-                        let now = self.seams.clock().now();
-                        match self
-                            .locked()
-                            .who_for(caller, role, None, now, self.start_mode())
-                        {
-                            Ok(who) => who.session.unwrap_or(session),
-                            Err(why) => return IntentsReply::Refused(why),
-                        }
-                    }
-                    _ => session,
-                };
-                self.session_context(&session, app).await
-            }
-            R::SessionOpen(open) => match self.existing_conversation(role, &open).await {
-                Some(kept) => kept,
-                None => self.session_open(caller, role, open),
-            },
-            R::SessionTurn { session, turn } => {
-                match self.record_turn(caller, role, &session, turn) {
-                    Ok(recorded) => {
-                        // The restore point is saved before the agent is told of the turn.
-                        self.checkpoint_step(&session, recorded.id).await;
-                        self.begin_turn(&session, recorded.id);
-                        self.derive_policy(&session).await;
-                        IntentsReply::TurnRecorded(recorded.id)
-                    }
-                    Err(why) => IntentsReply::Refused(why),
-                }
-            }
-            R::SessionMode(ask) => self.session_mode(&ask),
-            R::SessionClose { session } => self.session_close(caller, role, &session),
-            R::SessionTurnEnded { session, turn, .. } => {
-                self.session_turn_ended(caller, role, &session, turn)
-            }
-            R::SessionResolve { session, handle } => self.session_resolve(&session, handle).await,
-            R::SessionDisplay { session, handle } => self.session_display(&session, handle),
-            R::SessionDisplayLabelled { session, handle } => {
-                self.session_display_labelled(&session, handle)
-            }
-            R::SessionRead { session, ask } => self.session_read(&session, ask).await,
-            R::SessionTaskPolicy { session } => match self.locked().sessions.get(&session) {
-                Some(record) => IntentsReply::TaskPolicy(record.policy.clone().map(Box::new)),
-                None => IntentsReply::Refused(WireRefusal::NoSuchSession),
-            },
-            R::SessionWiden { session, widen } => self.session_widen(&session, widen).await,
-            R::SessionNote { session, note } => self.session_note(&session, note),
-            R::SessionRecall { session, ask } => self.session_recall(&session, ask).await,
-            R::SessionNarrow { session, turn } => self.session_narrow(&session, turn).await,
-            R::SessionHandles { session } => self.session_handles(&session),
-            R::SessionStored { ask } => self.session_stored(caller, role, ask).await,
-            R::MessageSend { session, draft } => self.message_send(caller, role, &session, draft),
-            R::MessageInbox(ask) => self.message_inbox(role, ask).await,
-            R::GateGrant(ask) => self.gate_grant(ask).await,
-            R::GateCheck(ask) => self.gate_check(ask, watch).await,
+            R::Context { app } => self.run_context(app).await,
             R::ControlHalt { scope, cause } => self.control_halt(scope, cause).await,
             R::ControlResume { scope } => self.control_resume(scope),
             R::ControlState => IntentsReply::State(self.locked().kill.clone()),
@@ -260,46 +184,6 @@ impl<S: Seams> Router<S> {
             R::ControlStandingRevoke(id) => {
                 self.revoke_standing(&id);
                 IntentsReply::Done
-            }
-            R::CheckpointList { session } => self.checkpoint_list(caller, role, &session).await,
-            R::CheckpointPlan { session, id } => {
-                self.checkpoint_plan(caller, role, &session, id).await
-            }
-            R::CheckpointWatch {
-                workspace,
-                label,
-                rewind,
-            } => self.checkpoint_watch(caller, workspace, &label, rewind),
-            R::CheckpointMark { session } => self.checkpoint_mark(&session).await,
-            R::CheckpointWatchAgent {
-                workspace,
-                label,
-                rewind,
-                agent,
-            } => self.checkpoint_watch_agent(caller, workspace, &label, rewind, agent),
-            R::CheckpointHandover { session, to, agent } => {
-                self.checkpoint_handover(caller, &session, to, agent)
-            }
-            R::CheckpointWatched => self.checkpoint_watched(),
-        }
-    }
-
-    async fn session_widen(
-        &self,
-        session: &provenance::SessionId,
-        widen: WidenAsk,
-    ) -> IntentsReply {
-        let said = self
-            .locked()
-            .sessions
-            .get(session)
-            .map(|r| r.turns.iter().any(|t| t.id == widen.turn));
-        match said {
-            None => IntentsReply::Refused(WireRefusal::NoSuchSession),
-            Some(false) => IntentsReply::Refused(WireRefusal::Malformed),
-            Some(true) => {
-                let answer: WidenAnswer = self.widen_policy(session, widen.change).await;
-                IntentsReply::Widened(answer)
             }
         }
     }

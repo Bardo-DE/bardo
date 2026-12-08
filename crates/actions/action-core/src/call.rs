@@ -1,6 +1,5 @@
 //! Calls: what a caller asks the router for, what the app is told, and every way a call can end.
 
-use crate::budget::BudgetKind;
 use crate::confirm::{ConfirmEnd, ConfirmId};
 use crate::preview::Preview;
 use account_core::AppName;
@@ -25,7 +24,7 @@ pub struct Invocation {
     pub action: provenance::ActionName,
     /// What it acts on.
     pub target: TargetValue,
-    /// The arguments, handles resolved.
+    /// The arguments.
     pub args: Args,
     /// Who acts.
     pub actor: Actor,
@@ -170,13 +169,8 @@ pub enum ArgFault {
     WrongType,
     /// Outside its range.
     OutOfRange,
-    /// A handle the session does not hold.
-    UnknownHandle,
     /// A thing from another Space.
     CrossSpace,
-    /// A handle's name (`#3`) given as the whole of a text value: the name is not the words it
-    /// stands for, and only a reader may read them.
-    HandleAsText,
 }
 
 /// Everything a caller can get back instead of an [`Outcome`].
@@ -185,7 +179,7 @@ pub enum ArgFault {
 pub enum CallRefusal {
     /// The app said no.
     App(AppRefusal),
-    /// Policy, consent or a reviewer said no; the code is coarse on purpose (no oracle).
+    /// Policy or consent said no; the code is coarse on purpose (no oracle).
     Denied(DenyCode),
     /// The person said no, dismissed it, or it expired.
     Unconfirmed(ConfirmEnd),
@@ -193,8 +187,6 @@ pub enum CallRefusal {
     Halted(SpaceScope),
     /// The session is paused by the breaker until the person speaks.
     Paused(BreakerTrip),
-    /// A budget ran out.
-    OverBudget(BudgetKind),
     /// No such action.
     NoSuchAction(ActionRef),
     /// An argument is wrong.
@@ -208,17 +200,12 @@ pub enum CallRefusal {
     AppUnavailable(AppName),
     /// The app did not answer in time.
     Timeout,
-    /// The session's record could not be kept durably, so the call did not run (or the text it
-    /// would have revealed was withheld): what is not on the record is not done.
-    NotRecorded,
 }
 
 /// Where a call is, for the requester's progress signal.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "v", rename_all = "snake_case")]
 pub enum CallProgress {
-    /// Being reviewed.
-    Reviewing,
     /// Asking the app to describe the change.
     Previewing,
     /// Waiting for the person.

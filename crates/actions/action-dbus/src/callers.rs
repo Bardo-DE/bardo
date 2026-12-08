@@ -1,6 +1,6 @@
 //! Who is calling a daemon.
 //!
-//! One way, for every daemon of the agent tier: the accounts service's [`ProcCallers`] (the bus names the process
+//! One way, for every daemon: the accounts service's [`ProcCallers`] (the bus names the process
 //! behind a connection, `/proc/<pid>/cgroup` names the unit or app scope, the daemon's callers file
 //! names the role) and a check of the [`Standing`] a method asks for. A daemon never decides that a
 //! name it can see on the bus, the well-known name someone owns, or a uid alone is a role; a caller
@@ -8,7 +8,7 @@
 //!
 //! The roles come from the daemon's own file, `<daemon>-callers.toml`: the system's under
 //! `/etc/bardo` and the person's under their configuration directory, laid over it
-//! ([`read_table`]). Only the system's file can give a fixed role (`sheet_host`, `computer_use`, ...), and
+//! ([`read_table`]). Only the system's file can give a fixed role (`sheet_host`, ...), and
 //! a scope row is never more than a plain app, so the shell is `bardo-shell.service` and nothing else.
 //!
 //! A test (or a host that knows its own clients) names the callers of its private bus with
@@ -165,9 +165,6 @@ impl Standing {
 
 /// actiond, the router: the `agent` role of the app `org.bardo.Intents`.
 pub const ACTIOND: Standing = Standing::new("org.bardo.Intents", CallerRole::Agent);
-/// companiond, the assistant: the `agent` role of the app `org.bardo.Companion1`. It is the only
-/// caller of the agent host's `HandOver`.
-pub const COMPANIOND: Standing = Standing::new("org.bardo.Companion1", CallerRole::Agent);
 /// The shell, the shell and the sheet host: the `sheet_host` role of the app `org.bardo.Shell`.
 pub const SHELL: Standing = Standing::new("org.bardo.Shell", CallerRole::SheetHost);
 

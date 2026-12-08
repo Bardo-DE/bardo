@@ -204,18 +204,6 @@ exe  = [
 ]
 role = "router"
 
-# The assistant companion.
-[[peer]]
-app  = "org.bardo.Companion"
-unit = "bardo-companiond.service"
-exe  = [
-  "/opt/bardo/releases/*/libexec/bardo/bardo-companiond",
-  "/opt/bardo/current/libexec/bardo/bardo-companiond",
-  "/usr/local/libexec/bardo/bardo-companiond",
-  "/usr/libexec/bardo/bardo-companiond",
-]
-role = "companion"
-
 # The memory service.
 [[peer]]
 app  = "org.bardo.Memory"

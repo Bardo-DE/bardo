@@ -40,7 +40,7 @@ part_packages() {
     inference) echo inference-daemon ;;
     models) echo engine-install ;;
     memory) echo memory-daemon ;;
-    actions) echo action-daemon companion-daemon agent-reader-daemon action-mcp action-cli agent-acp-bin ;;
+    actions) echo action-daemon action-mcp action-cli agent-acp-bin ;;
     computer-use) echo computer-use-daemon ;;
     settings) echo settings-app ;;
     compositor) echo compositor-app compositor-ctl ;;

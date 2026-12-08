@@ -1161,7 +1161,7 @@ mod routed {
                 item_arg,
             ))
             .collect(),
-            origin: Origin::Companion,
+            origin: Origin::Mcp,
         }
     }
 
@@ -1226,7 +1226,7 @@ mod routed {
                     id: account_core::GrantId::parse(&format!("g-{}", n + m))
                         .unwrap_or_else(|e| panic!("{e}")),
                     key: ActionGrantKey {
-                        caller: GrantCaller::Companion,
+                        caller: GrantCaller::Mcp(provenance::ClientName::parse("agent").expect("client")),
                         owner: owner.clone(),
                         target: GrantTarget::App,
                         class: DataClass::AppOwn,

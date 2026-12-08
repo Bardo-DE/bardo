@@ -1,8 +1,7 @@
 //! May a confirmation offer "allow always"? One pure answer with the reason it is withheld, and
 //! the same rule decides whether a grant already held may stand in for the ask. R1 lists what is
-//! never grantable: untrusted-derived arguments into an outbound or non-undoable sink, an action
-//! outside the task policy, a tripped breaker, an exhausted budget, and effect classes marked
-//! never-grantable (permanent delete). For those the offer is simply absent.
+//! never grantable: untrusted-derived arguments into an outbound or non-undoable sink, a tripped
+//! breaker and effect classes marked never-grantable (permanent delete). For those the offer is simply absent.
 
 use crate::exec_facts::ExecFacts;
 use crate::grant::GrantCaller;
@@ -17,28 +16,24 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "v", rename_all = "snake_case")]
 pub enum Withheld {
-    /// This caller cannot hold a standing grant (only an editor or an ACP agent can).
+    /// This caller cannot hold a standing grant (only an ACP agent can).
     CallerCannotHold,
     /// The breaker is tripped.
     BreakerTripped,
-    /// A budget is exhausted.
-    OverBudget,
     /// The effect class is never grantable (permanent delete).
     NeverGrantable(Effect),
     /// The action asks every time, by its own declaration.
     AsksEveryTime,
-    /// The call is outside the task the person's words set.
-    OutsideTask,
     /// Untrusted content feeds an outbound or non-undoable sink.
     UntrustedIntoSink,
     /// Something else asks, and no standing grant lifts it (a mass act, another Space, a named
-    /// policy rule, lasting memory, reviewers who disagreed).
+    /// policy rule).
     StillAsks(AskReason),
     /// The call has no path, command or recipient to scope a grant to.
     Unscoped,
     /// An argument that would be the scope could not be read, or the scope would be `/`.
     TooBroad,
-    /// A grant already stands for this call, so the ask that remains is a reviewer's.
+    /// A grant already stands for this call, so the ask that remains is another rule's.
     AlreadyHeld,
     /// A terminal command that cannot run in the sandbox: it asks, and nothing is remembered.
     CannotSandbox(crate::execute::CannotSandboxError),
@@ -77,10 +72,8 @@ pub struct AskFacts<'a> {
     pub why: &'a [AskReason],
     /// The sinks that untrusted arguments feed.
     pub untrusted: &'a [ArgSink],
-    /// Whether the session's breaker is tripped.
+    /// Whether the breaker is tripped.
     pub breaker_tripped: bool,
-    /// Whether this call would exceed a budget.
-    pub over_budget: bool,
     /// What the host said of a terminal command; none for every other call.
     pub exec: Option<ExecFacts>,
 }
@@ -102,7 +95,6 @@ fn reason(reason: &AskReason, effect: Effect, undo: bool) -> Result<(), Withheld
     match reason {
         AskReason::Effect(_) | AskReason::FirstUse | AskReason::FromTerminal => Ok(()),
         AskReason::AskAlways => Err(Withheld::AsksEveryTime),
-        AskReason::OutsideTask => Err(Withheld::OutsideTask),
         AskReason::Tainted => {
             if risky(effect, undo) {
                 Err(Withheld::UntrustedIntoSink)
@@ -110,6 +102,7 @@ fn reason(reason: &AskReason, effect: Effect, undo: bool) -> Result<(), Withheld
                 Ok(())
             }
         }
+        AskReason::RuleOfTwo => Err(Withheld::UntrustedIntoSink),
         AskReason::UntrustedSink(sink) => {
             if risky(effect, undo) || leaves(*sink) {
                 Err(Withheld::UntrustedIntoSink)
@@ -117,26 +110,19 @@ fn reason(reason: &AskReason, effect: Effect, undo: bool) -> Result<(), Withheld
                 Ok(())
             }
         }
-        AskReason::RuleOfTwo => Err(Withheld::UntrustedIntoSink),
         other @ (AskReason::CrossSpace
         | AskReason::Mass(_)
-        | AskReason::LastingFromUntrusted
-        | AskReason::Disagreement
         | AskReason::EvaluationFailed
         | AskReason::Rule(_)
         | AskReason::Said { .. }) => Err(Withheld::StillAsks(other.clone())),
     }
 }
 
-/// The first reason a standing grant cannot replace this ask, in a fixed order: breaker, budget,
-/// effect class, the action's own rule, then each reason the router gave, then the labels.
+/// The first reason a standing grant cannot replace this ask, in a fixed order: breaker, effect class, the action's own rule, then each reason the router gave, then the labels.
 #[must_use]
 pub fn blocker(f: &AskFacts<'_>) -> Option<Withheld> {
     if f.breaker_tripped {
         return Some(Withheld::BreakerTripped);
-    }
-    if f.over_budget {
-        return Some(Withheld::OverBudget);
     }
     if f.exec.is_some_and(|e| e.reach) {
         return Some(Withheld::CanSendOut);
@@ -165,17 +151,11 @@ pub fn blocker(f: &AskFacts<'_>) -> Option<Withheld> {
         .then_some(Withheld::UntrustedIntoSink)
 }
 
-/// Whether a caller can hold standing grants: an editor or an ACP agent. The terminal, the
-/// companion, computer use and apps have their own consent; this model leaves them as they are.
+/// Whether a caller can hold standing grants: an ACP agent. The terminal and apps have their own
+/// consent; this model leaves them as they are.
 #[must_use]
 pub fn holds_standing(caller: &GrantCaller) -> bool {
-    matches!(
-        caller,
-        GrantCaller::Editor(_)
-            | GrantCaller::Helper(_)
-            | GrantCaller::AcpAgent(_)
-            | GrantCaller::AcpHelper { .. }
-    )
+    matches!(caller, GrantCaller::AcpAgent(_))
 }
 
 /// The narrowest scope that covers this call, or why there is none.
@@ -256,10 +236,8 @@ fn command_prefix(line: &str) -> Option<CommandPrefix> {
 /// the one case scoped by the action alone, since a search or a read has no path or recipient to
 /// name. The agent pseudo-app keeps its files and terminal scopes.
 fn reads_only(caller: &GrantCaller, call: &CallFacts, f: &AskFacts<'_>) -> bool {
-    matches!(
-        caller,
-        GrantCaller::AcpAgent(_) | GrantCaller::AcpHelper { .. }
-    ) && f.effect == Effect::Read
+    matches!(caller, GrantCaller::AcpAgent(_))
+        && f.effect == Effect::Read
         && f.reach == AgentReach::Offered
         && !crate::agent_app::is_agent_action(&call.action)
 }

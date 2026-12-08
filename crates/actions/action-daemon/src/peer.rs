@@ -5,8 +5,9 @@
 //! `actiond-callers.toml`, gives the role). The roles of `actiond.toml` are those of the app the
 //! process is, and a role that stands for more than an app is played only by a process whose
 //! callers-file role backs it ([`backs`]): the sheet roles (`launcher`, `confirm`, `control`) by
-//! the `sheet_host` of the system's table, `computer_use` by `computer_use`, the other daemons' roles by a role
-//! above a plain app. A scope never has one (the accounts service gives a scope row a plain app's role).
+//! the `sheet_host` of the system's table, `compositor` by `compositor`, the other roles of an
+//! outside client by a role above a plain app. A scope never has one (the accounts service gives
+//! a scope row a plain app's role).
 //!
 //! A connection nothing identifies is nobody and is refused, with one exception that is not a
 //! name: a terminal's child (`vte-spawn-*`, `tmux-spawn-*`, a login `session-*` scope) has no
@@ -18,8 +19,8 @@
 //! This is advisory on a desktop where every process runs as the person: a process can start a
 //! scope. What it cannot do is be more than the role its unit, as the systemd manager names it,
 //! plays, and the cli role asks for everything that is not a read. One narrowing:
-//! `org.bardo.Acp` counts as an app only while `agent.acp.expose` is on (`AcpGate`), because the
-//! process is usually not there.
+//! `org.bardo.AcpAgent` counts as an app only while `agent.acp.agents` is on (`AcpGate`), because
+//! the process is usually not there.
 
 use crate::acp_gate::AcpGate;
 use crate::config::ActiondConfig;
@@ -66,20 +67,15 @@ pub(crate) enum Found {
 }
 
 /// Whether a process the callers file gives the role `held` may play the actiond role `role`.
-/// The sheet roles need the system's `sheet_host`, `computer_use` and `compositor` need their own, and
-/// the roles of the other daemons and of the editor hosts need a role above a plain app (`agent`,
-/// or any fixed role). The roles of a plain app, a terminal's child and a field are open to any
+/// The sheet roles need the system's `sheet_host`, `compositor` needs its own, and the roles of
+/// the MCP edge, the editor hosts and the agent hosts need a role above a plain app (`agent`, or
+/// any fixed role). The roles of a plain app, a terminal's child and a field are open to any
 /// identified caller: `actiond.toml` lists who plays them.
 pub(crate) fn backs(role: CallerRole, held: Role) -> bool {
     match role {
         CallerRole::Launcher | CallerRole::Confirm | CallerRole::Control => held == Role::SheetHost,
-        CallerRole::ComputerUse => held == Role::ComputerUse,
         CallerRole::Compositor => held == Role::Compositor,
-        CallerRole::Companion
-        | CallerRole::Reader
-        | CallerRole::Mcp
-        | CallerRole::Editor
-        | CallerRole::AcpAgent => held != Role::App,
+        CallerRole::Mcp | CallerRole::Editor | CallerRole::AcpAgent => held != Role::App,
         CallerRole::Field | CallerRole::Cli | CallerRole::App => true,
     }
 }

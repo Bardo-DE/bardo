@@ -1,6 +1,6 @@
 //! Per-call effects over a real bus: the router's `Classify` and `Perform` reach a provider
 //! through actiond's `DbusLink` and the real `action_provider::serve_on`, with action-fake's menu
-//! app behind it. The seams that ask a person or a model are scripted; nothing else is.
+//! app behind it. The seam that asks a person is scripted; nothing else is.
 //!
 //! Covered: a Read item is not asked, a Destructive one is, a provider that classifies above its
 //! ceiling is clamped, a failed `Classify` means the ceiling, a `Classified` that no longer
@@ -12,10 +12,7 @@ use account_core::{AppId, AppName, Isolation};
 use action_core::*;
 use action_daemon::DbusLink;
 use action_dbus::INTENTS_BUS;
-use action_fake::{
-    FakeMemory, FakeMenu, FixedClock, MemoryGrants, MenuItem, RecordingSink, ScriptedConfirmer,
-    ScriptedReader, ScriptedReviewer, ScriptedWriter,
-};
+use action_fake::{FakeMenu, FixedClock, MemoryGrants, MenuItem, RecordingSink, ScriptedConfirmer};
 use action_manifest::ValidManifest;
 use action_provider::{IntentProvider, serve_on_with};
 use action_router::{Router, Seams};
@@ -23,11 +20,11 @@ use action_vocab::{
     ActionRef, CallClass, CallRequest, CallerRole, Classification, ClassifyAnswer, ClassifyFault,
     EntityRef, Origin, ParamName, TargetValue, UndoToken, Value,
 };
-use action_wire::{CallerId, IntentsReply, IntentsRequest, SessionOpen};
+use action_wire::{CallerId, IntentsReply, IntentsRequest};
 use base_testkit::PrivateBus;
 use permission_core::{ActionGrantKey, GrantCaller, GrantTarget};
 use permission_policy::Presets;
-use provenance::{ActionName, AgentRef, Effect, SpaceId, UnixSeconds};
+use provenance::{ActionName, Effect, SpaceId, UnixSeconds};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -74,35 +71,22 @@ impl IntentProvider for SharedMenu {
 struct BusSeams {
     link: DbusLink,
     confirmer: ScriptedConfirmer,
-    reviewer: ScriptedReviewer,
     grants: MemoryGrants,
     sink: RecordingSink,
     clock: FixedClock,
-    memory: FakeMemory,
-    writer: ScriptedWriter,
-    reader: ScriptedReader,
 }
 
 impl Seams for BusSeams {
     type Link = DbusLink;
     type Confirm = ScriptedConfirmer;
-    type Review = ScriptedReviewer;
     type Grants = MemoryGrants;
     type Sink = RecordingSink;
     type Time = FixedClock;
-    type Memory = FakeMemory;
-    type Writer = ScriptedWriter;
-    type Reading = ScriptedReader;
-    type Log = action_router::NoLog;
-    type Checkpoints = action_router::NoStore;
     fn link(&self) -> &DbusLink {
         &self.link
     }
     fn confirmer(&self) -> &ScriptedConfirmer {
         &self.confirmer
-    }
-    fn reviewer(&self) -> &ScriptedReviewer {
-        &self.reviewer
     }
     fn grants(&self) -> &MemoryGrants {
         &self.grants
@@ -112,21 +96,6 @@ impl Seams for BusSeams {
     }
     fn clock(&self) -> &FixedClock {
         &self.clock
-    }
-    fn memory(&self) -> &FakeMemory {
-        &self.memory
-    }
-    fn writer(&self) -> &ScriptedWriter {
-        &self.writer
-    }
-    fn reader(&self) -> &ScriptedReader {
-        &self.reader
-    }
-    fn log(&self) -> &action_router::NoLog {
-        &action_router::NoLog
-    }
-    fn checkpoints(&self) -> &action_router::NoStore {
-        &action_router::NoStore
     }
 }
 
@@ -142,17 +111,17 @@ fn menu_app() -> AppName {
     AppName::parse("org.bardo.Menu").expect("app")
 }
 
-fn companion() -> CallerId {
+fn cli() -> CallerId {
     CallerId {
         app: AppId {
-            name: AppName::parse("org.bardo.Companion").expect("app"),
+            name: AppName::parse("org.bardo.Do").expect("app"),
             isolation: Isolation::Unsandboxed,
         },
-        roles: BTreeSet::from([CallerRole::Companion]),
+        roles: BTreeSet::from([CallerRole::Cli]),
     }
 }
 
-/// A router over a private bus with the menu app serving on it, and a session ready.
+/// A router over a private bus with the menu app serving on it.
 async fn desk(answers: usize) -> Desk {
     let dir = tempfile::tempdir().expect("scratch");
     let bus = PrivateBus::start_in(dir.path());
@@ -188,13 +157,9 @@ async fn desk(answers: usize) -> Desk {
     let seams = BusSeams {
         link: DbusLink::new(daemon),
         confirmer: ScriptedConfirmer::answering((0..answers).map(|_| yes.clone()).collect()),
-        reviewer: ScriptedReviewer::always_allow(),
         grants: MemoryGrants::new(),
         sink: RecordingSink::new(),
         clock: FixedClock::at(UnixSeconds(0)),
-        memory: FakeMemory::default(),
-        writer: ScriptedWriter::failing(),
-        reader: ScriptedReader::default(),
     };
     {
         use account_core::consent::{Decision, Grant, Usage};
@@ -206,7 +171,7 @@ async fn desk(answers: usize) -> Desk {
             seams.grants.record(Grant {
                 id: account_core::GrantId::parse(&format!("g-{n}")).expect("grant"),
                 key: ActionGrantKey {
-                    caller: GrantCaller::Companion,
+                    caller: GrantCaller::Cli,
                     owner: menu_app(),
                     target: GrantTarget::App,
                     class: account_core::DataClass::Files,
@@ -225,25 +190,6 @@ async fn desk(answers: usize) -> Desk {
         Presets::built_in().expect("policy"),
     );
     router.state.lock().expect("lock").registry.insert(manifest);
-    let opened = router
-        .handle(
-            &companion(),
-            IntentsRequest::SessionOpen(SessionOpen {
-                space: SpaceId::parse("work").expect("space"),
-                agent: AgentRef::Companion,
-                parent: None,
-                cwd: None,
-                started_from: None,
-                external: None,
-                helper: None,
-                acts_for: None,
-            }),
-        )
-        .await;
-    assert!(
-        matches!(opened, IntentsReply::SessionOpened(_)),
-        "{opened:?}"
-    );
     Desk {
         _dir: dir,
         _bus: bus,
@@ -268,7 +214,7 @@ fn call(name: &str, item: &str) -> CallRequest {
             },
         ))
         .collect(),
-        origin: Origin::Companion,
+        origin: Origin::Cli,
     }
 }
 
@@ -276,11 +222,10 @@ async fn run(desk: &Desk, request: CallRequest) -> Result<Outcome, CallRefusal> 
     let reply = desk
         .router
         .handle(
-            &companion(),
+            &cli(),
             IntentsRequest::Perform {
                 activation: None,
                 call: request,
-                session: None,
                 parent_window: None,
             },
         )

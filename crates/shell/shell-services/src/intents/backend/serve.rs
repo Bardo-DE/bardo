@@ -14,7 +14,7 @@ use tokio::sync::watch;
 use zbus::Connection;
 
 use super::objects::{Call, ConfirmObject};
-use super::provider::{NoSummon, ShellContext, ShellProvider, manifest};
+use super::provider::{ShellContext, ShellProvider, manifest};
 use crate::app_menu::{MenuAgent, MenuLinks};
 use crate::callers::CallerSource;
 use crate::env::Bus;
@@ -59,7 +59,6 @@ pub(super) async fn take(
             connection,
             provider,
             ShellContext { app },
-            NoSummon,
             actiond,
         )
         .await

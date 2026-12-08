@@ -4,12 +4,11 @@
 use crate::gate::Pending;
 use crate::standing_facts::{exec_of, facts_of};
 use action_manifest::{ActionDecl, ArgSink};
-use action_review::plan;
 use action_vocab::CallRequest;
 use permission_core::{
-    AlwaysOffer, AskFacts, AskReason, CallFacts, ExecFacts, GrantCaller, Impact, Limited, Ruling,
-    StandingGrant, StandingGrantId, Withheld, blocker, covers_approval, find_standing_for,
-    holds_standing, may_offer,
+    AlwaysOffer, AskFacts, AskReason, CallFacts, ExecFacts, GrantCaller, Limited, StandingGrant,
+    StandingGrantId, Withheld, blocker, covers_approval, find_standing_for, holds_standing,
+    may_offer,
 };
 use provenance::Integrity;
 
@@ -26,8 +25,6 @@ pub struct StandingCtx {
     pub exec: Option<ExecFacts>,
     /// Whether the breaker was tripped as the call arrived.
     pub breaker_tripped: bool,
-    /// Whether the call would exceed a budget.
-    pub over_budget: bool,
     /// The grant that stood in for the ask, if one did.
     pub applied: Option<StandingGrantId>,
     /// The permission request the person said yes to that stood in for the ask, if one did.
@@ -45,7 +42,6 @@ impl StandingCtx {
         decl: &ActionDecl,
         request: &CallRequest,
         breaker_tripped: bool,
-        over_budget: bool,
     ) -> Self {
         let untrusted = decl
             .params
@@ -65,7 +61,6 @@ impl StandingCtx {
             exec: exec_of(request),
             untrusted,
             breaker_tripped,
-            over_budget,
             applied: None,
             approved: None,
             limited: Limited::Free,
@@ -86,40 +81,34 @@ impl StandingCtx {
             why,
             untrusted: &self.untrusted,
             breaker_tripped: self.breaker_tripped,
-            over_budget: self.over_budget,
             exec: self.exec,
         }
     }
 
-    /// The pending step after standing grants: an ask that a held grant may replace becomes a
-    /// review at the plan the call's impact calls for; everything else is untouched. The
-    /// reviewers' own ask still reaches the person.
+    /// The pending step after standing grants: an ask that a held grant may replace runs;
+    /// everything else is untouched.
     #[must_use]
     pub fn lifted(
         mut self,
         grants: &[StandingGrant],
         approvals: &[CallFacts],
         decl: &ActionDecl,
-        impact: Impact,
         pending: Pending,
     ) -> (Pending, Self) {
         let Pending::Confirm(why) = &pending else {
             return (pending, self);
         };
         let held = find_standing_for(grants, &self.caller, &self.facts, decl.effect);
-        let stages = plan(&Ruling::AllowJudged(vec![]), impact);
-        match held {
-            Some(grant) if blocker(&self.ask_facts(decl, why)).is_none() => {
-                self.applied = Some(grant.id.clone());
-                return (Pending::NeedsReview(stages), self);
-            }
-            _ => {}
+        if let Some(grant) = held
+            && blocker(&self.ask_facts(decl, why)).is_none()
+        {
+            self.applied = Some(grant.id.clone());
+            return (Pending::Run, self);
         }
         // A permission request the person already said yes to covers the very thing it named,
-        // once, unless the breaker or a budget says no (a yes is not a way round either). It is
-        // the person's own answer to this call, so the call runs as it would on the sheet's yes,
-        // which no reviewer follows; a grant, which is only standing, is reviewed.
-        let open = !self.breaker_tripped && !self.over_budget;
+        // once, unless the breaker says no (a yes is not a way round either). It is the person's
+        // own answer to this call, so the call runs as it would on the sheet's yes.
+        let open = !self.breaker_tripped;
         match approvals.iter().find(|a| covers_approval(a, &self.facts)) {
             Some(approval) if open => {
                 self.approved = Some(approval.clone());

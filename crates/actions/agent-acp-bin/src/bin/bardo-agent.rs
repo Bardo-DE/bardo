@@ -1,14 +1,11 @@
-//! `bardo-agent PROGRAM [--cwd DIR] [--tty]`, or `bardo-agent --serve`: see
-//! `agent_acp_bin::entry::bardo_agent`.
+//! `bardo-agent`: the host of outside coding agents on the session bus; see `agent_acp_bin::run`.
 
 use std::process::ExitCode;
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    Box::pin(agent_acp_bin::entry::bardo_agent(
-        std::env::args().skip(1),
-        std::env::current_dir().unwrap_or_default(),
-        |key: &str| std::env::var(key).ok(),
-    ))
+    Box::pin(agent_acp_bin::run(std::env::args().skip(1), |key: &str| {
+        std::env::var(key).ok()
+    }))
     .await
 }

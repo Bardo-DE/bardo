@@ -34,7 +34,6 @@ pub fn everything_config() -> ActiondConfig {
         .collect();
     ActiondConfig {
         roles,
-        reviewers: None,
         agent: AgentConfig::default(),
     }
 }
@@ -75,7 +74,7 @@ impl World {
         Self::serving_gated(router, config, leaf, AcpGate::shut()).await
     }
 
-    /// As `serving_in`, with `org.bardo.Acp` a name only while `acp` shows the setting on.
+    /// As `serving_in`, with `org.bardo.AcpAgent` a name only while `acp` shows the setting on.
     pub async fn serving_gated(
         router: Router<FakeSeams>,
         config: ActiondConfig,
@@ -134,7 +133,7 @@ impl World {
     }
 }
 
-/// The fake router with threads and a contact, as the CLI's desk has.
+/// The fake router with two mail threads.
 pub fn mail_router() -> Router<FakeSeams> {
     let router = fake_router(AgentConfig::default()).expect("router");
     for (key, subject, from, body) in [

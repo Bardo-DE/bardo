@@ -15,7 +15,6 @@ const TERMINAL: &str = "org.bardo.Do";
 fn config() -> ActiondConfig {
     ActiondConfig {
         roles: BTreeMap::from([(CallerRole::Cli, vec![app(TERMINAL)])]),
-        reviewers: None,
         agent: AgentConfig::default(),
     }
 }
