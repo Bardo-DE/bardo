@@ -3288,7 +3288,6 @@ exactly = [
   "action-manifest",
   "action-provider",
   "action-vocab",
-  "action-wire",
   "agent-acp-dbus",
   "anyview-core",
   "anyview-platform",
@@ -3460,12 +3459,39 @@ why = "the crate's direct dependencies on workspace crates are exactly the ones 
 [[edges]]
 crate = "shell-app"
 features = "all"
-exactly = ["appearance-settings", "base-words", "base-xdg", "layer-shell-hooks", "layer-shell-host", "layer-shell-types",
-  "provenance", "service-locator", "settings-store", "settings-store-fs", "settings-types",
-  "shell-bar", "shell-desktop-fs", "shell-dock", "shell-host-config", "shell-ipc", "shell-kit",
-  "shell-launcher", "shell-launcher-ui", "shell-model", "shell-notify-ui", "shell-overlays",
-  "shell-search", "shell-services", "shell-settings", "shell-ui-kit", "shell-verbs",
-  "ui-components", "ui-extensions", "ui-host-hooks", "ui-lint", "ui-settings"]
+exactly = [
+  "appearance-settings",
+  "base-words",
+  "base-xdg",
+  "layer-shell-hooks",
+  "layer-shell-host",
+  "layer-shell-types",
+  "service-locator",
+  "settings-store",
+  "settings-store-fs",
+  "settings-types",
+  "shell-bar",
+  "shell-desktop-fs",
+  "shell-dock",
+  "shell-host-config",
+  "shell-ipc",
+  "shell-kit",
+  "shell-launcher",
+  "shell-launcher-ui",
+  "shell-model",
+  "shell-notify-ui",
+  "shell-overlays",
+  "shell-search",
+  "shell-services",
+  "shell-settings",
+  "shell-ui-kit",
+  "shell-verbs",
+  "ui-components",
+  "ui-extensions",
+  "ui-host-hooks",
+  "ui-lint",
+  "ui-settings",
+]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 # --- sync (from crates/sync/scripts/check-boundary.sh)

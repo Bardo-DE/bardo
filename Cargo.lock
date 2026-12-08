@@ -1169,7 +1169,6 @@ dependencies = [
  "action-core",
  "agent-registry",
  "permission-core",
- "serde",
  "settings-store",
  "thiserror 2.0.21",
  "toml",
