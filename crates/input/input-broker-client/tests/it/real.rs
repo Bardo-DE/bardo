@@ -1,11 +1,10 @@
 use crate::stand::{Stand, pair};
 use input_broker_client::{
-    Broker, ClientError, Connection, Create, DeviceId, DeviceSource, Event, Made, Reason, Sent,
-    Session,
+    Broker, ClientError, Connection, Create, DeviceId, DeviceSource, Event, Reason, Sent, Session,
 };
 use input_broker_wire::codes::{EV_REL, REL_WHEEL};
 use input_broker_wire::limits::MAX_EVENTS_PER_DATAGRAM;
-use input_broker_wire::{Delivery, Reply, Request};
+use input_broker_wire::{Reply, Request};
 use rustix::net::{AddressFamily, SocketAddrUnix, SocketFlags, SocketType};
 use std::time::Duration;
 
@@ -26,7 +25,6 @@ fn a_proxied_device_is_asked_for_fed_and_destroyed() {
             if matches!(request, Request::Create(_)) {
                 stand.reply(&Reply::Created {
                     device: DeviceId(4),
-                    delivery: Delivery::Proxied,
                 });
             }
             seen.push(request);
@@ -34,10 +32,7 @@ fn a_proxied_device_is_asked_for_fed_and_destroyed() {
         seen
     });
     let mut session = connection(client);
-    let made = session.create(&Create::wheel()).expect("created");
-    let Made::Proxied(id) = made else {
-        panic!("a wheel is proxied, got {made:?}");
-    };
+    let id = session.create(&Create::wheel()).expect("created");
     assert_eq!(id, DeviceId(4));
     assert_eq!(
         session.send(id, &wheel_events(3)).expect("sent"),
@@ -82,60 +77,6 @@ fn more_than_one_datagram_of_events_is_split() {
 }
 
 #[test]
-fn a_handed_device_arrives_as_a_descriptor() {
-    let (client, stand) = pair();
-    let (ours, theirs) = rustix::net::socketpair(
-        AddressFamily::UNIX,
-        SocketType::SEQPACKET,
-        SocketFlags::CLOEXEC,
-        None,
-    )
-    .expect("stand-in device");
-    let service = std::thread::spawn(move || {
-        assert!(matches!(stand.next(), Some(Request::Create(_))));
-        stand.reply_with_fd(
-            &Reply::Created {
-                device: DeviceId(1),
-                delivery: Delivery::Handed,
-            },
-            &ours,
-        );
-        stand
-    });
-    let mut session = connection(client);
-    let Made::Handed { device, fd } = session.create(&Create::keyboard()).expect("created") else {
-        panic!("a keyboard is handed");
-    };
-    assert_eq!(device, DeviceId(1));
-    rustix::net::send(&fd, b"hello", rustix::net::SendFlags::NOSIGNAL)
-        .expect("write to the device");
-    let mut buf = [0u8; 16];
-    let (n, _) =
-        rustix::net::recv(&theirs, &mut buf[..], rustix::net::RecvFlags::empty()).expect("read");
-    assert_eq!(&buf[..n], b"hello");
-    drop(service.join().expect("service"));
-}
-
-#[test]
-fn a_handed_reply_without_its_descriptor_is_an_error() {
-    let (client, stand) = pair();
-    let service = std::thread::spawn(move || {
-        stand.next();
-        stand.reply(&Reply::Created {
-            device: DeviceId(1),
-            delivery: Delivery::Handed,
-        });
-        stand
-    });
-    let mut session = connection(client);
-    let err = session
-        .create(&Create::keyboard())
-        .expect_err("no descriptor");
-    assert!(matches!(err, ClientError::NoDevice), "{err:?}");
-    drop(service.join().expect("service"));
-}
-
-#[test]
 fn a_refusal_is_an_error_naming_the_reason() {
     let (client, stand) = pair();
     let service = std::thread::spawn(move || {
@@ -163,15 +104,11 @@ fn feedback_before_the_answer_is_skipped() {
         });
         stand.reply(&Reply::Created {
             device: DeviceId(2),
-            delivery: Delivery::Proxied,
         });
         stand
     });
     let mut session = connection(client);
-    assert!(matches!(
-        session.create(&Create::wheel()),
-        Ok(Made::Proxied(DeviceId(2)))
-    ));
+    assert_eq!(session.create(&Create::wheel()).ok(), Some(DeviceId(2)));
     drop(service.join().expect("service"));
 }
 
@@ -243,14 +180,12 @@ fn no_socket_means_absent_and_a_listening_one_connects() {
         stand.next();
         stand.reply(&Reply::Created {
             device: DeviceId(0),
-            delivery: Delivery::Proxied,
         });
         stand
     });
     let mut session = Broker::at(&path).open().expect("connects");
-    assert!(matches!(
-        session.create(&Create::touchpad()),
-        Ok(Made::Proxied(_))
-    ));
+    session
+        .create(&Create::touchpad())
+        .expect("creates a touchpad");
     drop(service.join().expect("service"));
 }

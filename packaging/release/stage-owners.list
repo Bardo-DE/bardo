@@ -1,7 +1,7 @@
 # Which paths each build job of the release may supply (re-audit NEW-ROOT-2). The pack job merges the stage tars of every job into
 # one tree and signs it; release/stage-owners.py refuses the merge when a tar holds a path outside its job's lines below,
 # or a path that two jobs both supply. So a build script that a dependency of one job runs cannot put a program or a unit
-# that root runs or the input service believes (input-broker, key-remap, mouse-gestures, their services, the udev rules, the callers table) into the signed bundle.
+# that root runs or the input service believes (input-broker, mouse-gestures, their services, the udev rules, the callers table) into the signed bundle.
 #
 #   JOB PATTERN
 #
@@ -115,10 +115,6 @@ input-broker system/etc/udev/rules.d/72-bardo-input-broker.rules
 input-broker system/etc/modules-load.d/bardo-input-broker.conf
 
 key-remap components.d/key-remap.txt
-key-remap bin/bardo-key-remap
-key-remap share/bardo/key-remap/key-remap.plasma.toml
-key-remap system/usr/lib/systemd/system/bardo-key-remap.service
-key-remap system/etc/polkit-1/rules.d/bardo-key-remap.polkit.rules
 key-remap system/usr/lib/bardo/key-remap/key-remap.toml
 
 mouse-gestures components.d/mouse-gestures.txt

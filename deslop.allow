@@ -73,9 +73,6 @@ module-cycle input_broker_core::ceiling::filter,input_broker_core::ceiling::keys
 module-cycle key_remap_core::config::devices,key_remap_core::config::layer
 module-cycle key_remap_core::held::bare,key_remap_core::held::lift,key_remap_core::held::step
 module-cycle key_remap_core::remap::press,key_remap_core::remap::step
-module-cycle key_remap_daemon::config::load,key_remap_daemon::config::trusted
-module-cycle key_remap_daemon::daemon::discover,key_remap_daemon::daemon::pointer,key_remap_daemon::daemon::source,key_remap_daemon::daemon::twin,key_remap_daemon::daemon::uinput
-module-cycle key_remap_daemon::daemon::reader::caps,key_remap_daemon::daemon::reader::grabs,key_remap_daemon::daemon::reader::handle,key_remap_daemon::daemon::reader::run
 module-cycle keymap::action,keymap::standard_action
 module-cycle keymap::keymap,keymap::source
 module-cycle keymap::keymap::effective,keymap::keymap::layers
@@ -245,7 +242,6 @@ tangle files_model::app::Stepped,files_model::asked::Stepped,files_model::behave
 tangle files_model::tabs::Stepped,files_model::tabs::Tabs
 tangle files_ui::edge::Edge,files_ui::edge::thumbs::Thumbnails
 tangle key_remap_core::config::layer::ConfigLayer,key_remap_core::config::parse::read_layer
-tangle key_remap_daemon::daemon::devices::model::Devices,key_remap_daemon::daemon::devices::step::Step
 tangle keymap::chord::Chord,keymap::chord::DefaultChord,keymap::chord_text::parse_default
 tangle layer_shell_host::ctx::HostCtx,layer_shell_host::ctx::drag::check,layer_shell_host::ctx::drag::start,layer_shell_host::ctx::drag_icon::open,layer_shell_host::ctx::lock::advance,layer_shell_host::ctx::lock::create_surface,layer_shell_host::ctx::lock::perform,layer_shell_host::ctx::lock::perform_all,layer_shell_host::ctx::lock::remake_after,layer_shell_host::ctx::lock::remake_surface,layer_shell_host::ctx::lock::remove_surface,layer_shell_host::ctx::lock::surface_failed,layer_shell_host::ctx::lock::surface_lost,layer_shell_host::ctx::mouse_gestures::cancel_retry,layer_shell_host::ctx::mouse_gestures::connect_if_due,layer_shell_host::ctx::mouse_gestures::look_again_later,layer_shell_host::ctx::mouse_gestures::watch_settings,layer_shell_host::ctx::ops::answer_pastes,layer_shell_host::ctx::ops::apply,layer_shell_host::ctx::ops::claim_copied,layer_shell_host::ctx::ops::close,layer_shell_host::ctx::ops::close_all,layer_shell_host::ctx::ops::close_children,layer_shell_host::ctx::ops::request,layer_shell_host::ctx::ops::set_visibility,layer_shell_host::ctx::ops::unmap,layer_shell_host::ctx::paint::presenter::ensure_presenter,layer_shell_host::ctx::paint::presenter::gpu_presenter,layer_shell_host::ctx::paint::recover::presenting,layer_shell_host::ctx::paint::recover::recover_device,layer_shell_host::ctx::paint::step_all,layer_shell_host::ctx::paint::step_one,layer_shell_host::ctx::paste::arm_timeout,layer_shell_host::ctx::paste::cancel,layer_shell_host::ctx::paste::finish,layer_shell_host::ctx::paste::register_read,layer_shell_host::ctx::pipe::register,layer_shell_host::ctx::pipe::register_writes,layer_shell_host::ctx::pipe::remove_after,layer_shell_host::ctx::timer::arm_requested,layer_shell_host::ctx::timer::arm_watchdog,layer_shell_host::ctx::timer::cancel_watchdog,layer_shell_host::ctx::timer::scroll_wake,layer_shell_host::ctx::timer::start_repeat,layer_shell_host::ctx::timer::stop_repeat,layer_shell_host::ctx::timer::watchdog_fired
 tangle layer_shell_host::ctx::window::begin_resize,layer_shell_host::handlers::bardo_window::BardoWindows,layer_shell_host::handlers::close_surface_and_popups,layer_shell_host::handlers::follow_buffer_scale,layer_shell_host::handlers::layer::follow_configure,layer_shell_host::handlers::layer::record_configure,layer_shell_host::handlers::surface_id_by_wl,layer_shell_host::handlers::surrounding::forget,layer_shell_host::handlers::surrounding::queue,layer_shell_host::handlers::text_input::TextInputManager,layer_shell_host::handlers::text_input::send_enabled,layer_shell_host::handlers::xdg::record_popup_configure,layer_shell_host::handlers::xdg::record_toplevel_configure,layer_shell_host::handlers::xdg::restore_keyboard_mode_if_idle,layer_shell_host::state::HostState
@@ -535,13 +531,6 @@ field-leak files_ui::edge::thumbs::Shared::ready
 field-leak files_ui::places::Places::sidebar
 field-leak key_remap_core::config::layer::ConfigLayer::profiles
 field-leak key_remap_core::profile::profiles::Profiles::default
-field-leak key_remap_daemon::daemon::devices::model::Devices::tracked
-field-leak key_remap_daemon::daemon::socket::peer::Client::fd
-field-leak key_remap_daemon::daemon::socket::peer::Client::owed
-field-leak key_remap_daemon::daemon::socket::peer::Client::pace
-field-leak key_remap_daemon::daemon::socket::peer::Client::role
-field-leak key_remap_daemon::daemon::socket::shelf::Shelf::state
-field-leak key_remap_devtest::client::Client::status
 field-leak keymap::keymap::resolved::Bound::pairs
 field-leak layer_shell_host::clipboard::Clipboard::conn
 field-leak layer_shell_host::clipboard::Clipboard::own
@@ -756,8 +745,6 @@ shallow-module desktop_client::output
 shallow-module desktop_client::workspace
 shallow-module files_core
 shallow-module files_ui::words
-shallow-module key_remap_daemon::daemon::devices
-shallow-module key_remap_evdev
 shallow-module layer_shell_hooks
 shallow-module layer_shell_hooks::handle
 shallow-module layer_shell_host::csd
@@ -785,7 +772,6 @@ shallow-module shell_launcher::rank
 shallow-module shell_model::accounts
 shallow-module shell_model::app_menu
 shallow-module shell_model::desktop
-shallow-module shell_model::key_remap
 shallow-module shell_model::launch
 shallow-module shell_model::night_shift
 shallow-module shell_model::session
@@ -870,7 +856,6 @@ wide-directory crates/files/files-model/tests/it/
 wide-directory crates/files/files-ui/src/
 wide-directory crates/files/files-ui/src/view/
 wide-directory crates/files/files-ui/tests/it/
-wide-directory crates/input/key-remap-daemon/src/daemon/
 wide-directory crates/input/mouse-gestures-core/src/
 wide-directory crates/keymap/key-remap-core/src/
 wide-directory crates/keymap/keymap/src/

@@ -12,21 +12,16 @@ pub const MAX_DEVICES_PER_CONNECTION: usize = 4;
 /// Devices one connection may ask for in its life: ids are one byte and are never reused.
 pub const MAX_CREATES_PER_CONNECTION: u8 = 64;
 
-/// Handed devices one connection may ask for: the service cannot see them close, so it counts them.
-pub const MAX_HANDED_PER_CONNECTION: u8 = 16;
-
-/// Connections at once from callers that are not the mouse gestures daemon or the key remap daemon:
+/// Connections at once from callers that are not the mouse gestures daemon:
 ///
-/// the units run one the mouse gestures daemon and one the key remap daemon, so nothing else has a
-/// use for more.
+/// the unit runs one mouse gestures daemon, so nothing else has a use for more.
 pub const MAX_CONNECTIONS: usize = 16;
 
-/// Connections at once from one user that is not shown to be the mouse gestures daemon or the key remap daemon: one local account
+/// Connections at once from one user that is not shown to be the mouse gestures daemon: one local account
 /// cannot take the slots of the others.
 pub const MAX_CONNECTIONS_PER_USER: usize = 4;
 
-/// Connections reserved for each of the mouse gestures daemon and the key remap daemon once they
-/// are proven:
+/// Connections reserved for the mouse gestures daemon once it is proven:
 ///
 /// a client reconnects after a cut and may briefly hold the old and the new, so more than one;
 /// outside every other cap.
@@ -46,10 +41,10 @@ pub const MAX_PENDING_IDENTIFICATIONS: usize = 6;
 /// Threads the unit allows, `TasksMax=` in `dist/bardo-input-broker.service`: keep the two in step.
 pub const SERVICE_TASKS_MAX: usize = 32;
 
-// The accept loop, every slot (strangers and both reserves) and every pending identification each
+// The accept loop, every slot (strangers and the reserve) and every pending identification each
 // have a thread; together they must fit the unit's limit.
 const _: () = assert!(
-    1 + MAX_CONNECTIONS + 2 * MAX_RESERVED_PER_CLIENT + MAX_PENDING_IDENTIFICATIONS
+    1 + MAX_CONNECTIONS + MAX_RESERVED_PER_CLIENT + MAX_PENDING_IDENTIFICATIONS
         <= SERVICE_TASKS_MAX
 );
 
@@ -69,7 +64,7 @@ pub const FLOOD_GAP_MS: u64 = 1_000;
 /// hostile peer sends them all.
 pub const MAX_DENIED_EVENTS: u32 = 256;
 
-/// A new connection of a proven the mouse gestures daemon or the key remap daemon that has made no device in this long is closed.
+/// A new connection of a proven mouse gestures daemon that has made no device in this long is closed.
 pub const HANDSHAKE_TIMEOUT_MS: u64 = 1_000;
 
 /// Any other connection that has made no device in this long is closed: it has no business waiting.

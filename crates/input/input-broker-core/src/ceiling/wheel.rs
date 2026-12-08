@@ -1,7 +1,7 @@
 //! The mouse gestures daemon's wheel: four relative axes and nothing else.
 
+use super::Plan;
 use super::filter::{Denial, Filter};
-use super::{Plan, Route};
 use crate::limits::MAX_WHEEL_MAGNITUDE;
 use input_broker_wire::DeviceSpec;
 use input_broker_wire::Event;
@@ -26,7 +26,7 @@ pub(super) fn plan(maker: Maker) -> Plan {
             props: Vec::new(),
             leds: Vec::new(),
         },
-        route: Route::Proxied(Filter::Wheel),
+        filter: Filter::Wheel,
     }
 }
 

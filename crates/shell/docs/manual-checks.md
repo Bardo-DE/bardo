@@ -80,7 +80,7 @@ sections below. The monitor is the BenQ MA270U (27", 3840 x 2160).
   --icon=root` and drag from its square: the icon follows the pointer the whole way (the
   headless KWin draws no cursor). The screenshot thumbnail's own drag is automated up to a drop
   with no target (`dev/accept/screenshot.sh --real-input`).
-- [ ] **Launcher with a Mac keyboard through the key remap daemon** (real typing, Down, Space, Ctrl+Y, → twice,
+- [ ] **Launcher with a Mac keyboard through the key remap** (real typing, Down, Space, Ctrl+Y, → twice,
   Tab, Escape three times, Ctrl+R, Shift+Tab to Emoji and Enter on a clipboard row already pass
   under fake input through `dev/accept/launcher.sh --real-input`; this is the physical keys and
   the look). Open the launcher with `bardo-shell launcher open` (Cmd+Space itself needs a shell (the compositor)
@@ -91,8 +91,8 @@ sections below. The monitor is the BenQ MA270U (27", 3840 x 2160).
   to Documents): the selected row stays in view. In the emoji grid (Shift+Tab twice with
   nothing typed) all four arrows move and ⌘Y shows the emoji's preview; Enter then Cmd+V pastes
   the emoji in another app. By eye: the focus ring on the pane's buttons in the dark scheme, and
-  the chord hint on the selected row only. If ⌘ chords act like a terminal's, the key remap daemon still thinks
-  the terminal has focus (`key_remap status` names the profile): note it.
+  the chord hint on the selected row only. If ⌘ chords act like a terminal's, the compositor still thinks
+  the terminal has focus (the profile table the shell sent has the wrong profile for it): note it.
 - [ ] **A file from the launcher in the viewer** (needs `anyview` installed with its
   `org.bardo.Anyview1.service` activation file, or already running). Type part of a document's
   name with other documents listed: the pane shows the viewer's own picture of it (a picture, a
@@ -142,9 +142,8 @@ sections below. The monitor is the BenQ MA270U (27", 3840 x 2160).
 
 ## Needs a real shell (the compositor) login (not the headless compositor)
 
-- [ ] **Cmd+Space through the key remap daemon** opens the launcher (the key remap daemon writes Super+Space from the shell layer
-  `~/.config/bardo/key-remap/key-remap.toml`; Alt+Space means the layer is missing and only `/etc/bardo/key-remap/key-remap.toml`, the
-  Plasma overlay, applies).
+- [ ] **Cmd+Space through the key remap** opens the launcher (the compositor writes Super+Space; check the layer
+  `~/.config/bardo/key-remap/key-remap.toml` and `/etc/bardo/key-remap/key-remap.toml` if it does not).
 - [ ] **Super shortcuts** reach the shell (the headless compositor never gets them).
 - [ ] **A compositor shortcut runs `bardo-shell launcher toggle`**: bind Ctrl+Alt+Space to run
   `bardo-shell launcher toggle` (or use Cmd+Space above) and press it: the launcher opens, and a
@@ -281,20 +280,18 @@ and a stand-in helper; these need polkitd, polkit's own helper and a real passwo
 - [ ] Caps Lock on shows the caps mark in the field.
 - [ ] Two requests at once (`pkexec true & pkexec true`): the second shows once the first ends.
 
-### the key remap daemon (the Command-key layout)
+### the key remap (the Command-key layout, in the compositor)
 
-`cargo test -p shell-services --test it key_remap_socket` covers the socket against a fake daemon; these
-need the real daemon on a machine with a Mac keyboard (or a PC keyboard with the Mac layout) and
-root for the unit. Install the key remap daemon first (`install.sh` in the key remap daemon repo, with its unit, config
-folder and polkit rule `dist/bardo-key-remap.polkit.rules`), run the shell's `dist/install.sh` (it copies the
-The shell layer `dist/key_remap/key-remap.toml` to `~/.config/bardo/key-remap/key-remap.toml` when missing), then log in to a shell session.
+`cargo test -p compositor-core` and the compositor's headless input tests cover the mapping; these need a
+machine with a Mac keyboard (or a PC keyboard with the Mac layout). Run the shell's `dist/install.sh` (it copies the
+shell layer `dist/key-remap/key-remap.toml` to `~/.config/bardo/key-remap/key-remap.toml` when missing), then log in to a shell session.
 
-- [ ] `bardo-shell key-remap status` says `connected` with your keyboard listed and `grab` `active`.
 - [ ] Cmd+Space opens the launcher and again closes it (Super+Space, not Alt+Space), and Cmd+Shift+4 starts
   `bardo-shell screenshot area`.
 - [ ] Focus a terminal (foot, Alacritty): Cmd+C copies in it, and Ctrl+C still
   interrupts a running program. Focus a browser: Cmd+C copies there too. Moving between the two
-  changes nothing visible and loses no keystroke.
+  changes nothing visible and loses no keystroke, and Cmd+C into a window that has just taken focus already
+  uses that window's profile.
 - [ ] Add an override in `~/.config/shell/settings.toml` (`[[keyboard.overrides]]` with `app = "<the
   desktop-entry id of an app that is open>"` and `profile = "<a profile in key-remap.toml>"`): within
   a second, that app's windows switch to the profile (a key the profile remaps behaves
@@ -303,24 +300,14 @@ The shell layer `dist/key_remap/key-remap.toml` to `~/.config/bardo/key-remap/ke
   in the daemon's log says so; the other rows still apply.
 - [ ] Edit `~/.config/bardo/key-remap/key-remap.toml` (a rule on a key you can tell): the change applies
   within a second, no restart.
-- [ ] `sudo pkill -KILL key_remap` once: keys keep working, **no notification** appears (systemd
-  brings it back in 200 ms; `bardo-shell key-remap status` is `connected` again).
-- [ ] Make it give up: run `for i in 1 2 3 4 5 6; do sudo pkill -KILL key_remap; sleep 0.4; done`.
-  After about 3 s a "Command-key layout stopped" notification appears, the keys work as on a
-  standard keyboard, and `bardo-shell key-remap status` says `failed`. `bardo-shell key-remap retry` (no password
-  asked) brings it back: the notification goes and the layout works again.
-- [ ] `sudo systemctl stop key_remap`: nothing is posted (stopped on purpose); `sudo systemctl start
-  The key remap daemon` and the layout is back.
-- [ ] `sudo systemctl mask --now key_remap`: nothing is posted and `bardo-shell key-remap status` says `not_installed`
-  or `unknown`; `sudo systemctl unmask key_remap && sudo systemctl start key_remap` restores it.
-- [ ] Start another remapper that grabs the same keyboard (`keyd`, or `kmonad`): an "Another keyboard
-  program is running" notification names the keyboard; stopping the other program clears it
-  within about 30 s, and the key remap daemon grabs the keyboard.
-- [ ] Press both Shifts and Esc: a "Command-key layout paused" notification appears and the
-  keys work as on a standard keyboard. `bardo-shell key-remap resume` brings the layout back and the
-  notification goes.
-- [ ] Log out and in again: the login screen already has the layout, and after login the terminal
-  and the browser behave as in the second item.
+- [ ] Press both Shifts and Esc: the keys work as on a standard keyboard. Press the chord again: the layout
+  is back.
+- [ ] Hold Cmd and press Tab, Tab, Shift+Tab: the app switcher stays open while Cmd is held and closes when it
+  goes up. Caps Lock switches the input source; Shift+Caps Lock is the real Caps Lock.
+- [ ] Unplug a keyboard in the middle of a chord (Cmd held): no key stays stuck. With a Bluetooth keyboard that has
+  a Mac/Windows switch, the layout in `[[device]]` is the one applied.
+- [ ] Log out and in again: the terminal and the browser behave as in the second item. At the login screen
+  and on a text console the layout is not there (decided).
 
 ## The focused app's menus in the bar (a shell login, a Bardo app that exports its menu)
 
@@ -368,7 +355,7 @@ The service, the machines and the launcher's mode are tested on stand-ins and fa
 the real agent host or a real keyboard.
 
 - [ ] **Double tap, route B** (a lone Cmd tap mapped to the unique chord that runs `bardo-shell assistant
-  tap`; the key remap daemon does not emit that chord yet, so this waits for a sender): tap Cmd twice within the
+  tap`; the key remap does not emit that chord yet, so this waits for a sender): tap Cmd twice within the
   double-tap window: the launcher opens as the assistant's panel. One tap does nothing; two taps a second apart do nothing.
 - [ ] **Double tap with the launcher open in search**: type `mail` in the launcher, tap Cmd twice: the
   same panel (no remount, no flash) becomes the assistant's. Escape puts `mail` back in the search with its rows.
@@ -381,18 +368,16 @@ the real agent host or a real keyboard.
 - [ ] **No agent installed**: summon the assistant with none installed: the panel says so in a plain
   sentence within a few seconds and the session keeps working.
 
-## Keys as shared actions (the key remap daemon's keymap)
+## Keys as shared actions (the desktop's keymap)
 
-- [ ] **Launcher keys on a live session**: with a window focused whose the key remap daemon profile is `default`
+- [ ] **Launcher keys on a live session**: with a window focused whose key remap profile is `default`
   (Cmd written as Ctrl), open the launcher and press Cmd+K, Cmd+R, Cmd+Y, Cmd+B and Cmd+Backspace
   on rows that carry them. The launcher resolves Super (Command) through the keymap only, so each
-  must work. While a shell surface holds the keyboard the shell tells the key remap daemon `keymap-aware` (and the
-  window's profile again when it lets go): check in the key remap daemon's log that the
-  profile flips on open and back on close, and that Cmd+Tab still switches apps while the launcher is up.
+  must work. Check that Cmd+Tab still switches apps while the launcher is up.
 - [ ] **Next Input Source**: with fcitx5 running and two or more input methods in its group, `bardo-shell do next-input-source` (Control-Space once the compositor binds it) switches fcitx5 to the next input method, wrapping from the last to the first; the same with IBus running and two or more engines turned on (`ibus engine` shows the change). With no input-method framework running `bardo-shell do next-input-source` prints "No input sources to switch." and exits non-zero.
 - [ ] **Dock Cmd/Alt+click**: Cmd+click on a running tile raises it with the other windows hidden as
   before; Alt+click hides the current one. The dock reads Command as the keymap's primary modifier,
-  which is Super on our desktop; if the key remap daemon rewrites Cmd to Ctrl for the focused window the click
+  which is Super on our desktop; if the key remap rewrites Cmd to Ctrl for the focused window the click
   reads as plain.
 - [ ] **temor** (profile `keymap-aware`): Cmd+H reaches temor as Super+H (hide), not Ctrl+H.
 - [ ] **Screen-sharing picker**: from an app that shares (a browser's "share screen"), the sheet

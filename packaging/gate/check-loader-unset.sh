@@ -95,7 +95,7 @@ with open(table, "rb") as f:
         if u and u != "xdg-desktop-portal.service" and u not in units:
             units.append(u)
 if "bardo-input-broker.service" not in units:
-    units.append("bardo-input-broker.service")  # the input service is not a table row but root runs it and bardo-key-remap trusts the socket
+    units.append("bardo-input-broker.service")  # the input service is not a table row but root runs it and bardo-mouse-gestures trusts the socket
 
 found = {}
 for repo in sorted(os.listdir(crates_dir)):

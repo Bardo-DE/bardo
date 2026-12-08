@@ -1,7 +1,7 @@
 //! The mouse gestures daemon's keyboard: shortcuts yes, typing no.
 
 use crate::{key, sync};
-use input_broker_core::ceiling::{BadCapsError, Denial, Filter, Route, plan};
+use input_broker_core::ceiling::{BadCapsError, Denial, Filter, plan};
 use input_broker_core::limits::MAX_KEYS_DOWN;
 use input_broker_wire::codes::*;
 use input_broker_wire::limits::MAX_KEY_CODES;
@@ -15,11 +15,9 @@ const F5: u16 = 63;
 const SHIFT: u16 = KeyCode::LEFTSHIFT.code();
 
 fn filter(codes: &[u16]) -> Filter {
-    let planned = plan(&Create::keys(codes.to_vec())).expect("within the ceiling");
-    let Route::Proxied(filter) = planned.route else {
-        panic!("proxied");
-    };
-    filter
+    plan(&Create::keys(codes.to_vec()))
+        .expect("within the ceiling")
+        .filter
 }
 
 fn verdict(f: &mut Filter, event: Event) -> Result<(), Denial> {

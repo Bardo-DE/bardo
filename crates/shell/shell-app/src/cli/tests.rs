@@ -17,7 +17,6 @@ use shell_model::auth::FakeVerdict;
 use shell_model::hot_corners::Corner;
 use shell_model::intents::IntentsAsk;
 use shell_model::intents::terminal::parse_grant;
-use shell_model::key_remap::KeyRemapAsk;
 use shell_model::notifications::{
     Action, ActionKey, AppRef, Expiry, Hints, IconRef, NotificationId, NotifyUrgency, Posting,
     parse_body,
@@ -154,15 +153,6 @@ fn every_command_line_sends_its_request() {
         ),
         (&["polkit", "status"], status(StatusRequest::Polkit)),
         (&["idle", "status"], status(StatusRequest::Idle)),
-        (&["key-remap", "status"], status(StatusRequest::KeyRemap)),
-        (
-            &["key-remap", "retry"],
-            Some(Request::KeyRemap(KeyRemapAsk::Retry)),
-        ),
-        (
-            &["key-remap", "resume"],
-            Some(Request::KeyRemap(KeyRemapAsk::Resume)),
-        ),
         (&["intents", "status"], status(StatusRequest::Intents)),
         (
             &["intents", "revoke", "org.bardo.Shell:shell.dock.pin"],

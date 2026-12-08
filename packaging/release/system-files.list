@@ -9,9 +9,13 @@
 # computer: change this list only together with bardo-updater, never alone. The four input-service rules are bardo-updater's
 # input-service change (its FINDINGS 25, commit c36aaa0): a helper installed before them refuses a release that holds one,
 # so this file and the pin move in the same step. /usr/lib/bardo/key-remap/key-remap.toml is the
-# desktop's vendor defaults for the keyboard daemon (bardo-updater's 18th rule); /etc/bardo/key-remap stays the administrator's and
-# no release places a file there. bardo-mouse-gestures.service is the touchpad daemon's system unit (owner decision 2026-10-17: a system
-# service like the key remap daemon), and the two /usr/lib/systemd/user rules are how a user unit named by a row of
+# desktop's vendor defaults for the keyboard map, which the compositor reads (bardo-updater's 18th rule); /etc/bardo/key-remap stays the
+# administrator's and no release places a file there. The four bardo-key-remap rules (unit, device rule, polkit rule, module list) belong to the
+# keyboard map's old service, which the compositor replaced: no release places them any more, but they stay listed, because the helper
+# reads the record of the release it comes from with this list and refuses a record naming a path no rule names, which would leave the old
+# unit in place and running (the helper stops it and removes the files the new release no longer lists). Delete the four lines when no
+# computer can come from a release that placed them. bardo-mouse-gestures.service is the touchpad daemon's system unit (owner decision 2026-10-17: a system
+# service), and the two /usr/lib/systemd/user rules are how a user unit named by a row of
 # dist/desktop-callers.toml, and the portal frontend's drop-in, reach the computer as plain root-owned files (a link into
 # /opt/bardo/current reads as writable to the unit manager's judge, so such a unit never proves `Full`; release/build.sh
 # `plain_units`). All three need a new bardo-updater helper on every computer, and bardo-updater's list changes with them, in this order.

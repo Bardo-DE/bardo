@@ -80,10 +80,6 @@ impl Device for UinputDevice {
             )))
         }
     }
-
-    fn into_fd(self) -> OwnedFd {
-        self.handle.into_inner()
-    }
 }
 
 fn range(_: RangeError) -> io::Error {

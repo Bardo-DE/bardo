@@ -8,7 +8,6 @@ mod event;
 pub mod gesture_route;
 mod key;
 pub mod lift;
-mod maker;
 mod origin;
 mod reach;
 pub mod remap;
@@ -22,8 +21,7 @@ pub use event::{
     TouchStep,
 };
 pub use key::{ButtonCode, KeyCode};
-pub use maker::Maker;
-pub use origin::{BUS_VIRTUAL, DeviceClass, KernelIds, Origin, PortalSessionId};
+pub use origin::{BUS_VIRTUAL, DeviceClass, Origin, PortalSessionId};
 pub use reach::{InputTarget, InputUse, Refusal, reach};
 
 #[cfg(test)]

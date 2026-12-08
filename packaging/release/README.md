@@ -53,12 +53,12 @@ exact file name or a name ending (`/etc/bardo/*-callers.toml`, `/etc/xdg/bardo/*
 refuses the whole release, at `pack`, at `verify` and in the helper. Because the helper is installed by hand and is
 never replaced by a release, adding a system file means changing `system-files.list`, installing the new helper on every
 computer, in the same step (there is one list, so the two cannot differ).
-`build.sh` stages bardo-key-remap's unit and polkit rule (no device rule and no module list of its own: the input service owns `/dev/uinput`),
+`build.sh` stages the keyboard map's vendor file (`/usr/lib/bardo/key-remap/key-remap.toml`; the map itself runs in the compositor, and the unit, polkit rule and program link of its old service are no longer staged, so the updater stops and removes the ones an earlier release placed),
 the input service's `bardo-input-broker.socket`, `bardo-input-broker.service`, `72-bardo-input-broker.rules` (the node becomes root-only and loses the `uaccess` tag)
 and `bardo-input-broker.conf` (loads `uinput`), with its `/usr/local/bin/bardo-input-broker` export (`exports.toml`), the table of the desktop's own programs
 `/etc/bardo/desktop-callers.toml` (from `dist/`; the update service, the screen-sharing service and the input service refuse every caller
 without it),
-bardo-mouse-gestures's unit (a system service since 2026-10-17, like bardo-key-remap), its udev rule (the mouse's raw node to the `input` group, no person) and module options, bardo-shell's PAM service and its external-monitor brightness files (the udev rule
+bardo-mouse-gestures's unit (a system service since 2026-10-17), its udev rule (the mouse's raw node to the `input` group, no person) and module options, bardo-shell's PAM service and its external-monitor brightness files (the udev rule
 `60-bardo-shell-ddc.rules` and the `i2c-dev` module list) the accounts' and actions' caller tables (`/etc/bardo`) and the actions' default settings (`/etc/xdg/bardo`) there. The session component also
 stages the colour emoji font at `share/fonts/bardo/Noto-COLRv1.ttf` (with its licence), which is exported to
 `/usr/share/fonts/bardo/`, a folder the desktop's emoji search reads.
@@ -67,7 +67,7 @@ A unit that a row of `dist/desktop-callers.toml` names (the shell, the composito
 unit manager's judge reads a link (mode 0777) as a fragment anyone could change, so the unit never proves `Full` and its callers are refused. `build.sh`'s `plain_units`
 therefore stages those units, with the `sandbox.conf` drop-ins appended to their text, as system files at `/usr/lib/systemd/user/X.service` (the rule `/usr/lib/systemd/user
 ending .service` of the list), and the portal frontend's drop-in at `/usr/lib/systemd/user/xdg-desktop-portal.service.d/10-bardo.conf`; the build stops if a named unit is
-still staged where it would be exported. Units that no row names (`mailo-watch.service`, the session target) stay exported links. The system units of bardo-input-broker, bardo-key-remap
+still staged where it would be exported. Units that no row names (`mailo-watch.service`, the session target) stay exported links. The system units of bardo-input-broker
 and bardo-mouse-gestures are system files in `/usr/lib/systemd/system` and were never links.
 
 ## What you do once
@@ -152,10 +152,10 @@ a release that lists a file its rule list does not name, so **everyone re-runs b
 at the version it has: the release is refused whole and says why. `release/system-files.list` and the bardo-updater crate of this tree move in
 the same step; until then a release with those files is refused by the old helper, on purpose.
 
-Carried by a release: `/usr/lib/bardo/key-remap/key-remap.toml` (Caps Lock switches the input method), bardo-key-remap's vendor file. `/etc/bardo/key-remap/key-remap.toml` stays the
-administrator's and no release or install writes it; bardo-key-remap lays it over the vendor file. The updater's list gained the rule after the first release that
+Carried by a release: `/usr/lib/bardo/key-remap/key-remap.toml` (Caps Lock switches the input method), the keyboard map's vendor file. `/etc/bardo/key-remap/key-remap.toml` stays the
+administrator's and no release or install writes it; the compositor lays it over the vendor file. The updater's list gained the rule after the first release that
 carries the input service, so a computer whose helper is older than that rule must re-run bardo-updater's install by hand before the release that lists it
-(an older helper refuses that release whole). `./install.sh` places the same file (`install/system.sh bardo-key-remap`, replacing it each time).
+(an older helper refuses that release whole). `./install.sh` places the same file (`install/system.sh key-remap`, replacing it each time, and removing the old service of an earlier install).
 
 ## Local trial
 

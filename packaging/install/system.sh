@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The desktop's own system files: the list of its programs, the input service, the keyboard map and the touchpad
-# daemon. Four parts, each run on its own by install.sh (it passes the prefix, the staging root and where the tree
+# The desktop's own system files: the list of its programs, the input service, the keyboard map's vendor file and the
+# touchpad daemon. Four parts, each run on its own by install.sh (it passes the prefix, the staging root and where the tree
 # is):
 #
 #   install/system.sh PART [--dry-run] [--prefix DIR] [--destdir DIR] [--tree DIR]
@@ -14,12 +14,14 @@
 #              socket and service in /usr/lib/systemd/system, the device rule that closes /dev/uinput to everybody
 #              but it, and the list that loads the kernel module. Then it reloads systemd and the device rules and
 #              starts the socket. No part of the desktop gives /dev/uinput to the person or to a group.
-#   key-remap  the keyboard map: its program (built by install.sh), its service, the rule that lets the person at the
-#              keyboard restart it without a password, and /usr/lib/bardo/key-remap/key-remap.toml (dist/key-remap.toml: Caps Lock
-#              switches the input method), always replaced. That is the keyboard map's vendor file, laid under the administrator's
-#              /etc/bardo/key-remap/key-remap.toml, which this never reads, writes or removes. It does not run its own
-#              installer, which would give the `input` group the device file and the service a drop-in to open it.
-#   mouse-gestures  the touchpad daemon (Magic Mouse gestures), a system service like key-remap: its program (built by install.sh),
+#   key-remap  the keyboard map's vendor file, /usr/lib/bardo/key-remap/key-remap.toml (dist/key-remap.toml: Caps Lock
+#              switches the input method), always replaced. The map runs inside the compositor, so there is no program or
+#              service; the vendor file is laid under the administrator's /etc/bardo/key-remap/key-remap.toml, which this never
+#              reads, writes or removes. This part also takes away what an earlier install put in place for the map when it
+#              was a service of its own (bardo-key-remap: the program, its unit, polkit rule, device rule and module list):
+#              it stops and disables the unit and removes those files, each only where it is found. Nothing is left to do the
+#              second time.
+#   mouse-gestures  the touchpad daemon (Magic Mouse gestures), a system service: its program (built by install.sh),
 #              its service in /usr/lib/systemd/system, the rule that gives the mouse's raw node to the `input` group (and to
 #              no person) and the module options that stop the kernel's own wheel emulation. Its virtual devices come from
 #              the input service, so it has no access to /dev/uinput, and its socket (/run/bardo/mouse-gestures/events.sock) serves
@@ -30,11 +32,11 @@
 # place and identical is left alone. --remove takes away what this put in place, each file only while it is still what
 # was written, and stops what it started.
 #
-# The programs the system manager starts (input-broker and key-remap as root's services, mouse-gestures as a dynamic user whose identity
+# The programs the system manager starts (input-broker as root's service, mouse-gestures as a dynamic user whose identity
 # the input service believes only for a root-owned file) go only where root alone can replace them: with no --destdir, a
 # --prefix whose folders are not all owned by root and closed to group and others (for example ~/.local) is refused, because
 # the owner of the folder could swap the program. Use --prefix /usr/local (the default) or another folder root holds.
-# install.sh does this for you: it puts these three parts under /usr/local when your prefix is not root's.
+# install.sh does this for you: it puts these parts under /usr/local when your prefix is not root's.
 # Under --destdir nothing is checked here: it is a staging root, and the folder it becomes is the packager's to hold.
 #
 # Needs from the machine: systemd and udev (all three supported families have both); nothing is installed from a
@@ -57,7 +59,6 @@ target_dir=${CARGO_TARGET_DIR:-$tree/target}
 DIST="$(cd "$SRC/../dist" && pwd)"
 vendor_units=/usr/lib/systemd/system
 input_broker_bin=${BARDO_INPUT_BROKER_BIN:-$target_dir/release/bardo-input-broker}
-key_remap_bin=${BARDO_KEY_REMAP_BIN:-$target_dir/release/bardo-key-remap}
 mouse_gestures_bin=${BARDO_MOUSE_GESTURES_BIN:-$target_dir/release/bardo-mouse-gestures}
 
 # files: "MODE SOURCE DEST" per line of this part, DEST without the staging root. Programs come first.
@@ -72,9 +73,6 @@ files() {
       echo "644 $tree/crates/input/input-broker/dist/72-bardo-input-broker.rules /etc/udev/rules.d/72-bardo-input-broker.rules"
       echo "644 $tree/crates/input/input-broker/dist/bardo-input-broker-modules.conf /etc/modules-load.d/bardo-input-broker.conf" ;;
     key-remap)
-      echo "755 $key_remap_bin $prefix/bin/bardo-key-remap"
-      echo "644 $tree/crates/input/key-remap/dist/bardo-key-remap.service $vendor_units/bardo-key-remap.service"
-      echo "644 $tree/crates/input/key-remap/dist/bardo-key-remap.polkit.rules /etc/polkit-1/rules.d/bardo-key-remap.polkit.rules"
       echo "644 $DIST/key-remap.toml /usr/lib/bardo/key-remap/key-remap.toml" ;;
     mouse-gestures)
       # No module list: the input service's bardo-input-broker.conf loads uinput. No rule for /dev/uinput either.
@@ -89,7 +87,6 @@ files() {
 content() {
   case "$1" in
     */bardo-input-broker.service) sed -E "s|^ExecStart=[^ ]*|ExecStart=$prefix/bin/bardo-input-broker|" "$1" ;;
-    */bardo-key-remap.service) sed -E "s|^ExecStart=[^ ]*|ExecStart=$prefix/bin/bardo-key-remap|" "$1" ;;
     */bardo-mouse-gestures.service) sed -E "s|^ExecStart=[^ ]*|ExecStart=$prefix/bin/bardo-mouse-gestures|" "$1" ;;
     *) cat "$1" ;;
   esac
@@ -141,13 +138,7 @@ settle() { # the units, the device rules and the kernel module take effect; $1 t
       run "apply the device rules" udevadm control --reload-rules
       run "close /dev/uinput to everybody but the input service" udevadm trigger --subsystem-match=misc
       run "turn the input service on (it starts when something asks for it)" systemctl enable --now bardo-input-broker.socket ;;
-    key-remap)
-      # `enable --now` leaves a running service as it is, so a new program or service file needs a restart.
-      if [ "$changed" = 1 ] && systemctl is-active --quiet bardo-key-remap.service; then
-        run "a new keyboard map: restart it so it runs (it waits until no key is held)" systemctl restart bardo-key-remap.service
-      else
-        run "turn the keyboard map on" systemctl enable --now bardo-key-remap.service
-      fi ;;
+    key-remap) ;;
     mouse-gestures)
       run "apply the device rule" udevadm control --reload-rules
       run "give the mouse's raw node to the touchpad service (the input group, no person)" udevadm trigger --subsystem-match=hidraw
@@ -166,10 +157,55 @@ settle() { # the units, the device rules and the kernel module take effect; $1 t
 # refuse_unheld_prefix: for the parts whose program root runs, stop (exit 1) unless the prefix's folders belong to root alone.
 refuse_unheld_prefix() {
   local why
-  case "$part" in input-broker | key-remap | mouse-gestures) ;; *) return 0 ;; esac
+  case "$part" in input-broker | mouse-gestures) ;; *) return 0 ;; esac
   [ -z "$destdir" ] || return 0
   why=$(not_root_held "$prefix/bin") || return 0
-  die "$prefix is not a safe place for a program that root runs: $why. The $part service is started by the system manager and trusted for what it is, so anyone who can replace its program could run their own code in its place (for input-broker and key-remap, as root). Use --prefix /usr/local, or a folder only root can write." 1
+  die "$prefix is not a safe place for a program that root runs: $why. The $part service is started by the system manager and trusted for what it is, so anyone who can replace its program could run their own code in its place (for input-broker, as root). Use --prefix /usr/local, or a folder only root can write." 1
+}
+
+# The files an earlier install put in place for the keyboard map when it was a service of its own (bardo-key-remap), under
+# the staging root. They go with the service: the compositor does the mapping now.
+retired_key_remap_files() {
+  echo /usr/lib/systemd/system/bardo-key-remap.service
+  echo /etc/systemd/system/bardo-key-remap.service
+  echo /etc/systemd/system/bardo-key-remap.service.d/10-uinput.conf
+  echo /etc/polkit-1/rules.d/bardo-key-remap.polkit.rules
+  echo /etc/udev/rules.d/70-bardo-key-remap.rules
+  echo /etc/modules-load.d/bardo-key-remap.conf
+  echo "$prefix/bin/bardo-key-remap"
+  [ "$prefix" = /usr/local ] || echo /usr/local/bin/bardo-key-remap
+}
+
+# retire_key_remap_service: stop and disable the old service, then remove its files, each only where it is found. This
+# is a clean-up of an earlier install, not a way to keep it working: nothing reads these files any more.
+retire_key_remap_service() {
+  local file present=()
+  while read -r file; do
+    if [ -e "$destdir$file" ] || [ -L "$destdir$file" ]; then present+=("$file"); fi
+  done < <(retired_key_remap_files)
+  if live && [ "$(id -u)" = 0 ] && systemd_running \
+    && { [ "${#present[@]}" != 0 ] || systemctl cat bardo-key-remap.service >/dev/null 2>&1; }; then
+    run "stop the old keyboard map service (the compositor does the mapping now)" systemctl disable --now bardo-key-remap.service
+  fi
+  if [ "${#present[@]}" = 0 ]; then return 0; fi
+  need_write "${present[@]}"
+  for file in "${present[@]}"; do
+    note "remove (an earlier install's keyboard map service): $destdir$file"
+    [ "$dry" = 1 ] || rm -f -- "$destdir$file"
+  done
+  if [ "$dry" = 0 ]; then rmdir --ignore-fail-on-non-empty "$destdir/etc/systemd/system/bardo-key-remap.service.d" 2>/dev/null || true; fi
+  if live && [ "$(id -u)" = 0 ] && systemd_running; then
+    run "tell systemd the old service is gone" systemctl daemon-reload
+    run "apply the device rules" udevadm control --reload-rules
+  fi
+  # The old Plasma focus helper was a service of the person's own; a root step cannot reach it.
+  if live; then
+    for home in "${HOME:-/nonexistent}" $(getent passwd "${SUDO_USER:-}" 2>/dev/null | cut -d: -f6); do
+      if [ -f "$home/.config/systemd/user/bardo-key-remap-focus.service" ]; then
+        note "WARNING: $home/.config/systemd/user/bardo-key-remap-focus.service is the old Plasma focus helper; stop and remove it: systemctl --user disable --now bardo-key-remap-focus.service && rm $home/.config/systemd/user/bardo-key-remap-focus.service $home/.local/bin/bardo-key-remap-focus"
+      fi
+    done
+  fi
 }
 
 install_part() {
@@ -182,8 +218,8 @@ install_part() {
       if [ -d "$destdir/etc/bardo" ] && [ -n "$(find "$destdir/etc/bardo" -maxdepth 0 -perm /022)" ]; then
         die "$destdir/etc/bardo can be written by someone other than root; the services refuse a list in such a folder. Fix it first: chmod go-w /etc/bardo" 1
       fi ;;
-    input-broker) step "the input service (virtual keyboards and pads for the keyboard map and the touchpad service, and nobody else)" ;;
-    key-remap) step "the keyboard map (bardo-key-remap)" ;;
+    input-broker) step "the input service (virtual keyboards and pads for the touchpad service, and nobody else)" ;;
+    key-remap) step "the keyboard map's vendor file (the map itself runs in the compositor)" ;;
     mouse-gestures) step "the touchpad service (bardo-mouse-gestures): Magic Mouse scrolling and gestures" ;;
   esac
   while read -r _ source _; do
@@ -200,16 +236,7 @@ install_part() {
   while read -r fmode source dest; do put "$fmode" "$source" "$dest"; done < <(files)
   if [ "$part" = key-remap ]; then
     note "Caps Lock switches the input method (/usr/lib/bardo/key-remap/key-remap.toml). /etc/bardo/key-remap/key-remap.toml is yours and is not touched: rules you put there win."
-    # An earlier, stand-alone install of the keyboard map left things that undo the desktop's choices.
-    if [ -z "$destdir" ] && [ -e /etc/systemd/system/bardo-key-remap.service ]; then
-      note "WARNING: /etc/systemd/system/bardo-key-remap.service from an earlier install hides the one just placed; remove it, then run: systemctl daemon-reload"
-    fi
-    if [ -z "$destdir" ] && [ -e /etc/systemd/system/bardo-key-remap.service.d/10-uinput.conf ]; then
-      note "WARNING: /etc/systemd/system/bardo-key-remap.service.d/10-uinput.conf lets the keyboard map open /dev/uinput itself; remove it, the input service makes the devices now"
-    fi
-    if [ -z "$destdir" ] && [ -e /etc/udev/rules.d/70-bardo-key-remap.rules ] && grep -q uinput /etc/udev/rules.d/70-bardo-key-remap.rules; then
-      note "WARNING: /etc/udev/rules.d/70-bardo-key-remap.rules gives a group the device file; the input service's rule (72) overrides it, but remove it all the same"
-    fi
+    retire_key_remap_service
   fi
   if [ "$part" = callers ]; then
     note "Services that were already running keep what they read at their start: log out and in (or restart them) to use the new list."
@@ -230,7 +257,7 @@ install_part() {
   fi
   case "$part" in
     input-broker) settle bardo-input-broker.socket ;;
-    key-remap) settle bardo-key-remap.service ;;
+    key-remap) ;;
     mouse-gestures) settle bardo-mouse-gestures.service ;;
   esac
   step "done"
@@ -247,7 +274,6 @@ remove_part() {
   if live && [ "$(id -u)" = 0 ] && systemd_running; then
     case "$part" in
       input-broker) run "stop the input service" systemctl disable --now bardo-input-broker.socket bardo-input-broker.service ;;
-      key-remap) run "stop the keyboard map (the keyboards go back to the system)" systemctl disable --now bardo-key-remap.service ;;
       mouse-gestures) run "stop the touchpad service (the mouse goes back to the kernel's own scrolling after a reconnect)" systemctl disable --now bardo-mouse-gestures.service ;;
     esac
   fi

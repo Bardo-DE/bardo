@@ -30,6 +30,7 @@ pub enum UnknownNotice {
 
 impl Unknowns {
     /// `name` was wanted under `profiles`: the notice it earns and the names reported now.
+    #[must_use]
     pub fn note(
         mut self,
         name: &ProfileName,

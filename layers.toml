@@ -359,17 +359,6 @@ kind = "unclassified"
 [crate.key-remap-client]
 kind = "unclassified"
 lints = "baseline"
-[crate.key-remap-daemon]
-kind = "unclassified"
-[crate.key-remap-devtest]
-kind = "unclassified"
-lints = "baseline"
-[crate.key-remap-evdev]
-kind = "unclassified"
-lints = "baseline"
-[crate.key-remap-proto]
-kind = "unclassified"
-lints = "baseline"
 [crate.mouse-gestures-core]
 kind = "core"
 lints = "baseline"
@@ -2698,17 +2687,12 @@ forbid = ["tokio", "async-std", "smol", "futures", "zbus", "zvariant", "notify",
 why = "the core is pure: no I/O, runtime, bus or file-watching crate may be reachable from it"
 
 
-# --- key-remap (from crates/input/key-remap/scripts/check-boundary.sh)
+# --- key-remap (the pure core the compositor hosts)
 
 [[reach]]
 crate = "key-remap-core"
 forbid = ["evdev", "input-linux", "uinput", "tokio", "zbus", "zvariant", "notify", "rustix", "libc", "nix", "mio", "async-std", "smol"]
 why = "the pure remap core the compositor hosts: no device, socket, runtime, bus or file-watching crate"
-
-[[reach]]
-crate = "key-remap-proto"
-forbid = ["evdev", "input-linux", "uinput", "tokio", "zbus", "zvariant", "notify", "rustix", "libc", "nix", "mio", "async-std", "smol", "toml"]
-why = "the protocol crate: no device, socket, runtime, bus, file-watching crate or toml"
 
 [[edges]]
 scope = "all"
@@ -2726,31 +2710,10 @@ why = "which standard actions the desktop handles and who carries each out: the 
 
 [[edges]]
 scope = "all"
-crate = "key-remap-proto"
-features = "all"
-exactly = ["serde", "serde_json", "thiserror"]
-why = "direct normal and build dependencies (ours and third-party, all features) are exactly these"
-
-[[edges]]
-scope = "all"
-crate = "key-remap-daemon"
-features = "all"
-exactly = ["key-types", "keymap", "key-remap-client", "key-remap-core", "key-remap-proto", "key-remap-evdev", "notify", "caller-identity-linux", "caller-identity-core", "caller-roles", "seat-guard", "seat-guard-core", "rustix", "thiserror", "input-broker-client", "settings-store-fs"]
-why = "also links caller-identity (who the socket's peer is) and input-broker-client (makes its virtual devices); neither brings a bus or an async runtime; settings-store-fs is the shared settings file watch the daemon follows"
-
-[[edges]]
-scope = "all"
-crate = "key-remap-evdev"
-features = "all"
-exactly = ["input-linux", "rustix", "thiserror"]
-why = "the evdev and uinput ioctls and the node drain: safe input-linux handles and rustix reads, nothing of the daemon's own"
-
-[[edges]]
-scope = "all"
 crate = "key-remap-client"
 features = "all"
-exactly = ["base-fs", "base-xdg", "keymap", "key-remap-proto", "rustix"]
-why = "what an app links to read the desktop keymap: no runtime, no file watcher; rustix only for the SOCK_SEQPACKET socket (the handled-actions table lives in key-remap-core, so no shell-verbs here)"
+exactly = ["base-fs", "base-xdg", "keymap"]
+why = "what an app links to read the desktop keymap files: no runtime, no file watcher, no socket (the handled-actions table lives in keymap-desktop, so no shell-verbs here)"
 
 
 # --- layer-shell (from crates/layer-shell/scripts/check-boundary.sh)
@@ -3181,13 +3144,13 @@ crate = "shell-model"
 features = "all"
 exactly = ["account-capability", "account-core", "account-sheet", "action-core", "action-manifest",
   "action-vocab", "base-ids", "base-machine", "base-secret", "base-time", "base-url", "base-words",
-  "base-xdg", "desktop-protocols", "key-remap-core", "key-remap-proto", "keymap", "permission-core", "provenance", "shell-launcher", "ui-core", "xdg-core", "xdg-fs"]
+  "base-xdg", "desktop-protocols", "key-remap-core", "keymap", "permission-core", "provenance", "shell-launcher", "ui-core", "xdg-core", "xdg-fs"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "shell-settings"
 features = "all"
-exactly = ["base-words", "key-remap-core", "key-remap-proto", "settings-store", "settings-types", "shell-launcher",
+exactly = ["base-words", "key-remap-core", "settings-store", "settings-types", "shell-launcher",
   "shell-model"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
@@ -3234,7 +3197,6 @@ exactly = [
   "http-core",
   "http-reqwest",
   "key-remap-core",
-  "key-remap-proto",
   "networkmanager-proxy",
   "outputs-dbus",
   "peers-callers",
@@ -4670,12 +4632,6 @@ why = "a shipped program never turns on a stand-in (a fake kernel, a made-up cal
 
 [[reach]]
 crate = "input-broker-daemon"
-forbid = ["caller-identity-dev"]
-forbid-features = ["caller-identity-dbus/fake", "caller-identity-linux/fake", "compositor-ipc/dev-rows", "desktop-client/fake", "input-broker-client/fake", "input-broker-daemon/fake"]
-why = "a shipped program never turns on a stand-in (a fake kernel, a made-up caller identity, a person's own rows file): it would let anything pass as anyone"
-
-[[reach]]
-crate = "key-remap-daemon"
 forbid = ["caller-identity-dev"]
 forbid-features = ["caller-identity-dbus/fake", "caller-identity-linux/fake", "compositor-ipc/dev-rows", "desktop-client/fake", "input-broker-client/fake", "input-broker-daemon/fake"]
 why = "a shipped program never turns on a stand-in (a fake kernel, a made-up caller identity, a person's own rows file): it would let anything pass as anyone"

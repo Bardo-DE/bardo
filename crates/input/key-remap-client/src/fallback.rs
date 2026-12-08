@@ -1,8 +1,7 @@
-//! A keymap file read straight from disk: the person's own, and the machine's when no daemon
-//! answers.
+//! A keymap file read from disk: the person's own, and the machine's.
 
 use crate::bounded::{FileText, read_text};
-use key_remap_proto::KEYMAP_MAX_BYTES;
+use crate::source::KEYMAP_MAX_BYTES;
 use keymap::Overrides;
 use std::path::Path;
 

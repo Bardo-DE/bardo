@@ -1,5 +1,4 @@
-//! One `SOCK_SEQPACKET` socket: datagrams out without blocking, datagrams in with a deadline, and
-//! the descriptor that may ride with a reply.
+//! One `SOCK_SEQPACKET` socket: datagrams out without blocking, datagrams in with a deadline.
 
 use crate::error::ClientError;
 use crate::session::Sent;
@@ -7,20 +6,9 @@ use input_broker_wire::WireError;
 use input_broker_wire::limits::MAX_DATAGRAM;
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use rustix::io::Errno;
-use rustix::net::{
-    RecvAncillaryBuffer, RecvAncillaryMessage, RecvFlags, ReturnFlags, SendFlags, recvmsg, send,
-};
-use std::io::IoSliceMut;
-use std::mem::MaybeUninit;
+use rustix::net::{RecvFlags, SendFlags, recv, send};
 use std::os::fd::OwnedFd;
 use std::time::{Duration, Instant};
-
-/// A datagram and the descriptor that came with it.
-#[derive(Debug)]
-pub(crate) struct Received {
-    pub bytes: Vec<u8>,
-    pub fd: Option<OwnedFd>,
-}
 
 #[derive(Debug)]
 pub(crate) struct Link {
@@ -44,7 +32,7 @@ impl Link {
     }
 
     /// Waits up to `timeout` for one datagram.
-    pub(crate) fn recv(&self, timeout: Duration) -> Result<Received, ClientError> {
+    pub(crate) fn recv(&self, timeout: Duration) -> Result<Vec<u8>, ClientError> {
         let deadline = Instant::now() + timeout;
         loop {
             let left = deadline.saturating_duration_since(Instant::now());
@@ -58,7 +46,7 @@ impl Link {
     }
 
     /// A datagram that is already there, or `None`. Never blocks.
-    pub(crate) fn try_recv(&self) -> Result<Option<Received>, ClientError> {
+    pub(crate) fn try_recv(&self) -> Result<Option<Vec<u8>>, ClientError> {
         self.read()
     }
 
@@ -78,36 +66,21 @@ impl Link {
         }
     }
 
-    fn read(&self) -> Result<Option<Received>, ClientError> {
+    fn read(&self) -> Result<Option<Vec<u8>>, ClientError> {
         let mut buf = vec![0u8; MAX_DATAGRAM + 1];
-        let mut space = [MaybeUninit::<u8>::uninit(); rustix::cmsg_space!(ScmRights(1))];
-        let mut control = RecvAncillaryBuffer::new(&mut space);
-        let got = match recvmsg(
-            &self.fd,
-            &mut [IoSliceMut::new(&mut buf)],
-            &mut control,
-            RecvFlags::DONTWAIT | RecvFlags::CMSG_CLOEXEC | RecvFlags::TRUNC,
-        ) {
+        let (len, real) = match recv(&self.fd, &mut buf, RecvFlags::DONTWAIT | RecvFlags::TRUNC) {
             Ok(got) => got,
             Err(Errno::AGAIN | Errno::INTR) => return Ok(None),
             Err(Errno::CONNRESET) => return Err(ClientError::Closed),
             Err(e) => return Err(ClientError::Io(e.into())),
         };
-        if got.bytes == 0 {
+        if real == 0 {
             return Err(ClientError::Closed);
         }
-        if got.bytes > MAX_DATAGRAM || got.flags.contains(ReturnFlags::TRUNC) {
-            return Err(ClientError::Wire(WireError::Oversize(got.bytes)));
+        if real > MAX_DATAGRAM {
+            return Err(ClientError::Wire(WireError::Oversize(real)));
         }
-        buf.truncate(got.bytes);
-        let fd = control
-            .drain()
-            .filter_map(|message| match message {
-                RecvAncillaryMessage::ScmRights(fds) => Some(fds),
-                _ => None,
-            })
-            .flatten()
-            .next();
-        Ok(Some(Received { bytes: buf, fd }))
+        buf.truncate(len);
+        Ok(Some(buf))
     }
 }

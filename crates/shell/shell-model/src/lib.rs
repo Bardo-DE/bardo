@@ -33,7 +33,6 @@ pub mod ids;
 pub mod input_source;
 pub mod intents;
 pub mod kbd_backlight;
-pub mod key_remap;
 pub mod keyboard;
 pub mod launch;
 pub mod locker;

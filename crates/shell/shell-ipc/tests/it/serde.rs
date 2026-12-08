@@ -4,7 +4,6 @@
 use std::io::Cursor;
 use std::path::PathBuf;
 
-use key_remap_proto::{Grab, Keyboard, KeyboardInfo, Status};
 use shell_ipc::act::{DisplayRequest, LevelRequest, VolumeRequest};
 use shell_ipc::debug::{
     DebugRequest, KeyAction, KeySpec, LauncherRows, Micros, Point, PointerButton, RowsSection,
@@ -30,7 +29,6 @@ use shell_model::idle::{
 };
 use shell_model::intents::IntentsAsk;
 use shell_model::intents::terminal::{Breaker, ControlReach, parse_grant};
-use shell_model::key_remap::{KeyRemapAsk, KeyRemapState};
 use shell_model::launch::{LaunchTiming, Pid, ScopeUnit, Stamp};
 use shell_model::locker::{Lock, LockCause, LockPhase};
 use shell_model::notifications::{
@@ -178,10 +176,6 @@ fn requests() -> Vec<(Request, &'static str)> {
             r#"{"kind":"status","v":"idle"}"#,
         ),
         (
-            Request::Status(StatusRequest::KeyRemap),
-            r#"{"kind":"status","v":"key_remap"}"#,
-        ),
-        (
             Request::Status(StatusRequest::Intents),
             r#"{"kind":"status","v":"intents"}"#,
         ),
@@ -224,14 +218,6 @@ fn requests() -> Vec<(Request, &'static str)> {
         (
             Request::Launch(app("org.mozilla.firefox")),
             r#"{"kind":"launch","v":"org.mozilla.firefox"}"#,
-        ),
-        (
-            Request::KeyRemap(KeyRemapAsk::Retry),
-            r#"{"kind":"key_remap","v":"retry"}"#,
-        ),
-        (
-            Request::KeyRemap(KeyRemapAsk::Resume),
-            r#"{"kind":"key_remap","v":"resume"}"#,
         ),
         (
             Request::Debug(DebugRequest::Stats),
@@ -508,27 +494,6 @@ fn responses() -> Vec<(Response, &'static str)> {
                 reach: ControlReach::Reached,
             })),
             r#"{"kind":"status","v":{"kind":"intents","v":{"link":"serving","showing":"c-1","waiting":2,"grants":["org.bardo.Shell:shell.dock.pin"],"breaker":"tripped","reach":"reached"}}}"#,
-        ),
-        (
-            Response::Status(StatusReport::KeyRemap(KeyRemapState::Failed)),
-            r#"{"kind":"status","v":{"kind":"key_remap","v":{"kind":"failed"}}}"#,
-        ),
-        (
-            Response::Status(StatusReport::KeyRemap(KeyRemapState::Connected {
-                status: Status {
-                    paused: true,
-                    keyboards: vec![Keyboard {
-                        info: KeyboardInfo {
-                            name: "Apple Keyboard".to_owned(),
-                            path: "/dev/input/event4".to_owned(),
-                            vendor: 0x5ac,
-                            product: 0x250,
-                        },
-                        grab: Grab::Conflict,
-                    }],
-                },
-            })),
-            r#"{"kind":"status","v":{"kind":"key_remap","v":{"kind":"connected","v":{"status":{"paused":true,"keyboards":[{"info":{"name":"Apple Keyboard","path":"/dev/input/event4","vendor":1452,"product":592},"grab":"conflict"}]}}}}}"#,
         ),
         (
             Response::Status(StatusReport::Idle(Idle {

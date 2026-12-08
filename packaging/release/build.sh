@@ -15,7 +15,7 @@
 # tree's root into one target directory ($CARGO_TARGET_ROOT, else OUT/target), and installed with the prefix
 # /opt/bardo/current under the destdir OUT/stage, through the component's own installer where it can stage
 # (accounts, sync, actions, settings, files, and the session in install/). The others (compositor, shell, portal, input-broker,
-# key-remap, mouse-gestures, updater) have an installer that cannot stage without sudo or writes $HOME; their staging below is marked
+# mouse-gestures, updater) have an installer that cannot stage without sudo or writes $HOME; their staging below is marked
 # INTERIM and listed in FINDINGS.md with what each installer must learn. The tree's own commit is the version of every
 # component: there are no pins to check. anyview and mailo are separate repositories that pin this tree; they
 # are not built here.
@@ -154,10 +154,8 @@ build_shell() {
   # same tag; two rules with the same tag are harmless, so the install.sh "unless ddcutil has it" test is not needed.
   put_system 644 "$d/dist/udev/60-bardo-shell-ddc.rules" /etc/udev/rules.d/60-bardo-shell-ddc.rules
   put_system 644 "$d/dist/modules-load.d/bardo-shell-ddc.conf" /etc/modules-load.d/bardo-shell-ddc.conf
-  # The shell's key-remap layer (the folder is named key-remap in the shell crate once it is renamed there).
-  local layer="$d/dist/key-remap/key-remap.toml"
-  [ -f "$layer" ] || layer="$d/dist/key_remap/key-remap.toml"
-  put 644 "$layer" share/bardo/shell/key-remap.toml
+  # The shell's key-remap layer.
+  put 644 "$d/dist/key-remap/key-remap.toml" share/bardo/shell/key-remap.toml
   # The shell's unit, root-held like the compositor's (the account service trusts fixed roles only from such units; plain_units below).
   put 644 "$d/dist/bardo-shell.service" lib/systemd/user/bardo-shell.service
   retarget "$root/lib/systemd/user/bardo-shell.service" /usr/bin/bardo-shell
@@ -247,7 +245,7 @@ build_portal() {
 
 build_input-broker() {
   local d; d=$(repo_dir input-broker)
-  # The root service that makes the mouse-gestures and key-remap programs' virtual input devices. Only the daemon is built (-p input-broker-daemon,
+  # The root service that makes the mouse-gestures program's virtual input devices. Only the daemon is built (-p input-broker-daemon,
   # no feature: its `fake` kernel and identity are for its tests and never ship; `layers.toml` forbids the feature in every shipped program). The program is
   # exported to /usr/local/bin/bardo-input-broker (exports.toml), which the unit starts as shipped. The four files are system
   # files (the updater's list has them): the socket and the
@@ -262,23 +260,12 @@ build_input-broker() {
 }
 
 build_key-remap() {
-  local d; d=$(repo_dir key-remap)
-  cargo_in -p key-remap-daemon
-  # INTERIM: install.sh stages under DESTDIR but at /etc and /usr/local, outside the prefix. The unit and the polkit
-  # rule are system files (bardo-updater-apply places them); the unit goes to /usr/lib/systemd/system (the vendor folder; /etc
-  # stays the administrator's). On the desktop the input service (bardo-input-broker) owns /dev/uinput and hands the keyboard map each
-  # device, so none of its standalone pieces for that node ship: not its 70-bardo-key-remap.rules (the `input` group may
-  # write the node), not the drop-in dist/bardo-key-remap.uinput.conf (DeviceAllow=/dev/uinput), and not a module list of its own
-  # (the input service's bardo-input-broker.conf loads uinput). The unit is staged as it ships, starting /usr/local/bin/bardo-key-remap, the
-  # link exports.toml makes to bin/bardo-key-remap (the input service's unit does the same): that is also what install/system.sh writes at
-  # the default prefix, so bardo-updater sees the same file from a release and from install.sh (it replaces a system file only
-  # when it is absent, equal or its own earlier one). The desktop's Caps Lock rule travels as the keyboard map's vendor file,
-  # /usr/lib/bardo/key-remap/key-remap.toml; /etc/bardo/key-remap stays the administrator's, so no release writes a file there.
-  put 755 "$(tdir)/bardo-key-remap" bin/bardo-key-remap
-  put_system 644 "$d/dist/bardo-key-remap.service" /usr/lib/systemd/system/bardo-key-remap.service
-  put_system 644 "$d/dist/bardo-key-remap.polkit.rules" /etc/polkit-1/rules.d/bardo-key-remap.polkit.rules
+  repo_dir key-remap >/dev/null
+  # The keyboard map runs inside the compositor, so there is no program or service: the release carries only the desktop's
+  # Caps Lock rule, the keyboard map's vendor file /usr/lib/bardo/key-remap/key-remap.toml (a system file bardo-updater places;
+  # /etc/bardo/key-remap stays the administrator's, so no release writes a file there). The old service's unit, polkit rule and
+  # program link are no longer staged: bardo-updater removes the ones an earlier release placed.
   put_system 644 "$ROOT/dist/key-remap.toml" /usr/lib/bardo/key-remap/key-remap.toml
-  put 644 "$d/dist/bardo-key-remap.plasma.toml" share/bardo/key-remap/key-remap.plasma.toml
 }
 
 build_mouse-gestures() {

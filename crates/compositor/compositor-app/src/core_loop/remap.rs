@@ -64,7 +64,7 @@ fn say(state: &mut State) {
     for note in state.core.remap.take_notes() {
         match note {
             Note::Paused(true) => {
-                tracing::warn!("key mapping is paused: both Shift keys and Esc again start it")
+                tracing::warn!("key mapping is paused: both Shift keys and Esc again start it");
             }
             Note::Paused(false) => tracing::info!("key mapping is running again"),
             Note::Undefined(notice) => tracing::warn!(%notice, "key mapping profile"),

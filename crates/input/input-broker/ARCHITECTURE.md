@@ -13,7 +13,7 @@ those and no others.
 ```
 input-broker-wire    pure          kinds, messages, codec, the caps the datagrams carry
 input-broker-core    pure          ceilings, policy, Session, slots, pending, rate limiter, key table, idle timer
-input-broker-client  rustix        Broker (the socket), FakeSource; the mouse gestures daemon and the key remap daemon link this
+input-broker-client  rustix        Broker (the socket), FakeSource; the mouse gestures daemon links this
 The input broker         rustix,       Daemon, serve, Session, policy; seams: Backend, Authority,
                   input-linux,  SeatSource, Clock
                   caller_identity
@@ -31,23 +31,22 @@ socket unit (systemd) --accept--> Daemon --thread--> admit(conn)
                                                       |  Slots::take           (NEW-PI-6)
                                                       |  loop: recv datagram -> decode_request
                                                       |        Session::handle -> Backend / ceiling
-                                                      |        send replies (a handed fd rides with Created)
+                                                      |        send replies
                                                       '- close: proxied devices die with the connection
 ```
 
 - The service is socket-activated and exits after 60 s with no connection and nothing to serve
-  (`Idle`). Devices it handed over belong to their holder and survive the exit. One thread per
-  connection, no async runtime.
+  (`Idle`). One thread per connection, no async runtime.
 - The accept loop reads nothing of a peer but its user (`SO_PEERCRED`, no `/proc`). Identification
   runs on the connection's own thread, because a peer can make it wait for ever (NEW-FA-3); at most 2
   per user and 6 in all wait at once (`pending.rs`), and a connection over its user's share is closed
   at once with `TooMany`. Those 6 plus the 24 slots plus the loop are 31 threads, under `TasksMax=32`.
 - A connection is identified first and counted into a slot after (`slots.rs`, NEW-PI-6). A caller that passes
-  the policy for the mouse gestures daemon's or the key remap daemon's devices holds one of 4 slots reserved for that program, outside
+  the policy for the mouse gestures daemon's devices holds one of 4 slots reserved for that program, outside
   every other cap. Anyone else holds a slot of its user's pool (4) and of the shared total for strangers
   (16), so one account that opens connections in a loop fills its own slots and nobody else's.
   A refused connection is answered `TooMany`.
-- A new connection that makes no device is closed: after a second for a proven the mouse gestures daemon or the key remap daemon
+- A new connection that makes no device is closed: after a second for a proven mouse gestures daemon
   (`HANDSHAKE_TIMEOUT_MS`), after 200 ms for anyone else (`STRANGER_HANDSHAKE_TIMEOUT_MS`); one that
   has a device may be silent for hours.
 - The first datagram byte is the protocol version; every list in a datagram is counted and capped
@@ -59,8 +58,8 @@ socket unit (systemd) --accept--> Daemon --thread--> admit(conn)
 
 | Message | Direction | Body |
 |---|---|---|
-| `Create` | client to service | kind; for `MouseGesturesKeys` up to 64 key codes; for `KeyRemapPointer` a label, vendor, product, properties, buttons, relative axes, absolute axes |
-| `Created` | service to client | device id, delivery; for a handed device the descriptor rides as `SCM_RIGHTS` |
+| `Create` | client to service | kind; for `MouseGesturesKeys` up to 64 key codes |
+| `Created` | service to client | device id |
 | `Events` | client to service | device id, up to 64 `struct input_event` (24 bytes; the time is ignored) |
 | `Feedback` | service to client | device id, up to 8 events; reserved, the service sends none today |
 | `Destroy` | client to service | device id |
@@ -71,7 +70,6 @@ socket unit (systemd) --accept--> Daemon --thread--> admit(conn)
 | Kind | Role in the table | Proof | User | Control group |
 |---|---|---|---|---|
 | The mouse gestures daemon touchpad, wheel, keys | `pad_daemon` | the unit (`Full`) | not the seat's active user (a dynamic user); allowed before anyone is logged in | exactly `/system.slice/bardo-mouse-gestures.service` |
-| The key remap daemon keyboard, pointer | `keymap_daemon` | the unit (`Full`) | not the seat's active user (a dynamic user); allowed before anyone is logged in | exactly `/system.slice/bardo-key-remap.service` |
 
 A caller is admitted only at the caller-identity library's `Full` proof (NEW-PI-4); the control group, or the group and
 the image, are refused and logged (`unproven` with the reason, then `refused ... its unit was not
@@ -88,37 +86,32 @@ with its one capability:
 - nothing traces the process (`TracerPid` is 0);
 - the unit's `ExecStart=` program is one of the table row's.
 
-What this does not show is the manager's `MainPID`. Both programs are system services, so the group
+What this does not show is the manager's `MainPID`. The program is a system service, so the group
 can only be filled by the system manager, and a person's process cannot put itself in it. The user's own
 unit folders are not read (the service cannot open a home folder), and a user-manager unit is not
 admitted at all: the policy asks for a group under `/system.slice`.
 
 ## The ceilings (`input-broker-core/src/ceiling/`)
 
-| Kind | Delivery | Device and per-event rules |
-|---|---|---|
-| `MouseGesturesTouchpad` | proxied | exactly the mouse gestures daemon's capabilities: `BTN_LEFT`, `BTN_TOUCH`, `BTN_TOOL_FINGER..QUADTAP`, `ABS_X/Y`, `ABS_MT_SLOT` 0..4, `ABS_MT_TRACKING_ID` -1..0xffff, `ABS_MT_POSITION_X/Y`, `INPUT_PROP_POINTER`; ranges 0..4000 by 0..2800 (positions outside are clamped); a click only while a finger is down |
-| `MouseGesturesWheel` | proxied | `REL_WHEEL`, `REL_HWHEEL` and the hi-res pair; magnitude at most 1200 |
-| `MouseGesturesKeys` | proxied | only keys of the mouse gestures daemon's name table; no auto-repeat; at most 8 down; a letter, digit, punctuation, Enter, Space, Tab, Backspace, Delete or Escape only while control, alt or super is held |
-| `KeyRemapKeyboard` | handed | codes 1 to 0x2ff, the six pointer axes of a combo device, the three lights; name `key_remap keyboard`, vendor `0x4b43` |
-| `KeyRemapPointer` | handed | the request cut to buttons, relative axes, absolute axes with sane ranges and pointer properties; never a key |
+| Kind | Device and per-event rules |
+|---|---|
+| `MouseGesturesTouchpad` | exactly the mouse gestures daemon's capabilities: `BTN_LEFT`, `BTN_TOUCH`, `BTN_TOOL_FINGER..QUADTAP`, `ABS_X/Y`, `ABS_MT_SLOT` 0..4, `ABS_MT_TRACKING_ID` -1..0xffff, `ABS_MT_POSITION_X/Y`, `INPUT_PROP_POINTER`; ranges 0..4000 by 0..2800 (positions outside are clamped); a click only while a finger is down |
+| `MouseGesturesWheel` | `REL_WHEEL`, `REL_HWHEEL` and the hi-res pair; magnitude at most 1200 |
+| `MouseGesturesKeys` | only keys of the mouse gestures daemon's name table; no auto-repeat; at most 8 down; a letter, digit, punctuation, Enter, Space, Tab, Backspace, Delete or Escape only while control, alt or super is held |
 
 Every device, whatever its kind, is made with a label naming the service it is for: `phys`
-(`UI_SET_PHYS`, set before `UI_DEV_SETUP`) is `input_broker/pad_daemon` for the mouse gestures daemon's kinds and
-`input_broker/keymap_daemon` for the key remap daemon's (`input_broker_wire::Maker`; the role is the caller-identity role the
+(`UI_SET_PHYS`, set before `UI_DEV_SETUP`) is `input_broker/pad_daemon` for the mouse gestures daemon's kinds (`input_broker_wire::Maker`; the role is the caller-identity role the
 policy admitted). The kernel shows it in `/sys/class/input/<event>/device/phys`. Only a process that
 can open `/dev/uinput` can set it, and that is this service alone, so the desktop's compositor
 reads it as proof of who the device was made for (FINDINGS 13). No client sends any part of it.
 
-Rate limit per proxied device: 120 `Events` datagrams per second (burst 30). Above it datagrams are
+Rate limit per device: 120 `Events` datagrams per second (burst 30). Above it datagrams are
 dropped and counted; three seconds of sustained excess close the connection. Events refused by a
 ceiling are counted; 256 over a connection's life close it.
 
-Why the mouse gestures daemon's kinds are proxied and the key remap daemon's handed: a uinput descriptor cannot be made write-only.
-The holder can `UI_DEV_DESTROY` it and set it up again with any capabilities. Handing the mouse gestures daemon the
-descriptor would turn a bug in its input parsing into "types anything". The key remap daemon's keyboard is a full
-keyboard by design, it polls the descriptor for lights, and proxying every keystroke would add a hop
-for nothing, so its authority is the strong identity above.
+Why the kinds are proxied: a uinput descriptor cannot be made write-only. The holder can
+`UI_DEV_DESTROY` it and set it up again with any capabilities. Handing the mouse gestures daemon the
+descriptor would turn a bug in its input parsing into "types anything".
 
 Chord-only typing is a large step down from arbitrary typing, not a proof of safety (`Ctrl+M` is
 Enter in a terminal). The gate for the mouse gestures daemon's kinds is identity; the ceiling keeps a compromised
@@ -130,7 +123,7 @@ The mouse gestures daemon from becoming a general typist.
 - `input-broker-core`: tables for every ceiling row, the limiter, the policy, the slots and pending caps, the
   idle timer and the key table's own consistency (`mouse-gestures-core` pins its name table against it).
 - `input-broker-client`: a thread stands in for the service on a socket pair or a socket in a scratch
-  folder: create, split events, handed descriptors, refusals, timeouts, full queue, gone peer.
+  folder: create, split events, refusals, timeouts, full queue, gone peer.
 - `input-broker-daemon`: `Session` (from the core) with a fake kernel (caps, flood, hostile events, failures); `serve` over a
   socket pair with the real client; the accept loop on a real socket (idle exit, the connection cap);
   the policy as a table; the real authority over a fixture tree standing for `/proc` and the table files; two `#[ignore]`d tests that make real devices.

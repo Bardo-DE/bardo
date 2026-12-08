@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install bardo-shell from the bardo tree: build `bardo-shell` in release, then put the binary, the PAM service,
 # the intents manifest (`org.bardo.Shell`, for actiond and `bardo-do`)
-# and the settings schema where a login reads them, and copy the key remap daemon layer for
+# and the settings schema where a login reads them, and copy the key remap layer for
 # the bardo-shell session to ~/.config/bardo/key-remap/key-remap.toml when that file is missing (never over yours).
 # The login itself, "Bardo", is the desktop repo's session/ and install/. Run as
 # yourself; the root step asks once. Safe to run again.
@@ -10,7 +10,7 @@
 #   dist/install.sh              do it
 #   --prefix DIR                 install under DIR (default /usr/local): DIR/bin, DIR/share/bardo
 #   --destdir DIR                stage under DIR instead of the real system (packaging): nothing is
-#                                escalated, and the key remap daemon layer, udev reload and user manager are skipped
+#                                escalated, and the key remap layer, udev reload and user manager are skipped
 #   --no-build                   do not run cargo; use the release binary already built
 #
 # Root: $SUDO if set, else sudo, doas or pkexec; with none of them the commands that need root are
@@ -22,7 +22,7 @@
 # dist/modules-load.d, so the i2c buses of external monitors open to the person at the seat (DDC/CI
 # brightness). Not installed here, on purpose: dist/bardo-shell.service (the desktop repo's installer puts it root-held beside
 # bardo-compositor.service and its session starts it; a copy under ~/.config is not trusted by the account service),
-# anything of Plasma's or Toshy's, and the key remap daemon's machine file /etc/bardo/key-remap/key-remap.toml.
+# anything of Plasma's or Toshy's, and the machine's key remap file /etc/bardo/key-remap/key-remap.toml.
 # dist/uninstall.sh undoes it. docs/first-login.md is next.
 set -euo pipefail
 # shellcheck source=install-lib.sh
@@ -85,7 +85,7 @@ else
   fi
 fi
 
-step "7/8 the key_remap layer for the bardo-shell session (copied when missing; never overwritten)"
+step "7/8 the key remap layer for the bardo-shell session (copied when missing; never overwritten)"
 if [ -n "$DESTDIR" ]; then
   note "skipped: a staging root has no person's home"
 elif [ -f "$BARDO_KEY_REMAP_LAYER_DEST" ] && cmp -s "$BARDO_KEY_REMAP_LAYER_SRC" "$BARDO_KEY_REMAP_LAYER_DEST"; then

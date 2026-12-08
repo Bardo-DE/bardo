@@ -4,7 +4,6 @@
 
 use input_broker_wire::{DeviceSpec, Event};
 use std::io;
-use std::os::fd::OwnedFd;
 
 /// Why the kernel side failed.
 #[derive(Debug, thiserror::Error)]
@@ -39,7 +38,4 @@ pub trait Device: Send + 'static {
     ///
     /// Returns a [`BackendError`] when the events cannot be written.
     fn write(&mut self, events: &[Event]) -> Result<(), BackendError>;
-
-    /// Gives up the device as its descriptor: it lives as long as the descriptor does.
-    fn into_fd(self) -> OwnedFd;
 }

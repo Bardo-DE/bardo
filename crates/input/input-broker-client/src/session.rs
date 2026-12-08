@@ -1,23 +1,7 @@
-//! The seam the mouse gestures daemon and the key remap daemon code against.
+//! The seam the mouse gestures daemon codes against.
 
 use crate::error::ClientError;
 use input_broker_wire::{Create, DeviceId, Event, Reason};
-use std::os::fd::OwnedFd;
-
-/// A device the service made.
-#[derive(Debug)]
-pub enum Made {
-    /// Events go through [`Session::send`]; the service checks each one.
-    Proxied(DeviceId),
-    /// The device is the descriptor: write `struct input_event`s to it, read lights from it, close it
-    /// to destroy the device.
-    Handed {
-        /// The id, for [`Session::destroy`] (closing the descriptor is enough).
-        device: DeviceId,
-        /// The uinput descriptor.
-        fd: OwnedFd,
-    },
-}
 
 /// What became of one datagram of events.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -31,13 +15,14 @@ pub enum Sent {
 
 /// One connection to the service. Dropping it destroys every device it made.
 pub trait Session {
-    /// Asks for a device and waits for the answer.
+    /// Asks for a device and waits for the answer; events go through [`Session::send`], where the
+    /// service checks each one.
     ///
     /// # Errors
     /// [`ClientError`] when the service is absent, refuses the request, or the connection fails or
     /// times out.
-    fn create(&mut self, request: &Create) -> Result<Made, ClientError>;
-    /// Writes `events` to a proxied device, without waiting: never blocks.
+    fn create(&mut self, request: &Create) -> Result<DeviceId, ClientError>;
+    /// Writes `events` to a device, without waiting: never blocks.
     ///
     /// # Errors
     /// [`ClientError`] when the events cannot be written to the service.

@@ -43,7 +43,6 @@ part_packages() {
     shell) echo shell-app ;;
     portal) echo portal-daemon ;;
     input-broker) echo input-broker-daemon ;;
-    key-remap) echo key-remap-daemon ;;
     files) echo files ;;
     mouse-gestures) echo mouse-gestures-daemon ;;
   esac

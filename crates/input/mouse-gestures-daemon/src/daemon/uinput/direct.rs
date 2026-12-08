@@ -8,7 +8,7 @@
 use super::caps::{Caps, Identity, wanted};
 use crate::daemon::sys::{self, AbsInfo, BitSet, InputId, UinputAbsSetup, UinputSetup};
 use input_broker_client::{
-    ClientError, Create, DeviceId, DeviceSource, Event, Made, Reason, Sent, Session,
+    ClientError, Create, DeviceId, DeviceSource, Event, Reason, Sent, Session,
 };
 use mouse_gestures_core::outputs::events::{EV_ABS, EV_KEY, EV_REL, EV_SYN};
 use rustix::fd::OwnedFd;
@@ -139,13 +139,13 @@ pub struct DirectSession {
 }
 
 impl Session for DirectSession {
-    fn create(&mut self, request: &Create) -> Result<Made, ClientError> {
+    fn create(&mut self, request: &Create) -> Result<DeviceId, ClientError> {
         let (identity, caps) = wanted(request).ok_or(ClientError::Refused(Reason::NotAllowed))?;
         let device = create(identity, &caps)?;
         let id = DeviceId(self.next);
         self.next = self.next.wrapping_add(1);
         self.devices.push((id, device));
-        Ok(Made::Proxied(id))
+        Ok(id)
     }
 
     fn send(&mut self, device: DeviceId, events: &[Event]) -> Result<Sent, ClientError> {

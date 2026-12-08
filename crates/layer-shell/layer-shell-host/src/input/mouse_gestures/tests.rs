@@ -243,7 +243,7 @@ fn only_the_unit_of_the_daemon_may_be_the_daemon() {
         ),
         (
             "another system service",
-            "0::/system.slice/bardo-key-remap.service\n",
+            "0::/system.slice/bardo-other.service\n",
             false,
         ),
         (

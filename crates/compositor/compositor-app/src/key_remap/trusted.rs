@@ -101,7 +101,6 @@ mod tests {
     use caller_identity_core::{Uid, Writer};
     use caller_identity_linux::FixtureProc;
     use key_remap_core::{Hold, RuleAction, Stroke, Trigger, resolve};
-    use std::path::Path;
 
     const CAPS_RULE: &str =
         "[profile.default]\nrules = [{ when = \"capslock\", then = \"ctrl+space\" }]\n";

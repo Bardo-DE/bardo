@@ -26,7 +26,6 @@ use shell_model::idle::IdleService;
 use shell_model::input_source::InputSourceService;
 use shell_model::intents::IntentsService;
 use shell_model::kbd_backlight::KbdBacklightService;
-use shell_model::key_remap::KeyRemapService;
 use shell_model::launch::LaunchService;
 use shell_model::locker::LockerService;
 use shell_model::network::NetworkService;
@@ -57,8 +56,8 @@ use shell_services::seat::{SeatPublisher, SeatView, seat};
 use shell_services::service::spawn;
 use shell_services::sync_hold::SyncHoldLinks;
 use shell_services::{
-    AccountsLinks, Answers, AppMenuDeps, AssistantLinks, IdleLinks, IntentsLinks, KeyRemapLinks,
-    MenuLinks, SessionLinks, ShellCall, WindowsLinks,
+    AccountsLinks, Answers, AppMenuDeps, AssistantLinks, IdleLinks, IntentsLinks, MenuLinks,
+    SessionLinks, ShellCall, WindowsLinks,
 };
 use shell_ui_kit::app_menu::menu_name_of;
 use shell_ui_kit::dock_rects::DockRects;
@@ -209,16 +208,6 @@ pub fn start(rt: &tokio::runtime::Handle, env: &Env, wiring: Wiring) -> Services
         },
     );
     let screenshots = spawn::<ScreenshotsService>(rt, env, ());
-    let key_remap = spawn::<KeyRemapService>(
-        rt,
-        env,
-        KeyRemapLinks {
-            windows: windows.state.clone(),
-            apps: apps.state.clone(),
-            notifications: notifications.control.clone(),
-            notes: notifications.state.clone(),
-        },
-    );
     let accounts = spawn::<AccountsService>(
         rt,
         env,
@@ -302,7 +291,6 @@ pub fn start(rt: &tokio::runtime::Handle, env: &Env, wiring: Wiring) -> Services
         auth,
         idle,
         screenshots,
-        key_remap,
         accounts,
         accounts_sheet,
         sync_hold,

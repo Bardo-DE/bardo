@@ -12,9 +12,9 @@ use tokio::runtime::Handle as Runtime;
 
 use crate::policy::{
     assistant::AssistantBridge, calendar::CalendarBridge, clipboard::ClipboardBridge,
-    displays::DisplaysBridge, follow, idle::IdleBridge, keyboard::KeyboardBridge,
-    night_shift::NightShiftBridge, notifications::NotificationsBridge,
-    screenshots::ScreenshotsBridge, search::SearchBridge, wallpaper::WallpaperBridge,
+    displays::DisplaysBridge, follow, idle::IdleBridge, night_shift::NightShiftBridge,
+    notifications::NotificationsBridge, screenshots::ScreenshotsBridge, search::SearchBridge,
+    wallpaper::WallpaperBridge,
 };
 
 /// Tell each service that is passive until told what it should do: bardo-shell's own lock and polkit
@@ -86,13 +86,6 @@ pub(crate) fn follow_settings(
         settings(),
         AssistantBridge,
         services.assistant.control.clone(),
-    );
-    // The key remap daemon's per-app profiles follow `keyboard.overrides`.
-    follow(
-        rt,
-        settings(),
-        KeyboardBridge,
-        services.key_remap.control.clone(),
     );
     // The wallpaper follows `wallpaper.picture`.
     follow(
@@ -169,11 +162,6 @@ mod tests {
             services.clipboard.state.borrow().status.mode,
             shell_model::clipboard::HistoryMode::Off,
             "no clipboard read until the daemon's policy"
-        );
-        assert_eq!(
-            *services.key_remap.state.borrow(),
-            shell_model::key_remap::KeyRemapState::Unknown,
-            "no socket and no system bus in an isolated Env: nothing is asked"
         );
         assert_eq!(
             services.intents.state.borrow().link,

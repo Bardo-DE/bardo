@@ -2,8 +2,8 @@
 # Shared by dist/install.sh and dist/uninstall.sh (sourced, never run). Where each piece of bardo-shell
 # goes, and the helpers that print every step and honour --dry-run.
 #
-# Nothing here touches Plasma's files, Toshy's units or the key remap daemon's system files: bardo-shell is the files
-# below, the binary, and one user file for the key remap daemon (the bardo-shell layer), and nothing else.
+# Nothing here touches Plasma's files, Toshy's units or the machine's key remap files: bardo-shell is the files
+# below, the binary, and one user file for the key remap (the bardo-shell layer), and nothing else.
 
 DIST="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$DIST/.." && pwd)"
@@ -16,9 +16,8 @@ PREFIX=/usr/local
 DESTDIR=
 NO_BUILD=0
 
-# The bardo-shell session's key remap daemon layer. bardo-shell forwards this user file to the key remap daemon, which lays it over
-# /etc/bardo/key-remap/key-remap.toml (the Plasma overlay, which Plasma never overrides); the file is copied
-# when missing and never overwritten.
+# The bardo-shell session's key remap layer. The compositor reads this user file and lays it over the machine's
+# files in /usr/lib/bardo/key-remap and /etc/bardo/key-remap; the file is copied when missing and never overwritten.
 BARDO_KEY_REMAP_LAYER_SRC="$DIST/key-remap/key-remap.toml"
 BARDO_KEY_REMAP_LAYER_DEST="${XDG_CONFIG_HOME:-$HOME/.config}/bardo/key-remap/key-remap.toml"
 
@@ -44,7 +43,7 @@ set_dests
 
 DRY=0
 
-# key_remap_rules FILE: each rule of a key remap daemon layer as "[profile] rule", sorted, one per line.
+# key_remap_rules FILE: each rule of a key remap layer as "[profile] rule", sorted, one per line.
 key_remap_rules() {
   awk '/^\[/ { profile = $0 } /^[[:space:]]*\{[[:space:]]*when/ { sub(/^[[:space:]]+/, ""); sub(/,[[:space:]]*$/, ""); print profile " " $0 }' "$1" | sort -u
 }

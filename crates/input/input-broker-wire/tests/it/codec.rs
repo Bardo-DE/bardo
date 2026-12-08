@@ -2,28 +2,9 @@ use input_broker_wire::limits::{
     MAX_DATAGRAM, MAX_EVENTS_PER_DATAGRAM, MAX_FEEDBACK_EVENTS, MAX_KEY_CODES, PROTOCOL_VERSION,
 };
 use input_broker_wire::{
-    AbsAxis, Create, Delivery, DeviceId, Event, PointerCaps, Reason, Reply, Request, WireError,
-    decode_reply, decode_request, encode_reply, encode_request,
+    Create, DeviceId, Event, Reason, Reply, Request, WireError, decode_reply, decode_request,
+    encode_reply, encode_request,
 };
-
-fn pointer() -> PointerCaps {
-    PointerCaps {
-        label: "Apple Magic Trackpad".to_owned(),
-        vendor: 0x05ac,
-        product: 0x0265,
-        props: vec![0, 2],
-        buttons: vec![0x110, 0x14a],
-        rels: vec![0, 1, 8],
-        abs: vec![AbsAxis {
-            code: 0x35,
-            minimum: -100,
-            maximum: 6000,
-            fuzz: 3,
-            flat: 0,
-            resolution: 12,
-        }],
-    }
-}
 
 fn requests() -> Vec<Request> {
     let events = |n: usize| {
@@ -36,9 +17,6 @@ fn requests() -> Vec<Request> {
         Request::Create(Create::wheel()),
         Request::Create(Create::keys(vec![29, 56, 105, 106])),
         Request::Create(Create::keys(vec![1; MAX_KEY_CODES])),
-        Request::Create(Create::keyboard()),
-        Request::Create(Create::pointer(pointer())),
-        Request::Create(Create::pointer(PointerCaps::default())),
         Request::Events {
             device: DeviceId(2),
             events: events(1),
@@ -57,11 +35,9 @@ fn replies() -> Vec<Reply> {
     vec![
         Reply::Created {
             device: DeviceId(0),
-            delivery: Delivery::Proxied,
         },
         Reply::Created {
             device: DeviceId(3),
-            delivery: Delivery::Handed,
         },
         Reply::Feedback {
             device: DeviceId(1),
@@ -175,45 +151,9 @@ fn malformed_requests_are_named_errors() {
 }
 
 #[test]
-fn a_pointer_label_must_be_short_plain_text() {
-    let v = PROTOCOL_VERSION;
-    // kind 17, then a label of the given bytes, then the rest of an empty pointer.
-    let with_label = |label: &[u8]| {
-        let mut b = vec![v, 1, 17, u8::try_from(label.len()).unwrap()];
-        b.extend(label);
-        b.extend([0, 0, 0, 0, 0, 0, 0, 0]);
-        b
-    };
-    decode_request(&with_label(b"ok")).unwrap();
-    assert!(matches!(
-        decode_request(&with_label(&[0xff, 0xfe])),
-        Err(WireError::LabelText(_))
-    ));
-    assert_eq!(
-        decode_request(&with_label(b"tab\there")),
-        Err(WireError::Label)
-    );
-    assert_eq!(
-        decode_request(&with_label(&[b'a'; 63])),
-        Err(WireError::Label)
-    );
-    decode_request(&with_label(&[b'a'; 62])).unwrap();
-}
-
-#[test]
 fn encoding_refuses_what_decoding_would() {
-    let long_label = PointerCaps {
-        label: "x".repeat(63),
-        ..PointerCaps::default()
-    };
-    let too_many_buttons = PointerCaps {
-        buttons: vec![0x110; 17],
-        ..PointerCaps::default()
-    };
     let bad: Vec<Request> = vec![
         Request::Create(Create::keys(vec![1; MAX_KEY_CODES + 1])),
-        Request::Create(Create::pointer(long_label)),
-        Request::Create(Create::pointer(too_many_buttons)),
         Request::Events {
             device: DeviceId(0),
             events: vec![],

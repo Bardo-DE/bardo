@@ -174,12 +174,6 @@ impl Dirs {
     pub fn shell_config(&self) -> PathBuf {
         self.config.join("bardo").join("shell")
     }
-
-    /// key-remap's folder under the config directory: the person's `key-remap.toml` is in it.
-    #[must_use]
-    pub fn key_remap_config(&self) -> PathBuf {
-        self.config.join("bardo").join("key-remap")
-    }
 }
 
 /// `opts` and the `current` folder of each snap under `snap`, in name order; a snap with no
@@ -225,10 +219,6 @@ mod tests {
         assert_eq!(dirs.runtime.as_deref(), Some(Path::new("/scratch/run")));
         assert_eq!(dirs.pictures, None);
         assert_eq!(dirs.shell_state(), Path::new("/scratch/state/bardo/shell"));
-        assert_eq!(
-            dirs.key_remap_config(),
-            Path::new("/scratch/config/bardo/key-remap")
-        );
     }
 
     #[test]

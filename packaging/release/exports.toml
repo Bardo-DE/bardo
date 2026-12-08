@@ -24,10 +24,6 @@ target = "bin/bardo-session"
 link = "/usr/local/bin/bardo-settings"
 target = "bin/bardo-settings"
 
-[[export]]
-link = "/usr/local/bin/bardo-key-remap"
-target = "bin/bardo-key-remap"
-
 # The input service's unit starts this link (bardo-input-broker.service: ExecStart=/usr/local/bin/bardo-input-broker).
 [[export]]
 link = "/usr/local/bin/bardo-input-broker"

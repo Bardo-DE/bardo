@@ -1,8 +1,5 @@
-//! Telling a program its keymap changed: the daemon's message, or, with no daemon, the file.
+//! Telling a program its keymap changed: the machine's file or the person's was edited.
 
-use crate::connection::Heard;
-use crate::fetch::subscribe;
-use key_remap_proto::{KeymapState, ToClient};
 use keymap::ChangeCallback;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -10,12 +7,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
 
-/// How long a receive waits before the thread looks at whether it should stop.
-const TICK: Duration = Duration::from_millis(250);
-/// How long before a lost or absent daemon is tried again.
-const RETRY: Duration = Duration::from_millis(500);
+/// How often the files are looked at.
+const POLL: Duration = Duration::from_millis(500);
 
-/// Ends the watch when dropped; the thread notices within a retry or a tick.
+/// Ends the watch when dropped; the thread notices within a poll.
 #[derive(Debug)]
 pub(crate) struct Stop(Arc<AtomicBool>);
 
@@ -35,7 +30,6 @@ fn fingerprint(path: &Path) -> Fingerprint {
 
 /// Starts the watch thread.
 pub(crate) fn spawn(
-    socket: PathBuf,
     machine_file: PathBuf,
     person_file: PathBuf,
     on_change: ChangeCallback,
@@ -52,7 +46,7 @@ pub(crate) fn spawn(
     };
     std::thread::Builder::new()
         .name("key-remap-keymap-watch".to_owned())
-        .spawn(move || run(&socket, files, &on_change, &seen))?;
+        .spawn(move || run(files, &on_change, &seen))?;
     Ok(Stop(stopped))
 }
 
@@ -65,48 +59,21 @@ struct Files {
 }
 
 impl Files {
-    /// Whether the person's file changed since the last look. Polled at a modest interval: the
-    /// person's file lives in a home directory the daemon knows nothing about.
-    fn person_changed(&mut self) -> bool {
-        let now = fingerprint(&self.person_file);
-        std::mem::replace(&mut self.person, now) != now
-    }
-
-    /// Whether the machine's file changed since the last look; only asked while no daemon
-    /// answers, because the daemon says so itself when it does.
-    fn machine_changed(&mut self) -> bool {
-        let now = fingerprint(&self.machine_file);
-        std::mem::replace(&mut self.machine, now) != now
+    /// Whether either file changed since the last look.
+    fn changed(&mut self) -> bool {
+        let machine = fingerprint(&self.machine_file);
+        let person = fingerprint(&self.person_file);
+        let machine_changed = std::mem::replace(&mut self.machine, machine) != machine;
+        let person_changed = std::mem::replace(&mut self.person, person) != person;
+        machine_changed || person_changed
     }
 }
 
-fn run(socket: &Path, mut files: Files, on_change: &ChangeCallback, stopped: &AtomicBool) {
-    let mut last: Option<KeymapState> = None;
+fn run(mut files: Files, on_change: &ChangeCallback, stopped: &AtomicBool) {
     while !stopped.load(Ordering::Relaxed) {
-        if let Ok(connection) = subscribe(socket) {
-            while !stopped.load(Ordering::Relaxed) {
-                match connection.recv(TICK) {
-                    Ok(Heard::Message(ToClient::Keymap(state))) => {
-                        if last.as_ref().is_some_and(|before| *before != state) {
-                            on_change();
-                        }
-                        last = Some(state);
-                    }
-                    Ok(Heard::Message(_) | Heard::Silence) => {}
-                    Ok(Heard::Closed) | Err(_) => break,
-                }
-                if files.person_changed() {
-                    on_change();
-                }
-            }
-            files.machine = fingerprint(&files.machine_file);
-        } else {
-            let machine = files.machine_changed();
-            let person = files.person_changed();
-            if machine || person {
-                on_change();
-            }
+        if files.changed() {
+            on_change();
         }
-        std::thread::sleep(RETRY);
+        std::thread::sleep(POLL);
     }
 }

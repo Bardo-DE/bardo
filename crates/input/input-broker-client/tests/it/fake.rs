@@ -1,6 +1,6 @@
 use input_broker_client::fake::FakeSource;
 use input_broker_client::{
-    ClientError, Create, DeviceId, DeviceSource, Event, Made, Reason, Sent, Session,
+    ClientError, Create, DeviceId, DeviceSource, Event, Reason, Sent, Session,
 };
 
 #[test]
@@ -8,7 +8,7 @@ fn the_fake_records_and_applies_the_real_ceiling() {
     let source = FakeSource::new();
     let mut session = source.open().expect("opens");
     let pad = session.create(&Create::touchpad()).expect("created");
-    assert!(matches!(pad, Made::Proxied(DeviceId(0))));
+    assert_eq!(pad, DeviceId(0));
     // The ceiling says no keys outside the table, as the service would.
     let err = session
         .create(&Create::keys(vec![9999]))

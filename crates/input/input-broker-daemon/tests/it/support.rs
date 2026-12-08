@@ -11,8 +11,6 @@ use std::sync::Arc;
 
 /// The user at the seat.
 pub(crate) const USER: Uid = Uid::new(1000);
-/// The key remap daemon's dynamic user.
-pub(crate) const KEY_REMAP_UID: Uid = Uid::new(61_234);
 /// The mouse gestures daemon's dynamic user.
 pub(crate) const MOUSE_GESTURES_UID: Uid = Uid::new(61_235);
 /// The mouse gestures daemon's control group: a system service's.
@@ -40,16 +38,6 @@ pub(crate) fn mouse_gestures() -> Caller {
         Proof::Full,
         MOUSE_GESTURES_UID,
         MOUSE_GESTURES_CGROUP,
-    )
-}
-
-/// The genuine the key remap daemon.
-pub(crate) fn key_remap() -> Caller {
-    listed(
-        "keymap_daemon",
-        Proof::Full,
-        KEY_REMAP_UID,
-        "/system.slice/bardo-key-remap.service",
     )
 }
 

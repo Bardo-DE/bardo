@@ -1,4 +1,4 @@
-//! The input broker: the root service that makes the mouse gestures daemon's and the key remap daemon's virtual input devices, and no
+//! The input broker: the root service that makes the mouse gestures daemon's virtual input devices, and no
 //! others.
 //!
 //! systemd owns the socket and starts the service on the first connection; the service exits by
@@ -7,7 +7,6 @@
 //! identified by the kernel (the process behind the socket, held by a pidfd), judged against the
 //! root-owned table of desktop programs, and then may ask for exactly the device kinds of its own
 //! program. The mouse gestures daemon's devices are proxied: every event passes the ceiling in `input-broker-core`.
-//! The key remap daemon's are made to a fixed shape and handed over as descriptors.
 //!
 //! The decisions (policy, ceilings, one connection's state, the slots) are `input-broker-core`; this
 //! crate holds the sockets, threads and the kernel. The seams are traits with fakes:

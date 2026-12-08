@@ -1,10 +1,10 @@
 //! Who may hold a connection (NEW-PI-6).
 //!
 //! The socket is open to every local account, so slots cannot be first come: an account that opened
-//! sixteen idle connections would keep the mouse gestures daemon and the key remap daemon from reaching the service at all.
+//! sixteen idle connections would keep the mouse gestures daemon from reaching the service at all.
 //!
-//! A peer is identified first, then counted. A caller shown to be the mouse gestures daemon or the key remap daemon holds a slot of
-//! its own reserve, outside every other cap. Anyone else holds a slot of its user's, at most
+//! A peer is identified first, then counted. A caller shown to be the mouse gestures daemon holds a slot of
+//! the reserve, outside every other cap. Anyone else holds a slot of its user's, at most
 //! [`MAX_CONNECTIONS_PER_USER`], and of the shared total for strangers, [`MAX_CONNECTIONS`].
 
 use crate::identity::{ActiveUid, Caller};
@@ -15,14 +15,14 @@ use crate::limits::{
 use crate::policy::authorise;
 use crate::tally::Tally;
 use caller_identity_core::Uid;
-use input_broker_wire::{Kind, Maker};
+use input_broker_wire::Kind;
 use std::sync::{Arc, Mutex, PoisonError};
 
 /// Which pool of slots a connection counts against.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Bucket {
-    /// A caller that passes the policy for one client's devices.
-    Reserved(Maker),
+    /// A caller that passes the policy for the mouse gestures daemon's devices.
+    Reserved,
     /// Anyone else, by the user the kernel names.
     Stranger(Uid),
 }
@@ -32,9 +32,7 @@ impl Bucket {
     #[must_use]
     pub fn of(caller: &Caller, seat: ActiveUid) -> Self {
         if authorise(Kind::MouseGesturesWheel, caller, seat).is_ok() {
-            Self::Reserved(Maker::PadDaemon)
-        } else if authorise(Kind::KeyRemapKeyboard, caller, seat).is_ok() {
-            Self::Reserved(Maker::KeymapDaemon)
+            Self::Reserved
         } else {
             Self::Stranger(caller.uid)
         }
@@ -44,7 +42,7 @@ impl Bucket {
     #[must_use]
     pub fn handshake_ms(self) -> u64 {
         match self {
-            Self::Reserved(_) => HANDSHAKE_TIMEOUT_MS,
+            Self::Reserved => HANDSHAKE_TIMEOUT_MS,
             Self::Stranger(_) => STRANGER_HANDSHAKE_TIMEOUT_MS,
         }
     }
@@ -57,7 +55,7 @@ pub struct NoSlotError;
 
 #[derive(Debug, Default)]
 struct Counts {
-    reserved: Tally<Maker>,
+    reserved: usize,
     strangers: Tally<Uid>,
 }
 
@@ -80,11 +78,11 @@ impl Slots {
     pub fn take(&self, bucket: Bucket) -> Result<Slot, NoSlotError> {
         let mut counts = self.counts();
         match bucket {
-            Bucket::Reserved(client) => {
-                if counts.reserved.count(client) >= MAX_RESERVED_PER_CLIENT {
+            Bucket::Reserved => {
+                if counts.reserved >= MAX_RESERVED_PER_CLIENT {
                     return Err(NoSlotError);
                 }
-                counts.reserved.add(client);
+                counts.reserved += 1;
             }
             Bucket::Stranger(uid) => {
                 if counts.strangers.count(uid) >= MAX_CONNECTIONS_PER_USER
@@ -106,7 +104,7 @@ impl Slots {
     #[must_use]
     pub fn open(&self) -> usize {
         let counts = self.counts();
-        counts.reserved.total() + counts.strangers.total()
+        counts.reserved + counts.strangers.total()
     }
 
     fn counts(&self) -> std::sync::MutexGuard<'_, Counts> {
@@ -116,7 +114,7 @@ impl Slots {
     fn release(&self, bucket: Bucket) {
         let mut counts = self.counts();
         match bucket {
-            Bucket::Reserved(client) => counts.reserved.sub(client),
+            Bucket::Reserved => counts.reserved = counts.reserved.saturating_sub(1),
             Bucket::Stranger(uid) => counts.strangers.sub(uid),
         }
     }

@@ -1,7 +1,6 @@
 //! The core's tests: one binary, tables over one-off cases. Time and callers are values; nothing
 //! here opens a socket or a device.
 
-mod ceiling_key_remap;
 mod ceiling_keys;
 mod ceiling_pad;
 mod identity;

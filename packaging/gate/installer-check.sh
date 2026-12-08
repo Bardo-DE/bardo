@@ -32,7 +32,6 @@ stub settings-app/scripts/install.sh settings
 stub compositor/scripts/install.sh compositor
 stub shell/dist/install.sh shell
 stub portal/scripts/install.sh portal
-stub input/key-remap/install.sh key-remap
 stub files/dist/install.sh files
 stub input/mouse-gestures/install.sh mouse-gestures
 # The two units the session installer puts in /etc/systemd/user, as the compositor and shell checkouts ship them.
@@ -42,22 +41,18 @@ unset_line='UnsetEnvironment=LD_PRELOAD LD_LIBRARY_PATH LD_AUDIT GCONV_PATH GIO_
 printf '[Service]\nExecStart=/usr/bin/bardo-compositor $BARDO_COMPOSITOR_SESSION_ARGS\n%s\n' "$unset_line" >"$sib/crates/compositor/dist/bardo-compositor.service"
 printf '[Service]\nExecStart=/usr/bin/bardo-shell run\n%s\n' "$unset_line" >"$sib/crates/shell/dist/bardo-shell.service"
 mkdir -p "$sib/target/release"; : >"$sib/target/release/bardo-settings"; chmod +x "$sib/target/release/bardo-settings"
-# The input service, the keyboard map and the touchpad service: the files install/system.sh takes from their crates (the unit as
-# each crate ships it), and their programs, already built (so no compiler runs here). key-remap's and mouse-gestures's own installers,
+# The input service and the touchpad service: the files install/system.sh takes from their crates (the unit as
+# each crate ships it), and their programs, already built (so no compiler runs here). mouse-gestures's own installer,
 # stubbed above, must never run.
-mkdir -p "$sib/crates/input/input-broker/dist" "$sib/crates/input/key-remap/dist" "$sib/crates/input/mouse-gestures/dist"
+mkdir -p "$sib/crates/input/input-broker/dist" "$sib/crates/input/mouse-gestures/dist"
 printf '[Socket]\nListenSequentialPacket=/run/bardo/input-broker/input.sock\nSocketMode=0666\n' >"$sib/crates/input/input-broker/dist/bardo-input-broker.socket"
 printf '[Service]\nExecStart=/usr/local/bin/bardo-input-broker\nUser=root\n%s\n' "$unset_line" >"$sib/crates/input/input-broker/dist/bardo-input-broker.service"
 printf 'KERNEL=="uinput", SUBSYSTEM=="misc", MODE="0600", GROUP="root", TAG-="uaccess", OPTIONS+="static_node=uinput"\n' >"$sib/crates/input/input-broker/dist/72-bardo-input-broker.rules"
 printf 'uinput\n' >"$sib/crates/input/input-broker/dist/bardo-input-broker-modules.conf"
-printf '[Service]\nExecStart=/usr/local/bin/bardo-key-remap\nDynamicUser=yes\n%s\n' "$unset_line" >"$sib/crates/input/key-remap/dist/bardo-key-remap.service"
-printf '// polkit\n' >"$sib/crates/input/key-remap/dist/bardo-key-remap.polkit.rules"
-printf 'KERNEL=="uinput", GROUP="input", MODE="0660"\n' >"$sib/crates/input/key-remap/dist/70-bardo-key-remap.rules"
-printf '[Service]\nDeviceAllow=/dev/uinput rw\n' >"$sib/crates/input/key-remap/dist/bardo-key-remap.uinput.conf"
 printf '[Service]\nExecStart=/usr/local/bin/bardo-mouse-gestures\nDynamicUser=yes\n%s\n' "$unset_line" >"$sib/crates/input/mouse-gestures/dist/bardo-mouse-gestures.service"
 printf 'SUBSYSTEM=="hidraw", KERNELS=="0005:004C:0269.*", GROUP="input", MODE="0660"\n' >"$sib/crates/input/mouse-gestures/dist/70-bardo-mouse-gestures.rules"
 printf 'options hid_magicmouse emulate_scroll_wheel=0 emulate_3button=1\n' >"$sib/crates/input/mouse-gestures/dist/99-bardo-mouse-gestures.conf"
-for b in bardo-input-broker bardo-key-remap bardo-mouse-gestures; do printf '#!/bin/sh\n' >"$sib/target/release/$b"; chmod +x "$sib/target/release/$b"; done
+for b in bardo-input-broker bardo-mouse-gestures; do printf '#!/bin/sh\n' >"$sib/target/release/$b"; chmod +x "$sib/target/release/$b"; done
 # A sudo that fails the check when called.
 printf '#!/bin/sh\necho sudo >>"%s"\nexit 1\n' "$log" >"$tmp/bin/sudo"; chmod +x "$tmp/bin/sudo"
 export PATH="$tmp/bin:$PATH" HOME="$home" XDG_CONFIG_HOME="$home/.config"
@@ -118,10 +113,10 @@ done
 [ ! -e "$home/.config/environment.d" ] || fail "the note was written, not printed"
 
 # 2e. a program root runs never lives where the person can replace it. A user-owned prefix (--prefix ~/.local) is refused by
-# install/system.sh for the input service, the keyboard map and the touchpad service, and install.sh puts those three under /usr/local instead and says so;
+# install/system.sh for the input service and the touchpad service, and install.sh puts those two under /usr/local instead and says so;
 # a prefix root holds is kept. (Without a staging root: the check judges the real folders.)
 mkdir -p "$tmp/user-prefix/bin"
-for part in input-broker key-remap mouse-gestures; do
+for part in input-broker mouse-gestures; do
   if "$HERE/../install/system.sh" "$part" --dry-run --prefix "$tmp/user-prefix" --tree "$sib" >"$tmp/out-unheld.log" 2>&1; then
     fail "install/system.sh $part accepted a prefix the person owns: $(cat "$tmp/out-unheld.log")"
   fi
@@ -167,23 +162,22 @@ grep -q "^settings-app/scripts/install.sh  PREFIX=/opt/d DESTDIR=$dest" "$log" |
 grep -q "^portal/scripts/install.sh --prefix /opt/d --no-build --destdir $dest" "$log" || fail "portal did not get the prefix and destdir"
 grep -q "^accounts/scripts/install.sh .*CTD=$sib/target " "$log" || fail "accounts was not told where the one target directory is: $(cat "$log")"
 grep -q "BARDO_FILES_PREFIX=/opt/d BARDO_FILES_DESTDIR=$dest" "$log" || fail "files did not get its prefix and destdir"
-! grep -q "^input/key-remap/install.sh" "$log" || fail "key-remap's own installer ran: it gives the input group /dev/uinput and the service a drop-in to open it"
 ! grep -q "^input/mouse-gestures/install.sh" "$log" || fail "mouse-gestures's own installer ran: the desktop places the touchpad service with install/system.sh"
 grep -q "^portal/scripts/install.sh" "$log" || fail "no component ran"
-# the desktop's own system files: the callers table (an exact copy, 644), the input service and the keyboard map
+# the desktop's own system files: the callers table (an exact copy, 644), the input service and the keyboard map's vendor file
 cmp -s "$HERE/../dist/desktop-callers.toml" "$dest/etc/bardo/desktop-callers.toml" || fail "the callers table was not staged as it is in dist/"
 [ "$(stat -c %a "$dest/etc/bardo/desktop-callers.toml")" = 644 ] || fail "the callers table is not mode 644"
 for f in usr/lib/systemd/system/bardo-input-broker.socket usr/lib/systemd/system/bardo-input-broker.service etc/udev/rules.d/72-bardo-input-broker.rules etc/modules-load.d/bardo-input-broker.conf \
-  opt/d/bin/bardo-input-broker usr/lib/systemd/system/bardo-key-remap.service etc/polkit-1/rules.d/bardo-key-remap.polkit.rules opt/d/bin/bardo-key-remap usr/lib/bardo/key-remap/key-remap.toml; do
+  opt/d/bin/bardo-input-broker usr/lib/bardo/key-remap/key-remap.toml; do
   [ -f "$dest/$f" ] || fail "$f was not staged"
 done
 grep -q '^ExecStart=/opt/d/bin/bardo-input-broker$' "$dest/usr/lib/systemd/system/bardo-input-broker.service" || fail "bardo-input-broker.service does not start the installed program: $(cat "$dest/usr/lib/systemd/system/bardo-input-broker.service")"
-grep -q '^ExecStart=/opt/d/bin/bardo-key-remap$' "$dest/usr/lib/systemd/system/bardo-key-remap.service" || fail "bardo-key-remap.service does not start the installed program"
+[ ! -e "$dest/usr/lib/systemd/system/bardo-key-remap.service" ] && [ ! -e "$dest/opt/d/bin/bardo-key-remap" ] || fail "the keyboard map's old service or program was staged: the compositor does the mapping"
 grep -q 'rules = \[ { when = "capslock", then = "ctrl+space" } \]\|when = "capslock", then = "ctrl+space"' "$dest/usr/lib/bardo/key-remap/key-remap.toml" || fail "the vendor key-remap.toml has no Caps Lock rule"
-grep -q 'when = "shift+capslock", then = "capslock"' "$dest/usr/lib/bardo/key-remap/key-remap.toml" || fail "the vendor key-remap.toml has no Shift+Caps Lock rule (key-remap refuses a Shift trigger in a user layer)"
+grep -q 'when = "shift+capslock", then = "capslock"' "$dest/usr/lib/bardo/key-remap/key-remap.toml" || fail "the vendor key-remap.toml has no Shift+Caps Lock rule (the compositor refuses a Shift trigger in a user layer)"
 cmp -s "$HERE/../dist/key-remap.toml" "$dest/usr/lib/bardo/key-remap/key-remap.toml" || fail "the vendor key-remap.toml was not staged as it is in dist/"
 [ "$(stat -c %a "$dest/usr/lib/bardo/key-remap/key-remap.toml")" = 644 ] || fail "the vendor key-remap.toml is not mode 644"
-# the touchpad service is a system service like key-remap: the program, the unit (a plain file, started by the installed program), the rule
+# the touchpad service is a system service: the program, the unit (a plain file, started by the installed program), the rule
 # that gives the mouse's raw node to the input group and no person, and the module options; nothing for /dev/uinput, and no user unit
 for f in opt/d/bin/bardo-mouse-gestures usr/lib/systemd/system/bardo-mouse-gestures.service etc/udev/rules.d/70-bardo-mouse-gestures.rules etc/modprobe.d/99-bardo-mouse-gestures.conf; do
   [ -f "$dest/$f" ] || fail "$f was not staged"
@@ -193,25 +187,34 @@ grep -q '^ExecStart=/opt/d/bin/bardo-mouse-gestures$' "$dest/usr/lib/systemd/sys
 grep -q 'GROUP="input"' "$dest/etc/udev/rules.d/70-bardo-mouse-gestures.rules" || fail "the hidraw rule does not give the node to the input group"
 ! grep -q 'uaccess' "$dest/etc/udev/rules.d/70-bardo-mouse-gestures.rules" || fail "the hidraw rule gives the node to the person"
 [ -z "$(find "$dest" -name 'bardo-mouse-gestures-modules.conf' -o -name 'bardo-mouse-gestures.conf')" ] || fail "mouse-gestures's own module list was staged (the input service loads uinput)"
-# bardo-key-remap.service is the same file from install.sh and from a release (bardo-updater replaces a system file only when it is absent, equal or its own
-# earlier one): the path is the one the updater's list names, and at the default prefix the installed unit is the checkout's unit byte for byte,
-# which is what build.sh stages (no retarget; /usr/local/bin/bardo-key-remap is the link exports.toml makes to bin/bardo-key-remap)
-grep -qE '^/usr/lib/systemd/system +exact +bardo-key-remap\.service$' "$HERE/../release/system-files.list" || fail "the updater's list (release/system-files.list) does not name /usr/lib/systemd/system/bardo-key-remap.service"
+# the keyboard map has no program or service: the release stages only the vendor file, and exports.toml has no link for a program
+! grep -q 'bardo-key-remap' "$HERE/../release/exports.toml" || fail "release/exports.toml still links the keyboard map's old program"
+grep -qF 'put_system 644 "$ROOT/dist/key-remap.toml" /usr/lib/bardo/key-remap/key-remap.toml' "$HERE/../release/build.sh" || fail "release/build.sh does not stage the keyboard map's vendor file"
+! grep -q 'bardo-key-remap' "$HERE/../release/build.sh" || fail "release/build.sh still names the keyboard map's old program or unit"
 inst --destdir "$tmp/dest-default" --prefix /usr/local --only key-remap,mouse-gestures >"$tmp/out-default.log" 2>&1 || { cat "$tmp/out-default.log" >&2; fail "the keyboard map or touchpad step failed at the default prefix"; }
 cmp -s "$sib/crates/input/mouse-gestures/dist/bardo-mouse-gestures.service" "$tmp/dest-default/usr/lib/systemd/system/bardo-mouse-gestures.service" || fail "bardo-mouse-gestures.service from install.sh at the default prefix is not the unit a release stages: $(cat "$tmp/dest-default/usr/lib/systemd/system/bardo-mouse-gestures.service" 2>&1)"
 grep -qE '^/usr/lib/systemd/system +exact +bardo-mouse-gestures\.service$' "$HERE/../release/system-files.list" || fail "the updater's list (release/system-files.list) does not name /usr/lib/systemd/system/bardo-mouse-gestures.service"
 grep -qF 'put_system 644 "$d/dist/bardo-mouse-gestures.service" /usr/lib/systemd/system/bardo-mouse-gestures.service' "$HERE/../release/build.sh" || fail "release/build.sh does not stage bardo-mouse-gestures.service at /usr/lib/systemd/system"
 ! grep -q 'retarget.*bardo-mouse-gestures\.service' "$HERE/../release/build.sh" || fail "release/build.sh rewrites bardo-mouse-gestures.service's ExecStart: install.sh's unit and the release's would differ"
-cmp -s "$sib/crates/input/key-remap/dist/bardo-key-remap.service" "$tmp/dest-default/usr/lib/systemd/system/bardo-key-remap.service" || fail "bardo-key-remap.service from install.sh at the default prefix is not the unit a release stages: $(cat "$tmp/dest-default/usr/lib/systemd/system/bardo-key-remap.service" 2>&1)"
-grep -qF 'put_system 644 "$d/dist/bardo-key-remap.service" /usr/lib/systemd/system/bardo-key-remap.service' "$HERE/../release/build.sh" || fail "release/build.sh does not stage bardo-key-remap.service at /usr/lib/systemd/system"
-! grep -q 'retarget.*bardo-key-remap\.service' "$HERE/../release/build.sh" || fail "release/build.sh rewrites bardo-key-remap.service's ExecStart: install.sh's unit and the release's would differ"
-grep -A1 -x 'link = "/usr/local/bin/bardo-key-remap"' "$HERE/../release/exports.toml" | grep -qx 'target = "bin/bardo-key-remap"' || fail "release/exports.toml has no /usr/local/bin/bardo-key-remap link to bin/bardo-key-remap"
 # /etc/bardo/key-remap is the administrator's: the install writes nothing there
 [ ! -e "$dest/etc/bardo/key-remap" ] || fail "the install wrote into /etc/bardo/key-remap: $(ls -A "$dest/etc/bardo/key-remap")"
 # nothing gives the person, or a group, the device file; the old stand-alone pieces are not staged
-[ ! -e "$dest/etc/udev/rules.d/70-bardo-key-remap.rules" ] || fail "key-remap's group rule for /dev/uinput was staged"
+[ ! -e "$dest/etc/udev/rules.d/70-bardo-key-remap.rules" ] || fail "the old keyboard map's group rule for /dev/uinput was staged"
 [ -z "$(find "$dest" -name '*uinput.conf' -o -name '10-uinput*')" ] || fail "a uinput drop-in was staged: $(find "$dest" -name '*uinput.conf' -o -name '10-uinput*')"
 if grep -rh 'uaccess' "$dest/etc/udev/rules.d" 2>/dev/null | grep -v 'TAG-="uaccess"' | grep -q .; then fail "a staged rule gives the person a device file"; fi
+# an earlier install's keyboard map service is stopped and removed by the same step, once: its program, unit, polkit rule, device rule
+# and module list go, the vendor file is placed, and the administrator's file is left alone
+mkdir -p "$dest/etc/systemd/system/bardo-key-remap.service.d" "$dest/etc/polkit-1/rules.d" "$dest/etc/udev/rules.d" "$dest/etc/modules-load.d" "$dest/usr/lib/systemd/system" "$dest/opt/d/bin"
+for old in usr/lib/systemd/system/bardo-key-remap.service etc/systemd/system/bardo-key-remap.service etc/systemd/system/bardo-key-remap.service.d/10-uinput.conf \
+  etc/polkit-1/rules.d/bardo-key-remap.polkit.rules etc/udev/rules.d/70-bardo-key-remap.rules etc/modules-load.d/bardo-key-remap.conf opt/d/bin/bardo-key-remap; do
+  printf 'old\n' >"$dest/$old"
+done
+inst --destdir "$dest" --prefix /opt/d --only key-remap >"$tmp/out-retire.log" 2>&1 || { cat "$tmp/out-retire.log" >&2; fail "the keyboard map step failed over an earlier install's service"; }
+for old in usr/lib/systemd/system/bardo-key-remap.service etc/systemd/system/bardo-key-remap.service etc/systemd/system/bardo-key-remap.service.d/10-uinput.conf \
+  etc/polkit-1/rules.d/bardo-key-remap.polkit.rules etc/udev/rules.d/70-bardo-key-remap.rules etc/modules-load.d/bardo-key-remap.conf opt/d/bin/bardo-key-remap; do
+  [ ! -e "$dest/$old" ] || fail "the earlier install's $old was not removed"
+done
+[ -f "$dest/usr/lib/bardo/key-remap/key-remap.toml" ] || fail "the vendor key-remap.toml was not kept while the old service was removed"
 # a second run replaces a vendor key-remap.toml that was changed, and leaves the administrator's file alone
 printf '[profile.default]\nrules = []\n' >"$dest/usr/lib/bardo/key-remap/key-remap.toml"
 mkdir -p "$dest/etc/bardo/key-remap"; printf '[profile.default]\nrules = []\n' >"$dest/etc/bardo/key-remap/key-remap.toml"
@@ -220,7 +223,6 @@ cmp -s "$HERE/../dist/key-remap.toml" "$dest/usr/lib/bardo/key-remap/key-remap.t
 [ "$(cat "$dest/etc/bardo/key-remap/key-remap.toml")" = "$(printf '[profile.default]\nrules = []')" ] || fail "the administrator's key-remap.toml was changed"
 # the removal takes away what is unchanged (the vendor file) and never looks at /etc/bardo/key-remap
 "$HERE/../install/system.sh" --remove key-remap --destdir "$dest" --prefix /opt/d --tree "$sib" >"$tmp/out3.log" 2>&1 || { cat "$tmp/out3.log" >&2; fail "removing the keyboard map failed"; }
-[ ! -e "$dest/opt/d/bin/bardo-key-remap" ] || fail "the keyboard map program was kept by the removal"
 [ ! -e "$dest/usr/lib/bardo/key-remap/key-remap.toml" ] || fail "the vendor key-remap.toml was kept by the removal"
 [ -f "$dest/etc/bardo/key-remap/key-remap.toml" ] || fail "the administrator's key-remap.toml was removed"
 "$HERE/../install/system.sh" --remove input-broker --destdir "$dest" --prefix /opt/d --tree "$sib" >"$tmp/out3.log" 2>&1 || fail "removing the input service failed"

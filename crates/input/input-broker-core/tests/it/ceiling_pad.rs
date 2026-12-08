@@ -1,15 +1,12 @@
 //! The mouse gestures daemon's touchpad and wheel: what the mouse gestures daemon really writes passes unchanged, and nothing else does.
 
 use crate::{abs, key, rel, sync};
-use input_broker_core::ceiling::{Denial, Filter, Route, plan};
+use input_broker_core::ceiling::{Denial, Filter, plan};
 use input_broker_wire::codes::*;
 use input_broker_wire::{Create, Event};
 
 fn filter(create: &Create) -> Filter {
-    let Route::Proxied(filter) = plan(create).expect("within the ceiling").route else {
-        panic!("a proxied kind");
-    };
-    filter
+    plan(create).expect("within the ceiling").filter
 }
 
 fn pass_all(f: &mut Filter, events: &[Event]) {

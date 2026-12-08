@@ -11,7 +11,6 @@ use super::action::DoArgs;
 use super::debug::DebugAction;
 use super::desktop::DockAction;
 use super::intents::IntentsAction;
-use super::key_remap::KeyRemapAction;
 use super::launch::LaunchArgs;
 use super::launcher::{ClipboardAction, LauncherAction};
 use super::notifications::NotificationsAction;
@@ -109,11 +108,6 @@ pub enum Command {
         /// What to do: `status` says who owns idle, where it has got to, and what holds it off.
         #[arg(value_parser = ["status"])]
         verb: String,
-    },
-    /// The Command-key layout: whether the key remap daemon runs, restart it, or end its pause.
-    KeyRemap {
-        #[command(subcommand)]
-        action: KeyRemapAction,
     },
     /// What actiond may ask of bardo-shell: its confirmation sheet, and the terminal's standing grants.
     Intents {

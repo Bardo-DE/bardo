@@ -8,7 +8,6 @@ mod layering;
 mod lenient;
 mod limits;
 
-use super::Warning;
 use crate::profile::ProfileName;
 
 use super::*;

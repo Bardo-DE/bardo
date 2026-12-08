@@ -21,12 +21,11 @@ const OURS: Platform = Platform::Linux {
 const PERSON_DIR: &str = "key-remap";
 const MACHINE_DIR: &str = "key-remap-machine";
 const FILE: &str = "keymap";
-const SOCKET: &str = "key-remap.sock";
 
 /// The keymap source of `home`.
 ///
-/// The real home reads the environment (`$BARDO_KEY_REMAP_SOCKET`, `$BARDO_KEY_REMAP_CONFIG_DIR`,
-/// `$XDG_CONFIG_HOME`); a stand-in directory reads only inside itself, and no daemon answers there,
+/// The real home reads the environment (`$BARDO_KEY_REMAP_CONFIG_DIR`,
+/// `$XDG_CONFIG_HOME`); a stand-in directory reads only inside itself,
 /// so a test or a jail never reaches the real machine's keymap.
 #[must_use]
 pub fn source_for(home: Option<&Path>) -> KeyRemapSource {
@@ -38,7 +37,6 @@ pub fn source_for(home: Option<&Path>) -> KeyRemapSource {
 
 fn stand_in(dir: &Path) -> KeyRemapSource {
     KeyRemapSource::new(
-        dir.join(PERSON_DIR).join(SOCKET),
         dir.join(MACHINE_DIR).join(FILE),
         dir.join(PERSON_DIR).join(FILE),
     )

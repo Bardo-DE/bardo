@@ -1,45 +1,17 @@
-use input_broker_wire::{Delivery, Kind, Maker};
+use input_broker_wire::{Kind, Maker};
 
 #[test]
-fn every_kind_round_trips_its_code_and_has_one_maker_and_delivery() {
-    const WANT: &[(Kind, u8, Maker, Delivery)] = &[
-        (
-            Kind::MouseGesturesTouchpad,
-            1,
-            Maker::PadDaemon,
-            Delivery::Proxied,
-        ),
-        (
-            Kind::MouseGesturesWheel,
-            2,
-            Maker::PadDaemon,
-            Delivery::Proxied,
-        ),
-        (
-            Kind::MouseGesturesKeys,
-            3,
-            Maker::PadDaemon,
-            Delivery::Proxied,
-        ),
-        (
-            Kind::KeyRemapKeyboard,
-            16,
-            Maker::KeymapDaemon,
-            Delivery::Handed,
-        ),
-        (
-            Kind::KeyRemapPointer,
-            17,
-            Maker::KeymapDaemon,
-            Delivery::Handed,
-        ),
+fn every_kind_round_trips_its_code_and_has_one_maker() {
+    const WANT: &[(Kind, u8, Maker)] = &[
+        (Kind::MouseGesturesTouchpad, 1, Maker::PadDaemon),
+        (Kind::MouseGesturesWheel, 2, Maker::PadDaemon),
+        (Kind::MouseGesturesKeys, 3, Maker::PadDaemon),
     ];
     assert_eq!(WANT.len(), Kind::ALL.len());
-    for &(kind, code, maker, delivery) in WANT {
+    for &(kind, code, maker) in WANT {
         assert_eq!(kind.code(), code, "{kind:?}");
         assert_eq!(Kind::from_code(code), Some(kind));
         assert_eq!(kind.maker(), maker, "{kind:?}");
-        assert_eq!(kind.delivery(), delivery, "{kind:?}");
     }
 }
 

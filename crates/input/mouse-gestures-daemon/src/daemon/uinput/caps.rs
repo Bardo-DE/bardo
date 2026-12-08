@@ -105,7 +105,7 @@ pub(super) fn wanted(request: &Create) -> Option<(Identity, Caps)> {
                 ..Caps::default()
             },
         )),
-        Create::Wheel | Create::Keyboard | Create::Pointer(_) => None,
+        Create::Wheel => None,
     }
 }
 
@@ -131,10 +131,6 @@ mod tests {
         assert!(
             wanted(&Create::wheel()).is_none(),
             "mouse_gestures has no wheel device"
-        );
-        assert!(
-            wanted(&Create::keyboard()).is_none(),
-            "key_remap's keyboard is not ours"
         );
     }
 }

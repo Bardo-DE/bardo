@@ -8,7 +8,7 @@ use std::path::Path;
 
 /// What reading a text file came to.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum FileText {
+pub(crate) enum FileText {
     /// There is no such file.
     Missing,
     /// The file's text.
@@ -22,7 +22,7 @@ pub enum FileText {
 /// A symbolic link to a regular file is followed (a dotfile manager's); anything that is not a
 /// regular file, a file over the limit and one that is not UTF-8 text are `Unusable`.
 #[must_use]
-pub fn read_text(path: &Path, max_bytes: u64) -> FileText {
+pub(crate) fn read_text(path: &Path, max_bytes: u64) -> FileText {
     match base_fs::read_text_capped(path, ReadCap::bytes(max_bytes)) {
         Ok(text) => FileText::Text(text),
         Err(ReadError::NotFound { .. }) => FileText::Missing,

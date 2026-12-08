@@ -67,7 +67,7 @@ tracing-subscriber = { workspace = true, features = ["fmt", "std", "env-filter"]
 
 [dev-dependencies]
 base-testkit = { path = "../../base/base-testkit" }
-caller-identity-linux = {path = "../../identity/caller-identity-linux"}
+caller-identity-linux = {features = ["fake"], path = "../../identity/caller-identity-linux"}
 keymap-desktop = {path = "../../keymap/keymap-desktop"}
 tempfile = { workspace = true }
 toml = { workspace = true }

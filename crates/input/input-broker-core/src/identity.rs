@@ -6,7 +6,7 @@ use caller_identity_core::{CgroupPath, ExePath, Pid, Pin, Proof, RoleName, Uid};
 /// What the table says about a listed program of the desktop.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Credential {
-    /// Its role in the table (`pad_daemon`, `keymap_daemon`, ...).
+    /// Its role in the table (`pad_daemon`).
     pub role: RoleName,
     /// How well it was proven (`Full` is the unit: its files are root-owned, it unsets the
     /// loader variables, and the process shows none of them).
@@ -22,7 +22,7 @@ pub struct Caller {
     pub pid: Pid,
     /// The user the kernel vouches for.
     pub uid: Uid,
-    /// Its control group path, for example `/system.slice/bardo-key-remap.service`.
+    /// Its control group path, for example `/system.slice/bardo-mouse-gestures.service`.
     pub cgroup: CgroupPath,
     /// Its image, for the log (`None` when the kernel hides it).
     pub image: Option<ExePath>,

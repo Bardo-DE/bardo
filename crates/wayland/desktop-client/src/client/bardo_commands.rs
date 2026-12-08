@@ -194,6 +194,16 @@ fn set_space_targets(
     Ok(())
 }
 
+/// The app-to-profile table, row by row between a begin and an end (one message could pass the
+/// protocol's size limit).
+fn send_key_profiles(proxy: &BardoShellV1, rows: Vec<(String, String)>, for_shell: String) {
+    proxy.key_profiles_begin();
+    for (app_id, profile) in rows {
+        proxy.key_profile(app_id, profile);
+    }
+    proxy.key_profiles_end(for_shell);
+}
+
 /// The commands that go to `bardo_shell_v1`.
 fn send_shell(wire: &Wire, command: DesktopCommand) -> Result<(), CommandError> {
     let route = command.route();
@@ -259,12 +269,7 @@ fn send_shell(wire: &Wire, command: DesktopCommand) -> Result<(), CommandError> 
             rows,
             shell: for_shell,
         } => {
-            let proxy = shell_since(wire, route, 8)?;
-            proxy.key_profiles_begin();
-            for (app_id, profile) in rows {
-                proxy.key_profile(app_id, profile);
-            }
-            proxy.key_profiles_end(for_shell);
+            send_key_profiles(shell_since(wire, route, 8)?, rows, for_shell);
         }
         // The window, Space and app commands are `send`'s; the others are another family's
         // (`commands::send` keeps these out of here).

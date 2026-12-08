@@ -9,7 +9,6 @@ pub mod clipboard;
 pub mod displays;
 mod follow;
 pub mod idle;
-pub mod keyboard;
 pub mod night_shift;
 pub mod notifications;
 pub mod screenshots;

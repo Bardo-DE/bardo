@@ -35,8 +35,9 @@ fn terminal_profile() -> ProfileName {
     ProfileName::parse("terminal").unwrap_or_else(|_| ProfileName::default_profile())
 }
 
-/// The profile of an app that resolves Command itself through the shared keymap: the key mapping
-/// leaves Command as Super for it (the desktop's own chords stay rewritten). The shell's own
+/// The profile of an app that resolves Command itself through the shared keymap.
+///
+/// The key mapping leaves Command as Super for it (the desktop's own chords stay rewritten). The shell's own
 /// surfaces resolve Command themselves and have it too.
 #[must_use]
 pub fn keymap_aware_profile() -> ProfileName {

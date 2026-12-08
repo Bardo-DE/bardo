@@ -10,7 +10,7 @@ use input_broker_core::backend::Backend;
 use input_broker_core::identity::{Caller, SeatSource};
 use input_broker_core::limits::HANDSHAKE_TIMEOUT_MS;
 use input_broker_core::policy::CallerAdmission;
-use input_broker_core::session::{Handled, Outgoing, Refused, Session};
+use input_broker_core::session::{Handled, Refused, Session};
 use input_broker_wire::{Reason, Reply, decode_request};
 use std::ops::ControlFlow;
 use std::os::fd::OwnedFd;
@@ -124,16 +124,10 @@ pub fn serve_caller<B, A, S, C>(
 fn deliver(conn: &OwnedFd, caller: &Caller, handled: Handled) -> ControlFlow<()> {
     match handled {
         Ok(None) => ControlFlow::Continue(()),
-        Ok(Some(Outgoing { reply, fd })) => {
-            let sent = match &fd {
-                Some(fd) => link::send_reply_with_fd(conn, &reply, fd),
-                None => link::send_reply(conn, &reply),
-            };
-            match sent {
-                Ok(()) => ControlFlow::Continue(()),
-                Err(_) => ControlFlow::Break(()),
-            }
-        }
+        Ok(Some(reply)) => match link::send_reply(conn, &reply) {
+            Ok(()) => ControlFlow::Continue(()),
+            Err(_) => ControlFlow::Break(()),
+        },
         Err(Refused { reason, note }) => {
             let kind = note.kind.map_or("?", |k| k.name());
             journal::note(

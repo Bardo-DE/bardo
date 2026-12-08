@@ -15,7 +15,7 @@
 # A unit named here must be a plain root-owned file (and any drop-in too): the unit manager's judge reads a symlink, whose mode
 # is 0777, as a file anyone could change, and such a unit never proves `Full`. A release therefore places these units as system
 # files (release/build.sh `plain_units`) and install/install.sh copies them to /etc/systemd/user; the system units
-# (bardo-mouse-gestures, bardo-key-remap, bardo-input-broker) are copied to /usr/lib/systemd/system.
+# (bardo-mouse-gestures, bardo-input-broker) are copied to /usr/lib/systemd/system.
 # A row with no `unit` is a program known by its image alone; its ceiling is `Exe`. Only `settings` (a second
 # row, for Settings started by a launcher), `updater_cli`, `sandbox_launcher` and `manager` have such a row.
 # `exe` is required, every path is absolute, and a `*` stands for any run of characters inside one path segment.
@@ -120,7 +120,7 @@ exe  = [
 ]
 role = "updater_cli"
 
-# The touchpad daemon (a system service, like the keymap daemon: a dynamic user in /system.slice/bardo-mouse-gestures.service).
+# The touchpad daemon (a system service: a dynamic user in /system.slice/bardo-mouse-gestures.service).
 [[peer]]
 app  = "org.bardo.MouseGestures"
 unit = "bardo-mouse-gestures.service"
@@ -131,18 +131,6 @@ exe  = [
   "/usr/bin/bardo-mouse-gestures",
 ]
 role = "pad_daemon"
-
-# The keymap daemon (a system service).
-[[peer]]
-app  = "org.bardo.KeyRemap"
-unit = "bardo-key-remap.service"
-exe  = [
-  "/opt/bardo/releases/*/bin/bardo-key-remap",
-  "/opt/bardo/current/bin/bardo-key-remap",
-  "/usr/local/bin/bardo-key-remap",
-  "/usr/bin/bardo-key-remap",
-]
-role = "keymap_daemon"
 
 # The accounts service.
 [[peer]]

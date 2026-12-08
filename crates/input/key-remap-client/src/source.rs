@@ -1,14 +1,20 @@
 //! `KeyRemapSource`: this desktop's `keymap::KeymapSource`.
 
-use crate::{fallback, fetch, system, watch};
+use crate::{fallback, system, watch};
 use base_xdg::Xdg;
-use key_remap_proto::{CONFIG_DIR, KEYMAP_FILE, KeymapProblem, SOCKET_PATH};
 use keymap::{
     ChangeCallback, Desktop, Keymap, KeymapSource, Overrides, Platform, SourceError, Watch,
 };
 use std::path::{Path, PathBuf};
 
-/// Where our desktop's keymap is the person's own: the platform the key remap daemon serves.
+/// Where the machine's keymap file lives unless `BARDO_KEY_REMAP_CONFIG_DIR` says otherwise.
+const CONFIG_DIR: &str = "/etc/bardo/key-remap";
+/// A keymap file's name inside its directory, in the chord keymap's overrides line format.
+const KEYMAP_FILE: &str = "keymap";
+/// The largest keymap file anyone reads.
+pub(crate) const KEYMAP_MAX_BYTES: u64 = 32 * 1024;
+
+/// Where our desktop's keymap is the person's own: our desktop.
 const OURS: Platform = Platform::Linux {
     desktop: Desktop::Ours,
 };
@@ -16,9 +22,7 @@ const OURS: Platform = Platform::Linux {
 /// Where a layer of overrides came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Origin {
-    /// The key remap daemon, serving the machine's keymap file.
-    Daemon,
-    /// The machine's keymap file, read directly because no daemon answered.
+    /// The machine's keymap file.
     MachineFile,
     /// The person's own keymap file.
     PersonFile,
@@ -28,7 +32,7 @@ impl Origin {
     /// How a problem from this layer is introduced.
     fn label(self) -> &'static str {
         match self {
-            Origin::Daemon | Origin::MachineFile => "System keymap",
+            Origin::MachineFile => "System keymap",
             Origin::PersonFile => "Your keymap",
         }
     }
@@ -49,28 +53,24 @@ pub struct Layer {
 /// the machine's keymap and the person's own keymap laid over them, the person's last.
 #[derive(Debug, Clone)]
 pub struct KeyRemapSource {
-    socket: PathBuf,
     machine_file: PathBuf,
     person_file: PathBuf,
 }
 
 impl KeyRemapSource {
-    /// A source talking to the daemon at `socket`, falling back to `machine_file`, and reading
-    /// the person's overrides from `person_file`. An empty `person_file` means none.
+    /// A source reading the machine's overrides from `machine_file` and the person's from
+    /// `person_file`. An empty `person_file` means none.
     pub fn new(
-        socket: impl Into<PathBuf>,
         machine_file: impl Into<PathBuf>,
         person_file: impl Into<PathBuf>,
     ) -> KeyRemapSource {
         KeyRemapSource {
-            socket: socket.into(),
             machine_file: machine_file.into(),
             person_file: person_file.into(),
         }
     }
 
-    /// The source for this machine and person, read through `lookup`: `$BARDO_KEY_REMAP_SOCKET` (else
-    /// `/run/bardo/key-remap/key-remap.sock`), the machine file in `$BARDO_KEY_REMAP_CONFIG_DIR` (else `/etc/bardo/key-remap`)
+    /// The source for this machine and person, read through `lookup`: the machine file in `$BARDO_KEY_REMAP_CONFIG_DIR` (else `/etc/bardo/key-remap`)
     /// and the person's file `bardo/key-remap/keymap` in `$XDG_CONFIG_HOME` (else `$HOME/.config`).
     pub fn from_lookup(lookup: impl Fn(&str) -> Option<String>) -> KeyRemapSource {
         let non_empty = |name: &str| lookup(name).filter(|value| !value.is_empty());
@@ -80,11 +80,7 @@ impl KeyRemapSource {
             .config_home()
             .ok()
             .map_or_default(|dir| dir.join("bardo/key-remap").join(KEYMAP_FILE));
-        KeyRemapSource::new(
-            non_empty("BARDO_KEY_REMAP_SOCKET").unwrap_or_else(|| SOCKET_PATH.to_owned()),
-            Path::new(&config).join(KEYMAP_FILE),
-            person,
-        )
+        KeyRemapSource::new(Path::new(&config).join(KEYMAP_FILE), person)
     }
 
     /// The source for this machine and person, from the process environment.
@@ -93,34 +89,20 @@ impl KeyRemapSource {
         KeyRemapSource::from_lookup(|name| std::env::var(name).ok())
     }
 
-    pub(crate) fn socket(&self) -> &Path {
-        &self.socket
-    }
-
     /// The file Settings writes the person's shortcuts to. It needs no privilege.
     #[must_use]
     pub fn person_file(&self) -> &Path {
         &self.person_file
     }
 
-    /// The machine's keymap: from the daemon, or from its file when no daemon answers.
+    /// The machine's keymap, from its file.
+    #[must_use]
     pub fn machine(&self) -> Layer {
-        if let Ok(state) = fetch::keymap(&self.socket) {
-            let (overrides, bad) = Overrides::parse(&state.overrides);
-            let mut problems: Vec<String> = state.problems.iter().map(describe).collect();
-            problems.extend(bad.iter().map(ToString::to_string));
-            Layer {
-                overrides,
-                problems,
-                origin: Origin::Daemon,
-            }
-        } else {
-            let (overrides, problems) = fallback::read(&self.machine_file);
-            Layer {
-                overrides,
-                problems,
-                origin: Origin::MachineFile,
-            }
+        let (overrides, problems) = fallback::read(&self.machine_file);
+        Layer {
+            overrides,
+            problems,
+            origin: Origin::MachineFile,
         }
     }
 
@@ -158,7 +140,6 @@ fn lay(keymap: Keymap, layer: Layer) -> (Keymap, Vec<String>) {
     let (keymap, refused) = keymap.with_overrides(&layer.overrides);
     let mut problems = layer.problems;
     for refusal in refused.iter().map(ToString::to_string) {
-        // The daemon already checked the same chords against the same table.
         if !problems.contains(&refusal) {
             problems.push(refusal);
         }
@@ -173,23 +154,15 @@ fn lay(keymap: Keymap, layer: Layer) -> (Keymap, Vec<String>) {
     )
 }
 
-fn describe(problem: &KeymapProblem) -> String {
-    match problem.line {
-        0 => problem.what.clone(),
-        line => format!("line {line}: {}", problem.what),
-    }
-}
-
 impl KeymapSource for KeyRemapSource {
     fn load(&self, platform: Platform) -> Result<Keymap, SourceError> {
         Ok(self.load_reporting(platform).0)
     }
 
-    /// Calls `on_change` when the daemon says the keymap changed, or, while no daemon answers,
-    /// when the keymap file does. Keep the returned `Watch` alive.
+    /// Calls `on_change` when the machine's or the person's keymap file changes. Keep the returned
+    /// `Watch` alive.
     fn watch(&self, on_change: ChangeCallback) -> Result<Watch, SourceError> {
         watch::spawn(
-            self.socket.clone(),
             self.machine_file.clone(),
             self.person_file.clone(),
             on_change,

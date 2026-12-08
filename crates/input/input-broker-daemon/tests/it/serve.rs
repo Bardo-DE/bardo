@@ -1,9 +1,12 @@
 //! The whole connection, over a socket pair, with the real client on one end and the fake kernel
 //! and a fixed authority on the other.
 
-use crate::support::{USER, context, key_remap, mouse_gestures};
+use crate::support::{
+    MOUSE_GESTURES_CGROUP, MOUSE_GESTURES_UID, USER, context, listed, mouse_gestures,
+};
+use caller_identity_core::Proof;
 use input_broker_client::{
-    ClientError, Connection, Create, DeviceId, Event, Made, Reason, Sent, Session,
+    ClientError, Connection, Create, DeviceId, Event, Reason, Sent, Session,
 };
 use input_broker_core::identity::{ActiveUid, Caller, FixedSeat};
 use input_broker_daemon::backend::fake::Fate;
@@ -48,9 +51,7 @@ fn wheel() -> Vec<Event> {
 fn mouse_gestures_gets_a_proxied_wheel_and_loses_it_when_it_hangs_up() {
     let (ctx, kernel) = context(mouse_gestures());
     let (mut client, thread) = connect(&ctx);
-    let Made::Proxied(id) = client.create(&Create::wheel()).expect("created") else {
-        panic!("a wheel is proxied");
-    };
+    let id = client.create(&Create::wheel()).expect("created");
     assert_eq!(client.send(id, &wheel()).expect("sent"), Sent::Queued);
     drop(client);
     thread
@@ -67,32 +68,15 @@ fn mouse_gestures_gets_a_proxied_wheel_and_loses_it_when_it_hangs_up() {
 }
 
 #[test]
-fn key_remap_gets_its_keyboard_as_a_descriptor_that_outlives_the_connection() {
-    let (ctx, kernel) = context(key_remap());
+fn a_caller_that_is_another_program_is_refused_and_cut() {
+    let (ctx, kernel) = context(listed(
+        "shell",
+        Proof::Full,
+        MOUSE_GESTURES_UID,
+        MOUSE_GESTURES_CGROUP,
+    ));
     let (mut client, thread) = connect(&ctx);
-    let Made::Handed { fd, .. } = client.create(&Create::keyboard()).expect("created") else {
-        panic!("a keyboard is handed");
-    };
-    drop(client);
-    thread.join().expect("ended");
-    assert_eq!(
-        kernel.log().fates,
-        [Fate::Handed],
-        "the service does not destroy a handed device"
-    );
-    // The descriptor still reaches the kernel's end.
-    send(&fd, b"k", SendFlags::NOSIGNAL).expect("write to the device");
-    let mut buf = [0u8; 4];
-    let log = kernel.log();
-    let (n, _) = recv(&log.handed_peers[0], &mut buf[..], RecvFlags::empty()).expect("read");
-    assert_eq!(&buf[..n], b"k");
-}
-
-#[test]
-fn a_caller_asking_for_another_programs_device_is_refused_and_cut() {
-    let (ctx, kernel) = context(mouse_gestures());
-    let (mut client, thread) = connect(&ctx);
-    let err = client.create(&Create::keyboard()).expect_err("refused");
+    let err = client.create(&Create::wheel()).expect_err("refused");
     assert!(
         matches!(err, ClientError::Refused(Reason::NotAllowed)),
         "{err:?}"
@@ -118,19 +102,16 @@ fn a_mouse_gestures_running_as_the_person_at_the_seat_is_refused() {
 
 #[test]
 fn the_seat_is_read_at_each_request_not_once() {
-    // The key remap daemon before anyone logs in, on a seat with no active user.
+    // The mouse gestures daemon before anyone logs in, on a seat with no active user.
     let kernel = input_broker_daemon::backend::fake::FakeBackend::new();
     let ctx = Arc::new(Context {
         backend: kernel.clone(),
-        authority: FixedAuthority::naming(key_remap()),
+        authority: FixedAuthority::naming(mouse_gestures()),
         seat: FixedSeat(ActiveUid(None)),
         clock: input_broker_daemon::clock::Uptime::new(base_time::ManualMonotonic::new()),
     });
     let (mut client, thread) = connect(&ctx);
-    assert!(matches!(
-        client.create(&Create::keyboard()),
-        Ok(Made::Handed { .. })
-    ));
+    assert!(client.create(&Create::wheel()).is_ok());
     drop(client);
     thread.join().expect("ended");
 }

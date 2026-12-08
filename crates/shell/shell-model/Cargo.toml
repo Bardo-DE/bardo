@@ -27,7 +27,6 @@ ui-core = {path = "../../ui/ui-core"}
 xdg-core = { path = "../../xdg/xdg-core" }
 xdg-fs = { path = "../../xdg/xdg-fs" }
 key-remap-core = {path = "../../keymap/key-remap-core"}
-key-remap-proto = {path = "../../input/key-remap-proto"}
 action-core = {path = "../../actions/action-core"}
 provenance = {path = "../../provenance/provenance"}
 account-core = {path = "../../accounts/account-core"}

@@ -1,4 +1,4 @@
-//! The keymap the Shortcuts list sits on: the key remap daemon's `KeyRemapSource` for this computer's layer, the
+//! The keymap the Shortcuts list sits on: `KeyRemapSource` for this computer's layer, the
 //! desktop's own bindings and the change watch, and the person's own keymap file, which bardo-settings
 //! reads as text (to keep the person's comments) and writes.
 
@@ -10,13 +10,10 @@ use keymap::{Keymap, KeymapSource, Watch};
 use settings_app_model::{KeymapText, KeymapTexts, MachineLayer, desktop_keymap};
 use std::path::{Path, PathBuf};
 
-/// The most the key remap daemon reads of a keymap file; a larger one is not used, so it is not written over.
+/// The most the compositor reads of a keymap file; a larger one is not used, so it is not written over.
 const MAX_BYTES: ReadCap = ReadCap::kib(32);
 
-/// Where the key remap daemon's daemon would be, under a scratch home: nowhere, so nothing real is asked.
-const NO_SOCKET: &str = "bardo/key-remap/no-daemon.sock";
-
-/// The keymap layers: the key remap daemon's source.
+/// The keymap layers: the key remap source.
 #[derive(Debug, Clone)]
 pub struct KeymapFiles {
     source: KeyRemapSource,
@@ -31,13 +28,13 @@ impl KeymapFiles {
         }
     }
 
-    /// The person's keymap under `home` (`<home>/bardo/key-remap/keymap`), no daemon and no machine
+    /// The person's keymap under `home` (`<home>/bardo/key-remap/keymap`), no machine
     /// keymap: what a test over scratch directories reads.
     #[must_use]
     pub fn under(home: &ConfigHome) -> KeymapFiles {
         let dir = settings_types::app_folder(&home.0, "key-remap");
         KeymapFiles {
-            source: KeyRemapSource::new(home.0.join(NO_SOCKET), PathBuf::new(), dir.join("keymap")),
+            source: KeyRemapSource::new(PathBuf::new(), dir.join("keymap")),
         }
     }
 
@@ -45,9 +42,8 @@ impl KeymapFiles {
     #[must_use]
     pub fn with_machine_dir(self, dir: &Path) -> KeymapFiles {
         let person = self.source.person_file().to_path_buf();
-        let socket = person.with_file_name("no-daemon.sock");
         KeymapFiles {
-            source: KeyRemapSource::new(socket, dir.join("keymap"), person),
+            source: KeyRemapSource::new(dir.join("keymap"), person),
         }
     }
 

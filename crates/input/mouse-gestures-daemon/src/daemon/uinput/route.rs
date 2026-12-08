@@ -8,7 +8,7 @@
 
 use super::direct::DirectSource;
 use input_broker_client::{
-    Broker, ClientError, Create, DeviceId, DeviceSource, Event, Made, Reason, Sent, Session,
+    Broker, ClientError, Create, DeviceId, DeviceSource, Event, Reason, Sent, Session,
 };
 
 /// What the command line chose.
@@ -25,7 +25,7 @@ pub enum Origin {
 pub struct Live(Box<dyn Session>);
 
 impl Session for Live {
-    fn create(&mut self, request: &Create) -> Result<Made, ClientError> {
+    fn create(&mut self, request: &Create) -> Result<DeviceId, ClientError> {
         self.0.create(request)
     }
 

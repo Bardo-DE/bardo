@@ -1,11 +1,10 @@
-use crate::support::{KEY_REMAP_UID, MOUSE_GESTURES_UID, USER, key_remap, mouse_gestures};
+use crate::support::{MOUSE_GESTURES_UID, USER, mouse_gestures};
 use caller_identity_core::Uid;
 use input_broker_core::identity::{ActiveUid, Caller};
 use input_broker_core::limits::{
     MAX_CONNECTIONS, MAX_CONNECTIONS_PER_USER, MAX_RESERVED_PER_CLIENT,
 };
 use input_broker_core::slots::{Bucket, NoSlotError, Slots};
-use input_broker_wire::Maker;
 
 fn seat() -> ActiveUid {
     ActiveUid(Some(USER))
@@ -25,12 +24,7 @@ fn a_caller_that_passes_the_policy_has_a_reserve_and_anyone_else_a_user_pool() {
         (
             "the mouse gestures daemon",
             mouse_gestures(),
-            Bucket::Reserved(Maker::PadDaemon),
-        ),
-        (
-            "the key remap daemon",
-            key_remap(),
-            Bucket::Reserved(Maker::KeymapDaemon),
+            Bucket::Reserved,
         ),
         (
             "a stranger at the seat",
@@ -58,14 +52,6 @@ fn a_caller_that_passes_the_policy_has_a_reserve_and_anyone_else_a_user_pool() {
             },
             Bucket::Stranger(USER),
         ),
-        (
-            "key_remap's user is not a free pass",
-            Caller {
-                credential: None,
-                ..key_remap()
-            },
-            Bucket::Stranger(KEY_REMAP_UID),
-        ),
     ];
     for (name, caller, want) in table {
         assert_eq!(Bucket::of(caller, seat()), *want, "{name}");
@@ -85,9 +71,7 @@ fn one_user_cannot_take_another_users_slots_or_the_reserve() {
     let theirs = slots
         .take(Bucket::Stranger(Uid::new(2)))
         .expect("another user's slot");
-    let pad = slots
-        .take(Bucket::Reserved(Maker::PadDaemon))
-        .expect("reserve");
+    let pad = slots.take(Bucket::Reserved).expect("reserve");
     assert_eq!(slots.open(), MAX_CONNECTIONS_PER_USER + 2);
     drop(mine);
     assert_eq!(slots.open(), 2);
@@ -114,16 +98,11 @@ fn many_users_share_the_stranger_total_but_never_the_reserve() {
         slots.take(Bucket::Stranger(Uid::new(9999))).err(),
         Some(NoSlotError)
     );
-    for client in [Maker::PadDaemon, Maker::KeymapDaemon] {
-        let reserve: Vec<_> = (0..MAX_RESERVED_PER_CLIENT)
-            .map(|_| slots.take(Bucket::Reserved(client)).expect("reserve"))
-            .collect();
-        assert_eq!(
-            slots.take(Bucket::Reserved(client)).err(),
-            Some(NoSlotError)
-        );
-        drop(reserve);
-    }
+    let reserve: Vec<_> = (0..MAX_RESERVED_PER_CLIENT)
+        .map(|_| slots.take(Bucket::Reserved).expect("reserve"))
+        .collect();
+    assert_eq!(slots.take(Bucket::Reserved).err(), Some(NoSlotError));
+    drop(reserve);
     drop(held);
     assert_eq!(slots.open(), 0);
 }

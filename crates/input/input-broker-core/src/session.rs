@@ -2,25 +2,12 @@
 //! of its own, so it is driven by tests with a fake kernel and a hand-moved time.
 
 use crate::backend::{Backend, Device};
-use crate::ceiling::{Filter, Route, plan};
+use crate::ceiling::{Filter, plan};
 use crate::limiter::{Admit, Limiter};
-use crate::limits::{
-    MAX_CREATES_PER_CONNECTION, MAX_DENIED_EVENTS, MAX_DEVICES_PER_CONNECTION,
-    MAX_HANDED_PER_CONNECTION,
-};
+use crate::limits::{MAX_CREATES_PER_CONNECTION, MAX_DENIED_EVENTS, MAX_DEVICES_PER_CONNECTION};
 use crate::policy::Admission;
 use base_time::Mono;
-use input_broker_wire::{Create, Delivery, DeviceId, Event, Kind, Reason, Reply, Request};
-use std::os::fd::OwnedFd;
-
-/// A reply, with the descriptor that rides with it when the device is handed over.
-#[derive(Debug)]
-pub struct Outgoing {
-    /// The reply.
-    pub reply: Reply,
-    /// The device's descriptor, sent with a `Created` for a handed device.
-    pub fd: Option<OwnedFd>,
-}
+use input_broker_wire::{Create, DeviceId, Event, Kind, Reason, Reply, Request};
 
 /// Why a peer was refused, for the log.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -53,7 +40,7 @@ impl Refused {
 }
 
 /// What a request led to: keep reading after sending the reply if there is one, or refuse the peer.
-pub type Handled = Result<Option<Outgoing>, Refused>;
+pub type Handled = Result<Option<Reply>, Refused>;
 
 /// What a connection cost, for the log when it ends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -77,7 +64,6 @@ pub struct Session<'a, B: Backend, A: Admission> {
     admission: &'a A,
     slots: Vec<Slot<B::Device>>,
     created: u8,
-    handed: u8,
     stats: Stats,
 }
 
@@ -89,7 +75,6 @@ impl<'a, B: Backend, A: Admission> Session<'a, B, A> {
             admission,
             slots: Vec::new(),
             created: 0,
-            handed: 0,
             stats: Stats::default(),
         }
     }
@@ -107,7 +92,7 @@ impl<'a, B: Backend, A: Admission> Session<'a, B, A> {
         self.stats
     }
 
-    /// Devices the service still holds (handed ones are the client's now).
+    /// Devices the service still holds.
     #[must_use]
     pub fn held(&self) -> usize {
         self.slots.len()
@@ -135,13 +120,9 @@ impl<'a, B: Backend, A: Admission> Session<'a, B, A> {
         if let Err(why) = self.admission.admit(create.kind()) {
             return Err(Refused::new(Reason::NotAllowed, kind, &why));
         }
-        let delivery = create.kind().delivery();
-        let over = self.created >= MAX_CREATES_PER_CONNECTION
-            || match delivery {
-                Delivery::Handed => self.handed >= MAX_HANDED_PER_CONNECTION,
-                Delivery::Proxied => self.slots.len() >= MAX_DEVICES_PER_CONNECTION,
-            };
-        if over {
+        if self.created >= MAX_CREATES_PER_CONNECTION
+            || self.slots.len() >= MAX_DEVICES_PER_CONNECTION
+        {
             return Err(Refused::new(
                 Reason::TooMany,
                 kind,
@@ -159,33 +140,13 @@ impl<'a, B: Backend, A: Admission> Session<'a, B, A> {
         // `created` is at most 64, so the id never wraps and is never reused on a connection.
         let id = DeviceId(self.created);
         self.created += 1;
-        match planned.route {
-            Route::Proxied(filter) => {
-                self.slots.push(Slot {
-                    id,
-                    device,
-                    filter,
-                    limiter: Limiter::new(now),
-                });
-                Ok(Some(Outgoing {
-                    reply: Reply::Created {
-                        device: id,
-                        delivery: Delivery::Proxied,
-                    },
-                    fd: None,
-                }))
-            }
-            Route::Handed => {
-                self.handed += 1;
-                Ok(Some(Outgoing {
-                    reply: Reply::Created {
-                        device: id,
-                        delivery: Delivery::Handed,
-                    },
-                    fd: Some(device.into_fd()),
-                }))
-            }
-        }
+        self.slots.push(Slot {
+            id,
+            device,
+            filter: planned.filter,
+            limiter: Limiter::new(now),
+        });
+        Ok(Some(Reply::Created { device: id }))
     }
 
     fn events(&mut self, now: Mono, device: DeviceId, events: &[Event]) -> Handled {
@@ -236,7 +197,6 @@ impl<B: Backend, A: Admission> std::fmt::Debug for Session<'_, B, A> {
         f.debug_struct("Session")
             .field("held", &self.slots.len())
             .field("created", &self.created)
-            .field("handed", &self.handed)
             .field("stats", &self.stats)
             .finish_non_exhaustive()
     }

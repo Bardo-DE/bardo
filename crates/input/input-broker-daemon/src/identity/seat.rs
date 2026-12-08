@@ -1,5 +1,5 @@
 //! Who is logged in on the seat: logind's seat file, read each time. The `ACTIVE_UID` line is parsed by
-//! `input_broker_core::identity::parse_active_uid`, the same fact the key remap daemon reads.
+//! `input_broker_core::identity::parse_active_uid`.
 
 use base_fs::{ReadCap, read_text_capped};
 use input_broker_core::identity::{ActiveUid, SeatSource, parse_active_uid};

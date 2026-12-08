@@ -14,7 +14,7 @@ use super::convert::input_kind_of;
 use super::devices::{Applied, DeviceSetting, DeviceSettings, InputError};
 use super::feed::{FedDevice, FedInput, HardwareIds, InputFeed, PollContext};
 use compositor_core::DeviceId;
-use compositor_core::input::{DeviceClass, InputEvent as CoreEvent, KernelIds, Maker, Origin};
+use compositor_core::input::{DeviceClass, InputEvent as CoreEvent, Origin};
 use compositor_core::settings::AccelProfile;
 use smithay::backend::input::{Event, InputEvent};
 use smithay::backend::libinput::{LibinputInputBackend, LibinputSessionInterface};
@@ -45,9 +45,8 @@ pub struct RealInputFeed {
 struct Known {
     device: libinput::Device,
     class: DeviceClass,
-    /// Its bus type and the label the desktop's device service wrote into it, which tell a device
-    /// made for a service from the person's own (`Origin::of_kernel_device`).
-    ids: KernelIds,
+    /// Its bus type, which tells a virtual device from the person's own (`Origin::of_kernel_device`).
+    bus: Option<u16>,
 }
 
 /// The text of one attribute the kernel keeps for `sysname` (`event5`) under its `device` folder,
@@ -60,12 +59,6 @@ fn attribute_of(sysname: &str, attribute: &str) -> Option<String> {
 /// 24.04's. `None` when it cannot be read or parsed.
 fn bus_of(sysname: &str) -> Option<u16> {
     u16::from_str_radix(attribute_of(sysname, "id/bustype")?.trim(), 16).ok()
-}
-
-/// Whom the device service made `sysname` for, from the `phys` it wrote. `None` when there is no
-/// such label or `phys` cannot be read: unlabelled.
-fn maker_of(sysname: &str) -> Option<Maker> {
-    Maker::parse(&attribute_of(sysname, "phys")?)
 }
 
 impl RealInputFeed {
@@ -129,10 +122,7 @@ impl RealInputFeed {
                     Known {
                         device: device.clone(),
                         class,
-                        ids: KernelIds {
-                            bus: bus_of(device.sysname()),
-                            maker: maker_of(device.sysname()),
-                        },
+                        bus: bus_of(device.sysname()),
                     },
                 );
                 let hardware = HardwareIds {
@@ -153,7 +143,7 @@ impl RealInputFeed {
                 let device = device_of(other)?;
                 let id = self.id_of(&device);
                 let known = self.devices.get(&id)?;
-                let origin = Origin::of_kernel_device(known.class, known.ids);
+                let origin = Origin::of_kernel_device(known.class, known.bus);
                 let kind = input_kind_of(other, context.extent)?;
                 Some(FedInput::Event(CoreEvent {
                     origin,

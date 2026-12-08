@@ -25,24 +25,18 @@ app  = "org.bardo.MouseGestures"
 unit = "bardo-mouse-gestures.service"
 exe  = ["/usr/local/bin/bardo-mouse-gestures"]
 role = "pad_daemon"
-
-[[peer]]
-app  = "org.bardo.KeyRemap"
-unit = "bardo-key-remap.service"
-exe  = ["/usr/local/bin/bardo-key-remap"]
-role = "keymap_daemon"
 "#;
-const KEY_REMAP_CGROUP: &str = "0::/system.slice/bardo-key-remap.service\n";
-const KEY_REMAP_UNIT_FILE: &str = "/usr/lib/systemd/system/bardo-key-remap.service";
+const UNIT_CGROUP: &str = "0::/system.slice/bardo-mouse-gestures.service\n";
+const UNIT_FILE: &str = "/usr/lib/systemd/system/bardo-mouse-gestures.service";
 
 /// The unit's `UnsetEnvironment=` value: every loader variable.
 fn unset() -> String {
     LOADER_VARIABLES.join(" ")
 }
 
-fn key_remap_unit() -> String {
+fn unit_text() -> String {
     format!(
-        "[Unit]\nDescription=key_remap\n[Service]\nExecStart=/usr/local/bin/bardo-key-remap\nUnsetEnvironment={}\n",
+        "[Unit]\nDescription=mouse_gestures\n[Service]\nExecStart=/usr/local/bin/bardo-mouse-gestures\nUnsetEnvironment={}\n",
         unset()
     )
 }
@@ -57,12 +51,9 @@ fn proc_files(tree: FixtureProc, tracer: u32) -> FixtureProc {
     )
 }
 
-/// The tree of a machine where the key remap daemon's unit is the shipped one and its process is clean.
-fn key_remap_world() -> FixtureProc {
-    proc_files(
-        tree().file(KEY_REMAP_UNIT_FILE, key_remap_unit(), FileTrust::RootOnly),
-        0,
-    )
+/// The tree of a machine where the mouse gestures daemon's unit is the shipped one and its process is clean.
+fn world() -> FixtureProc {
+    proc_files(tree().file(UNIT_FILE, unit_text(), FileTrust::RootOnly), 0)
 }
 
 /// Fedora's drop-in for every service, under a `lib` folder.
@@ -118,20 +109,20 @@ fn role(text: &str) -> RoleName {
 }
 
 #[test]
-fn key_remap_in_its_system_unit_with_a_root_owned_image_and_a_proven_unit_is_listed_at_unit_strength()
+fn mouse_gestures_in_its_system_unit_with_a_root_owned_image_and_a_proven_unit_is_listed_at_unit_strength()
  {
     let conn = socket();
-    let image = FixtureImage::Present("/usr/local/bin/bardo-key-remap", FileTrust::RootOnly);
-    let caller = authority(key_remap_world(), KEY_REMAP_CGROUP, image)
+    let image = FixtureImage::Present("/usr/local/bin/bardo-mouse-gestures", FileTrust::RootOnly);
+    let caller = authority(world(), UNIT_CGROUP, image)
         .identify(&conn)
         .expect("identified");
     assert_eq!(
         caller.cgroup.as_str(),
-        "/system.slice/bardo-key-remap.service"
+        "/system.slice/bardo-mouse-gestures.service"
     );
     assert_eq!(
         caller.image.map(|image| image.to_text()).as_deref(),
-        Some("/usr/local/bin/bardo-key-remap")
+        Some("/usr/local/bin/bardo-mouse-gestures")
     );
     assert_eq!(
         caller.uid,
@@ -139,7 +130,7 @@ fn key_remap_in_its_system_unit_with_a_root_owned_image_and_a_proven_unit_is_lis
     );
     assert_eq!(
         caller.credential.clone().map(|c| (c.role, c.proof)),
-        Some((role("keymap_daemon"), Proof::Full))
+        Some((role("pad_daemon"), Proof::Full))
     );
 }
 
@@ -149,37 +140,37 @@ fn key_remap_in_its_system_unit_with_a_root_owned_image_and_a_proven_unit_is_lis
 fn a_listed_image_is_unit_strength_only_when_the_unit_and_the_process_both_check_out() {
     let root = FileTrust::RootOnly;
     let mine = FileTrust::Writable(Writer::Owner(Uid::new(1000)));
-    let drop_in = "/usr/lib/systemd/system/bardo-key-remap.service.d/10-local.conf";
+    let drop_in = "/usr/lib/systemd/system/bardo-mouse-gestures.service.d/10-local.conf";
     let one_short = LOADER_VARIABLES[1..].join(" ");
     let table: Vec<(&str, FixtureProc, Proof)> = vec![
-        ("the real unit", key_remap_world(), Proof::Full),
+        ("the real unit", world(), Proof::Full),
         (
             "a harmless root drop-in",
-            key_remap_world().file(drop_in, "[Service]\nMemoryMax=1M\n", root),
+            world().file(drop_in, "[Service]\nMemoryMax=1M\n", root),
             Proof::Full,
         ),
         ("no unit file at all", proc_files(tree(), 0), Proof::Exe),
         (
             "a unit file a person can write",
-            key_remap_world().file(KEY_REMAP_UNIT_FILE, key_remap_unit(), mine),
+            world().file(UNIT_FILE, unit_text(), mine),
             Proof::Exe,
         ),
         (
             "a drop-in a person can write",
-            key_remap_world().file(drop_in, "[Service]\nMemoryMax=1M\n", mine),
+            world().file(drop_in, "[Service]\nMemoryMax=1M\n", mine),
             Proof::Exe,
         ),
         (
             "a root drop-in that empties the unset list",
-            key_remap_world().file(drop_in, "[Service]\nUnsetEnvironment=\n", root),
+            world().file(drop_in, "[Service]\nUnsetEnvironment=\n", root),
             Proof::Exe,
         ),
         (
             "a unit that leaves one loader variable out",
-            key_remap_world().file(
-                KEY_REMAP_UNIT_FILE,
+            world().file(
+                UNIT_FILE,
                 format!(
-                    "[Service]\nExecStart=/usr/local/bin/bardo-key-remap\nUnsetEnvironment={one_short}\n"
+                    "[Service]\nExecStart=/usr/local/bin/bardo-mouse-gestures\nUnsetEnvironment={one_short}\n"
                 ),
                 root,
             ),
@@ -187,8 +178,8 @@ fn a_listed_image_is_unit_strength_only_when_the_unit_and_the_process_both_check
         ),
         (
             "a unit that runs another program",
-            key_remap_world().file(
-                KEY_REMAP_UNIT_FILE,
+            world().file(
+                UNIT_FILE,
                 format!(
                     "[Service]\nExecStart=/usr/bin/other\nUnsetEnvironment={}\n",
                     unset()
@@ -199,37 +190,37 @@ fn a_listed_image_is_unit_strength_only_when_the_unit_and_the_process_both_check
         ),
         (
             "a root drop-in for every service on a merged /usr, seen again through /lib",
-            merged_usr(key_remap_world(), "/usr/lib")
+            merged_usr(world(), "/usr/lib")
                 .file(&format!("/usr/lib/{TIMEOUT_DROP_IN}"), "[Service]\n", root)
                 .file(&format!("/lib/{TIMEOUT_DROP_IN}"), "[Service]\n", mine),
             Proof::Full,
         ),
         (
             "a unit folder linked to a place a person can write",
-            merged_usr(key_remap_world(), "/home/someone/units")
+            merged_usr(world(), "/home/someone/units")
                 .dir("/home/someone/units", mine)
                 .file(&format!("/lib/{TIMEOUT_DROP_IN}"), "[Service]\n", mine),
             Proof::Exe,
         ),
         (
             "a run-time unit of that name",
-            key_remap_world().file("/run/systemd/transient/bardo-key-remap.service", "", root),
+            world().file("/run/systemd/transient/bardo-mouse-gestures.service", "", root),
             Proof::Exe,
         ),
         (
             "a process that is being traced",
-            proc_files(key_remap_world(), 4242),
+            proc_files(world(), 4242),
             Proof::Exe,
         ),
         (
             "a status that cannot be read",
-            tree().file(KEY_REMAP_UNIT_FILE, key_remap_unit(), root),
+            tree().file(UNIT_FILE, unit_text(), root),
             Proof::Exe,
         ),
     ];
     for (name, tree, want) in table {
-        let image = FixtureImage::Present("/usr/local/bin/bardo-key-remap", root);
-        let caller = authority(tree, KEY_REMAP_CGROUP, image)
+        let image = FixtureImage::Present("/usr/local/bin/bardo-mouse-gestures", root);
+        let caller = authority(tree, UNIT_CGROUP, image)
             .identify(&socket())
             .expect("identified");
         let Some(credential) = caller.credential else {
@@ -311,17 +302,17 @@ fn a_hidden_image_is_only_the_cgroup_strength_and_the_policy_refuses_it() {
 #[test]
 fn a_user_writable_image_a_stranger_and_a_wrong_row_are_all_unlisted() {
     let writable = FixtureImage::Present(
-        "/usr/local/bin/bardo-key-remap",
+        "/usr/local/bin/bardo-mouse-gestures",
         FileTrust::Writable(Writer::Owner(Uid::new(1000))),
     );
     let stranger = FixtureImage::Present("/usr/bin/vim", FileTrust::RootOnly);
-    let wrong_image = FixtureImage::Present("/tmp/key_remap", FileTrust::RootOnly);
+    let wrong_image = FixtureImage::Present("/tmp/mouse_gestures", FileTrust::RootOnly);
     for (name, image) in [
         ("writable", writable),
         ("stranger", stranger),
         ("another path", wrong_image),
     ] {
-        let caller = authority(tree(), KEY_REMAP_CGROUP, image)
+        let caller = authority(tree(), UNIT_CGROUP, image)
             .identify(&socket())
             .expect("identified");
         assert_eq!(caller.credential, None, "{name}");
@@ -331,8 +322,8 @@ fn a_user_writable_image_a_stranger_and_a_wrong_row_are_all_unlisted() {
 #[test]
 fn without_a_table_nobody_is_identified() {
     let tree = FixtureProc::new();
-    let image = FixtureImage::Present("/usr/local/bin/bardo-key-remap", FileTrust::RootOnly);
-    let err = authority(tree, KEY_REMAP_CGROUP, image)
+    let image = FixtureImage::Present("/usr/local/bin/bardo-mouse-gestures", FileTrust::RootOnly);
+    let err = authority(tree, UNIT_CGROUP, image)
         .identify(&socket())
         .expect_err("no table");
     assert!(matches!(err, IdentifyError::Table(_)), "{err:?}");
@@ -347,8 +338,8 @@ fn a_table_a_user_can_write_is_not_believed() {
             FileTrust::Writable(Writer::Owner(Uid::new(1000))),
         )
         .dir(DIR, FileTrust::RootOnly);
-    let image = FixtureImage::Present("/usr/local/bin/bardo-key-remap", FileTrust::RootOnly);
-    let err = authority(tree, KEY_REMAP_CGROUP, image)
+    let image = FixtureImage::Present("/usr/local/bin/bardo-mouse-gestures", FileTrust::RootOnly);
+    let err = authority(tree, UNIT_CGROUP, image)
         .identify(&socket())
         .expect_err("untrusted table");
     assert!(matches!(err, IdentifyError::Table(_)), "{err:?}");

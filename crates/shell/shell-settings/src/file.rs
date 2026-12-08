@@ -48,7 +48,7 @@ pub struct ShellFile {
     pub hot_corners: HotCornerSettings,
     /// bardo-shell's own idle service.
     pub idle: IdleSettings,
-    /// How the keyboard is treated per app (the key remap daemon profiles).
+    /// How the keyboard is treated per app (the key remap profiles).
     pub keyboard: KeyboardSettings,
     /// The assistant's summon and the agent chosen.
     pub assistant: AssistantSettings,

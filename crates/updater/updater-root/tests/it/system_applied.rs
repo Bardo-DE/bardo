@@ -575,26 +575,14 @@ fn what_the_system_is_told_follows_the_paths_that_changed() {
             vec!["daemon-reload"],
         ),
         (
-            "the keyboard map is placed: read again, then enabled and started",
+            "the retired keyboard map service is placed: read again, never started",
             vec![placed("/usr/lib/systemd/system/bardo-key-remap.service")],
-            vec!["daemon-reload", "enable --now bardo-key-remap.service"],
-        ),
-        (
-            "the keyboard map is removed: read again, not started",
-            vec![removed("/usr/lib/systemd/system/bardo-key-remap.service")],
             vec!["daemon-reload"],
         ),
         (
-            "both services: the socket first, the map after it",
-            vec![
-                placed("/usr/lib/systemd/system/bardo-key-remap.service"),
-                placed("/usr/lib/systemd/system/bardo-input-broker.socket"),
-            ],
-            vec![
-                "daemon-reload",
-                "enable --now bardo-input-broker.socket",
-                "enable --now bardo-key-remap.service",
-            ],
+            "the retired keyboard map service is removed: stopped first, then units read again",
+            vec![removed("/usr/lib/systemd/system/bardo-key-remap.service")],
+            vec!["stop bardo-key-remap.service", "daemon-reload"],
         ),
         (
             "the touchpad daemon is placed: read again, then enabled and started",
@@ -611,16 +599,14 @@ fn what_the_system_is_told_follows_the_paths_that_changed() {
             vec!["daemon-reload"],
         ),
         (
-            "all three services: the socket, the map, then the touchpad daemon",
+            "both services: the socket, then the touchpad daemon",
             vec![
                 placed("/usr/lib/systemd/system/bardo-mouse-gestures.service"),
-                placed("/usr/lib/systemd/system/bardo-key-remap.service"),
                 placed("/usr/lib/systemd/system/bardo-input-broker.socket"),
             ],
             vec![
                 "daemon-reload",
                 "enable --now bardo-input-broker.socket",
-                "enable --now bardo-key-remap.service",
                 "enable --now bardo-mouse-gestures.service",
             ],
         ),

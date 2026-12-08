@@ -1,7 +1,7 @@
 # bardo-mouse-gestures: Magic Mouse gestures (scroll, swipes, double-taps). Install to /usr/lib/systemd/system
 # (the vendor folder; /etc stays the administrator's).
 #
-# A system service, as bardo-key-remap is: the mouse's raw reports are read by the service and not by the
+# A system service: the mouse's raw reports are read by the service and not by the
 # person's own programs, and the control group `/system.slice/bardo-mouse-gestures.service` is one only the
 # system manager can fill, which is how the input service (bardo-input-broker) knows it is the genuine
 # bardo-mouse-gestures before it makes a touchpad and a keyboard for it.

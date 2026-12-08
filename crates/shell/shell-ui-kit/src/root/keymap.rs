@@ -1,4 +1,4 @@
-//! Where a surface's keymap comes from: our desktop's key remap daemon, unless the document already has one.
+//! Where a surface's keymap comes from: our desktop's keymap files, unless the document already has one.
 
 use dioxus::prelude::{provide_context, try_consume_context, use_hook};
 use key_remap_client::KeyRemapSource;
@@ -6,7 +6,7 @@ use keymap::{Desktop, Platform};
 use ui_components::keys::KeySource;
 
 /// What every shell document loads its keymap from: the conventions of our desktop, the
-/// desktop's own bindings and the machine's and the person's keymap files, kept live by the key remap daemon.
+/// desktop's own bindings and the machine's and the person's keymap files, kept live by watching them.
 #[must_use]
 pub fn desktop_keys() -> KeySource {
     KeySource::new(

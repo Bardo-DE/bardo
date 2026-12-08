@@ -4,9 +4,8 @@
 //! | Kind | Role in the table | Proof | User | Control group |
 //! |---|---|---|---|---|
 //! | the mouse gestures daemon's | `pad_daemon` | `Full` | not the seat's active user (it is a dynamic user) | exactly `/system.slice/bardo-mouse-gestures.service` |
-//! | the key remap daemon's | `keymap_daemon` | `Full` | not the seat's active user (it is a dynamic user) | exactly `/system.slice/bardo-key-remap.service` |
 //!
-//! Both are system services, so the control group is one only the system manager can fill; both are
+//! It is a system service, so the control group is one only the system manager can fill; it is
 //! served before anyone is logged in.
 //!
 //! `Full` is the unit's proof: a root-owned image in the table, a unit with a root-owned fragment
@@ -16,12 +15,10 @@
 
 use crate::identity::{ActiveUid, Caller, Credential, SeatSource};
 use caller_identity_core::{Proof, Requirement};
-use input_broker_wire::{KEYMAP_DAEMON, Kind, Maker, PAD_DAEMON};
+use input_broker_wire::{Kind, Maker, PAD_DAEMON};
 
 /// The mouse gestures daemon's control group, which only a system service can have.
 pub const PAD_CGROUP: &str = "/system.slice/bardo-mouse-gestures.service";
-/// The key remap daemon's control group, which only a system service can have.
-pub const KEYMAP_CGROUP: &str = "/system.slice/bardo-key-remap.service";
 
 /// Why a caller may not have a device.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -95,10 +92,8 @@ impl Admission for AllowKinds {
 /// Returns a [`Refusal`] when `caller` is not the daemon that makes `kind` or the active user is
 /// not the one `seat` names.
 pub fn authorise(kind: Kind, caller: &Caller, seat: ActiveUid) -> Result<(), ControlGroupError> {
-    let (role, cgroup) = match kind.maker() {
-        Maker::PadDaemon => (PAD_DAEMON, PAD_CGROUP),
-        Maker::KeymapDaemon => (KEYMAP_DAEMON, KEYMAP_CGROUP),
-    };
+    let Maker::PadDaemon = kind.maker();
+    let (role, cgroup) = (PAD_DAEMON, PAD_CGROUP);
     let Some(Credential {
         role: have,
         proof,

@@ -43,15 +43,6 @@ pub enum WireError {
     /// The device kind is not known.
     #[error("device kind {0} is not known")]
     Kind(u8),
-    /// The delivery byte is not known.
-    #[error("delivery {0} is not known")]
-    Delivery(u8),
-    /// The label is not plain text of the allowed length.
-    #[error("the label is not plain text of at most 62 bytes")]
-    Label,
-    /// The label is not text.
-    #[error("the label is not text")]
-    LabelText(#[source] std::str::Utf8Error),
     /// The encoded message would not fit one datagram.
     #[error("a message of {0} bytes does not fit one datagram")]
     Oversize(usize),

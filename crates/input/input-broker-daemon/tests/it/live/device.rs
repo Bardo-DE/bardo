@@ -50,22 +50,3 @@ fn a_real_touchpad_appears_takes_a_frame_and_disappears() {
     drop(device);
     wait_for("the touchpad to go", "mouse-gestures touchpad", false);
 }
-
-#[test]
-fn a_real_keyboard_with_lights_is_handed_over_as_a_descriptor() {
-    let spec = plan(&Create::keyboard()).expect("plans").spec;
-    let device = UinputBackend::default().create(&spec).expect("a keyboard");
-    wait_for("the keyboard to appear", "key-remap keyboard", true);
-    let fd = device.into_fd();
-    wait_for(
-        "the keyboard to stay while the descriptor lives",
-        "key-remap keyboard",
-        true,
-    );
-    drop(fd);
-    wait_for(
-        "the keyboard to go with the descriptor",
-        "key-remap keyboard",
-        false,
-    );
-}

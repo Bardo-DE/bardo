@@ -24,8 +24,8 @@ why = "each service's real program starts, answers and shuts down on a private b
 
 [suite.devices]
 kind = "live"
-packages = ["input-broker-daemon", "key-remap-daemon"]
-why = "creates virtual keyboards through /dev/uinput and reads real input devices"
+packages = ["input-broker-daemon"]
+why = "creates virtual devices through /dev/uinput"
 
 [suite.gpu]
 kind = "live"

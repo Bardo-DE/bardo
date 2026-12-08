@@ -637,6 +637,7 @@ dependencies = [
  "desktop-protocols",
  "jiff",
  "key-remap-client",
+ "key-remap-core",
  "key-types",
  "keymap",
  "nix 0.31.3",
@@ -709,6 +710,7 @@ dependencies = [
  "base-time",
  "base-words",
  "desktop-protocols",
+ "key-remap-core",
  "key-types",
  "serde",
  "serde_json",
@@ -1884,18 +1886,18 @@ version = "0.1.0"
 dependencies = [
  "base-fs",
  "base-xdg",
- "key-remap-proto",
  "keymap",
- "rustix 1.1.5",
 ]
 
 [[package]]
-name = "key-remap-proto"
+name = "key-remap-core"
 version = "0.1.0"
 dependencies = [
+ "base-time",
+ "key-types",
  "serde",
- "serde_json",
  "thiserror 2.0.21",
+ "toml",
 ]
 
 [[package]]

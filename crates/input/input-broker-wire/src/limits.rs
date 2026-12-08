@@ -17,19 +17,3 @@ pub const MAX_FEEDBACK_EVENTS: usize = 8;
 
 /// Key codes the mouse gestures daemon's keyboard may ask for: its gesture table has a few dozen at most.
 pub const MAX_KEY_CODES: usize = 64;
-
-/// Buttons on a pointer: the mouse block of `linux/input-event-codes.h` is 16 wide.
-pub const MAX_POINTER_BUTTONS: usize = 16;
-
-/// Relative axes on a pointer: the kernel defines 16 and a mouse uses a handful.
-pub const MAX_POINTER_RELS: usize = 8;
-
-/// Absolute axes on a pointer: a multitouch pad has about a dozen.
-pub const MAX_POINTER_ABS: usize = 16;
-
-/// Properties on a pointer: a pad is a pointer and perhaps a button pad.
-pub const MAX_POINTER_PROPS: usize = 8;
-
-/// Bytes of a pointer's label on the wire. The broker cuts it further so the label, a space and the
-/// pointer suffix fit a uinput name (80 bytes with its terminator).
-pub const MAX_LABEL_BYTES: usize = 62;

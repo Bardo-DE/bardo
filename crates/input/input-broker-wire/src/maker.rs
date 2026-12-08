@@ -6,8 +6,6 @@
 //! `input-broker/pad_daemon` there knows which proven service the device was made for. The form is
 //! `input-broker/<role>`, the role being the caller-identity role the service admitted the caller under.
 //!
-//! The compositor keeps its own copy of [`Maker::parse`] (it links nothing of the input broker); each repository
-//! pins the exact strings in a test, so a change here fails both.
 
 use caller_identity_core::RoleName;
 use std::fmt;
@@ -18,17 +16,12 @@ pub const PREFIX: &str = "input-broker/";
 /// The touchpad daemon's role in the shipped caller table (`pad_daemon`): the mouse gestures daemon.
 /// A test in this crate checks it against the table.
 pub const PAD_DAEMON: RoleName = RoleName::from_static("pad_daemon");
-/// The keymap daemon's role in the shipped caller table (`keymap_daemon`): the key remap daemon.
-/// A test in this crate checks it against the table.
-pub const KEYMAP_DAEMON: RoleName = RoleName::from_static("keymap_daemon");
 
 /// The proven service a device was made for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Maker {
     /// The mouse gestures daemon, the Magic Mouse gesture daemon: the caller-identity role `pad_daemon`.
     PadDaemon,
-    /// The key remap daemon, the Mac keyboard mapping daemon: the caller-identity role `keymap_daemon`.
-    KeymapDaemon,
 }
 
 impl Maker {
@@ -37,7 +30,6 @@ impl Maker {
     pub fn role(self) -> RoleName {
         match self {
             Self::PadDaemon => PAD_DAEMON,
-            Self::KeymapDaemon => KEYMAP_DAEMON,
         }
     }
 
@@ -47,7 +39,7 @@ impl Maker {
     #[must_use]
     pub fn parse(phys: &str) -> Option<Self> {
         let role = phys.trim_end_matches('\n').strip_prefix(PREFIX)?;
-        [Self::PadDaemon, Self::KeymapDaemon]
+        [Self::PadDaemon]
             .into_iter()
             .find(|maker| maker.role().as_str() == role)
     }

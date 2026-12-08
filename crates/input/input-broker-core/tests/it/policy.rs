@@ -1,7 +1,4 @@
-use crate::support::{
-    KEY_REMAP_UID, MOUSE_GESTURES_CGROUP, MOUSE_GESTURES_UID, USER, key_remap, listed,
-    mouse_gestures,
-};
+use crate::support::{MOUSE_GESTURES_CGROUP, MOUSE_GESTURES_UID, USER, listed, mouse_gestures};
 use caller_identity_core::{Proof, Uid};
 use input_broker_core::identity::{ActiveUid, Caller};
 use input_broker_core::policy::{ControlGroupError, authorise};
@@ -12,44 +9,24 @@ const MOUSE_GESTURES_KINDS: [Kind; 3] = [
     Kind::MouseGesturesWheel,
     Kind::MouseGesturesKeys,
 ];
-const KEY_REMAP_KINDS: [Kind; 2] = [Kind::KeyRemapKeyboard, Kind::KeyRemapPointer];
 
 fn seat(uid: Option<Uid>) -> ActiveUid {
     ActiveUid(uid)
 }
 
 #[test]
-fn the_genuine_programs_get_their_own_devices_and_only_those() {
+fn the_genuine_program_gets_its_own_devices() {
     for kind in MOUSE_GESTURES_KINDS {
         assert_eq!(
             authorise(kind, &mouse_gestures(), seat(Some(USER))),
             Ok(()),
             "{kind:?}"
         );
-        assert!(
-            authorise(kind, &key_remap(), seat(Some(USER))).is_err(),
-            "key_remap asking for {kind:?}"
-        );
-    }
-    for kind in KEY_REMAP_KINDS {
-        assert_eq!(
-            authorise(kind, &key_remap(), seat(Some(USER))),
-            Ok(()),
-            "{kind:?}"
-        );
-        assert!(
-            authorise(kind, &mouse_gestures(), seat(Some(USER))).is_err(),
-            "mouse_gestures asking for {kind:?}"
-        );
     }
 }
 
 #[test]
-fn both_are_served_before_anyone_logs_in() {
-    assert_eq!(
-        authorise(Kind::KeyRemapKeyboard, &key_remap(), seat(None)),
-        Ok(())
-    );
+fn it_is_served_before_anyone_logs_in() {
     assert_eq!(
         authorise(Kind::MouseGesturesWheel, &mouse_gestures(), seat(None)),
         Ok(())
@@ -94,24 +71,6 @@ fn refusals_of_the_wrong_role_or_a_weak_proof_table() {
             },
         ),
         (
-            "mouse_gestures asks for key_remap's keyboard",
-            Kind::KeyRemapKeyboard,
-            mouse_gestures(),
-            seat(Some(USER)),
-            WrongRole {
-                have: "pad_daemon".to_owned(),
-            },
-        ),
-        (
-            "key_remap asks for mouse_gestures's keys",
-            Kind::MouseGesturesKeys,
-            key_remap(),
-            seat(Some(USER)),
-            WrongRole {
-                have: "keymap_daemon".to_owned(),
-            },
-        ),
-        (
             "mouse_gestures proven by its control group only",
             Kind::MouseGesturesTouchpad,
             listed(
@@ -119,18 +78,6 @@ fn refusals_of_the_wrong_role_or_a_weak_proof_table() {
                 Proof::Cgroup,
                 MOUSE_GESTURES_UID,
                 MOUSE_GESTURES_CGROUP,
-            ),
-            seat(Some(USER)),
-            TooWeak,
-        ),
-        (
-            "key_remap proven by its control group only",
-            Kind::KeyRemapKeyboard,
-            listed(
-                "keymap_daemon",
-                Proof::Cgroup,
-                KEY_REMAP_UID,
-                "/system.slice/bardo-key-remap.service",
             ),
             seat(Some(USER)),
             TooWeak,
@@ -143,8 +90,6 @@ fn refusals_of_the_wrong_user_or_place_table() {
     use ControlGroupError::*;
     let user_mouse_gestures =
         "/user.slice/user-1000.slice/user@1000.service/app.slice/bardo-mouse-gestures.service";
-    let user_key_remap =
-        "/user.slice/user-1000.slice/user@1000.service/app.slice/bardo-key-remap.service";
     assert_refused(vec![
         (
             "mouse_gestures running as the logged in user",
@@ -177,49 +122,6 @@ fn refusals_of_the_wrong_user_or_place_table() {
             seat(Some(USER)),
             WrongPlace,
         ),
-        (
-            "mouse_gestures in key_remap's unit",
-            Kind::MouseGesturesWheel,
-            listed(
-                "pad_daemon",
-                Proof::Full,
-                MOUSE_GESTURES_UID,
-                "/system.slice/bardo-key-remap.service",
-            ),
-            seat(Some(USER)),
-            WrongPlace,
-        ),
-        (
-            "key_remap running as the logged in user",
-            Kind::KeyRemapKeyboard,
-            listed(
-                "keymap_daemon",
-                Proof::Full,
-                USER,
-                "/system.slice/bardo-key-remap.service",
-            ),
-            seat(Some(USER)),
-            WrongUser,
-        ),
-        (
-            "key_remap as a user unit of the person",
-            Kind::KeyRemapKeyboard,
-            listed("keymap_daemon", Proof::Full, KEY_REMAP_UID, user_key_remap),
-            seat(Some(USER)),
-            WrongPlace,
-        ),
-        (
-            "key_remap in a lookalike system unit",
-            Kind::KeyRemapPointer,
-            listed(
-                "keymap_daemon",
-                Proof::Full,
-                KEY_REMAP_UID,
-                "/system.slice/bardo-key-remap.service/x",
-            ),
-            seat(Some(USER)),
-            WrongPlace,
-        ),
     ]);
 }
 
@@ -247,24 +149,11 @@ fn only_a_proven_unit_gets_devices_whatever_the_place_is() {
             MOUSE_GESTURES_UID,
             MOUSE_GESTURES_CGROUP,
         );
-        let key = listed(
-            "keymap_daemon",
-            *proof,
-            KEY_REMAP_UID,
-            "/system.slice/bardo-key-remap.service",
-        );
         for kind in MOUSE_GESTURES_KINDS {
             assert_eq!(
                 authorise(kind, &pad, seat(Some(USER))),
                 *want,
                 "mouse_gestures, {name}, {kind:?}"
-            );
-        }
-        for kind in KEY_REMAP_KINDS {
-            assert_eq!(
-                authorise(kind, &key, seat(Some(USER))),
-                *want,
-                "key_remap, {name}, {kind:?}"
             );
         }
     }

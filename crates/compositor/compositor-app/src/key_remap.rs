@@ -175,7 +175,7 @@ mod tests {
     use caller_identity_core::FileTrust;
     use caller_identity_linux::FixtureProc;
     use compositor_core::DeviceId;
-    use compositor_core::input::remap::{KeyRemap, Keyboard};
+    use compositor_core::input::remap::Keyboard;
     use compositor_core::input::{DeviceClass, InputEvent, InputKind, KeyCode, Origin};
     use compositor_core::time::Mono;
     use desktop_protocols::vocab::PressEdge;

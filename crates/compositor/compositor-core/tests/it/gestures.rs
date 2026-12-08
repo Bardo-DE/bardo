@@ -9,8 +9,8 @@ use compositor_core::geometry::{SubPoint, SubPx};
 use compositor_core::input::gesture_route::{Axis, Drive, Fate, Route, route};
 use compositor_core::input::lift::{Lift, LiftEnd, LiftIn, LiftOut};
 use compositor_core::input::{
-    BUS_VIRTUAL, DesktopCommand, DeviceClass, GestureStep, InputEvent, InputKind, KernelIds, Maker,
-    Origin, SwipeDelta,
+    BUS_VIRTUAL, DesktopCommand, DeviceClass, GestureStep, InputEvent, InputKind, Origin,
+    SwipeDelta,
 };
 use compositor_core::overview::Overview;
 use compositor_core::settings::{CompositorSettings, GestureSettings, SwipeFingers};
@@ -395,18 +395,12 @@ fn the_row_follows_the_unaccelerated_movement() {
     assert_eq!(strip.position, PageMilli(600), "240 px of 400, not 360");
 }
 
-/// NEW-PI-4, NEW-FA-4: the mouse gestures daemon's pad (made for the pad daemon) is not the person's hand (a consent
+/// NEW-PI-4: the mouse gestures daemon's pad (a virtual device) is not the person's hand (a consent
 /// sheet never hears it), but its swipes still move the Spaces; a device that is no pad does not
 /// take a swipe.
 #[test]
 fn a_swipe_from_mouse_gestures_pad_drives_the_spaces_and_one_from_a_virtual_keyboard_does_not() {
-    let mouse_gestures = Origin::of_kernel_device(
-        DeviceClass::Touchpad,
-        KernelIds {
-            bus: Some(BUS_VIRTUAL),
-            maker: Some(Maker::PadDaemon),
-        },
-    );
+    let mouse_gestures = Origin::of_kernel_device(DeviceClass::Touchpad, Some(BUS_VIRTUAL));
     assert!(!mouse_gestures.is_physical());
     for (origin, drives) in [
         (mouse_gestures, true),

@@ -3,9 +3,7 @@
 
 use input_broker_core::backend::{Backend, BackendError, Device};
 use input_broker_wire::{DeviceSpec, Event};
-use rustix::net::{AddressFamily, SocketFlags, SocketType, socketpair};
 use std::io;
-use std::os::fd::OwnedFd;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// What happened to a fake device.
@@ -15,8 +13,6 @@ pub enum Fate {
     Alive,
     /// Its owner dropped it: the kernel would have destroyed it.
     Destroyed,
-    /// Its descriptor went to a client.
-    Handed,
 }
 
 /// Everything the fake kernel was asked to do.
@@ -28,8 +24,6 @@ pub struct FakeLog {
     pub fates: Vec<Fate>,
     /// Every write: the device's number and the events.
     pub writes: Vec<(usize, Vec<Event>)>,
-    /// The kernel's end of each handed descriptor: what the client writes arrives here.
-    pub handed_peers: Vec<OwnedFd>,
     /// The next `create` fails.
     pub fail_create: Option<io::ErrorKind>,
     /// The next `write` fails.
@@ -88,21 +82,6 @@ impl Device for FakeDevice {
         }
         log.writes.push((self.index, events.to_vec()));
         Ok(())
-    }
-
-    fn into_fd(self) -> OwnedFd {
-        let (ours, theirs) = socketpair(
-            AddressFamily::UNIX,
-            SocketType::SEQPACKET,
-            SocketFlags::CLOEXEC,
-            None,
-        )
-        .expect("a socket pair for the fake descriptor");
-        let mut log = self.backend.log();
-        log.handed_peers.push(theirs);
-        log.fates[self.index] = Fate::Handed;
-        drop(log);
-        ours
     }
 }
 

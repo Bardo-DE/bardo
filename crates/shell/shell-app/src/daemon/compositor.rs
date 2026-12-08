@@ -417,7 +417,7 @@ fn key_gesture(shell: &Shell, gesture: KeyGesture) {
 fn hold_overlay() {}
 
 /// The modifiers over a shell surface will switch the dock's and bar's Option variants (they
-/// already pick a hot corner's binding, `Shell::held_mods`); the key remap daemon stays the source of truth for chords. Lane P3-SHELL.
+/// already pick a hot corner's binding, `Shell::held_mods`); the key remap stays the source of truth for chords. Lane P3-SHELL.
 fn option_variants() {}
 
 /// The compositor's switcher events (apps, shown, selected, hidden) will drive the switcher

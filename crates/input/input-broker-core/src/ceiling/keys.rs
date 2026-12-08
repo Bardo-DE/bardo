@@ -5,7 +5,7 @@
 //! is the caller's identity.
 
 use super::filter::{Denial, Filter};
-use super::{BadCapsError, Plan, Route};
+use super::{BadCapsError, Plan};
 use crate::keytable::{KeyClass, class_of};
 use crate::limits::MAX_KEYS_DOWN;
 use input_broker_wire::DeviceSpec;
@@ -47,10 +47,10 @@ pub(super) fn plan(maker: Maker, requested: &[u16]) -> Result<Plan, BadCapsError
             props: Vec::new(),
             leds: Vec::new(),
         },
-        route: Route::Proxied(Filter::Keys(KeysState {
+        filter: Filter::Keys(KeysState {
             allowed: keys,
             down: Vec::new(),
-        })),
+        }),
     })
 }
 

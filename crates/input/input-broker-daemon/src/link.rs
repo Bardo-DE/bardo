@@ -1,16 +1,11 @@
-//! The service's end of one `SOCK_SEQPACKET` connection: whole datagrams in, whole datagrams out,
-//! and the descriptor that rides with a `Created` of a handed device.
+//! The service's end of one `SOCK_SEQPACKET` connection: whole datagrams in, whole datagrams out.
 
 use input_broker_wire::limits::MAX_DATAGRAM;
 use input_broker_wire::{Reply, WireError, encode_reply};
 use rustix::io::Errno;
 use rustix::net::sockopt::{Timeout, set_socket_timeout};
-use rustix::net::{
-    RecvFlags, SendAncillaryBuffer, SendAncillaryMessage, SendFlags, recv, send, sendmsg,
-};
-use std::io::IoSlice;
-use std::mem::MaybeUninit;
-use std::os::fd::{AsFd, OwnedFd};
+use rustix::net::{RecvFlags, SendFlags, recv, send};
+use std::os::fd::OwnedFd;
 use std::time::Duration;
 
 /// What the next read of the connection gave.
@@ -99,33 +94,6 @@ pub fn send_reply(conn: &OwnedFd, reply: &Reply) -> Result<(), SendError> {
     send(conn, &bytes, SendFlags::DONTWAIT | SendFlags::NOSIGNAL)
         .map(drop)
         .map_err(map_errno)
-}
-
-/// Sends `reply` with `device` riding along as a descriptor; never blocks.
-///
-/// # Errors
-///
-/// Returns a [`SendError`] when the reply cannot be encoded or the socket would block.
-pub fn send_reply_with_fd(
-    conn: &OwnedFd,
-    reply: &Reply,
-    device: &OwnedFd,
-) -> Result<(), SendError> {
-    let bytes = encode_reply(reply)?;
-    let fds = [device.as_fd()];
-    let mut space = [MaybeUninit::uninit(); rustix::cmsg_space!(ScmRights(1))];
-    let mut control = SendAncillaryBuffer::new(&mut space);
-    if !control.push(SendAncillaryMessage::ScmRights(&fds)) {
-        return Err(SendError::Gone);
-    }
-    sendmsg(
-        conn,
-        &[IoSlice::new(&bytes)],
-        &mut control,
-        SendFlags::DONTWAIT | SendFlags::NOSIGNAL,
-    )
-    .map(drop)
-    .map_err(map_errno)
 }
 
 /// Sets how long `Inbox::next` may wait; `None` waits for ever.

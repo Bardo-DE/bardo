@@ -28,9 +28,6 @@ pub enum ClientError {
     /// The service sent a message this client does not expect at this point.
     #[error("the input service sent an unexpected message")]
     Unexpected,
-    /// A handed device arrived without its file descriptor.
-    #[error("the input service did not send the device")]
-    NoDevice,
     /// A system call failed.
     #[error("talking to the input service failed: {0}")]
     Io(#[from] io::Error),

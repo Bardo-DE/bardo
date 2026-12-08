@@ -5,7 +5,7 @@
 //! when to stop: a lost frame here is counted and nothing more.
 
 use input_broker_client::{
-    ClientError, Create, DeviceId, DeviceSource, Event, Made, Reason, Sent, Session,
+    ClientError, Create, DeviceId, DeviceSource, Event, Reason, Sent, Session,
 };
 use mouse_gestures_core::keys::KeyCombo;
 use mouse_gestures_core::outputs::events::{InputEvent, PadEncoder, key_events};
@@ -108,11 +108,8 @@ const UNREACHABLE: &str = "the virtual devices cannot be reached";
 /// Asks for one device.
 fn make<S: Session>(session: &mut S, request: &Create) -> Result<DeviceId, OutputError> {
     match session.create(request) {
-        Ok(Made::Proxied(id)) => Ok(id),
+        Ok(id) => Ok(id),
         Err(ClientError::Io(io)) => Err(OutputError::Unavailable(format!("{UNREACHABLE}: {io}"))),
-        Ok(Made::Handed { .. }) => Err(OutputError::Cut(
-            "the input service sent a device mouse_gestures did not ask for".to_owned(),
-        )),
         Err(e) => Err(explain(session, e)),
     }
 }

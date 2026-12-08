@@ -1,16 +1,13 @@
 use base_time::Mono;
 use input_broker_core::limits::{
     EVENT_BURST, FLOOD_CUT_MS, MAX_CREATES_PER_CONNECTION, MAX_DENIED_EVENTS,
-    MAX_DEVICES_PER_CONNECTION, MAX_HANDED_PER_CONNECTION,
+    MAX_DEVICES_PER_CONNECTION,
 };
 use input_broker_core::policy::AllowKinds;
-use input_broker_core::session::{Handled, Outgoing, Refused, Session};
+use input_broker_core::session::{Handled, Refused, Session};
 use input_broker_daemon::backend::fake::{FakeBackend, Fate};
 use input_broker_wire::codes::*;
-use input_broker_wire::{
-    Create, Delivery, DeviceId, Event, KEYMAP_DAEMON, Kind, Maker, PAD_DAEMON, PointerCaps, Reason,
-    Reply, Request,
-};
+use input_broker_wire::{Create, DeviceId, Event, Kind, Maker, PAD_DAEMON, Reason, Reply, Request};
 use std::time::Duration;
 
 fn all() -> AllowKinds {
@@ -21,12 +18,9 @@ fn refused(handled: &Handled) -> Option<Reason> {
     handled.as_ref().err().map(|refused| refused.reason)
 }
 
-fn created(handled: &Handled) -> Option<(DeviceId, Delivery)> {
+fn created(handled: &Handled) -> Option<DeviceId> {
     match handled {
-        Ok(Some(Outgoing {
-            reply: Reply::Created { device, delivery },
-            ..
-        })) => Some((*device, *delivery)),
+        Ok(Some(Reply::Created { device })) => Some(*device),
         _ => None,
     }
 }
@@ -57,7 +51,7 @@ fn a_mouse_gestures_device_is_made_fed_and_destroyed_with_the_connection() {
     assert!(s.in_handshake());
 
     let made = s.handle(T0, Request::Create(Create::wheel()));
-    assert_eq!(created(&made), Some((DeviceId(0), Delivery::Proxied)));
+    assert_eq!(created(&made), Some(DeviceId(0)));
     assert!(!s.in_handshake());
     assert_eq!(backend.log().specs[0].name, "mouse-gestures wheel");
 
@@ -106,50 +100,16 @@ fn a_destroyed_device_is_gone_and_events_for_it_end_the_connection() {
 }
 
 #[test]
-fn a_handed_device_leaves_the_service_and_is_not_filtered() {
-    let backend = FakeBackend::new();
-    let admission = all();
-    let mut s = Session::new(&backend, &admission);
-    let made = s.handle(T0, Request::Create(Create::keyboard()));
-    assert_eq!(created(&made), Some((DeviceId(0), Delivery::Handed)));
-    assert!(matches!(made, Ok(Some(Outgoing { fd: Some(_), .. }))));
-    assert_eq!(s.held(), 0, "the client owns it now");
-    assert_eq!(backend.log().fates, [Fate::Handed]);
-    assert_eq!(backend.log().specs[0].name, "key-remap keyboard");
-    // Events for a handed device are not the service's to write.
-    let stray = s.handle(T0, events(0, vec![wheel(1)]));
-    assert_eq!(refused(&stray), Some(Reason::Unknown));
-}
-
-#[test]
-fn a_pointer_is_cut_to_the_ceiling_before_the_kernel_hears_of_it() {
-    let backend = FakeBackend::new();
-    let admission = all();
-    let mut s = Session::new(&backend, &admission);
-    let caps = PointerCaps {
-        label: "Mouse".to_owned(),
-        buttons: vec![BTN_LEFT, 30],
-        rels: vec![REL_X, REL_Y],
-        ..PointerCaps::default()
-    };
-    let made = s.handle(T0, Request::Create(Create::pointer(caps)));
-    assert_eq!(created(&made), Some((DeviceId(0), Delivery::Handed)));
-    let spec = backend.log().specs[0].clone();
-    assert_eq!(spec.keys, [BTN_LEFT], "key 30 is dropped");
-    assert_eq!(spec.name, "Mouse (key-remap pointer)");
-}
-
-#[test]
 fn a_kind_the_caller_may_not_have_is_refused_and_nothing_is_made() {
     let backend = FakeBackend::new();
     let admission = AllowKinds(vec![Kind::MouseGesturesWheel]);
     let mut s = Session::new(&backend, &admission);
-    let handled = s.handle(T0, Request::Create(Create::keyboard()));
+    let handled = s.handle(T0, Request::Create(Create::touchpad()));
     let Err(Refused { reason, note }) = handled else {
         panic!("a refusal is noted for the log");
     };
     assert_eq!(reason, Reason::NotAllowed);
-    assert_eq!(note.kind, Some(Kind::KeyRemapKeyboard));
+    assert_eq!(note.kind, Some(Kind::MouseGesturesTouchpad));
     assert!(backend.log().specs.is_empty());
 }
 
@@ -166,7 +126,7 @@ fn requests_outside_the_ceiling_or_the_kernel_are_refused_with_their_reasons() {
 }
 
 #[test]
-fn a_connection_has_at_most_four_proxied_devices() {
+fn a_connection_has_at_most_four_devices() {
     let backend = FakeBackend::new();
     let admission = all();
     let mut s = Session::new(&backend, &admission);
@@ -180,22 +140,14 @@ fn a_connection_has_at_most_four_proxied_devices() {
 }
 
 #[test]
-fn handed_devices_and_creations_are_counted_for_the_life_of_the_connection() {
+fn creations_are_counted_for_the_life_of_the_connection() {
+    // Devices come and go, but ids are never reused and the total is capped.
     let backend = FakeBackend::new();
     let admission = all();
     let mut s = Session::new(&backend, &admission);
-    for _ in 0..MAX_HANDED_PER_CONNECTION {
-        assert!(created(&s.handle(T0, Request::Create(Create::keyboard()))).is_some());
-    }
-    let over = s.handle(T0, Request::Create(Create::keyboard()));
-    assert_eq!(refused(&over), Some(Reason::TooMany));
-
-    // Proxied devices come and go, but ids are never reused and the total is capped.
-    let backend = FakeBackend::new();
-    let mut s = Session::new(&backend, &admission);
     let mut ids = Vec::new();
     for _ in 0..MAX_CREATES_PER_CONNECTION {
-        let (id, _) = created(&s.handle(T0, Request::Create(Create::wheel()))).expect("made");
+        let id = created(&s.handle(T0, Request::Create(Create::wheel()))).expect("made");
         s.handle(T0, Request::Destroy { device: id })
             .expect("the set-up step is accepted");
         ids.push(id.0);
@@ -293,17 +245,10 @@ fn devices_of_one_connection_are_independent() {
 /// role is the caller-identity role the policy admitted the caller under.
 #[test]
 fn every_device_kind_is_made_with_the_label_of_the_caller_it_is_for() {
-    let pointer = PointerCaps {
-        buttons: vec![BTN_LEFT],
-        rels: vec![REL_X],
-        ..PointerCaps::default()
-    };
     let want = [
         (Create::touchpad(), PAD_DAEMON),
         (Create::wheel(), PAD_DAEMON),
         (Create::keys(vec![30, 29]), PAD_DAEMON),
-        (Create::keyboard(), KEYMAP_DAEMON),
-        (Create::pointer(pointer), KEYMAP_DAEMON),
     ];
     for (create, role) in want {
         let backend = FakeBackend::new();

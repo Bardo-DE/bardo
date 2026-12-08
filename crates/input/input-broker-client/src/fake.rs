@@ -1,14 +1,11 @@
-//! A stand-in for the service, for the tests of the mouse gestures daemon, the key remap daemon and
-//! this crate: no socket, no daemon, no device.
+//! A stand-in for the service, for the tests of the mouse gestures daemon and this crate: no socket, no daemon, no device.
 //!
 //! It records what a caller asked for and answers as it is told to.
 
 use crate::error::ClientError;
-use crate::session::{DeviceSource, Made, Sent, Session};
+use crate::session::{DeviceSource, Sent, Session};
 use input_broker_core::ceiling::plan;
-use input_broker_wire::{Create, Delivery, DeviceId, Event, Reason};
-use rustix::net::{AddressFamily, SocketFlags, SocketType, socketpair};
-use std::os::fd::OwnedFd;
+use input_broker_wire::{Create, DeviceId, Event, Reason};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// What the fake does with `send`.
@@ -50,8 +47,6 @@ pub struct FakeState {
     pub send_mode: SendMode,
     /// What `open` does.
     pub open_mode: OpenMode,
-    /// The service's end of each handed descriptor: what the caller writes to its fd arrives here.
-    pub handed_peers: Vec<OwnedFd>,
     next_id: u8,
 }
 
@@ -98,7 +93,7 @@ pub struct FakeSession {
 }
 
 impl Session for FakeSession {
-    fn create(&mut self, request: &Create) -> Result<Made, ClientError> {
+    fn create(&mut self, request: &Create) -> Result<DeviceId, ClientError> {
         let mut state = self.source.state();
         state.created.push(request.clone());
         if let Some(reason) = state.refuse_next.take() {
@@ -111,20 +106,7 @@ impl Session for FakeSession {
         }
         let device = DeviceId(state.next_id);
         state.next_id = state.next_id.wrapping_add(1);
-        match request.kind().delivery() {
-            Delivery::Handed => {
-                let (ours, theirs) = socketpair(
-                    AddressFamily::UNIX,
-                    SocketType::SEQPACKET,
-                    SocketFlags::CLOEXEC,
-                    None,
-                )
-                .map_err(|e| ClientError::Io(e.into()))?;
-                state.handed_peers.push(theirs);
-                Ok(Made::Handed { device, fd: ours })
-            }
-            Delivery::Proxied => Ok(Made::Proxied(device)),
-        }
+        Ok(device)
     }
 
     fn send(&mut self, device: DeviceId, events: &[Event]) -> Result<Sent, ClientError> {

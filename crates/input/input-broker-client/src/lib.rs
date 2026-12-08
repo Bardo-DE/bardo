@@ -1,4 +1,4 @@
-//! What the mouse gestures daemon and the key remap daemon link to ask the input-device service for a device.
+//! What the mouse gestures daemon links to ask the input-device service for a device.
 //!
 //! Sync and small: one `SOCK_SEQPACKET` connection, no bus, no async runtime. [`DeviceSource`] is the
 //! seam: [`Broker`] talks to the real service, `fake::FakeSource` (feature `fake`) is the double
@@ -7,9 +7,8 @@
 //! ```ignore
 //! let source = Broker::default();
 //! let mut session = source.open()?;
-//! let pad = session.create(&Create::touchpad())?;      // Made::Proxied(id)
+//! let id = session.create(&Create::touchpad())?;
 //! session.send(id, &frame)?;                           // Sent::Queued, or Sent::Dropped when the service is behind
-//! let keys = session.create(&Create::keyboard())?;     // Made::Handed { device, fd }
 //! ```
 #![forbid(unsafe_code)]
 
@@ -22,5 +21,5 @@ mod session;
 
 pub use broker::{Broker, Connection, DEFAULT_SOCKET};
 pub use error::ClientError;
-pub use input_broker_wire::{AbsAxis, Create, DeviceId, Event, Kind, PointerCaps, Reason};
-pub use session::{DeviceSource, Made, Sent, Session};
+pub use input_broker_wire::{AbsAxis, Create, DeviceId, Event, Kind, Reason};
+pub use session::{DeviceSource, Sent, Session};

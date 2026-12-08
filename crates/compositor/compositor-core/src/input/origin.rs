@@ -1,6 +1,5 @@
 //! Where an input event came from (C19): set where it enters, never changed downstream.
 
-use super::maker::Maker;
 use serde::{Deserialize, Serialize};
 
 /// The source of an input event.
@@ -22,33 +21,17 @@ pub enum Origin {
 /// The bus type of a device made through uinput, as the input broker makes every device.
 pub const BUS_VIRTUAL: u16 = 0x06;
 
-/// What a kernel input device says it is: its bus type and, for a virtual one, the label the
-/// device service wrote into it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct KernelIds {
-    /// The bus type (`BUS_USB` 0x03, `BUS_I8042` 0x11, [`BUS_VIRTUAL`]), `None` when unreadable.
-    pub bus: Option<u16>,
-    /// Whom the device service made it for (`phys`), `None` when there is no such label or it
-    /// could not be read.
-    pub maker: Option<Maker>,
-}
-
 impl Origin {
     /// The origin of events from a kernel input device the compositor opened itself, by the bus type it
-    /// reports and the label of its maker (NEW-PI-4, INPUT-02, NEW-FA-4). Every device that is not on
-    /// the virtual bus is physical, the laptop's built-in keyboard among them. A virtual-bus
-    /// device is the person's hand only when the device service labelled it for a service that
-    /// replays their own hardware ([`Maker::origin`]); any other (no label, another label: ydotool,
-    /// a `uinput` group member, a forged "pad") is [`Origin::Virtual`], so the trusted surfaces,
-    /// the lock and VT switching never hear it. Virtual events still move the pointer, fire bindings
-    /// and drive swipes.
+    /// reports (`None` when it cannot be read). Every device that is not on the virtual bus is
+    /// physical, the laptop's built-in keyboard among them. A virtual-bus device (the mouse gestures
+    /// daemon's, ydotool, a `uinput` group member) is [`Origin::Virtual`] whoever made it, so the
+    /// trusted surfaces, the lock and VT switching never hear it. Virtual events still move the
+    /// pointer, fire bindings and drive swipes like a pad's.
     #[must_use]
-    pub fn of_kernel_device(class: DeviceClass, ids: KernelIds) -> Origin {
-        match ids {
-            KernelIds {
-                bus: Some(BUS_VIRTUAL),
-                maker,
-            } => maker.map_or(Origin::Virtual(class), |m| m.origin(class)),
+    pub fn of_kernel_device(class: DeviceClass, bus: Option<u16>) -> Origin {
+        match bus {
+            Some(BUS_VIRTUAL) => Origin::Virtual(class),
             _ => Origin::Physical(class),
         }
     }
@@ -71,7 +54,7 @@ impl Origin {
     }
 
     /// Whether a key chord from this origin may fire a binding: the keyboard the person
-    /// types on, a virtual keyboard (an on-screen one, the key remap daemon's output) and the tests. Never
+    /// types on, a virtual keyboard (an on-screen one) and the tests. Never
     /// a remote session or a feed.
     #[must_use]
     pub fn fires_bindings(&self) -> bool {
@@ -118,93 +101,36 @@ pub struct PortalSessionId(pub u64);
 mod tests {
     use super::*;
 
-    /// NEW-PI-4, NEW-FA-4: which kernel devices count as the person's hands. Only a virtual-bus
-    /// device is ever in doubt; there, the label the input broker wrote decides (never the vendor id).
+    /// NEW-PI-4: which kernel devices count as the person's hands. Only the bus decides: every
+    /// virtual-bus device is virtual, whatever label or vendor id it carries.
     #[test]
-    fn a_virtual_device_is_the_persons_hand_only_when_made_for_key_remap() {
+    fn only_a_device_on_the_virtual_bus_is_not_the_persons_hand() {
         const USB: Option<u16> = Some(0x03);
         const I8042: Option<u16> = Some(0x11);
         const VIRTUAL: Option<u16> = Some(BUS_VIRTUAL);
-        let ids = |bus, label: &str| KernelIds {
-            bus,
-            maker: Maker::parse(label),
-        };
         let cases = [
-            (
-                "a laptop's AT keyboard",
-                DeviceClass::Keyboard,
-                ids(I8042, "isa0060/serio0/input0"),
-                true,
-            ),
-            (
-                "a USB mouse",
-                DeviceClass::Pointer,
-                ids(USB, "usb-0000:00:14.0-2/input0"),
-                true,
-            ),
-            (
-                "key_remap's keyboard",
-                DeviceClass::Keyboard,
-                ids(VIRTUAL, "input-broker/keymap_daemon"),
-                true,
-            ),
-            (
-                "key_remap's pointer",
-                DeviceClass::Pointer,
-                ids(VIRTUAL, "input-broker/keymap_daemon\n"),
-                true,
-            ),
-            // The mouse gestures daemon turns gestures into synthetic key chords (see `Maker::origin`).
+            ("a laptop's AT keyboard", DeviceClass::Keyboard, I8042, true),
+            ("a USB mouse", DeviceClass::Pointer, USB, true),
+            // The mouse gestures daemon turns gestures into synthetic key chords, so its devices
+            // are never the person's hand; neither is any other virtual device.
             (
                 "mouse_gestures's touchpad",
                 DeviceClass::Touchpad,
-                ids(VIRTUAL, "input-broker/pad_daemon"),
+                VIRTUAL,
                 false,
             ),
             (
-                "mouse_gestures's keys",
+                "a virtual keyboard (ydotool)",
                 DeviceClass::Keyboard,
-                ids(VIRTUAL, "input-broker/pad_daemon"),
+                VIRTUAL,
                 false,
             ),
-            (
-                "an unlabelled virtual keyboard (ydotool)",
-                DeviceClass::Keyboard,
-                ids(VIRTUAL, ""),
-                false,
-            ),
-            (
-                "a label that only starts with input-broker",
-                DeviceClass::Keyboard,
-                ids(VIRTUAL, "input-broker/settings"),
-                false,
-            ),
-            (
-                "a label with more after the role",
-                DeviceClass::Keyboard,
-                ids(VIRTUAL, "input-broker/keymap_daemon/2"),
-                false,
-            ),
-            (
-                "a key_remap label on a USB device",
-                DeviceClass::Keyboard,
-                ids(USB, "input-broker/keymap_daemon"),
-                true,
-            ),
-            (
-                "an unreadable bus",
-                DeviceClass::Keyboard,
-                KernelIds {
-                    bus: None,
-                    maker: None,
-                },
-                true,
-            ),
+            ("an unreadable bus", DeviceClass::Keyboard, None, true),
         ];
-        for (name, class, ids, physical) in cases {
-            let origin = Origin::of_kernel_device(class, ids);
+        for (name, class, bus, physical) in cases {
+            let origin = Origin::of_kernel_device(class, bus);
             assert_eq!(origin.is_physical(), physical, "{name}");
-            // Whatever its maker, it fires bindings, and no kernel device is a remote session.
+            // Whatever its bus, it fires bindings, and no kernel device is a remote session.
             assert!(origin.fires_bindings(), "{name}");
             assert_eq!(origin.switches_vt(), physical, "{name}");
         }
@@ -213,11 +139,8 @@ mod tests {
     /// The mouse gestures daemon's pad is virtual but still a pad: its swipes drive the Spaces.
     #[test]
     fn mouse_gestures_pad_still_drives_swipes() {
-        let mouse_gestures = KernelIds {
-            bus: Some(BUS_VIRTUAL),
-            maker: Some(Maker::PadDaemon),
-        };
-        assert!(Origin::of_kernel_device(DeviceClass::Touchpad, mouse_gestures).is_pad());
-        assert!(!Origin::of_kernel_device(DeviceClass::Pointer, mouse_gestures).is_pad());
+        let bus = Some(BUS_VIRTUAL);
+        assert!(Origin::of_kernel_device(DeviceClass::Touchpad, bus).is_pad());
+        assert!(!Origin::of_kernel_device(DeviceClass::Pointer, bus).is_pad());
     }
 }

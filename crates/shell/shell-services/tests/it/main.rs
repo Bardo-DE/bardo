@@ -17,8 +17,6 @@ mod displays_bus;
 mod events_live;
 mod input_source_bus;
 mod intents_bus;
-mod key_remap_socket;
-mod key_remap_systemd_bus;
 mod launch_viewer_bus;
 mod live;
 mod login_session;

@@ -1,19 +1,10 @@
-//! `KeyRemapSource` against a fake daemon, with the file fallback and without any file.
+//! `KeyRemapSource` over keymap files, and without any file.
 
 use super::*;
-use crate::testing::FakeDaemon;
-use key_remap_proto::{KeymapState, PROTOCOL_VERSION};
 use keymap::{Action, Context, StandardAction};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
-
-fn state(overrides: &str) -> KeymapState {
-    KeymapState {
-        overrides: overrides.to_owned(),
-        problems: Vec::new(),
-    }
-}
 
 fn chords(keymap: &Keymap, action: StandardAction) -> Vec<keymap::Chord> {
     keymap.chords_of(&Action::Standard(action))
@@ -27,30 +18,17 @@ fn alt_copy() -> keymap::Chord {
         .expect("resolves")
 }
 
-/// A source with no daemon and the keymap file in `dir` holding `text` (none: no file).
+/// A source with the machine keymap file in `dir` holding `text` (none: no file).
 fn file_only(dir: &tempfile::TempDir, text: Option<&str>) -> KeyRemapSource {
     let file = dir.path().join("keymap");
     if let Some(text) = text {
         std::fs::write(&file, text).expect("write");
     }
-    KeyRemapSource::new(dir.path().join("no-daemon.sock"), file, "")
+    KeyRemapSource::new(file, "")
 }
 
 #[test]
-fn with_a_daemon_the_persons_keymap_comes_from_it_and_not_from_the_file() {
-    let daemon = FakeDaemon::start(PROTOCOL_VERSION, state("copy = Primary+Alt+C\n"));
-    let dir = tempfile::tempdir().expect("scratch dir");
-    let file = dir.path().join("keymap");
-    std::fs::write(&file, "copy = Primary+Alt+X\n").expect("write");
-    let source = KeyRemapSource::new(daemon.socket.clone(), file, "");
-
-    assert_eq!(source.machine().origin, Origin::Daemon);
-    let keymap = source.load(OURS).expect("loads");
-    assert_eq!(chords(&keymap, StandardAction::Copy), [alt_copy()]);
-}
-
-#[test]
-fn without_a_daemon_the_file_is_read_directly() {
+fn the_machine_file_is_read() {
     let dir = tempfile::tempdir().expect("scratch dir");
     let source = file_only(&dir, Some("copy = Primary+Alt+C\n"));
     assert_eq!(source.machine().origin, Origin::MachineFile);
@@ -59,21 +37,7 @@ fn without_a_daemon_the_file_is_read_directly() {
 }
 
 #[test]
-fn a_daemon_too_old_for_the_keymap_means_the_file_too() {
-    let daemon = FakeDaemon::start(1, state("copy = Primary+Alt+X\n"));
-    let dir = tempfile::tempdir().expect("scratch dir");
-    let file = dir.path().join("keymap");
-    std::fs::write(&file, "copy = Primary+Alt+C\n").expect("write");
-    let source = KeyRemapSource::new(daemon.socket.clone(), file, "");
-    assert_eq!(source.machine().origin, Origin::MachineFile);
-    assert_eq!(
-        chords(&source.load(OURS).expect("loads"), StandardAction::Copy),
-        [alt_copy()]
-    );
-}
-
-#[test]
-fn with_no_daemon_and_no_file_the_keymap_is_the_conventions_and_the_desktops_bindings() {
+fn with_no_file_the_keymap_is_the_conventions_and_the_desktops_bindings() {
     let dir = tempfile::tempdir().expect("scratch dir");
     let keymap = file_only(&dir, None).load(OURS).expect("loads");
     let expected = Keymap::conventional(OURS).with_system(system::system_bindings());
@@ -110,26 +74,9 @@ fn a_chord_the_desktop_keeps_is_refused_once_and_a_bad_line_is_reported() {
 }
 
 #[test]
-fn problems_the_daemon_reports_are_passed_on_without_repeating_the_refusals() {
-    let served = KeymapState {
-        overrides: "copy = Ctrl+1\n".to_owned(),
-        problems: vec![key_remap_proto::KeymapProblem {
-            line: 4,
-            what: "Something was wrong.".to_owned(),
-        }],
-    };
-    let daemon = FakeDaemon::start(PROTOCOL_VERSION, served);
-    let source = KeyRemapSource::new(daemon.socket.clone(), "/nonexistent/keymap", "");
-    let (_, problems) = source.load_reporting(OURS);
-    assert_eq!(problems[0], "System keymap: line 4: Something was wrong.");
-    assert_eq!(problems.len(), 2, "{problems:?}");
-}
-
-#[test]
 fn the_machine_source_reads_its_paths_from_the_environment() {
     let pairs = [
         ("BARDO_KEY_REMAP_CONFIG_DIR", "/tmp/cfg"),
-        ("BARDO_KEY_REMAP_SOCKET", "/tmp/k.sock"),
         ("XDG_CONFIG_HOME", "/tmp/xdg"),
         ("HOME", "/home/me"),
     ];
@@ -140,7 +87,6 @@ fn the_machine_source_reads_its_paths_from_the_environment() {
             .map(|(_, v)| (*v).to_owned())
     };
     let source = KeyRemapSource::from_lookup(lookup);
-    assert_eq!(source.socket(), Path::new("/tmp/k.sock"));
     assert_eq!(source.machine_file, Path::new("/tmp/cfg/keymap"));
     assert_eq!(
         source.person_file(),
@@ -154,7 +100,6 @@ fn the_machine_source_reads_its_paths_from_the_environment() {
     );
     let default = KeyRemapSource::from_lookup(|_| None);
     assert_eq!(default.person_file(), Path::new(""));
-    assert_eq!(default.socket(), Path::new(SOCKET_PATH));
     assert_eq!(
         default.machine_file,
         Path::new("/etc/bardo/key-remap/keymap")
@@ -173,27 +118,7 @@ fn counter() -> (Arc<AtomicUsize>, ChangeCallback) {
 }
 
 #[test]
-fn watch_fires_when_the_daemon_says_the_keymap_changed_and_not_for_the_first_state() {
-    let daemon = FakeDaemon::start(PROTOCOL_VERSION, state("copy = Primary+Alt+C\n"));
-    let source = KeyRemapSource::new(daemon.socket.clone(), "/nonexistent/keymap", "");
-    let (count, callback) = counter();
-    let _watch = source.watch(callback).expect("watches");
-    base_testkit::eventually_blocking("the watcher to subscribe", || daemon.watchers() == 1);
-    // Best-effort absence check: the watch thread announces nothing when it stays quiet, so a
-    // short real pause is all there is.
-    std::thread::sleep(Duration::from_millis(100));
-    assert_eq!(
-        count.load(Ordering::SeqCst),
-        0,
-        "the first state is not a change"
-    );
-
-    daemon.change(&state("paste = Primary+Alt+V\n"));
-    base_testkit::eventually_blocking("the callback", || count.load(Ordering::SeqCst) == 1);
-}
-
-#[test]
-fn with_no_daemon_watch_fires_when_the_file_changes() {
+fn watch_fires_when_the_machine_file_changes() {
     let dir = tempfile::tempdir().expect("scratch dir");
     let source = file_only(&dir, Some("copy = Primary+Alt+C\n"));
     let (count, callback) = counter();
@@ -219,46 +144,11 @@ fn dropping_the_watch_ends_it() {
     let watch = source.watch(callback).expect("watches");
     drop(watch);
     // Best-effort absence check: the file is polled by a thread that cannot be observed ending,
-    // so both pauses outlast its poll interval (watch.rs RETRY and TICK).
+    // so both pauses outlast its poll interval (watch.rs POLL).
     std::thread::sleep(Duration::from_millis(1200));
     std::fs::write(dir.path().join("keymap"), "redo = none\n").expect("write");
     std::thread::sleep(Duration::from_millis(1200));
     assert_eq!(count.load(Ordering::SeqCst), 0);
-}
-
-#[test]
-fn registered_actions_are_listed_and_end_with_their_registration() {
-    let daemon = FakeDaemon::start(PROTOCOL_VERSION, KeymapState::default());
-    let source = KeyRemapSource::new(daemon.socket.clone(), "/nonexistent/keymap", "");
-    let app = keymap::AppId::new("mail").expect("app");
-    let compose = keymap::AppAction::new("mail.compose").expect("action");
-    let chord: keymap::DefaultChord = "Primary+Shift+N".parse().expect("chord");
-
-    let kept = source
-        .register(&app, &[(compose, chord)])
-        .expect("registers");
-    base_testkit::eventually_blocking("the registration", || {
-        source.registered().is_ok_and(|all| all.len() == 1)
-    });
-    let all = source.registered().expect("lists");
-    assert_eq!(all[0].app, "mail");
-    assert_eq!(all[0].actions[0].id, "mail.compose");
-    assert_eq!(all[0].actions[0].chord, chord.canonical());
-
-    drop(kept);
-    base_testkit::eventually_blocking("the registration to end", || {
-        source.registered().is_ok_and(|all| all.is_empty())
-    });
-}
-
-#[test]
-fn registering_with_an_absent_daemon_says_so() {
-    let app = keymap::AppId::new("mail").expect("app");
-    let absent = KeyRemapSource::new("/nonexistent/key-remap.sock", "/nonexistent/keymap", "");
-    assert!(matches!(
-        absent.register(&app, &[]),
-        Err(crate::ClientError::Connect { .. })
-    ));
 }
 
 #[test]
@@ -268,7 +158,7 @@ fn the_persons_file_wins_over_the_machines_and_problems_say_whose_they_are() {
     let person = dir.path().join("person");
     std::fs::write(&machine, "copy = Primary+Alt+X\nundo = none\nbogus = F5\n").expect("write");
     std::fs::write(&person, "copy = Primary+Alt+C\nteleport = F5\n").expect("write");
-    let source = KeyRemapSource::new(dir.path().join("no-daemon.sock"), &machine, &person);
+    let source = KeyRemapSource::new(&machine, &person);
 
     let (keymap, problems) = source.load_reporting(OURS);
     assert_eq!(chords(&keymap, StandardAction::Copy), [alt_copy()]);
@@ -290,35 +180,18 @@ fn the_persons_file_wins_over_the_machines_and_problems_say_whose_they_are() {
 }
 
 #[test]
-fn watch_fires_when_the_persons_file_changes_with_or_without_a_daemon() {
-    let daemon = FakeDaemon::start(PROTOCOL_VERSION, KeymapState::default());
+fn watch_fires_when_the_persons_file_changes() {
     let dir = tempfile::tempdir().expect("scratch dir");
     let person = dir.path().join("person");
     std::fs::write(&person, "copy = Primary+Alt+C\n").expect("write");
-    let source = KeyRemapSource::new(daemon.socket.clone(), "/nonexistent/keymap", &person);
+    let source = KeyRemapSource::new("/nonexistent/keymap", &person);
     let (count, callback) = counter();
     let _watch = source.watch(callback).expect("watches");
-    base_testkit::eventually_blocking("the watcher to subscribe", || daemon.watchers() == 1);
     // Best-effort absence check: the watch thread announces nothing when it stays quiet, so a
     // short real pause is all there is.
     std::thread::sleep(Duration::from_millis(100));
     assert_eq!(count.load(Ordering::SeqCst), 0);
 
     std::fs::write(&person, "copy = Primary+Alt+C\nredo = none\n").expect("write");
-    base_testkit::eventually_blocking("the callback", || count.load(Ordering::SeqCst) >= 1);
-
-    let alone = tempfile::tempdir().expect("scratch dir");
-    let file = alone.path().join("person");
-    let source = KeyRemapSource::new(
-        alone.path().join("no-daemon.sock"),
-        "/nonexistent/keymap",
-        &file,
-    );
-    let (count, callback) = counter();
-    let _watch = source.watch(callback).expect("watches");
-    // Best-effort absence check: the watch thread announces nothing when it stays quiet, so a
-    // short real pause is all there is.
-    std::thread::sleep(Duration::from_millis(100));
-    std::fs::write(&file, "redo = none\n").expect("write");
     base_testkit::eventually_blocking("the callback", || count.load(Ordering::SeqCst) >= 1);
 }

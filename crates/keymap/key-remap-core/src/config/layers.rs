@@ -59,6 +59,10 @@ impl Layers {
     /// These layers if they fold into a configuration within the size limits, else why not.
     /// A layer arriving from outside is taken only through this, so an oversize one leaves the
     /// settings in force as they were.
+    ///
+    /// # Errors
+    ///
+    /// Returns `Oversize` when the folded configuration is over the size limits.
     pub fn accepted(self) -> Result<Self, Oversize> {
         within_limits(&self.stack())?;
         Ok(self)
@@ -78,6 +82,10 @@ impl Layers {
     /// their own settings may say under the machine files' `[user_layer]` choice (the system
     /// file's, else the vendor file's). Refused whole
     /// (`Oversize`) when it holds too many rules; the layers in force are untouched either way.
+    ///
+    /// # Errors
+    ///
+    /// Returns `Oversize` when the person's file holds too many rules.
     pub fn offered(&self, toml: &str) -> Result<(ConfigLayer, Vec<Warning>), Oversize> {
         let (layer, mut warnings) = parse_user(toml);
         let (layer, cut) = layer.confined(self.system.sequences_over(&self.vendor))?;

@@ -11,7 +11,6 @@ publish.workspace = true
 [dependencies]
 base-words = { path = "../../base/base-words" }
 key-remap-core = {path = "../../keymap/key-remap-core"}
-key-remap-proto = {path = "../../input/key-remap-proto"}
 shell-launcher = {path = "../shell-launcher"}
 shell-model = {path = "../shell-model"}
 settings-store = { path = "../../settings/settings-store" }

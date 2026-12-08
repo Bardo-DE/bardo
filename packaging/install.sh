@@ -23,26 +23,26 @@
 # the accounts), settings (Settings), compositor (the compositor and
 # its user unit), shell (the shell), portal (the portal backend: screen sharing, screenshots; its
 # scripts/install.sh places it), input-broker (the input service that makes virtual keyboards and pads, from install/system.sh), key-remap (the
-# keyboard map, also from install/system.sh), files (the file manager), mouse-gestures (the touchpad service, also from install/system.sh), and last the session itself (this repo's
+# keyboard map's vendor file, also from install/system.sh; the map itself runs in the compositor, and an earlier install's service is removed), files (the file manager), mouse-gestures (the touchpad service, also from install/system.sh), and last the session itself (this repo's
 # install/install.sh: the bardo-session script, the user target and the login entry "Bardo"). Each
 # component's installer is its
 # own: this script passes the prefix, the staging root and the built programs' place through and nothing else, and stops at the first
 # one that fails. "callers" is first on purpose: the update service (bardo-updater) and the portal backend (bardo-portal) read the
 # list once, when they start, and refuse every caller without it, so it is in place before anything that installs or starts
-# them. input-broker comes before key-remap and mouse-gestures, which ask it for their virtual devices.
+# them. input-broker comes before mouse-gestures, which asks it for its virtual devices.
 #
 # The colour emoji font (fonts/Noto-COLRv1.ttf) goes to <prefix>/share/fonts/bardo/ after the components, unless
 # fontconfig already has a COLRv1 Noto Color Emoji (Fedora does; Ubuntu and Arch ship a bitmap build our renderer
 # cannot draw). It is the step named "fonts".
 #
-# mouse-gestures is a system service like key-remap and is installed the same way (install/system.sh mouse-gestures), not by its own
+# mouse-gestures is a system service and is installed the same way (install/system.sh mouse-gestures), not by its own
 # installer: the program, its service in /usr/lib/systemd/system, the rule that gives the mouse's raw node to the `input`
 # group and the module options. It runs as a dynamic user, not as you, and not in your session.
 #
-# key-remap is not installed by its own installer: that one gives the `input` group the device file /dev/uinput and the service a
-# drop-in to open it, which the desktop closes (the input service owns the node). install/system.sh puts the program, the service,
-# the restart rule and /usr/lib/bardo/key-remap/key-remap.toml (Caps Lock; the keyboard map's vendor file, under the administrator's
-# /etc/bardo/key-remap/key-remap.toml, which is never touched) instead.
+# key-remap has no program or service of its own: the compositor does the mapping. install/system.sh puts
+# /usr/lib/bardo/key-remap/key-remap.toml (Caps Lock; the keyboard map's vendor file, under the administrator's
+# /etc/bardo/key-remap/key-remap.toml, which is never touched), and takes away what an earlier install put in place for the map when it was
+# a service of its own (bardo-key-remap: it is stopped and disabled, its program, unit, polkit rule, device rule and module list removed).
 #
 # Builds. The tree pins Rust 1.100.0 (rust-toolchain.toml) and needs rustup (a distro's rust package is the wrong
 # version). The tree is one cargo workspace: every program the selected components install is built by one
@@ -59,9 +59,9 @@
 #   - shell: an installer with fixed destinations that asks for sudo or writes your home itself
 #   - callers, input-broker, key-remap, mouse-gestures: install/system.sh puts files in /etc, /usr/lib/systemd/system and /usr/local; it never runs sudo
 #     itself, so outside a --destdir the root command is printed
-#     input-broker and key-remap are started as root, and mouse-gestures is believed by the input service for being a root-owned file, so their
+#     input-broker is started as root, and mouse-gestures is believed by the input service for being a root-owned file, so their
 #     programs go only where root alone can replace them: when --prefix has a folder the person owns or can write (~/.local), these
-#     three go under /usr/local instead and the plan says so; install/system.sh refuses such a prefix on its own (re-audit NEW-ROOT-1)
+#     two go under /usr/local instead and the plan says so; install/system.sh refuses such a prefix on its own (re-audit NEW-ROOT-1)
 #   - files: the binary, the desktop entry, the two bus services (its own and the desktop's file-manager name) and the intents
 #     under the prefix; its installer refuses to run as root and asks for sudo itself for a place you do not own, so outside a
 #     --destdir it is left to you, run as yourself (never under sudo)
@@ -134,7 +134,7 @@ tree=${tree%/}
 # every outside crate it already built and recompiles only what changed.
 target_dir=${CARGO_TARGET_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/bardo/install-build}
 
-# root_prefix: where a program that root runs, or that the input service believes for being root's file, goes (input-broker, key-remap,
+# root_prefix: where a program that root runs, or that the input service believes for being root's file, goes (input-broker,
 # mouse-gestures). Anyone who can replace the program could run their own code in its place: the prefix is used only when every
 # folder up to / is root's alone (a staging root is the packager's to hold, so it is not checked). Otherwise (--prefix
 # ~/.local, say) it is /usr/local, the release's place.
@@ -227,12 +227,11 @@ describe() {
       # The keyboard map, installed by install/system.sh and not by its own installer (see the header).
       dir="$HERE"
       script=install/system.sh
-      blurb="the keyboard map: its program and service, the rule that lets you restart it, and /usr/lib/bardo/key-remap/key-remap.toml (Caps Lock switches the input method)"
+      blurb="the keyboard map's vendor file, /usr/lib/bardo/key-remap/key-remap.toml (Caps Lock switches the input method); an earlier install's keyboard map service is stopped and removed"
       args=(key-remap --prefix "$(root_prefix)")
-      envs=("CARGO_TARGET_DIR=$target_dir")
       [ -z "$destdir" ] || args+=(--destdir "$destdir")
       args+=(--tree "$tree")
-      writes=("$destdir$(root_prefix)" "$destdir/usr/lib/systemd/system" "$destdir/etc/polkit-1/rules.d" "$destdir/usr/lib/bardo/key-remap") ;;
+      writes=("$destdir/usr/lib/bardo/key-remap") ;;
     files)
       script=dist/install.sh
       args=(--no-build)
@@ -351,7 +350,7 @@ for name in "${selected[@]}"; do
   esac
   [ -z "$blurb" ] || printf '             %s\n' "$blurb"
   case "$name" in
-    input-broker | key-remap | mouse-gestures)
+    input-broker | mouse-gestures)
       [ "$(root_prefix)" = "$prefix" ] || printf '             note: %s runs as root, so its program goes under %s, not %s (a folder you can write would let you replace it)\n' \
         "$name" "$(root_prefix)" "$prefix" ;;
   esac

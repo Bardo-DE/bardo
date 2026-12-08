@@ -2,10 +2,10 @@
 
 use crate::error::ClientError;
 use crate::link::Link;
-use crate::session::{DeviceSource, Made, Sent, Session};
+use crate::session::{DeviceSource, Sent, Session};
 use input_broker_wire::limits::MAX_EVENTS_PER_DATAGRAM;
 use input_broker_wire::{
-    Create, Delivery, DeviceId, Event, Reason, Reply, Request, decode_reply, encode_request,
+    Create, DeviceId, Event, Reason, Reply, Request, decode_reply, encode_request,
 };
 use rustix::io::Errno;
 use rustix::net::{AddressFamily, SocketAddrUnix, SocketFlags, SocketType, connect, socket_with};
@@ -89,7 +89,7 @@ impl Connection {
 }
 
 impl Session for Connection {
-    fn create(&mut self, request: &Create) -> Result<Made, ClientError> {
+    fn create(&mut self, request: &Create) -> Result<DeviceId, ClientError> {
         let bytes = encode_request(&Request::Create(request.clone()))?;
         match self.link.send(&bytes)? {
             Sent::Queued => {}
@@ -99,20 +99,8 @@ impl Session for Connection {
         loop {
             let left = deadline.saturating_duration_since(Instant::now());
             let got = self.link.recv(left)?;
-            match decode_reply(&got.bytes)? {
-                Reply::Created {
-                    device,
-                    delivery: Delivery::Proxied,
-                } => return Ok(Made::Proxied(device)),
-                Reply::Created {
-                    device,
-                    delivery: Delivery::Handed,
-                } => {
-                    return got
-                        .fd
-                        .map(|fd| Made::Handed { device, fd })
-                        .ok_or(ClientError::NoDevice);
-                }
+            match decode_reply(&got)? {
+                Reply::Created { device } => return Ok(device),
                 Reply::Refused(reason) => return Err(ClientError::Refused(reason)),
                 // Lights written to an earlier device may arrive first; they are not the answer.
                 Reply::Feedback { .. } => {}
@@ -146,7 +134,7 @@ impl Session for Connection {
     fn refusal(&mut self) -> Option<Reason> {
         loop {
             let got = self.link.try_recv().ok().flatten()?;
-            if let Ok(Reply::Refused(reason)) = decode_reply(&got.bytes) {
+            if let Ok(Reply::Refused(reason)) = decode_reply(&got) {
                 return Some(reason);
             }
         }

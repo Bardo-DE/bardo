@@ -59,7 +59,7 @@ fn render(out: &RemapOut) -> String {
             })
             .collect::<Vec<_>>()
             .join(" "),
-        other => format!("{other:?}"),
+        other @ RemapOut::Status { .. } => format!("{other:?}"),
     }
 }
 

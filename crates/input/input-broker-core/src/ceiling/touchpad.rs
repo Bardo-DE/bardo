@@ -1,7 +1,7 @@
 //! The mouse gestures daemon's touchpad: exactly the capabilities of its `touchpad_caps`, with the fixed ranges.
 
+use super::Plan;
 use super::filter::{Denial, Filter};
-use super::{Plan, Route};
 use input_broker_wire::Event;
 use input_broker_wire::Maker;
 use input_broker_wire::codes::{
@@ -68,7 +68,7 @@ pub(super) fn plan(maker: Maker) -> Plan {
             props: vec![INPUT_PROP_POINTER],
             leds: Vec::new(),
         },
-        route: Route::Proxied(Filter::Touchpad(TouchpadState::default())),
+        filter: Filter::Touchpad(TouchpadState::default()),
     }
 }
 

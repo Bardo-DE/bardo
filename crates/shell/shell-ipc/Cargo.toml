@@ -18,7 +18,6 @@ serde_json = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
-key-remap-proto = {path = "../../input/key-remap-proto"}
 
 [features]
 # The command line parses straight into the request types (`bardo-shell` turns this on).

@@ -162,7 +162,7 @@ fn every_trusted_unit_and_the_portal_drop_in_unset_all_loader_variables() {
     let files = unit_files();
     // The table's units, but the portal frontend's (the distro's; its drop-in is checked
     // instead), plus the input service: it is not a table row, but root runs it and the
-    // keymap daemon trusts its socket.
+    // mouse gestures daemon trusts its socket.
     let mut units: Vec<&str> = table
         .rows()
         .iter()

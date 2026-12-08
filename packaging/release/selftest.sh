@@ -28,7 +28,7 @@ printf '#!/bin/sh\necho hi\n' >"$top/bin/tool"; chmod 755 "$top/bin/tool"
 printf '[Desktop Entry]\nName=Bardo\n' >"$top/share/wayland-sessions/bardo.desktop"
 printf '[Service]\nExecStart=/opt/bardo/current/bin/tool\n' >"$top/lib/systemd/user/tool.service"
 printf 'data\n' >"$top/share/bardo/data.txt"; chmod 600 "$top/share/bardo/data.txt"
-printf 'ACTION=="add"\n' >"$top/system/etc/udev/rules.d/70-bardo-key-remap.rules"
+printf 'ACTION=="add"\n' >"$top/system/etc/udev/rules.d/70-bardo-mouse-gestures.rules"
 printf 'font\n' >"$top/share/fonts/bardo/Noto-COLRv1.ttf"
 printf 'i2c-dev\n' >"$top/system/etc/modules-load.d/bardo-shell-ddc.conf"
 printf 'x = 1\n' >"$top/system/etc/xdg/bardo/fake.toml"
@@ -50,7 +50,7 @@ grep -q 'link = "/usr/share/bardo/data.txt"' "$tmp/a/release.toml" || check "sha
 grep -q 'link = "/usr/share/fonts/bardo/Noto-COLRv1.ttf"' "$tmp/a/release.toml" || check "the emoji font is not exported"
 grep -q 'path = "/etc/modules-load.d/bardo-shell-ddc.conf"' "$tmp/a/release.toml" || check "the modules-load file is not listed as a system file"
 grep -q 'path = "/etc/xdg/bardo/fake.toml"' "$tmp/a/release.toml" || check "a system file in /etc/xdg/bardo is not accepted and listed"
-grep -q 'path = "/etc/udev/rules.d/70-bardo-key-remap.rules"' "$tmp/a/release.toml" || check "the system file is not listed"
+grep -q 'path = "/etc/udev/rules.d/70-bardo-mouse-gestures.rules"' "$tmp/a/release.toml" || check "the system file is not listed"
 grep -q 'target = "system/' "$tmp/a/release.toml" && check "a system file was exported as a link"
 grep -q 'path = "share/bardo/data.txt"' "$tmp/a/release.toml" && grep -q 'mode = 0o644' "$tmp/a/release.toml" || check "modes are not normalised"
 "$HERE/verify.sh" "$tmp/a" --pubkey "$tmp/a/../key.sec" >/dev/null 2>&1 && check "verify accepted a wrong public key"
@@ -129,12 +129,12 @@ mk_tar() { # JOB PATH...: stage-JOB.tar of those files, each below stage/opt/bar
 }
 owners() { python3 -I "$HERE/stage-owners.py" check "$HERE/stage-owners.list" "$@"; }
 mk_tar input-broker components.d/input-broker.txt bin/bardo-input-broker system/usr/lib/systemd/system/bardo-input-broker.service system/etc/udev/rules.d/72-bardo-input-broker.rules
-mk_tar key-remap components.d/key-remap.txt bin/bardo-key-remap system/usr/lib/systemd/system/bardo-key-remap.service
+mk_tar key-remap components.d/key-remap.txt system/usr/lib/bardo/key-remap/key-remap.toml
 mk_tar mouse-gestures components.d/mouse-gestures.txt bin/bardo-mouse-gestures system/usr/lib/systemd/system/bardo-mouse-gestures.service system/etc/udev/rules.d/70-bardo-mouse-gestures.rules
 mk_tar small bin/bardo-updater bin/bardo-settings system/etc/bardo/desktop-callers.toml components.d/desktop.txt system/usr/lib/systemd/user/bardo-portal.service
 mk_tar mailo bin/mailo share/bardo/skills/mail/SKILL.md
 owners "$so"/out/stage-input-broker "$so"/out/stage-key-remap "$so"/out/stage-mouse-gestures "$so"/out/stage-small "$so"/out/stage-mailo >/dev/null 2>&1 || check "the stage tars of the right shape were refused"
-for bad in bin/bardo-input-broker bin/bardo-key-remap bin/bardo-mouse-gestures system/usr/lib/systemd/system/bardo-input-broker.service system/usr/lib/systemd/system/bardo-key-remap.service \
+for bad in bin/bardo-input-broker bin/bardo-mouse-gestures system/usr/lib/systemd/system/bardo-input-broker.service system/usr/lib/bardo/key-remap/key-remap.toml \
   system/usr/lib/systemd/system/bardo-mouse-gestures.service system/etc/udev/rules.d/72-bardo-input-broker.rules system/etc/udev/rules.d/70-bardo-mouse-gestures.rules \
   system/etc/bardo/desktop-callers.toml system/etc/polkit-1/rules.d/00-all.rules bin/anything; do
   for job in mailo anyview compositor shell accounts sync agents small; do
@@ -144,8 +144,8 @@ for bad in bin/bardo-input-broker bin/bardo-key-remap bin/bardo-mouse-gestures s
   done
 done
 # the three system programs do not reach one another's files, and a user unit the table names is a system file of the job that builds it
-for pair in input-broker:bin/bardo-key-remap input-broker:bin/bardo-mouse-gestures key-remap:bin/bardo-input-broker key-remap:system/usr/lib/systemd/system/bardo-mouse-gestures.service \
-  mouse-gestures:bin/bardo-input-broker mouse-gestures:system/usr/lib/systemd/system/bardo-key-remap.service mouse-gestures:lib/systemd/user/bardo-mouse-gestures.service \
+for pair in input-broker:system/usr/lib/bardo/key-remap/key-remap.toml input-broker:bin/bardo-mouse-gestures key-remap:bin/bardo-input-broker key-remap:system/usr/lib/systemd/system/bardo-mouse-gestures.service \
+  mouse-gestures:bin/bardo-input-broker mouse-gestures:system/usr/lib/bardo/key-remap/key-remap.toml mouse-gestures:lib/systemd/user/bardo-mouse-gestures.service \
   mailo:system/usr/lib/systemd/user/bardo-shell.service shell:lib/systemd/user/bardo-shell.service compositor:system/usr/lib/systemd/user/bardo-shell.service; do
   mk_tar "${pair%%:*}" "${pair#*:}"
   owners "$so/out/stage-${pair%%:*}" >/dev/null 2>&1 && check "job ${pair%%:*} was allowed to supply ${pair#*:}"

@@ -4,7 +4,7 @@
 //! A unit file, a device rule and a service that should be listening are three kinds of thing the
 //! system reads once. After `SyncSystem` the helper asks the system to read the unit folder again, to
 //! read the device rules again and apply them to devices already there, and to start the one socket
-//! the desktop's input service listens on, and the two services that map the keyboard and read the touchpad. What runs is decided by [`commands`] from the paths alone
+//! the desktop's input service listens on and the service that reads the touchpad. What runs is decided by [`commands`] from the paths alone
 //! (a pure function), by fixed program paths, never by `PATH`; a missing program is not an error and a
 //! failing one is a warning, like the security labels: the files are in place either way.
 
@@ -19,13 +19,13 @@ const RULE_FOLDER: &str = "/etc/udev/rules.d/";
 /// The one socket that is started as soon as it is placed: the input service waits behind it.
 const INPUT_SOCKET: &str = "/usr/lib/systemd/system/bardo-input-broker.socket";
 
-/// The one service that is enabled and started as soon as it is placed: the keyboard map. It is placed in the
-/// vendor unit folder and its `[Install]` section is never acted on by anything else, so without this a
-/// release-only install would leave the keys unmapped until someone enabled it. Its unit name is the file name.
-const KEYMAP_SERVICE: &str = "/usr/lib/systemd/system/bardo-key-remap.service";
+/// The keyboard map's old service, which an earlier release placed: the compositor does the mapping now. A release
+/// that no longer lists it makes the helper remove the file, and the service is stopped here, or it would go on
+/// grabbing the keyboards (and map them a second time) until the next start of the computer.
+const RETIRED_KEYMAP_SERVICE: &str = "/usr/lib/systemd/system/bardo-key-remap.service";
 
-/// The other service that is enabled and started as soon as it is placed: the touchpad daemon (Magic Mouse
-/// gestures). Like the keyboard map it is a system service whose `[Install]` section (`multi-user.target`) nothing
+/// The service that is enabled and started as soon as it is placed: the touchpad daemon (Magic Mouse
+/// gestures). It is a system service whose `[Install]` section (`multi-user.target`) nothing
 /// else acts on, so a release-only install would leave it stopped. Its unit name is the file name.
 const TOUCHPAD_SERVICE: &str = "/usr/lib/systemd/system/bardo-mouse-gestures.service";
 
@@ -81,10 +81,9 @@ const START_INPUT_SOCKET: Command = Command {
     tools: MANAGER_TOOLS,
     args: &["enable", "--now", "bardo-input-broker.socket"],
 };
-
-const START_KEYMAP_SERVICE: Command = Command {
+const STOP_RETIRED_KEYMAP_SERVICE: Command = Command {
     tools: MANAGER_TOOLS,
-    args: &["enable", "--now", "bardo-key-remap.service"],
+    args: &["stop", "bardo-key-remap.service"],
 };
 const START_TOUCHPAD_SERVICE: Command = Command {
     tools: MANAGER_TOOLS,
@@ -93,13 +92,19 @@ const START_TOUCHPAD_SERVICE: Command = Command {
 
 /// What to run after `changes`, in order.
 ///
-/// Units are read again before the socket is started, rules are read again before they are applied,
-/// and the input socket is started before the keyboard map, which asks it for its virtual
-/// keyboards, and the touchpad daemon last.
+/// The retired keyboard map service is stopped first, while the manager still has it loaded; units are
+/// read again before the socket is started, rules are read again before they are applied, and the touchpad
+/// daemon is started last.
 #[must_use]
 pub fn commands(changes: &[Change]) -> Vec<Command> {
     let touches = |folder: &str| changes.iter().any(|c| c.path().starts_with(folder));
     let mut out = Vec::new();
+    if changes
+        .iter()
+        .any(|c| matches!(c, Change::Removed(path) if path == RETIRED_KEYMAP_SERVICE))
+    {
+        out.push(STOP_RETIRED_KEYMAP_SERVICE);
+    }
     if touches(UNIT_FOLDER) {
         out.push(READ_UNITS_AGAIN);
     }
@@ -114,9 +119,6 @@ pub fn commands(changes: &[Change]) -> Vec<Command> {
     };
     if placed(INPUT_SOCKET) {
         out.push(START_INPUT_SOCKET);
-    }
-    if placed(KEYMAP_SERVICE) {
-        out.push(START_KEYMAP_SERVICE);
     }
     if placed(TOUCHPAD_SERVICE) {
         out.push(START_TOUCHPAD_SERVICE);

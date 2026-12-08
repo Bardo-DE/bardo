@@ -7095,9 +7095,7 @@ dependencies = [
  "base-fs",
  "base-testkit",
  "base-xdg",
- "key-remap-proto",
  "keymap",
- "rustix 1.1.6",
  "tempfile",
 ]
 
@@ -7110,59 +7108,6 @@ dependencies = [
  "serde",
  "thiserror 2.0.21",
  "toml",
-]
-
-[[package]]
-name = "key-remap-daemon"
-version = "0.1.0"
-dependencies = [
- "base-testkit",
- "caller-identity-core",
- "caller-identity-linux",
- "caller-roles",
- "input-broker-client",
- "key-remap-client",
- "key-remap-core",
- "key-remap-devtest",
- "key-remap-evdev",
- "key-remap-proto",
- "key-types",
- "keymap",
- "notify",
- "rustix 1.1.6",
- "seat-guard",
- "seat-guard-core",
- "settings-store-fs",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "key-remap-devtest"
-version = "0.1.0"
-dependencies = [
- "base-testkit",
- "key-remap-client",
- "key-remap-evdev",
- "key-remap-proto",
- "rustix 1.1.6",
-]
-
-[[package]]
-name = "key-remap-evdev"
-version = "0.1.0"
-dependencies = [
- "input-linux",
- "rustix 1.1.6",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "key-remap-proto"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -11730,7 +11675,6 @@ version = "0.1.0"
 dependencies = [
  "base-words",
  "clap",
- "key-remap-proto",
  "serde",
  "serde_json",
  "shell-launcher",
@@ -11833,7 +11777,6 @@ dependencies = [
  "dirs 6.0.0",
  "jiff",
  "key-remap-core",
- "key-remap-proto",
  "keymap",
  "permission-core",
  "provenance",
@@ -11984,7 +11927,6 @@ dependencies = [
  "image",
  "jiff",
  "key-remap-core",
- "key-remap-proto",
  "libpulse-binding",
  "logind-zbus",
  "networkmanager-proxy",
@@ -12032,7 +11974,6 @@ dependencies = [
  "base-testkit",
  "base-words",
  "key-remap-core",
- "key-remap-proto",
  "serde",
  "settings-store",
  "settings-store-fs",

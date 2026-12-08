@@ -1,7 +1,7 @@
 [package]
 publish.workspace = true
 name = "key-remap-client"
-description = "A program's end of the key remap daemon: the socket client, and KeyRemapSource, this desktop's chord keymap source (conventions, the desktop's own bindings and the person's keymap file)"
+description = "A program's end of the key remap: KeyRemapSource, this desktop's chord keymap source (conventions, the desktop's own bindings and the machine's and the person's keymap files)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,12 +9,9 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-key-remap-proto = { path = "../key-remap-proto" }
-# std has no SOCK_SEQPACKET sockets, which the protocol uses; rustix has them without unsafe.
 keymap = {path = "../../keymap/keymap"}
 base-fs = { path = "../../base/base-fs" }
 base-xdg = { path = "../../base/base-xdg" }
-rustix = {workspace = true, features = ["default", "event", "fs", "net", "time", "process"]}
 
 [dev-dependencies]
 base-testkit = {path = "../../base/base-testkit"}
