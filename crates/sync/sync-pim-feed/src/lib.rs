@@ -3,7 +3,7 @@
 //! - [`PimKind`]: which kind of collection (calendar, contacts, tasks), its file extension,
 //!   envelope, protocol family and data class.
 //! - `discover`: the collections of an account, from the principal and home sets
-//!   (account-dav-proto's walk).
+//!   (dav-proto's discovery).
 //! - `source`: where the items come from (CalDAV/CardDAV, Graph calendars, Google's Calendar,
 //!   People and Tasks APIs), by the capability's transport; see its module docs for the seam.
 

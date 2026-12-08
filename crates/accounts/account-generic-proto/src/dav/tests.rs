@@ -53,12 +53,12 @@ fn the_probe_asks_for_the_principal_with_the_credential() {
 #[test]
 fn the_probe_is_accepted_by_any_success_refused_or_failed_by_its_status() {
     let answer = |status, body: &str| {
-        let (mut walk, _) = probe(
+        let (mut discovery, _) = probe(
             &url("https://d.example.test/"),
             HeaderValue::from_static("x"),
         )
         .unwrap();
-        accepted(&mut walk, &reply(status, body))
+        accepted(&mut discovery, &reply(status, body))
     };
     assert!(matches!(
         answer(207, "<d:multistatus xmlns:d=\"DAV:\"/>"),

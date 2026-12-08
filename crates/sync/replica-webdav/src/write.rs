@@ -8,7 +8,7 @@ use crate::path::parents_of;
 use crate::refuse::write_error;
 use crate::replica::WebDavReplica;
 use crate::requests;
-use account_dav_proto::parse_multistatus;
+use dav_proto::Multistatus;
 use http_core::http::header::CONTENT_TYPE;
 use http_core::http::{Method, Request, Response};
 use http_core::{HeaderText, Http, request, webdav};
@@ -126,8 +126,7 @@ impl<H: Http> WebDavReplica<H> {
         let response = self.write_send(stat).await?;
         match response.status().as_u16() {
             207 => {
-                let text = String::from_utf8_lossy(response.body());
-                let status = parse_multistatus(&text)
+                let status = Multistatus::from_bytes(response.body())
                     .map_err(|error| PutError::failed(RetryAfter(30), error))?;
                 Ok(entries(&self.root, &status)
                     .into_iter()

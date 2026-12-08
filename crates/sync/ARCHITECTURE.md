@@ -41,14 +41,14 @@ Reading order: section 1 (find the crate), section 2 (find the module).
 | `syncd` | the sync daemon, the program: wiring, the bus objects and startup. Its library has a `daemon` module: a typed `Config` (its `from_env` is the one place the library reads the environment; `cargo xtask check layers` greps for any other), `Daemon::build(Config)` and `Daemon::run(shutdown)`; the binary only parses its arguments and calls those (it holds the network stub). `syncd` is a library (`service` (`Sync1` and `Storage1` over the `sync-driver` hub), `keep` (what syncd keeps of the accounts accountd has, through account-client: the sync switches as grants accountd asks the person for once, "Show in Files" (`Grants::extend_access`, then the grant), "Add Account" through accountd's sheet, removal), `settings` (`org.bardo.SettingsModule1` at `/org/bardo/Sync1/settings`), `paths` (the build and the rescan knob)) and a binary that resolves its paths, loads the caller tables, reaches accountd over the session bus (`Grants1`: the accounts, the grants and the relays; syncd holds no token), runs the PIM supervisor and the storage supervisor (the app folder mirrors, the whole drives shown in Files), serves `Sync1` over its hub (accountd's `AccountRemoved` no longer removes its copy; the person removes an account in the sync rows) | everything |
 
 Allowed direct edges (checked by `cargo xtask check layers`, rules in `layers.toml` at the bardo root; dev-dependencies are outside it).
-The crates of the accounts service (`accounts-*`, `account-dav-proto`, `base-testkit`) are taken by git rev:
+The crates of the accounts service (`accounts-*`, `base-testkit`) are taken by git rev:
 
 | Crate | May depend on |
 |---|---|
 | `quickxorhash` | nothing of ours (`digest`) |
 | `replica-graph` | `account-capability`, `account-ids`, `http-core`, `sync-core` (its `Clock` and `DELETED`), `replica-http`, serde, serde_json, base64 (used by syncd only; no consumer repo) |
 | `replica-gdrive` | `account-capability`, `account-ids`, `http-core`, `sync-core` (its `Clock` and `DELETED`), `replica-http`, serde, serde_json (used by syncd only; no consumer repo) |
-| `replica-webdav` | `account-dav-proto`, `account-capability`, `account-ids`, `http-core`, `replica-http`, `sync-core` (used by syncd only; no consumer repo) |
+| `replica-webdav` | `account-capability`, `account-ids`, `http-core`, `replica-http`, `sync-core` (and `dav-proto` with feature `http`; used by syncd only; no consumer repo) |
 | `drive-core` | `account-capability`, `base-ids`, `base-time`, `sync-core`, `quickxorhash`, hex, md-5, rangemap, serde, serde_json, sha2, thiserror |
 | `drive-cache` | `account-capability`, `base-clock`, `base-fs`, `base-time`, `drive-core`, `sync-core`, hex, rustix (`statvfs` for the automatic limit), serde_json, sha2, thiserror, tokio (used by syncd and drive-fuse); dev: `drive-fake` |
 | `drive-fake` | `account-capability`, `base-ids`, `base-time`, `base-url`, `drive-core`, `sync-core`, tokio |
@@ -60,7 +60,7 @@ The crates of the accounts service (`accounts-*`, `account-dav-proto`, `base-tes
 | `sync-xdg` | `account-callers` (the system caller table's file name), `base-xdg` |
 | `sync-driver` | `account-callers`, `account-core`, `base-time`, `sync-core`, `sync-engine`, `sync-xdg`, tokio |
 | `sync-relay` | `account-client`, `account-core`, `base-ids`, `base-url`, `http-relay`, `replica-gdrive`, `replica-graph`, `replica-webdav`, `sync-core`, thiserror |
-| `sync-pim-feed` | `account-capability`, `account-client`, `account-core`, `account-dav-proto` (feature `discover`), `base-ids`, `base-time`, `base-url`, `http-core`, `http-relay`, `replica-http`, `replica-webdav`, `sync-core`, `sync-engine`, `sync-relay`, hex, jiff, nanohtml2text, serde, serde_json, sha2, thiserror, windows-zones |
+| `sync-pim-feed` | `account-capability`, `account-client`, `account-core`, `base-ids`, `base-time`, `base-url`, `http-core`, `http-relay`, `replica-http`, `replica-webdav`, `sync-core`, `sync-engine`, `sync-relay`, dav-proto (feature `discovery`), hex, jiff, nanohtml2text, serde, serde_json, sha2, thiserror, windows-zones |
 | `sync-vdir` | `base-fs`, `sync-pim-feed` |
 | `sync-pim-mirror` | `account-capability`, `account-client`, `account-core`, `account-match`, `base-ids`, `sync-core`, `sync-driver`, `sync-engine`, `sync-journal-sqlite`, `sync-pim-feed`, `sync-vdir`, `sync-xdg`, hex, sha2, thiserror, tokio |
 | `sync-storage` | `account-capability`, `account-client`, `account-core`, `account-dbus`, `account-match`, `base-fs`, `base-ids`, `drive-cache`, `drive-core`, `drive-fuse`, `http-core`, `replica-gdrive`, `replica-graph`, `sync-bus` (`DriveState`), `sync-core`, `sync-driver`, `sync-engine`, `sync-journal-sqlite`, `sync-pim-mirror`, `sync-relay`, `sync-xdg`, hex, sha2, toml, toml_edit, tokio |

@@ -2,15 +2,19 @@
 //!
 //! From the `CalDAV` or `CardDAV` endpoint to the principal, from
 //! the principal to the calendar or address book home set, and the home's calendars or address
-//! books with their names and colours (RFC 5397, 4791, 6352). The walk is account-dav-proto's
-//! [`Walk`]; this sends its requests and reads what it found.
+//! books with their names and colours (RFC 5397, 4791, 6352). The walk is dav-proto's
+//! [`Discovery`]; this sends its requests and reads what it found. A redirect is not followed:
+//! it is read as the status it is, so a request with the account's credential never goes where
+//! the server did not name it as a collection.
 //!
 //! A server that names no principal is read as if the endpoint were the home set, and an
 //! endpoint that is itself a collection is its own only member.
 
 use crate::PimKind;
-use account_dav_proto::discover::{Home, Next, Reach, Scope, Walk};
 use base_url::WebUrl;
+use dav_proto::HomeSetKind;
+use dav_proto::discovery::{Discovery, Origin, Step};
+use http_core::http::Request;
 use http_core::{Http, HttpError};
 
 /// One calendar or address book on the server.
@@ -38,9 +42,16 @@ pub enum DiscoverError {
     /// The server answered with this status.
     #[error("the server answered {0}")]
     Status(u16),
-    /// The answer was not a multistatus, or an href was not a URL.
+    /// The server did not speak HTTP, or the walk gave an answer nothing could be made of.
     #[error("the server's answer could not be read")]
     Unreadable,
+    /// The discovery of the collections failed on the server's answer, which the source says
+    /// how.
+    #[error("the server's answer could not be used")]
+    Dav(#[source] dav_proto::discovery::Error),
+    /// A request could not be built.
+    #[error("a request could not be built")]
+    Request(#[source] http_core::http::Error),
     /// The answer was not JSON of the shape the API sends.
     #[error("the server's answer is not the JSON expected")]
     Json(#[source] serde_json::Error),
@@ -49,10 +60,10 @@ pub enum DiscoverError {
     Address(#[source] base_ids::IdError),
 }
 
-fn home_of(kind: PimKind) -> Home {
+fn home_of(kind: PimKind) -> HomeSetKind {
     match kind {
-        PimKind::Calendar | PimKind::Tasks => Home::Calendar,
-        PimKind::Contacts => Home::Addressbook,
+        PimKind::Calendar | PimKind::Tasks => HomeSetKind::Calendar,
+        PimKind::Contacts => HomeSetKind::AddressBook,
     }
 }
 
@@ -81,20 +92,30 @@ pub async fn discover<H: Http>(
         _ => DiscoverError::Unreadable,
     };
     let uri = http_core::uri(endpoint).map_err(sending)?;
-    let (mut walk, mut request) =
-        Walk::start(uri, Reach::Collections, &[home_of(kind)], Scope::Anywhere);
+    let mut discovery = Discovery::new(uri)
+        .home_set(home_of(kind))
+        .origin(Origin::Any);
     let found = loop {
-        let response = http.send(request).await.map_err(sending)?;
-        match walk.advance(&response) {
-            Ok(Next::Ask(next)) => request = next,
-            Ok(Next::Done(found)) => break found,
-            Err(account_dav_proto::discover::Error::Unauthorized) => {
-                return Err(DiscoverError::Unauthorized);
+        match discovery.poll() {
+            Step::Send(request) => {
+                let request = Request::try_from(request)
+                    .map_err(DiscoverError::Request)?
+                    .map(String::into_bytes);
+                let response = http.send(request).await.map_err(sending)?;
+                discovery
+                    .handle_response(response.status().as_u16(), response.body())
+                    .map_err(|error| match error {
+                        dav_proto::discovery::Error::Unauthorized
+                        | dav_proto::discovery::Error::Forbidden => DiscoverError::Unauthorized,
+                        dav_proto::discovery::Error::Status(status) => {
+                            DiscoverError::Status(status)
+                        }
+                        other => DiscoverError::Dav(other),
+                    })?;
             }
-            Err(account_dav_proto::discover::Error::Status(status)) => {
-                return Err(DiscoverError::Status(status));
-            }
-            Err(_) => return Err(DiscoverError::Unreadable),
+            // No redirect is handed to the walk, so none is asked about.
+            Step::Done(found) => break found,
+            _ => return Err(DiscoverError::Unreadable),
         }
     };
     found
@@ -115,7 +136,7 @@ pub async fn discover<H: Http>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use http_core::http::{Request, Response};
+    use http_core::http::Response;
     use std::sync::Mutex;
 
     /// Answers each PROPFIND from a table of `(path, body)`, remembering what was asked.
@@ -315,13 +336,11 @@ mod tests {
             answers: vec![("/remote.php/dav/", 207, "nope".to_owned())],
             asked: Mutex::default(),
         };
-        assert_eq!(
-            std::mem::discriminant(
-                &discover(&garbage, &endpoint(), PimKind::Calendar)
-                    .await
-                    .expect_err("fails")
-            ),
-            std::mem::discriminant(&DiscoverError::Unreadable)
-        );
+        assert!(matches!(
+            discover(&garbage, &endpoint(), PimKind::Calendar)
+                .await
+                .expect_err("fails"),
+            DiscoverError::Dav(dav_proto::discovery::Error::InvalidResponse(_))
+        ));
     }
 }

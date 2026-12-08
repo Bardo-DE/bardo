@@ -85,7 +85,7 @@ async fn check(
     password: &SecretText,
 ) -> Result<bool, SignInFault> {
     let authorization = sensitive(&basic(&login.0, password)).map_err(fault_of)?;
-    let (mut walk, request) = dav::probe(url, authorization).map_err(fault)?;
+    let (mut discovery, request) = dav::probe(url, authorization).map_err(fault)?;
     let response = io.http.send(request).await.map_err(fault_of)?;
-    dav::accepted(&mut walk, &response).map_err(fault)
+    dav::accepted(&mut discovery, &response).map_err(fault)
 }

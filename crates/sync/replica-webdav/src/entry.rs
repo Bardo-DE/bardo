@@ -2,12 +2,9 @@
 //! its size.
 
 use crate::path::Root;
-use account_dav_proto::{Multistatus, names};
 use base_ids::Bytes;
+use dav_proto::{Multistatus, PropertyName, ResourceType};
 use sync_core::{ItemKind, RemoteId, RemoteItem, RemoteVersion};
-
-/// `DAV:getcontentlength`.
-pub const CONTENT_LENGTH: &str = "DAV:getcontentlength";
 
 /// What a resource is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,21 +48,19 @@ impl Entry {
 /// the folder, in the server's order.
 pub fn entries(root: &Root, status: &Multistatus) -> Vec<Entry> {
     status
-        .responses
         .iter()
-        .filter(|r| r.status.is_none_or(|code| (200..300).contains(&code)))
+        .filter(|r| r.status().is_none_or(|code| (200..300).contains(&code)))
         .filter_map(|r| {
-            let id = root.id_of(&r.href)?;
-            let folder = r.href.ends_with('/')
-                || r.found(names::RESOURCETYPE)
-                    .is_some_and(|t| t.split_whitespace().any(|k| k == "DAV:collection"));
+            let id = root.id_of(r.href())?;
+            let folder =
+                r.href().ends_with('/') || r.resource_types().contains(&ResourceType::Collection);
             let size = r
-                .found(CONTENT_LENGTH)
+                .value(&PropertyName::GETCONTENTLENGTH)
                 .and_then(|v| v.trim().parse::<u64>().ok())
                 .unwrap_or(0);
             // A server that sends no etag still has a version: the one thing it did send.
             let version = r
-                .found(names::GETETAG)
+                .value(&PropertyName::GETETAG)
                 .filter(|v| !v.is_empty())
                 .map_or_else(|| format!("len-{size}"), str::to_owned);
             Some(Entry {

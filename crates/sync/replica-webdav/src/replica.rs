@@ -4,9 +4,9 @@ use crate::feed::{Known, Pending};
 use crate::path::Root;
 use crate::requests;
 use account_capability::{Access, Delta, HashKind, StorageCap, StorageScope};
-use account_dav_proto::parse_multistatus;
 use base_ids::Bytes;
 use base_url::WebUrl;
+use dav_proto::{Multistatus, Quota as Reported};
 use http_core::http::header::RANGE;
 use http_core::http::{Method, Request, Response};
 use http_core::{Http, request};
@@ -128,10 +128,9 @@ impl<H: Http> WebDavReplica<H> {
         if response.status().as_u16() != 207 {
             return Err(read_error(&response, self.clock.now()));
         }
-        let text = String::from_utf8_lossy(response.body());
-        let status = parse_multistatus(&text)
+        let status = Multistatus::from_bytes(response.body())
             .map_err(|error| ReplicaError::failed(sync_core::RetryAfter(30), error))?;
-        let reported = account_dav_proto::quota(&status);
+        let reported = Reported::from(&status);
         let used = reported.used.unwrap_or(0);
         Ok(Quota {
             used: Bytes(used),

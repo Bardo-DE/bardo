@@ -1,6 +1,6 @@
 [package]
 name = "account-family-nextcloud"
-description = "The Nextcloud family: Login Flow v2, OCS discovery, WebDAV, CalDAV, CardDAV and the Notes API over one app password. A driver: account-nextcloud-proto builds the requests and reads the answers, account-dav-proto walks the principal, and this crate sends them."
+description = "The Nextcloud family: Login Flow v2, OCS discovery, WebDAV, CalDAV, CardDAV and the Notes API over one app password. A driver: account-nextcloud-proto builds the requests and reads the answers, dav-proto walks the principal, and this crate sends them."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,7 +12,7 @@ publish.workspace = true
 base-time = { path = "../../base/base-time" }
 account-family-kit = {path = "../account-family-kit"}
 account-nextcloud-proto = {path = "../account-nextcloud-proto"}
-account-dav-proto = {path = "../account-dav-proto", features = ["discover"]}
+dav-proto = { workspace = true, features = ["discovery"] }
 account-core = {path = "../account-core"}
 account-capability = {path = "../account-capability"}
 account-sheet = {path = "../account-sheet"}
