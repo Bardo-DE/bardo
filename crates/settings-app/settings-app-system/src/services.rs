@@ -1,6 +1,7 @@
 //! Every service over the real bus: what a client is built over when nothing is replaced.
 
 use crate::accounts::OnBus as AccountsOnBus;
+use crate::assistant::OnBus as AssistantOnBus;
 use crate::bluetooth::OnBluetooth;
 use crate::chooser::OnPortal;
 use crate::displays::OnCompositor;
@@ -60,6 +61,7 @@ pub fn over(
         modules: Arc::new(ModulesOnBus(bus.clone())),
         accounts: Arc::new(AccountsOnBus(bus.clone())),
         sync: Arc::new(SyncOnBus(bus.clone())),
+        assistant: Arc::new(AssistantOnBus(bus.clone())),
         privacy: Arc::new(PrivacyOnClient),
         screen_sharing: Arc::new(ScreenSharingOnBus(bus.clone())),
         spaces: Arc::new(SpacesOnBus(bus.clone())),

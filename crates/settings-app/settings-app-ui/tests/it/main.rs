@@ -5,6 +5,7 @@ mod account_banner;
 mod account_notice;
 mod accounts;
 mod activation;
+mod assistant;
 mod behaviour;
 mod bluetooth;
 mod coherence;

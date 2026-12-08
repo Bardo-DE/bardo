@@ -11385,6 +11385,7 @@ dependencies = [
  "account-core",
  "account-dbus",
  "account-wire",
+ "agent-acp-dbus",
  "anyview-core",
  "anyview-fs",
  "anyview-image",

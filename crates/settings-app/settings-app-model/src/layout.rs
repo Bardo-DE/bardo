@@ -176,56 +176,69 @@ mod tests {
     }
 
     /// `(case, page, sections the schemas mention in order, the blocks drawn)`.
-    const CASES: &[(&str, Page, &[&str], &[&str])] = &[
-        (
-            "the accounts pane comes before any section of the page",
-            Page::Accounts,
-            &["Sign-in clients"],
-            &["<Accounts>", "Sign-in clients"],
-        ),
-        (
-            "the privacy pane and the screen-sharing apps come before any section of the page",
-            Page::Privacy,
-            &["Screen"],
-            &["<Privacy>", "<ScreenSharing>", "Screen"],
-        ),
-        (
-            "the spaces pane comes before any section of the page",
-            Page::Spaces,
-            &["Look"],
-            &["<Spaces>", "Look"],
-        ),
-        (
-            "the shortcuts follow the sections of the keyboard page",
-            Page::KeyboardAndShortcuts,
-            &["Typing"],
-            &["Typing", "<Shortcuts>"],
-        ),
-        (
-            "the style notes follow the section that holds the styles switch",
-            Page::Appearance,
-            &["Icons", "Style", "Time"],
-            &["Icons", "Style", "<style notes>", "Time"],
-        ),
-        (
-            "the dock preview comes before the sections of the dock page",
-            Page::Dock,
-            &["Size", "Behaviour"],
-            &["<DockPreview>", "Size", "Behaviour"],
-        ),
-        (
-            "another page keeps the schema order and has no pane",
-            Page::Power,
-            &["Size", "Behaviour"],
-            &["Size", "Behaviour"],
-        ),
-    ];
+    fn cases() -> Vec<(
+        &'static str,
+        Page,
+        &'static [&'static str],
+        &'static [&'static str],
+    )> {
+        vec![
+            (
+                "the accounts pane comes before any section of the page",
+                Page::Accounts,
+                &["Sign-in clients"],
+                &["<Accounts>", "Sign-in clients"],
+            ),
+            (
+                "the choice of assistant comes before the page's sections",
+                Page::declared("assistant"),
+                &["Opening"],
+                &["<AssistantAgent>", "Opening"],
+            ),
+            (
+                "the privacy pane and the screen-sharing apps come before any section of the page",
+                Page::Privacy,
+                &["Screen"],
+                &["<Privacy>", "<ScreenSharing>", "Screen"],
+            ),
+            (
+                "the spaces pane comes before any section of the page",
+                Page::Spaces,
+                &["Look"],
+                &["<Spaces>", "Look"],
+            ),
+            (
+                "the shortcuts follow the sections of the keyboard page",
+                Page::KeyboardAndShortcuts,
+                &["Typing"],
+                &["Typing", "<Shortcuts>"],
+            ),
+            (
+                "the style notes follow the section that holds the styles switch",
+                Page::Appearance,
+                &["Icons", "Style", "Time"],
+                &["Icons", "Style", "<style notes>", "Time"],
+            ),
+            (
+                "the dock preview comes before the sections of the dock page",
+                Page::Dock,
+                &["Size", "Behaviour"],
+                &["<DockPreview>", "Size", "Behaviour"],
+            ),
+            (
+                "another page keeps the schema order and has no pane",
+                Page::Power,
+                &["Size", "Behaviour"],
+                &["Size", "Behaviour"],
+            ),
+        ]
+    }
 
     #[test]
     fn a_page_draws_its_blocks_in_the_documented_order() {
-        for (case, kind, titles, want) in CASES {
-            let drawn = blocks(&page(kind.clone(), titles));
-            assert_eq!(names(&drawn), *want, "{case}");
+        for (case, kind, titles, want) in cases() {
+            let drawn = blocks(&page(kind, titles));
+            assert_eq!(names(&drawn), want, "{case}");
         }
     }
 

@@ -3,6 +3,7 @@
 
 use crate::client::Client;
 use settings_app_link::accounts::AccountsLink;
+use settings_app_link::assistant::AssistantLink;
 use settings_app_link::bluetooth::BluetoothLink;
 use settings_app_link::displays::DisplaysLink;
 use settings_app_link::hot_corners::CornerDesk;
@@ -31,6 +32,7 @@ impl ClientBuilder {
             modules,
             accounts,
             sync,
+            assistant,
             privacy,
             screen_sharing,
             spaces,
@@ -48,6 +50,7 @@ impl ClientBuilder {
             chooser,
             accounts,
             sync,
+            assistant,
             privacy,
             screen_sharing,
             spaces,
@@ -135,6 +138,15 @@ impl ClientBuilder {
     #[must_use]
     pub fn with_sync(self, sync: Arc<dyn SyncLink>) -> ClientBuilder {
         ClientBuilder(Client { sync, ..self.0 })
+    }
+
+    /// With the Assistant page listing the assistants through `assistant`.
+    #[must_use]
+    pub fn with_assistant(self, assistant: Arc<dyn AssistantLink>) -> ClientBuilder {
+        ClientBuilder(Client {
+            assistant,
+            ..self.0
+        })
     }
 
     /// With the Privacy page setting its rows through `privacy`.

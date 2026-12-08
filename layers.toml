@@ -3073,8 +3073,8 @@ why = "the crate's direct dependencies on workspace crates are exactly the ones 
 crate = "settings-app-system"
 features = "all"
 exactly = ["account-client", "account-client-dbus", "account-core", "account-dbus", "account-wire",
-  "anyview-core", "anyview-fs", "anyview-image", "anyview-platform", "base-clock", "base-time",
-  "base-xdg", "bluez-proxy", "dbus-kit", "desktop-client", "desktop-protocols",
+  "agent-acp-dbus", "anyview-core", "anyview-fs", "anyview-image", "anyview-platform", "base-clock",
+  "base-time", "base-xdg", "bluez-proxy", "dbus-kit", "desktop-client", "desktop-protocols",
   "networkmanager-proxy", "portal-dbus", "settings-app-callers", "settings-app-files",
   "settings-app-link", "settings-app-model", "settings-dbus", "settings-proto", "settings-types",
   "shell-dbus", "sync-bus", "updater-dbus"]

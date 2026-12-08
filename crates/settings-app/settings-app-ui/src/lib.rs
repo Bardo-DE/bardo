@@ -5,6 +5,7 @@
 mod accounts;
 mod advanced_view;
 mod app;
+mod assistant;
 mod bluetooth;
 mod controls;
 mod copy;

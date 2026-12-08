@@ -10,6 +10,7 @@
 //! draws, and nothing here names a UI crate.
 
 mod accounts;
+mod assistant;
 mod bluetooth;
 mod builder;
 mod chooser;
@@ -36,6 +37,7 @@ mod whoami;
 mod wifi;
 
 pub use accounts::{Accounts, Datasets, HeldDeletions, Listed, Listing};
+pub use assistant::Assistant;
 pub use bluetooth::Bluetooth;
 pub use builder::ClientBuilder;
 pub use chooser::{Asked, Chooser, Want};

@@ -8,6 +8,7 @@ pub(crate) mod account_notices;
 pub(crate) mod account_sync;
 pub(crate) mod account_views;
 pub(crate) mod accounts;
+pub(crate) mod assistant;
 pub(crate) mod bluetooth;
 pub(crate) mod common;
 pub(crate) mod displays;

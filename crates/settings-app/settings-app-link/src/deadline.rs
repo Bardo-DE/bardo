@@ -21,6 +21,8 @@ pub mod peer {
     pub const SYNC: &str = "The sync service";
     /// The screen-sharing portal.
     pub const PORTAL: &str = "The screen sharing service";
+    /// The assistant host.
+    pub const ASSISTANT: &str = "The assistant service";
     /// The update service.
     pub const UPDATES: &str = "Software Update";
     /// The network service behind Wi-Fi.

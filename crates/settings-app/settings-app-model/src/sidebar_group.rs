@@ -11,7 +11,7 @@ pub enum SidebarGroup {
     Connection,
     /// Notifications.
     Alerts,
-    /// How the desktop looks, its extensions, and what programs may reach.
+    /// How the desktop looks, its extensions, its assistant, and what programs may reach.
     Look,
     /// The desktop, its screens, its pictures and its Spaces.
     Desktop,
@@ -75,6 +75,7 @@ mod tests {
             Page::Dock,
             Page::Privacy,
             crate::extensions_page(),
+            crate::assistant_page(),
             Page::Appearance,
             Page::Notifications,
             crate::bluetooth_page(),
@@ -96,7 +97,7 @@ mod tests {
         let expected: &[&[&str]] = &[
             &["wifi", "bluetooth"],
             &["notifications"],
-            &["appearance", "extensions", "privacy"],
+            &["appearance", "extensions", "assistant", "privacy"],
             &["dock", "displays", "wallpaper", "spaces"],
             &["power", "software-update"],
             &["accounts"],

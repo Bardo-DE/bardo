@@ -2,6 +2,7 @@
 //! `PageModel`. Nothing else asks "is this the Wi-Fi page": it matches on the kind.
 
 use crate::accounts::ACCOUNTS_SETUP_SLUG;
+use crate::assistant::ASSISTANT_SLUG;
 use crate::bluetooth::BLUETOOTH_SLUG;
 use crate::displays::DISPLAYS_SLUG;
 use crate::extensions::EXTENSIONS_SLUG;
@@ -30,12 +31,13 @@ pub enum PageKind {
     Bluetooth,
     Displays,
     Extensions,
+    Assistant,
 }
 
 impl PageKind {
     /// Every kind, for tests that walk them.
     #[cfg(test)]
-    pub(crate) const ALL: [PageKind; 15] = [
+    pub(crate) const ALL: [PageKind; 16] = [
         PageKind::Appearance,
         PageKind::Dock,
         PageKind::MouseAndGestures,
@@ -51,6 +53,7 @@ impl PageKind {
         PageKind::Bluetooth,
         PageKind::Displays,
         PageKind::Extensions,
+        PageKind::Assistant,
     ];
 
     /// The kind of `page`: the one place a page is told apart from the others. A page that is
@@ -79,6 +82,7 @@ impl PageKind {
             BLUETOOTH_SLUG => Some(PageKind::Bluetooth),
             DISPLAYS_SLUG => Some(PageKind::Displays),
             EXTENSIONS_SLUG => Some(PageKind::Extensions),
+            ASSISTANT_SLUG => Some(PageKind::Assistant),
             _ => None,
         }
     }

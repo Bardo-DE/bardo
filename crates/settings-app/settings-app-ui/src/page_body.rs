@@ -3,6 +3,7 @@
 
 use crate::accounts::AccountsPane;
 use crate::advanced_view::AdvancedView;
+use crate::assistant::AssistantAgentPane;
 use crate::bluetooth::BluetoothPane;
 use crate::displays::DisplaysPane;
 use crate::dock_preview::DockPreview;
@@ -42,7 +43,7 @@ pub(crate) fn PageBody(
                 Block::Section(section) => rsx! {
                     SectionView { key: "{section.title}", section, hits: hits.clone(), files, onedit }
                 },
-                Block::Pane(pane) => mount(pane, &page, files),
+                Block::Pane(pane) => mount(pane, &page, files, onedit),
                 Block::StyleNotes => rsx! { StyleNotesLine {} },
                 Block::HotCorners(entries) => rsx! { HotCorners { entries, files, onedit } },
             }
@@ -60,7 +61,12 @@ pub(crate) fn PageBody(
 }
 
 /// The pane that fills `pane`'s rows; `page` is the page it is on.
-fn mount(pane: LivePane, model: &PageModel, files: Signal<Files>) -> Element {
+fn mount(
+    pane: LivePane,
+    model: &PageModel,
+    files: Signal<Files>,
+    onedit: EventHandler<Edit>,
+) -> Element {
     match pane {
         LivePane::Accounts => rsx! { AccountsPane {} },
         LivePane::Privacy => rsx! { PrivacyPane {} },
@@ -72,6 +78,9 @@ fn mount(pane: LivePane, model: &PageModel, files: Signal<Files>) -> Element {
         LivePane::Bluetooth => rsx! { BluetoothPane {} },
         LivePane::Displays => rsx! { DisplaysPane {} },
         LivePane::Extensions => rsx! { ExtensionsPane {} },
+        LivePane::AssistantAgent => {
+            rsx! { AssistantAgentPane { page: model.clone(), files, onedit } }
+        }
         LivePane::DockPreview => rsx! { DockPreview { page: model.clone(), files } },
     }
 }
