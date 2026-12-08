@@ -23,5 +23,3 @@ family = "acp_agent"
 kind = "agent"
 program = "codex"
 key_env = "OPENAI_API_KEY"
-base_url_env = "OPENAI_BASE_URL"
-protocols = ["openai_compatible"]

@@ -5,14 +5,11 @@
 mod agent;
 mod agent_login;
 mod ai;
-mod ai_props;
-mod computer_use;
 mod effective;
 #[cfg(test)]
 mod fixtures;
 mod kinds;
 mod mail;
-mod model_id;
 mod offer;
 mod photos;
 mod pim;
@@ -21,18 +18,12 @@ mod sync_kinds;
 mod terms;
 mod vocab;
 
-pub use agent::{AgentCap, AgentProgram, AgentProtocol, EnvName};
+pub use agent::{AgentCap, AgentProgram, EnvName};
 pub use agent_login::{LoginFault, LoginOutcome, LoginRequestId};
-pub use ai::{
-    EmbedCap, EmbedPrompts, ImageGenCap, ImageMode, LanguageSet, LanguageTag, LlmCap, LlmFeature,
-    LlmWire, Modality, RerankCap, SpeechCap, SpeechMode,
-};
-pub use ai_props::{Billing, Locality, Tier};
-pub use computer_use::{ComputerUseBatching, ComputerUseCap, ComputerUseEnv};
+pub use ai::{LlmCap, LlmFeature, LlmWire};
 pub use effective::{KindToggle, effective};
 pub use kinds::{Capability, CapabilityKind, Service, service};
 pub use mail::{IdentityCap, LabelModel, MailCap, MailTransport};
-pub use model_id::ModelId;
 pub use offer::{AbsentReason, Claim, Offer, Provenance, Subject, offers};
 pub use photos::{Albums, LibraryRead, PhotosCap};
 pub use pim::{NotesCap, NotesTransport, PimCap, PimTransport};

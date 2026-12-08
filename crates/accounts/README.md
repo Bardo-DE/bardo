@@ -1,7 +1,7 @@
 # The accounts service
 
 The accounts service keeps the accounts on your computer in one place. You sign in to a service once (mail,
-calendar, contacts, files, photos, an AI service), and the apps you choose can then use that
+calendar, contacts, files, photos, an AI company's key), and the apps you choose can then use that
 account without ever seeing your password or key. Every app asks first, you decide what each one
 may do, and you can take it back at any time.
 

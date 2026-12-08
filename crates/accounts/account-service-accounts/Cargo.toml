@@ -1,6 +1,6 @@
 [package]
 name = "account-service-accounts"
-description = "The accounts domain of the service: add an account, sign it in again, ask for more access, rediscover what it can do, switch its kinds, remove it, and the agent sign-in and local runtimes that are accounts too."
+description = "The accounts domain of the service: add an account, sign it in again, ask for more access, rediscover what it can do, switch its kinds, remove it, and the agent sign-in that is an account too."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,7 +11,6 @@ publish.workspace = true
 [dependencies]
 account-service-core = {path = "../account-service-core"}
 account-core = {path = "../account-core"}
-tailscale-types = {path = "../../network/tailscale-types"}
 account-match = {path = "../account-match"}
 account-capability = {path = "../account-capability"}
 account-sheet = {path = "../account-sheet"}

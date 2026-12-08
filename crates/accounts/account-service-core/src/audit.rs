@@ -148,16 +148,6 @@ pub enum AuditEvent {
     Reauthed,
     /// An account and everything filed for it was removed.
     Removed,
-    /// `Peer.ResolveKey` released an account's API key (on a sealed memfd, to an accounts daemon).
-    /// The entry's `app` is the app the grant is for, which for an agent route is
-    /// `org.bardo.Agent.<program>`; `audience` repeats its name as the service the key was
-    /// resolved for. Never the key.
-    KeyResolved {
-        /// The grant the key was released under.
-        grant: GrantId,
-        /// Who the key was resolved for.
-        audience: Audience,
-    },
     /// An agent account's state was set: by the launcher's report (`Launcher.ReportAgentLogin`), by the outcome of
     /// a login or logout request it carried out, or by Settings' sign out. Written only when the
     /// state changed.
@@ -323,10 +313,6 @@ mod tests {
             AuditEvent::SignedIn,
             AuditEvent::Reauthed,
             AuditEvent::Removed,
-            AuditEvent::KeyResolved {
-                grant: GrantId::parse("g1").expect("id"),
-                audience: Audience("org.bardo.Agent.claude-code".into()),
-            },
             AuditEvent::AgentStateSet {
                 state: AccountState::NeedsLogin,
             },

@@ -1,14 +1,14 @@
 //! `org.bardo.Identities1` at `/org/bardo/Identities1`, on accountd's connection: the identities
 //! signed in on this machine, so an app can say "Continue as ada@example.org" without holding
 //! the sign-in itself. An identity is an account of a sign-in kind (OAuth, a password, an app
-//! password); local runtimes, Tailscale, AI keys and agent logins are not identities. Nothing
+//! password); Tailscale, API keys and agent logins are not identities. Nothing
 //! here carries a token. The one secret that may leave is a password, on a descriptor, after the
 //! person picked that identity in the sheet (`TakePassword`).
 //!
 //! Who may call: any identified app (and the accounts service daemons) may `List`, `Offer` and
 //! `RegisterUse`; `TakePassword` the app whose `Offer` the person just answered with that
 //! identity, once; `Uses` only Settings and the shell (`CallerRole::Settings`,
-//! `CallerRole::SheetHost`). The agent, computer use, the agent launcher, the terminal and the
+//! `CallerRole::SheetHost`). The agent, the agent launcher, the terminal and the
 //! compositor are `AccessDenied`, as is a sender accountd does not know.
 
 use crate::Details;

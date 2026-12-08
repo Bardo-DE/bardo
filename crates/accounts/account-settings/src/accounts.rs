@@ -1,10 +1,8 @@
 //! The keys of accountd's settings module (PLAN §2.5), as a pure function of the registry.
 //!
-//! For each account of every group (the identities and Tailscale, the AI services, the programs on
-//! this computer and the assistants) the rows of [`crate::ROWS`] that the account has; and one text
-//! row per OAuth issuer for a bring-your-own client id. Sync switches are syncd's. What an account
-//! spent on hosted models is inferd's (`spend.month` and `spend.cap`, whose paths this module
-//! spells so that both modules name the same account). Every key is under `accounts.`, so it is
+//! For each account of every group (the identities and Tailscale, the API keys and the assistants)
+//! the rows of [`crate::ROWS`] that the account has; and one text row per OAuth issuer for a
+//! bring-your-own client id. Sync switches are syncd's. Every key is under `accounts.`, so it is
 //! never agent-settable (`ui-settings` refuses a schema that says otherwise).
 
 use crate::spec as spec_of;
@@ -94,12 +92,6 @@ pub fn account_tail<'a, 'i>(
     })
 }
 
-/// The row after the account's id that says what it spent on hosted models this month.
-pub const SPEND_MONTH: &str = "spend.month";
-
-/// The row after the account's id that says the monthly cap on what it may spend.
-pub const SPEND_CAP: &str = "spend.cap";
-
 /// The key `path` names, among the accounts of `registry`.
 pub fn parse(path: &str, registry: &Registry) -> Option<Key> {
     let rest = path.strip_prefix("accounts.")?;
@@ -148,8 +140,8 @@ pub fn since_text(grant: &Grant) -> String {
     grant.at.utc_date().unwrap_or_default()
 }
 
-/// Whether accountd lists `account`: the identities and Tailscale, the AI services and the
-/// programs on this computer, and the assistants. Sync's own switches are syncd's.
+/// Whether accountd lists `account`: the identities and Tailscale, the API keys and the
+/// assistants. Sync's own switches are syncd's.
 pub fn listed(account: &Account, directory: &dyn Directory) -> bool {
     ProviderGroup::ALL.contains(&directory.group_of(account))
 }
@@ -230,7 +222,7 @@ fn client_help(issuer: Issuer) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{APP, GRANT_SERVICE, REVOKE, SCOPE, SERVICE, SIGN_IN, SINCE, USED_BY, place_slug};
+    use crate::{APP, GRANT_SERVICE, REVOKE, SCOPE, SERVICE, SIGN_IN, SINCE, USED_BY};
     use account_capability::CapabilityKind;
     use account_core::AuthKind;
     use account_core::consent::{Decision, GrantScope};
@@ -442,10 +434,10 @@ mod tests {
 
     #[test]
     fn no_label_or_help_a_person_reads_uses_a_developer_word() {
-        const JARGON: [&str; 24] = [
+        const JARGON: [&str; 23] = [
             "acp", "mcp", "oauth", "pkce", "imap", "smtp", "pop", "jmap", "dav", "caldav",
             "carddav", "api", "cli", "token", "endpoint", "relay", "scope", "accountd", "syncd",
-            "inferd", "socket", "localapi", "daemon", "node",
+            "socket", "localapi", "daemon", "node",
         ];
         let mut registry = registry();
         // Tailscale, signed out (it offers "Sign in") and working, with ids of their own.
@@ -516,13 +508,13 @@ mod tests {
         );
     }
 
-    /// An AI key, a program on this computer and an assistant are listed beside the identities,
-    /// and an account elsewhere has its "Sign in again" row while a local runtime has none.
+    /// An API key and an assistant are listed beside the identities, and an account elsewhere
+    /// has its "Sign in again" row while an endpoint that needs no credential has none.
     #[test]
-    fn every_group_is_listed_and_a_local_runtime_has_no_sign_in_again() {
+    fn every_group_is_listed_and_an_open_endpoint_has_no_sign_in_again() {
         let mut runtime = storage_account();
         runtime.id = account_core::AccountId::parse("a-runtime").expect("id");
-        runtime.auth = AuthKind::LocalRuntime;
+        runtime.auth = AuthKind::None;
         let mut agent = storage_account();
         agent.id = account_core::AccountId::parse("an-agent").expect("id");
         agent.auth = AuthKind::AgentLogin;
@@ -538,20 +530,12 @@ mod tests {
         assert!(paths.contains(&"accounts.fake-mail.reauth"), "{paths:?}");
         assert!(!paths.contains(&"accounts.a-runtime.reauth"), "{paths:?}");
         let mut runtime = storage_account();
-        runtime.auth = AuthKind::LocalRuntime;
+        runtime.auth = AuthKind::None;
         let own = account_keys(&runtime, &[], &[], &Plain);
         assert!(!own.iter().any(|k| k.path.0.ends_with(".reauth")));
     }
 
-    #[test]
-    fn a_probed_runtime_is_on_this_computer_and_every_other_account_is_elsewhere() {
-        let mut runtime = storage_account();
-        runtime.auth = AuthKind::LocalRuntime;
-        assert_eq!(place_slug(&runtime), "this_computer");
-        assert_eq!(place_slug(&mail_account()), "elsewhere");
-    }
-
-    /// A registry whose language-model account holds one permit of Companion, with a dotted id.
+    /// A registry whose language-model account holds one permit of an agent, with a dotted id.
     fn ai_registry() -> Registry {
         use account_capability::StorageScope;
         use account_core::consent::Usage;
@@ -562,7 +546,7 @@ mod tests {
                 id: GrantId::parse("g.1").expect("id"),
                 key: GrantKey {
                     app: account_core::AppId {
-                        name: app("org.bardo.Companion"),
+                        name: app("org.bardo.Agent.claude-code"),
                         isolation: account_core::Isolation::Unsandboxed,
                     },
                     account: account.id.clone(),
@@ -633,7 +617,10 @@ mod tests {
             .iter()
             .find(|k| k.path.0 == format!("accounts.{id}.grant.g.1"))
             .expect("revoke");
-        assert_eq!(revoke.label.0, "org.bardo.Companion can use Language model");
+        assert_eq!(
+            revoke.label.0,
+            "org.bardo.Agent.claude-code can use Language model"
+        );
     }
 
     #[test]
@@ -642,7 +629,7 @@ mod tests {
         let rows = schema(&registry, &no_apps(), &Plain).key;
         let id = &registry.accounts[0].id;
         let (app, labels) = fixed_row(&rows, &format!("accounts.{id}.grant.g.1.app"));
-        assert_eq!(app, "org.bardo.Companion");
+        assert_eq!(app, "org.bardo.Agent.claude-code");
         assert_eq!(labels, vec![(app.clone(), app)]);
         let (service, labels) = fixed_row(&rows, &format!("accounts.{id}.grant.g.1.service"));
         assert_eq!(service, word(&CapabilityKind::Llm));
@@ -666,15 +653,14 @@ mod tests {
         );
     }
 
-    /// inferd serves the spend rows of the accounts accountd lists: both find an account in a
-    /// path by the same function, so one account has one spelling in both modules, dotted ids
-    /// included.
+    /// A path names its account by the same function everywhere, so one account has one
+    /// spelling, dotted ids included.
     #[test]
-    fn both_modules_spell_one_accounts_rows_the_same() {
+    fn one_account_has_one_spelling_in_its_rows() {
         let registry = ai_registry();
         let ids: Vec<&AccountId> = registry.accounts.iter().map(|a| &a.id).collect();
         let id = ids[0];
-        for tail in [SPEND_MONTH, SPEND_CAP] {
+        for tail in ["state", "remove"] {
             let spelled = format!("accounts.{id}.{tail}");
             assert_eq!(
                 account_tail(&spelled, ids.iter().copied()),
@@ -686,12 +672,12 @@ mod tests {
         let short = AccountId::parse("a").expect("id");
         let both = [&short, &dotted];
         assert_eq!(
-            account_tail("accounts.a.b.spend.cap", both.iter().copied()),
-            Some((dotted.clone(), "spend.cap"))
+            account_tail("accounts.a.b.state", both.iter().copied()),
+            Some((dotted.clone(), "state"))
         );
         assert_eq!(
-            account_tail("accounts.a.spend.cap", both),
-            Some((short.clone(), "spend.cap"))
+            account_tail("accounts.a.state", both),
+            Some((short.clone(), "state"))
         );
         // The rows accountd lists for that account are under the same prefix.
         let rows = schema(&registry, &no_apps(), &Plain).key;

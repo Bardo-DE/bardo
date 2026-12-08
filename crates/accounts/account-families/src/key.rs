@@ -1,13 +1,7 @@
-//! What the two cloud-AI families share: the account's one secret is an API key that never
-//! leaves accountd, checked by listing the provider's models with it. The listing is only a
-//! check (a 200 with a readable body is a live key); nothing in it is kept, so no model list
-//! sits in accountd or on any bus: inferd fetches its own with the key `Peer.ResolveKey` gives it.
-//!
-//! One provider file names no server: `openai-compatible`, a server of the person's own at an
-//! address they type. Its Llm row has no endpoint, so the sign-in asks for the address
-//! ([`asks_server`]); the address is kept with the account as a `ChatCompletions` endpoint
-//! ([`own_server`]) and the key, which such a server may not need, is kept as an empty key when
-//! there is none, so the account always has its one secret. An empty key is presented as no key.
+//! What the API-key family shares: the account's one secret is an API key that never leaves
+//! accountd, checked by listing the provider's models with it. The listing is only a check (a 200
+//! with a readable body is a live key); nothing in it is kept, so no model list sits in accountd
+//! or on any bus.
 
 use account_capability::Capability;
 use account_capability::CapabilityKind;
@@ -16,7 +10,7 @@ use account_core::AccountId;
 use account_core::request_to;
 use account_core::{
     AccountLabel, Audience, Credential, EndpointUrl, Family, IssuedToken, Restriction,
-    SecretPurpose, SecretText, ServiceEndpoint,
+    SecretPurpose, SecretText,
 };
 use account_provider::{Presented, ProviderError, ProviderSession, ProviderSpec, Signed};
 use http_core::http::Method;
@@ -32,16 +26,6 @@ pub(crate) fn key_of(presented: &Presented) -> Result<&SecretText, ProviderError
     }
 }
 
-/// The path of the one call that checks a key, under the file's chat endpoint: the models list,
-/// except at `OpenRouter`, whose list is public and so accepts any key; its own `key` call (the
-/// key's label and limits) needs a live one.
-fn check_path(provider: &account_core::ProviderId) -> &'static str {
-    match provider.as_str() {
-        "openrouter" => "key",
-        _ => "models",
-    }
-}
-
 /// The check's target: the check URL under the file's chat endpoint, and how the company
 /// wants the key presented, which its wire family says.
 fn target_of(spec: &ProviderSpec) -> Result<(EndpointUrl, Family), ProviderError> {
@@ -51,30 +35,9 @@ fn target_of(spec: &ProviderSpec) -> Result<(EndpointUrl, Family), ProviderError
         .filter(|row| row.capability.kind() == CapabilityKind::Llm)
         .find_map(|row| Some((row.endpoint.as_ref()?, row.family)))
         .ok_or(ProviderError::Unreadable)?;
-    let url = EndpointUrl::parse(&format!(
-        "{}/{}",
-        base.trim_end_matches('/'),
-        check_path(&spec.id)
-    ))
-    .map_err(ProviderError::garbled)?;
+    let url = EndpointUrl::parse(&format!("{}/{}", base.trim_end_matches('/'), "models"))
+        .map_err(ProviderError::garbled)?;
     Ok((url, family))
-}
-
-/// Whether the file names no server, so that the person types the address: no language-model row
-/// has an endpoint.
-pub(crate) fn asks_server(spec: &ProviderSpec) -> bool {
-    spec.capabilities
-        .iter()
-        .filter(|row| row.capability.kind() == CapabilityKind::Llm)
-        .all(|row| row.endpoint.is_none())
-}
-
-/// The address of the server an account of such a file was made for, as it is kept: its
-/// `ChatCompletions` endpoint.
-pub(crate) fn own_server(endpoints: &[ServiceEndpoint]) -> Option<&ServiceEndpoint> {
-    endpoints
-        .iter()
-        .find(|endpoint| endpoint.family == Family::ChatCompletions)
 }
 
 /// The version header Anthropic's API requires with every call.
@@ -82,12 +45,8 @@ const ANTHROPIC_VERSION: &str = "2023-06-01";
 
 /// `request` carrying `key` the way the company documents: `x-api-key` and `anthropic-version`
 /// for Anthropic's Messages API, `x-goog-api-key` for Gemini, a bearer token for the
-/// OpenAI-compatible rest (`OpenAI`, Moonshot). An empty key is no key: the request goes without
-/// (a server of the person's own may need none).
+/// OpenAI-compatible rest (`OpenAI`).
 pub(crate) fn present_key(request: Builder, family: Family, key: &SecretText) -> Builder {
-    if key.expose().is_empty() {
-        return request;
-    }
     match family {
         Family::Messages => request
             .sensitive_header(HeaderName::from_static("x-api-key"), key.expose())
@@ -108,22 +67,6 @@ pub(crate) async fn check<H: Http>(
 ) -> Result<(), ProviderError> {
     let (url, family) = target_of(spec)?;
     check_at(http, &url, family, key).await
-}
-
-/// The models list of the server of the person's own at `server`: `<server address>/models`.
-pub(crate) fn models_url(server: &EndpointUrl) -> Result<EndpointUrl, ProviderError> {
-    EndpointUrl::parse(&format!("{}/models", server.as_str().trim_end_matches('/')))
-        .map_err(ProviderError::garbled)
-}
-
-/// [`check`] of the server of the person's own at `server`, which speaks the `OpenAI` chat
-/// protocol: `GET <server address>/models`, with the bearer key when there is one.
-pub(crate) async fn check_server<H: Http>(
-    http: &H,
-    server: &EndpointUrl,
-    key: &SecretText,
-) -> Result<(), ProviderError> {
-    check_at(http, &models_url(server)?, Family::ChatCompletions, key).await
 }
 
 /// The one call that checks a key, at `url`, presented the way `family` wants.
@@ -157,8 +100,8 @@ async fn check_at<H: Http>(
     }
 }
 
-/// Whether `body` looks like a models list or a key's description: a JSON object with `data` (`OpenAI`, Anthropic,
-/// Moonshot) or `models` (Gemini). A cheap structural check; nothing is parsed or kept.
+/// Whether `body` looks like a models list or a key's description: a JSON object with `data` (`OpenAI`, Anthropic)
+/// or `models` (Gemini). A cheap structural check; nothing is parsed or kept.
 fn is_listing(body: &[u8]) -> bool {
     let text = String::from_utf8_lossy(body);
     let text = text.trim_start();
@@ -204,31 +147,8 @@ pub(crate) fn signed(spec: &ProviderSpec, key: SecretText) -> Signed {
     )
 }
 
-/// The finished sign-in of a server of the person's own that answered: the account is named for
-/// the server (`llm.example.test`, with its port when it is not the usual one), and keeps its
-/// address.
-pub(crate) fn signed_server(
-    spec: &ProviderSpec,
-    server: ServiceEndpoint,
-    key: SecretText,
-) -> Signed {
-    let origin = server.url.origin();
-    let label = if origin.port == origin.scheme.default_port() {
-        origin.host.clone()
-    } else {
-        format!("{}:{}", origin.host, origin.port)
-    };
-    Signed::new(
-        AccountLabel(label),
-        vec![(SecretPurpose::ApiKey, Credential::ApiKey(key))],
-        claims(spec),
-        vec![server],
-        Restriction::none(),
-    )
-}
-
-/// An open account of either family. An API key is never handed to an app, whatever the
-/// audience: only `Peer.ResolveKey` reads it, and only for an accounts daemon.
+/// An open account. An API key is never handed to an app, whatever the audience: only the agent
+/// launcher's call reads it, and only for a process the launcher spawns.
 #[derive(Debug)]
 pub struct KeySession {
     account: AccountId,

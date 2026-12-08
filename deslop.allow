@@ -5,7 +5,7 @@ module-cycle account_client::accounts,account_client::grants,account_client::lin
 module-cycle account_client_dbus::failure,account_client_dbus::launcher
 module-cycle account_core::account,account_core::auth_kind,account_core::identities
 module-cycle account_core::consent,account_core::grant_key
-module-cycle account_daemon::account,account_daemon::broker,account_daemon::identities_object,account_daemon::launcher,account_daemon::manager,account_daemon::publish,account_daemon::request,account_daemon::state
+module-cycle account_daemon::account,account_daemon::identities_object,account_daemon::launcher,account_daemon::manager,account_daemon::publish,account_daemon::request,account_daemon::state
 module-cycle account_fake::accounts,account_fake::provider,account_fake::world
 module-cycle account_fake_servers::google::calendar,account_fake_servers::google::people,account_fake_servers::google::pim,account_fake_servers::google::tasks
 module-cycle account_families::agent_login,account_families::api_key,account_families::set,account_families::tailnet
@@ -201,8 +201,8 @@ module-cycle updater_daemon::service::engine,updater_daemon::service::object
 module-cycle updater_root::apply::error,updater_root::apply::private,updater_root::apply::staged
 module-cycle updater_root::apply::guard,updater_root::apply::install
 module-cycle updater_root::apply::relabel,updater_root::apply::settle
-tangle account_client_dbus::Bus,account_client_dbus::accounts::state_change,account_client_dbus::ai_accounts::AiAccounts,account_client_dbus::ai_keys::AiKeys,account_client_dbus::identities::Identities,account_client_dbus::launcher::Launcher,account_client_dbus::spaces::Spaces,account_client_dbus::tailnet::Tailnet
-tangle account_daemon::account::AccountObject,account_daemon::account::visible,account_daemon::broker::BrokerObject,account_daemon::broker::announce,account_daemon::identities_object::IdentitiesObject,account_daemon::identities_object::identities_in,account_daemon::manager::Manager,account_daemon::state::Core
+tangle account_client_dbus::Bus,account_client_dbus::accounts::state_change,account_client_dbus::identities::Identities,account_client_dbus::launcher::Launcher,account_client_dbus::spaces::Spaces,account_client_dbus::tailnet::Tailnet
+tangle account_daemon::account::AccountObject,account_daemon::account::visible,account_daemon::identities_object::IdentitiesObject,account_daemon::identities_object::identities_in,account_daemon::manager::Manager,account_daemon::state::Core
 tangle account_family_oauth::oauth::issuer::BrowserIssuer,account_family_oauth::oauth::session::OAuthSession
 tangle account_keyring_chunked::credential::ChunkedCredential,account_keyring_chunked::store::ChunkedStore
 tangle account_provider::spec::auth::Issuer,account_provider::spec::issuer::TABLE
@@ -284,10 +284,7 @@ field-leak account_callers::CallerRow::name
 field-leak account_callers::CallerRow::role
 field-leak account_callers::CallerRow::unit
 field-leak account_capability::agent::AgentCap::program
-field-leak account_capability::agent::AgentCap::protocols
 field-leak account_client_dbus::credential::ProcessCredential::id
-field-leak account_daemon::add::AddArgs::allow
-field-leak account_daemon::add::AddArgs::provider
 field-leak account_daemon::paths::Paths::callers_system
 field-leak account_daemon::paths::Paths::clients_user
 field-leak account_dav_proto::discover::Walk::principal

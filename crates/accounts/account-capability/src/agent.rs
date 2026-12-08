@@ -2,12 +2,10 @@
 //! and is run by the launcher, not by the accounts service. An account that "runs" an agent is either the
 //! agent's own login (`AuthKind::AgentLogin`, no credential held here) or an API-key account
 //! whose provider file names the agent programs allowed to use its key. This module holds the
-//! typed facts about a program: what it is called, how it takes a key and a base URL, and which
-//! protocols it speaks to a model.
+//! typed facts about a program: what it is called and how it takes a key.
 
 use base_ids::IdError;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 
 /// The name of an agent program (`claude-code`, `gemini-cli`, `codex`, or a generic ACP agent's
 /// id): 1 to 48 bytes of lowercase ASCII letters, digits and `-`, starting with a letter.
@@ -66,19 +64,6 @@ impl EnvName {
 
 base_ids::string_newtype!(EnvName, IdError);
 
-/// A request format an agent speaks to its model.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AgentProtocol {
-    /// OpenAI-compatible Chat Completions or Responses.
-    #[serde(rename = "openai_compatible")]
-    OpenAiCompatible,
-    /// Anthropic Messages.
-    AnthropicMessages,
-    /// Gemini generateContent.
-    GenerateContent,
-}
-
 /// An agent program an account can run (family `acp_agent`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct AgentCap {
@@ -88,18 +73,4 @@ pub struct AgentCap {
     /// takes no key that way (it signs in itself).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key_env: Option<EnvName>,
-    /// The environment variable that overrides the program's model endpoint, or none for a
-    /// program that cannot be pointed elsewhere.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub base_url_env: Option<EnvName>,
-    /// The protocols it speaks to a model.
-    pub protocols: BTreeSet<AgentProtocol>,
-}
-
-impl AgentCap {
-    /// Whether the program can be pointed at another model endpoint.
-    #[must_use]
-    pub fn base_url(&self) -> bool {
-        self.base_url_env.is_some()
-    }
 }

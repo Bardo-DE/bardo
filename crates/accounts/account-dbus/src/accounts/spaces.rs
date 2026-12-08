@@ -2,7 +2,7 @@
 //! desktop-wide Spaces, the ones an app's own Space can link to (account-core `space`).
 //!
 //! Who may call: any identified app may `List`; `Create` an app, Settings or the shell (never an
-//! assistant, computer use or an agent launcher); `Register` the compositor, Settings or the shell
+//! agent or an agent launcher); `Register` the compositor, Settings or the shell
 //! (`CallerRole::Compositor`, which may `List` and `Register` and nothing else); `Rename`, `SetLook` and `Remove`
 //! only Settings and the shell (`CallerRole::Settings`, `CallerRole::SheetHost`), and anyone else
 //! is `AccessDenied`, as is a sender accountd does not know.

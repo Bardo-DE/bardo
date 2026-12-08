@@ -2,16 +2,14 @@
 //! [`Core`] (the host, the caller table, the roster of launchers and the credentials in force).
 //!
 //! `IssueProcessCredential` and `RevokeProcessCredential`: an API key for one process the agent
-//! launcher spawns, for an agent that cannot be pointed at inferd (`Need::Agent { base_url:
-//! Present }` is the metered route).
+//! launcher spawns, for an agent that takes its key from the environment.
 //!
 //! - Who: a connection the caller table knows as the agent launcher that holds a live
 //!   `RegisterLauncher` registration for the program (`NotRegistered` otherwise). Nobody else:
 //!   not an app, not an agent (`AccessDenied`).
 //! - What: a permit that is an `Allow` for the Llm kind of the app `org.bardo.Agent.<program>`
-//!   (`UnknownGrant` / `AudienceNotGranted`), on an account that holds an API key (`ApiKey`,
-//!   `OAuthMintsKey`; `NotAKeyAccount`), not turned off for Llm and not waiting to be signed in
-//!   again. A permit is a grant of the hosted service.
+//!   (`UnknownGrant` / `AudienceNotGranted`), on an account that holds an API key (`ApiKey`;
+//!   `NotAKeyAccount`), not turned off for Llm and not waiting to be signed in again. A permit is a grant of the hosted service.
 //! - How: a sealed memfd, the one way. A file is never written, so accountd has no path a key
 //!   could be left on.
 //! - Never `Once`: a `Once` permit is spent by its first use, so a second turn of the agent, which
@@ -52,7 +50,7 @@ pub(crate) const AGENT_APP_PREFIX: &str = "org.bardo.Agent.";
 
 /// Whether the account signs in with a key it holds, one `api_key` can read.
 fn holds_a_key(auth: AuthKind) -> bool {
-    matches!(auth, AuthKind::ApiKey | AuthKind::OAuthMintsKey)
+    auth == AuthKind::ApiKey
 }
 
 impl<H: Host, C: Callers> Core<H, C> {

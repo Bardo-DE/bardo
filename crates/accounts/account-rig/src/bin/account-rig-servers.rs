@@ -1,5 +1,5 @@
 //! `account-rig-servers --dir <scratch> [--imap] [--smtp] [--pop3] [--dav] [--nextcloud]
-//! [--oauth] [--google] [--token-lifetime-s N] [--ollama] [--llm-api]
+//! [--oauth] [--google] [--token-lifetime-s N] [--llm-api]
 //! [--tls tls|starttls|plain]`
 //!
 //! Starts the fakes on 127.0.0.1, writes `<scratch>/rig.json` and `<scratch>/ca.pem`, serves
@@ -58,9 +58,6 @@ struct Args {
     /// short one makes a daemon refresh again inside a scenario.
     #[arg(long, value_name = "SECONDS")]
     token_lifetime_s: Option<u64>,
-    /// An Ollama (stop and start it from the control endpoint).
-    #[arg(long)]
-    ollama: bool,
     /// An LLM API that wants a bearer key.
     #[arg(long)]
     llm_api: bool,
@@ -87,7 +84,6 @@ async fn main() -> ExitCode {
         oauth: args.oauth,
         google: args.google,
         token_lifetime_s: args.token_lifetime_s,
-        ollama: args.ollama,
         llm_api: args.llm_api,
         tls: args.tls,
     };
@@ -105,7 +101,6 @@ async fn main() -> ExitCode {
         imap: rig.imap(),
         smtp: rig.smtp(),
         pop3: rig.pop3(),
-        ollama: rig.ollama(),
         rig: Arc::new(Mutex::new(String::new())),
         stop: Arc::clone(&stop),
     };

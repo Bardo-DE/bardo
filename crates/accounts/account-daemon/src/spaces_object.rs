@@ -1,8 +1,8 @@
 //! `org.bardo.Spaces1` at `/org/bardo/Spaces1`: the desktop-wide Spaces (`spaces`), on accountd's
 //! connection.
 //!
-//! - Any identified caller may `List`; `Create` an app, Settings or the shell (never an assistant,
-//!   computer use, an agent launcher or an accounts daemon); `Register` (an id the caller minted)
+//! - Any identified caller may `List`; `Create` an app, Settings or the shell (never an agent,
+//!   an agent launcher or an accounts daemon); `Register` (an id the caller minted)
 //!   only the compositor, Settings and the shell; `Rename`, `SetLook` and `Remove` only the
 //!   Settings and sheet-host roles (the Settings app and the shell). Anyone else, and a sender
 //!   accountd does not know, is `AccessDenied`, as `Accounts1`'s roles are checked. The
@@ -91,19 +91,17 @@ impl<H: Host, C: Callers> SpacesObject<H, C> {
     }
 
     /// The caller, which must be an app, Settings or the shell: a Space is how the person
-    /// arranges the desktop and consent hangs off it, so an assistant, computer use or an agent
-    /// launcher never makes one on its own (an assistant asks the person through an app).
+    /// arranges the desktop and consent hangs off it, so an agent or an agent
+    /// launcher never makes one on its own (an agent asks the person through an app).
     async fn maker(&self, header: &Header<'_>) -> Result<account_callers::Caller, RefusedError> {
         let caller = self.0.identify(header, Standing::Any).await?;
         match caller.role {
             CallerRole::App | CallerRole::Settings | CallerRole::SheetHost => Ok(caller),
             CallerRole::Agent
-            | CallerRole::ComputerUse
             | CallerRole::AgentLauncher
             | CallerRole::Terminal
             | CallerRole::Compositor
-            | CallerRole::AccountDaemon
-            | CallerRole::AiBroker => Err(RefusedError::access_denied(
+            | CallerRole::AccountDaemon => Err(RefusedError::access_denied(
                 "only an app the person uses may make a Space",
             )),
         }

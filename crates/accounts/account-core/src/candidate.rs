@@ -27,7 +27,7 @@ pub struct Candidate {
     pub grant: GrantId,
     /// The account's servers for the kind that fits (an IMAP and an SMTP host for mail, the
     /// `WebDAV` root for files), so a granted app learns where to connect. Empty for an account
-    /// with none (a local runtime). On the bus this is the vardict key `endpoints`.
+    /// with none (an agent). On the bus this is the vardict key `endpoints`.
     pub endpoints: Vec<ServiceEndpoint>,
 }
 

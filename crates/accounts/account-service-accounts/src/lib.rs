@@ -1,7 +1,7 @@
 //! The accounts domain of the service (design/31 §4.1): add an account through the sheet, sign
 //! it in again, ask for the access its provider asks only on use, look at what it can do again,
-//! switch one of its kinds, and remove it; the agent programs that sign themselves in and the
-//! local runtimes a probe reports are accounts too.
+//! switch one of its kinds, and remove it; the agent programs that sign themselves in are accounts
+//! too.
 //!
 //! [`AccountsApi`] is the domain's trait and [`Accounts`] is the view over a
 //! [`account_service_core::Ctx`] that implements it. What only this domain keeps between calls
@@ -17,10 +17,8 @@ mod agent_login;
 mod api;
 mod edit;
 mod launcher;
-mod local;
 mod manage;
 mod orphan_secrets;
-mod own_machines;
 mod race;
 mod state;
 
@@ -30,9 +28,7 @@ pub use agent::AgentFault;
 pub use api::AccountsApi;
 pub use edit::EditError;
 pub use launcher::{Launchers, LoginEnd, NoLauncher, Roster, Waiting, program_of};
-pub use local::{LocalFault, MAX_LOCAL_CLAIMS};
 pub use orphan_secrets::{orphans, sweep_orphan_secrets};
-pub use own_machines::OwnMachines;
 pub use state::AccountsState;
 
 use account_service_core::{Ctx, Ports};

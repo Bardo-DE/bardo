@@ -82,7 +82,6 @@ mod tests {
         assert_eq!(names().label_of(&account.provider), None);
         let table = [
             (AuthKind::AgentLogin, ProviderGroup::Agent),
-            (AuthKind::LocalRuntime, ProviderGroup::Intelligence),
             (AuthKind::Password, ProviderGroup::Internet),
             (AuthKind::OAuthPkce, ProviderGroup::Internet),
         ];

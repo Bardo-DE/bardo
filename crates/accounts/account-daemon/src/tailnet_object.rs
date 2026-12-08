@@ -23,13 +23,11 @@ use std::sync::Arc;
 use zbus::names::BusName;
 use zbus::object_server::SignalEmitter;
 
-/// Whether a role may read the person's computers: the shell, Settings, the terminal, and the
-/// AI broker (`AiBroker`), which looks for the computers that lend their models and asks
-/// nothing of Tailscale itself for that list.
+/// Whether a role may read the person's computers: the shell, Settings and the terminal.
 pub(crate) fn may_read(role: CallerRole) -> bool {
     matches!(
         role,
-        CallerRole::SheetHost | CallerRole::Settings | CallerRole::Terminal | CallerRole::AiBroker
+        CallerRole::SheetHost | CallerRole::Settings | CallerRole::Terminal
     )
 }
 

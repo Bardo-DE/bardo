@@ -18,15 +18,15 @@ fn table() -> CallerTable {
     CallerTable {
         callers: vec![
             row(
-                "org.bardo.Inference",
-                Some("bardo-inferd.service"),
+                "org.bardo.Sync",
+                Some("bardo-syncd.service"),
                 CallerRole::AccountDaemon,
             ),
             row("org.bardo.Settings", None, CallerRole::Settings),
             row(
-                "org.bardo.ComputerUse",
-                Some("bardo-computer-use.service"),
-                CallerRole::ComputerUse,
+                "org.bardo.Agent",
+                Some("bardo-agent.service"),
+                CallerRole::AgentLauncher,
             ),
         ],
     }
@@ -36,12 +36,12 @@ fn table() -> CallerTable {
 fn a_unit_resolves_to_its_app_and_role() {
     let cases = [
         (
-            "bardo-inferd.service",
-            Some(("org.bardo.Inference", CallerRole::AccountDaemon)),
+            "bardo-syncd.service",
+            Some(("org.bardo.Sync", CallerRole::AccountDaemon)),
         ),
         (
-            "bardo-computer-use.service",
-            Some(("org.bardo.ComputerUse", CallerRole::ComputerUse)),
+            "bardo-agent.service",
+            Some(("org.bardo.Agent", CallerRole::AgentLauncher)),
         ),
         // A row without a unit names no unit.
         ("bardo-settings.service", None),
@@ -55,7 +55,7 @@ fn a_unit_resolves_to_its_app_and_role() {
     }
     assert_eq!(
         table()
-            .resolve_unit("bardo-inferd.service")
+            .resolve_unit("bardo-syncd.service")
             .map(|c| c.app.isolation),
         Some(Isolation::Unsandboxed)
     );
@@ -72,7 +72,7 @@ fn an_apps_role_is_its_row_s_and_app_for_an_unlisted_app() {
 
 #[test]
 fn a_scope_named_after_a_units_app_gets_no_role_of_the_unit() {
-    for app in ["org.bardo.Inference", "org.bardo.ComputerUse"] {
+    for app in ["org.bardo.Sync", "org.bardo.Agent"] {
         assert_eq!(table().role_of(&name(app)), CallerRole::App, "{app}");
     }
 }
@@ -82,18 +82,18 @@ fn a_user_row_replaces_the_system_row_of_the_same_unit_or_app() {
     let user = CallerTable {
         callers: vec![
             row(
-                "org.example.MyInferd",
-                Some("bardo-inferd.service"),
+                "org.example.MySyncd",
+                Some("bardo-syncd.service"),
                 CallerRole::App,
             ),
             row("org.bardo.Settings", None, CallerRole::App),
         ],
     };
     let merged = CallerTable::layered(table(), user);
-    let unit = merged.resolve_unit("bardo-inferd.service").expect("named");
+    let unit = merged.resolve_unit("bardo-syncd.service").expect("named");
     assert_eq!(
         (unit.app.name.as_str(), unit.role),
-        ("org.example.MyInferd", CallerRole::App)
+        ("org.example.MySyncd", CallerRole::App)
     );
     assert_eq!(merged.role_of(&name("org.bardo.Settings")), CallerRole::App);
     assert_eq!(merged.callers.len(), 3);
@@ -165,7 +165,7 @@ fn a_user_row_cannot_raise_a_system_app_to_a_fixed_role() {
         callers: vec![row("org.example.Notes", None, CallerRole::App)],
     };
     let user = CallerTable {
-        callers: vec![row("org.example.Notes", None, CallerRole::ComputerUse)],
+        callers: vec![row("org.example.Notes", None, CallerRole::AgentLauncher)],
     };
     let merged = CallerTable::layered(system, user);
     assert_eq!(merged.role_of(&name("org.example.Notes")), CallerRole::App);
@@ -176,16 +176,14 @@ fn a_user_row_cannot_replace_a_fixed_system_row_with_another_fixed_role() {
     let user = CallerTable {
         callers: vec![row(
             "org.example.Mine",
-            Some("bardo-computer-use.service"),
+            Some("bardo-agent.service"),
             CallerRole::AccountDaemon,
         )],
     };
     let merged = CallerTable::layered(table(), user);
     assert_eq!(
-        merged
-            .resolve_unit("bardo-computer-use.service")
-            .map(|c| c.role),
-        Some(CallerRole::ComputerUse)
+        merged.resolve_unit("bardo-agent.service").map(|c| c.role),
+        Some(CallerRole::AgentLauncher)
     );
 }
 

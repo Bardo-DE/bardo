@@ -37,9 +37,6 @@ pub(crate) enum Standing {
     /// The agent launcher's calls (`Launcher`): the only standing an `AgentLauncher` has, and the
     /// object checks that the caller is one.
     Launcher,
-    /// The AI broker's calls (`Broker`): the one standing an `AiBroker` has besides reading the
-    /// person's computers, and the object checks that the caller is one.
-    Broker,
 }
 
 /// Why a role is turned away from a standing.
@@ -60,11 +57,6 @@ impl Standing {
             CallerRole::AgentLauncher => Some((
                 &[Standing::Launcher],
                 "the agent launcher may only call the launcher's interface",
-            )),
-            // The AI broker asks for keys and reads the person's computers, and is nothing else.
-            CallerRole::AiBroker => Some((
-                &[Standing::Broker, Standing::Machines],
-                "the AI broker may only ask for keys and read the person's computers",
             )),
             // The terminal is narrower still: it reads the person's computers and is nothing else.
             CallerRole::Terminal => Some((
@@ -233,13 +225,12 @@ mod tests {
     use super::{Standing, Turned};
     use caller_role_types::CallerRole;
 
-    const ALL: [Standing; 6] = [
+    const ALL: [Standing; 5] = [
         Standing::Any,
         Standing::Acting,
         Standing::Machines,
         Standing::Spaces,
         Standing::Launcher,
-        Standing::Broker,
     ];
 
     /// The standings each role is admitted to: the whole table, so a rule cannot change unseen.
@@ -258,16 +249,14 @@ mod tests {
             CallerRole::Settings,
             CallerRole::SheetHost,
             CallerRole::AccountDaemon,
-            CallerRole::ComputerUse,
         ] {
             assert_eq!(admitted(role), everywhere, "{role:?}");
         }
         assert_eq!(
             admitted(CallerRole::Agent),
-            [Any, Machines, Spaces, Launcher, Broker]
+            [Any, Machines, Spaces, Launcher]
         );
         assert_eq!(admitted(CallerRole::AgentLauncher), [Launcher]);
-        assert_eq!(admitted(CallerRole::AiBroker), [Machines, Broker]);
         assert_eq!(admitted(CallerRole::Terminal), [Machines]);
         assert_eq!(admitted(CallerRole::Compositor), [Spaces]);
     }

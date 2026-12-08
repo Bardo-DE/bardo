@@ -1155,7 +1155,7 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "account-sheet"
 features = "all"
-exactly = ["account-capability", "account-core", "tailscale-types", "account-wire", "base-ids", "base-url"]
+exactly = ["account-capability", "account-core", "account-wire", "base-ids", "base-url"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -1197,7 +1197,7 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "account-service-accounts"
 features = "all"
-exactly = ["account-capability", "account-core", "account-match", "account-provider", "account-secrets", "account-service-core", "account-sheet", "tailscale-types", "account-wire", "base-time", "base-url"]
+exactly = ["account-capability", "account-core", "account-match", "account-provider", "account-secrets", "account-service-core", "account-sheet", "account-wire", "base-time", "base-url"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]

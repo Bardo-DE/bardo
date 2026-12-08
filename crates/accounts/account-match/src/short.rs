@@ -33,26 +33,10 @@ pub enum Shortfall {
     Features,
     /// The context window is smaller.
     Context,
-    /// The vector length differs.
-    Dims,
-    /// An input modality is missing.
-    Modalities,
-    /// A mode is missing.
-    Modes,
-    /// Images are smaller.
-    MaxSide,
-    /// Fewer documents per call.
-    MaxDocs,
-    /// An environment is missing.
-    Environments,
     /// Items are smaller.
     MaxItem,
     /// A different agent program.
     Program,
-    /// The agent does not speak a protocol asked for.
-    Protocols,
-    /// The agent cannot be pointed at another base URL.
-    BaseUrl,
 }
 
 /// How one need meets one kind of capability.

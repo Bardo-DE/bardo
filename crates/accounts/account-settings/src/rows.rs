@@ -11,17 +11,6 @@ use base_ids::word::word as word_of;
 use settings_dbus::LiveError;
 use settings_types::schema::{ActionWeight, KeySpec};
 
-/// Where an account lives, as the `place` row says it: a program on this computer (a probed
-/// runtime, which signs in with nothing) or anywhere else. Settings lists the first kind under
-/// "On this computer".
-#[must_use]
-pub fn place_slug(account: &Account) -> &'static str {
-    match account.auth {
-        AuthKind::LocalRuntime => "this_computer",
-        _ => "elsewhere",
-    }
-}
-
 /// A read-out that says one word: `accounts.<id>.<suffix>`. `labels` gives how a person reads each
 /// word it may say, for a row whose words are not plain.
 struct ReadOut {
@@ -72,14 +61,6 @@ const LABEL_ROW: ReadOut = ReadOut {
     suffix: "label",
     label: "Account",
     word: |at| at.account.label.0.clone(),
-    labels: plain,
-};
-
-/// `accounts.<id>.place`.
-const PLACE_ROW: ReadOut = ReadOut {
-    suffix: "place",
-    label: "Where",
-    word: |at| place_slug(at.account).to_owned(),
     labels: plain,
 };
 
@@ -149,12 +130,9 @@ impl AccountRow for Reauth {
                 "Sign in",
                 "Asks the assistant to sign itself in, which needs its app to be running.",
             ),
-            // Tailscale keeps its own sign-in, and an agent signs out from its own row. A program on
-            // this computer signs in with nothing: there is nothing to sign in to.
-            AuthKind::OwnProgram
-            | AuthKind::AgentLogin
-            | AuthKind::LocalRuntime
-            | AuthKind::None => {
+            // Tailscale keeps its own sign-in, and an agent signs out from its own row. An
+            // endpoint that needs no credential has nothing to sign in to.
+            AuthKind::OwnProgram | AuthKind::AgentLogin | AuthKind::None => {
                 return Vec::new();
             }
             _ => ("Sign in again", ""),
@@ -180,9 +158,9 @@ impl AccountRow for Reauth {
         at: &'a At<'a>,
         acts: &'a dyn Acts,
     ) -> Boxed<'a, Result<(), LiveError>> {
-        // A program on this computer has nothing to sign in to (the row is not offered).
+        // An endpoint that needs no credential has nothing to sign in to (the row is not offered).
         match at.account.auth {
-            AuthKind::LocalRuntime | AuthKind::None => refused(LiveError::NotPermitted(
+            AuthKind::None => refused(LiveError::NotPermitted(
                 "this account has nothing to sign in to".into(),
             )),
             _ => acts.sign_in_again(at.account),
@@ -238,8 +216,6 @@ impl AccountRow for Remove {
 
 /// `accounts.<id>.label`.
 pub const LABEL: Row = Row(&LABEL_ROW);
-/// `accounts.<id>.place`.
-pub const PLACE: Row = Row(&PLACE_ROW);
 /// `accounts.<id>.state`.
 pub const STATE: Row = Row(&STATE_ROW);
 /// `accounts.<id>.sign_in`.
@@ -267,6 +243,6 @@ pub const SIGN_OUT: Row = Row(&SignOut);
 /// Every row an account may have, in the order they are listed: the read-outs, what is
 /// particular to the kind of account, then the actions.
 pub const ROWS: &[Row] = &[
-    LABEL, PLACE, STATE, SIGN_IN, PROVIDER, GROUP, EXPIRES, USED_BY, SERVICE, PERMITS, REAUTH,
-    SIGN_OUT, REMOVE,
+    LABEL, STATE, SIGN_IN, PROVIDER, GROUP, EXPIRES, USED_BY, SERVICE, PERMITS, REAUTH, SIGN_OUT,
+    REMOVE,
 ];

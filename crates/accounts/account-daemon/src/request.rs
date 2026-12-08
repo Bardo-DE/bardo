@@ -4,7 +4,7 @@
 //! task; the answer is the object's `Response` signal, sent to the caller alone, and the object
 //! goes when it has been sent. The objects themselves (portal-shaped: `Close`, `Response`, the
 //! `handle_token` option, the caller leaving the bus) are `account_sheets::RequestObjects`, which
-//! inferd and syncd serve the same way under their own roots; what stays here is accountd's
+//! syncd serves the same way under its own root; what stays here is accountd's
 //! own rule, that an app has one sheet of each kind open at a time ([`OpenSheets`](crate::open_sheets::OpenSheets)), and which
 //! service call each method runs.
 

@@ -260,14 +260,12 @@ mod tests {
     use super::*;
     use CapabilityKind as K;
 
-    const ALL: [Issuer; 8] = [
+    const ALL: [Issuer; 6] = [
         Issuer::Google,
         Issuer::Microsoft,
         Issuer::Dropbox,
         Issuer::Box,
         Issuer::Fastmail,
-        Issuer::OpenRouter,
-        Issuer::OpenAi,
         Issuer::Yahoo,
     ];
 

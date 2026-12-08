@@ -2,8 +2,7 @@
 
 use crate::launcher::LauncherError;
 use account_client::{
-    AccountsError, AiAccountsError, AiKeysError, GrantsError, IdentitiesError, LinkError,
-    Malformed, SpacesError,
+    AccountsError, GrantsError, IdentitiesError, LinkError, Malformed, SpacesError,
 };
 use account_dbus::accounts::{launcher_fault_of, refusal_of};
 use account_dbus::{
@@ -75,22 +74,6 @@ pub(crate) fn spaces_error(error: &BusError) -> SpacesError {
         return SpacesError::TooMany;
     }
     SpacesError::Link(link_error(error))
-}
-
-/// A failed call to accountd's Keys.
-pub(crate) fn ai_keys_error(error: &BusError) -> AiKeysError {
-    match refusal_of(error) {
-        Some(refusal) => AiKeysError::Refused(refusal),
-        None => AiKeysError::Link(link_error(error)),
-    }
-}
-
-/// A failed call to accountd's Broker.
-pub(crate) fn ai_accounts_error(error: &BusError) -> AiAccountsError {
-    match refusal_of(error) {
-        Some(refusal) => AiAccountsError::Refused(refusal),
-        None => AiAccountsError::Link(link_error(error)),
-    }
 }
 
 /// A failed call to accountd's Launcher: its own fault, a refusal an app also meets, or a failure

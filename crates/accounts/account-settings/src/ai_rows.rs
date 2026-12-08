@@ -1,5 +1,5 @@
-//! The rows only an AI account or an assistant has: a switch for each service, a group of rows
-//! for each permit, and for an assistant that is signed in a way to sign out.
+//! The rows only an API-key account or an assistant has: a switch for each service, a group of
+//! rows for each permit, and for an assistant that is signed in a way to sign out.
 
 use crate::accounts::since_text;
 use crate::helpers::{button, off, readout, refused, spec};
@@ -11,9 +11,8 @@ use base_ids::word::{from_word, word};
 use settings_dbus::LiveError;
 use settings_types::schema::{ActionWeight, Exposure, KeyKind, KeySpec};
 
-/// The kinds of service of `account` that have a switch: the AI and assistant services it
-/// offers, and the ones the person turned off. An account with several models holds one claim
-/// per model of the same kind, and has one switch.
+/// The kinds of service of `account` that have a switch: the language-model and assistant
+/// services it offers, and the ones the person turned off.
 fn switch_kinds(account: &Account) -> Vec<CapabilityKind> {
     let mut kinds: Vec<CapabilityKind> = Vec::new();
     for kind in account
@@ -27,7 +26,7 @@ fn switch_kinds(account: &Account) -> Vec<CapabilityKind> {
             } => Some(*kind),
             Offer::Absent { .. } => None,
         })
-        .filter(|kind| kind.is_ai() || *kind == CapabilityKind::Agent)
+        .filter(|kind| matches!(kind, CapabilityKind::Llm | CapabilityKind::Agent))
     {
         if !kinds.contains(&kind) {
             kinds.push(kind);
@@ -151,7 +150,7 @@ const SCOPE_WORDS: [(&str, &str); 3] = [
     ("session", "This session only"),
 ];
 
-/// A permit's row: "Companion can use Language model" (allowed) or "Mail can't use Language
+/// A permit's row: "Claude Code can use Language model" (allowed) or "Mail can't use Language
 /// model" (refused), and "... (this session)" for one that lasts one launcher session.
 fn grant_label(grant: &Grant, at: &At<'_>) -> String {
     let can = match grant.decision {

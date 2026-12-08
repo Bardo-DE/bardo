@@ -98,8 +98,7 @@ impl<H: Host, C: Callers> Core<H, C> {
         }
         self.announce_states(&list, &before, &after).await;
         self.announce_identities_removed(&before, &after).await;
-        // The AI broker asks again, and a credential does not outlive its permit.
-        crate::broker::announce(self).await;
+        // A credential does not outlive its permit.
         self.sweep().await;
         for event in list {
             let names = self.known_where(|who| hears(who.role, &event));

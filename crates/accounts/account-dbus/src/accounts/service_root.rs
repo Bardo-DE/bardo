@@ -9,7 +9,7 @@ use account_wire::names::ACCOUNTS_BUS;
 /// A daemon that serves Request objects, and so a sheet a caller waits for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ServiceRoot {
-    /// accountd (`org.bardo.Accounts1`): the sheets for identities, for AI keys and for an
+    /// accountd (`org.bardo.Accounts1`): the sheets for identities and for an
     /// agent's key.
     Accounts,
 }

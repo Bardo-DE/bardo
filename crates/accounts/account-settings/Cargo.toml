@@ -1,6 +1,6 @@
 [package]
 name = "account-settings"
-description = "The rows of an account in a daemon's settings module: the AccountRow trait, one unit struct per row every account has (its label, place, state, how it signs in, its provider and group, and the actions to sign in again and to remove it), and the paths they live under. accountd and inferd list their accounts through it and only host the module."
+description = "The rows of an account in a daemon's settings module: the AccountRow trait, one unit struct per row every account has (its label, state, how it signs in, its provider and group, and the actions to sign in again and to remove it), and the paths they live under. accountd lists its accounts through it and only hosts the module."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

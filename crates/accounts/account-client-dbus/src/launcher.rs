@@ -4,12 +4,12 @@
 //! out, has the agent do it, and reports only a coarse [`LoginOutcome`]. Nothing of the login
 //! itself (a token, a URL, a code) crosses to the accounts service: there is no way to send one.
 //!
-//! The launcher talks to accountd (`org.bardo.Accounts1`), which holds the AI keys: whoever uses a
+//! The launcher talks to accountd (`org.bardo.Accounts1`), which holds the API keys: whoever uses a
 //! credential holds it. An agent's yes to use one of the person's keys is a permit
 //! ([`GrantId`]), asked for with [`Launcher::request_agent_key`].
 //!
-//! For an agent that cannot be pointed at inferd the launcher can also be handed an API key for
-//! the process it spawns ([`Launcher::issue_credential`]; the duties and the residual risk are in
+//! The launcher can also be handed an API key for the process it spawns, for an agent that takes
+//! its key from the environment ([`Launcher::issue_credential`]; the duties and the residual risk are in
 //! [`crate::credential`]).
 //!
 //! The caller must be known to accountd as the agent launcher (`CallerRole::AgentLauncher`, a row
@@ -257,7 +257,6 @@ impl Launcher {
     /// must be one this connection registered. A credential under a session permit ends when
     /// the session does ([`Launcher::end_session`], or this connection leaving).
     ///
-    /// For an agent that cannot be pointed at inferd (P4, the metered route, needs none of this).
     /// The key is outside the accounts service's meter and the child can read its own key: see the module
     /// documentation of [`crate::credential`] for the launcher's duties.
     ///

@@ -2,9 +2,9 @@
 //! without the daemon: `org.bardo.Accounts1` over [`account_service::AccountService`].
 //!
 //! accountd holds identities (the accounts a person signs in to: OAuth, a password, an app
-//! password), Spaces and Tailscale, and the AI keys with the grants that let an app use them:
-//! one registry, one secret namespace, one grant store. The agent logins and the local runtimes
-//! the AI broker reports are accounts of it too. An app, or a daemon such as the sync service's syncd, finds
+//! password), Spaces and Tailscale, and the API keys with the grants that let the agent launcher
+//! hand one to an outside agent: one registry, one secret namespace, one grant store. The agent
+//! logins are accounts of it too. An app, or a daemon such as the sync service's syncd, finds
 //! the accounts it holds a grant for, asks for one and opens a signed-in stream to an account's
 //! server through `org.bardo.Grants1` (`grants_object`, `relay`): the credential stays here.
 //!
@@ -25,11 +25,10 @@
 //!   readable only by the shell (`SheetHost`) and Settings; the manager's signals, unicast to
 //!   those two (`hub`); and `org.bardo.SettingsModule1` at `settings_path()` for the Settings
 //!   role, through Bardo's `settings_dbus`: one block per account, the apps using each
-//!   identity (`accounts.<id>.used_by.<n>`, read-only), a switch for each AI service and a Revoke
-//!   for each permit, and the client ids.
-//! - Roles: an `Agent` is refused `AddAccount`, `Reauthenticate` and `RequestKey`
-//!   (`Refusal::Denied`); the agent launcher may call `Launcher` and nothing else; the AI broker
-//!   may call `Broker` and read the computers on the tailnet, and nothing else.
+//!   identity (`accounts.<id>.used_by.<n>`, read-only), a switch for each key's language-model
+//!   service and a Revoke for each permit, and the client ids.
+//! - Roles: an `Agent` is refused `AddAccount` and `Reauthenticate` (`Refusal::Denied`); the
+//!   agent launcher may call `Launcher` and nothing else.
 //! - `BusSheets` is the sheet link to the host over `org.bardo.AccountsSheet1`
 //!   (account-sheets).
 //!
@@ -40,18 +39,15 @@
 //!   `ExtendAccess` and `AsksOnUse` for the access a provider asks only on use. Apps and the
 //!   The accounts service daemons use it; every other role is refused.
 //!
-//! - The AI keys: `org.bardo.Accounts1.Keys` (`keys`: an app's `RequestKey`, answered with the
-//!   permit it already holds or a consent sheet), `org.bardo.Accounts1.Launcher` (`launcher`:
-//!   the agent launcher's programs, sessions, the sheet for an agent's key, the logins and the key
-//!   handed to a process it spawns on a sealed memfd) and `org.bardo.Accounts1.Broker`
-//!   (`broker`: what an app's permits say and the key behind one, for inferd alone).
+//! - The agent launcher: `org.bardo.Accounts1.Launcher` (`launcher`: the launcher's programs,
+//!   sessions, the sheet for an agent's key, the logins and the key handed to a process it spawns
+//!   on a sealed memfd).
 //!
 //! - Tailscale (`tailnet`, `tailnet_object`): the Tailscale account's state follows what
 //!   Tailscale says (running and signed in `ok`, signed out `needs_login`, off or not running
 //!   `offline`), read from its watch stream with a look every half minute behind it; and
 //!   `org.bardo.Tailnet1` at `/org/bardo/Tailnet1` lists the person's other computers
-//!   (`Machines`) with a `Changed` signal, for the shell, Settings, the terminal and the AI
-//!   broker.
+//!   (`Machines`) with a `Changed` signal, for the shell, Settings and the terminal.
 //!
 //! - `org.bardo.Spaces1` at `/org/bardo/Spaces1`: the registry of desktop-wide Spaces, kept in
 //!   `spaces.json` (`spaces`, `spaces_object`). Any identified app lists and creates (at most
@@ -65,8 +61,8 @@
 //!   `identity-uses.json` beside `registry.json`: `identities`); Settings and the shell read
 //!   `Uses`. `TakePassword` hands a `password` identity's password on a sealed descriptor, once, to
 //!   the app the person just picked it for, and is audited. `IdentityRemoved` goes out when
-//!   the registry loses an identity. The agent, computer use, the agent launcher, the AI broker, the terminal and
-//!   the compositor are refused.
+//!   the registry loses an identity. The agent, the agent launcher, the terminal and the compositor are
+//!   refused.
 //!
 //! - The daemon as one call (`daemon`): [`Config`] (typed; [`Config::from_env`] is the one place
 //!   the environment is read), [`Daemon::build`] and [`Daemon::run`]. The binary only parses its
@@ -74,9 +70,7 @@
 //!
 
 mod account;
-pub mod add;
 mod audit;
-mod broker;
 mod callers;
 mod core;
 pub mod daemon;
@@ -85,7 +79,6 @@ mod grants_object;
 mod host;
 mod hub;
 mod identities_object;
-mod keys;
 pub mod launcher;
 mod manager;
 mod open_sheets;

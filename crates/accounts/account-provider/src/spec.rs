@@ -8,13 +8,12 @@ mod linked;
 mod matching;
 
 pub use auth::{AuthSpec, Issuer, IssuerEndpoints};
-pub use discovery::{Discovery, Port};
+pub use discovery::Discovery;
 pub use issuer::{ApiRow, IssuerData, ProbeRow, ScopeClass, ScopeRow};
 pub use linked::{AuthOrigin, LinkedOrigin};
 pub use matching::{DomainMatch, DomainName, Matching};
 
 use account_capability::{Ask, StorageScope};
-use account_capability::{Billing, Locality};
 use account_capability::{Capability, CapabilityKind};
 use account_core::AuthKind;
 use account_core::Family;
@@ -47,12 +46,9 @@ pub struct ProviderSpec {
     /// How an account's servers and capabilities are found.
     pub discovery: Discovery,
     /// The address domains and MX hosts that mark an address as this provider's; empty for a
-    /// provider no address implies (Nextcloud, a local runtime).
+    /// provider no address implies (Nextcloud).
     #[serde(default)]
     pub matching: Matching,
-    /// Where its AI models run and what they cost; absent for providers without AI kinds.
-    #[serde(default)]
-    pub ai: Option<AiSpec>,
     /// What it declares it can do, one row per capability.
     #[serde(rename = "capability")]
     pub capabilities: Vec<CapabilityRow>,
@@ -121,15 +117,6 @@ impl CapabilityRow {
             _ => true,
         }
     }
-}
-
-/// The AI properties of a provider's models (design/31 §2.3).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct AiSpec {
-    /// Where they run.
-    pub locality: Locality,
-    /// How they are paid for.
-    pub billing: Billing,
 }
 
 impl ProviderSpec {

@@ -57,7 +57,7 @@ pub fn mail_provider() -> FakeProvider {
     FakeProvider::from_file(include_str!("../providers/fake-mail.toml"))
 }
 
-/// The local runtime (Llm, on device).
+/// An AI key provider (Llm).
 #[must_use]
 pub fn llm_provider() -> FakeProvider {
     FakeProvider::from_file(include_str!("../providers/fake-llm.toml"))

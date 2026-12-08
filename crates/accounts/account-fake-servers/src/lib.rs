@@ -1,7 +1,7 @@
 //! Test-only fake servers for the accounts program (PLAN §6 row W2e, §8): an OAuth issuer with a
 //! scripted browser, IMAP, POP3 and SMTP with a scratch CA, a Nextcloud, a plain DAV server, autoconfig
-//! and well-known answers, a DNS answer table behind `account-discover`'s `Dns` seam, and Ollama
-//! and OpenAI-compatible model lists.
+//! and well-known answers, a DNS answer table behind `account-discover`'s `Dns` seam, and the key
+//! check of an AI company.
 //!
 //! Each server listens on a loopback port (or a Unix socket in a scratch directory where the
 //! protocol allows it), is built from the provider files the product ships (`shipped`), has its
@@ -20,7 +20,6 @@ pub mod http;
 pub mod imap;
 pub mod llm_api;
 pub mod mail;
-pub mod models;
 pub mod net;
 pub mod nextcloud;
 pub mod oauth;
@@ -41,7 +40,6 @@ pub use http::{Hit, Request, Response};
 pub use imap::{FakeImap, Message, mailbox};
 pub use llm_api::{Auth, Call, FakeLlmApi, LlmApiHandle};
 pub use mail::{Accounts, Attempt, MailEvent, MailHandle, Mechanism, Secret};
-pub use models::{FakeModels, ModelDef, ModelsHandle, Wire};
 pub use net::{Bind, Peer};
 pub use nextcloud::{FakeNextcloud, LoginPolicy, NextcloudHandle};
 pub use oauth::{Consent, FakeIssuer, IssuerEvent, IssuerHandle, Style, TokenResult};

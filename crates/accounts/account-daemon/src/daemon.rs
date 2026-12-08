@@ -9,8 +9,7 @@
 //! its [`Config`] with [`Config::new`] and the `with_*` methods, naming every path and the bus
 //! itself.
 //!
-//! accountd holds identities, Spaces and Tailscale, and the AI keys, the agents' logins and the
-//! local runtimes: all of its provider files are served, and its keyring namespace is
+//! accountd holds identities, Spaces and Tailscale, and the API keys and logins of the agents: all of its provider files are served, and its keyring namespace is
 //! [`NAMESPACE`]. Sync's sign-ins belong to syncd.
 
 use crate::paths::{HONOURS_PROC_ROOT, HONOURS_SYSTEM_CALLERS, Paths};
@@ -19,12 +18,10 @@ use crate::{FileAudit, Options, serve_with};
 use account_callers::choose_proc_root;
 use account_callers::load_callers;
 use account_callers::{CallerFileError, ProcCallers};
-use account_core::ProviderId;
 use account_core::store::RegistryStore;
 use account_families::DynProvider;
-use account_families::set::{FamilyIo, ProviderNames, load_specs, local_runtimes, served};
+use account_families::set::{FamilyIo, ProviderNames, load_specs, served};
 use account_identities::SheetsDesk;
-use account_provider::{Provider, ProviderSpec};
 use account_secrets::Namespace;
 use account_secrets::keysel::{Chosen, KeysError, Selection, select};
 use account_service::AccountService;
@@ -132,29 +129,16 @@ fn tailscale(paths: &Paths) -> tailscale_io::LocalApi {
 }
 
 /// The provider files accountd serves and the families that serve them.
-pub(crate) struct Families {
+struct Families {
     /// The family of each provider served.
-    pub(crate) providers: Vec<Box<dyn DynProvider>>,
-    /// The local runtimes (Ollama, llama.cpp, LM Studio): no family, reported by the probe.
-    pub(crate) local: Vec<ProviderSpec>,
+    providers: Vec<Box<dyn DynProvider>>,
     /// What a person reads for each provider, and which group of the page it is under.
-    pub(crate) names: ProviderNames,
-}
-
-impl Families {
-    /// The ids of the providers a family serves (what `accountd add` checks before it asks).
-    pub(crate) fn served_ids(&self) -> Vec<ProviderId> {
-        self.providers
-            .iter()
-            .map(|family| Provider::spec(family).id.clone())
-            .collect()
-    }
+    names: ProviderNames,
 }
 
 /// Loads the provider files of `paths` and builds the family of each: the internet providers
-/// (identities and Tailscale), the AI services and the assistants. The local runtimes have no
-/// family and are reported by the probe.
-pub(crate) fn families_of(paths: &Paths, clock: Arc<dyn Clock>) -> Families {
+/// (identities and Tailscale), the AI services and the assistants.
+fn families_of(paths: &Paths, clock: Arc<dyn Clock>) -> Families {
     let loaded = load_specs(read_provider_dirs(&paths.provider_layers()));
     for (file, why) in &loaded.skipped {
         eprintln!("accountd: skipped provider file {}: {why}", file.display());
@@ -167,13 +151,11 @@ pub(crate) fn families_of(paths: &Paths, clock: Arc<dyn Clock>) -> Families {
     )
     .with_tailscale(tailscale(paths));
     let (families, unserved) = served(loaded.specs, &io);
-    let local = local_runtimes(&unserved);
-    for spec in unserved.iter().filter(|spec| !local.contains(spec)) {
+    for spec in &unserved {
         eprintln!("accountd: no family serves provider `{}` yet", spec.id);
     }
     Families {
         providers: families,
-        local,
         names,
     }
 }
@@ -244,7 +226,6 @@ impl Daemon {
 
         let Families {
             providers: families,
-            local,
             names: provider_names,
             ..
         } = families_of(&paths, Arc::clone(&clock));
@@ -303,7 +284,6 @@ impl Daemon {
                 sheets,
                 Arc::clone(&clock),
             )
-            .with_local_runtimes(local)
             .with_store(store)
             .with_audit(FileAudit::new(paths.audit.clone())),
         );

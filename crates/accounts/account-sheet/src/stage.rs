@@ -14,7 +14,6 @@ use account_core::EndpointUrl;
 use account_core::ProviderHint;
 use account_core::{AccountId, AuthKind, ProviderId};
 use base_url::WebUrl;
-use tailscale_types::Machine;
 
 /// What the sheet was opened for.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -139,10 +138,6 @@ pub struct Sheet {
     pub stage: Stage,
     /// The providers the person may pick from; `Back` returns to this list.
     pub providers: Vec<ProviderRow>,
-    /// The person's computers on their tailnet, as far as the host knows them: an AI server's
-    /// address may be plain `http` to one of these (`server_address`). Empty when the host has
-    /// no view of the tailnet.
-    pub own: Vec<Machine>,
 }
 
 /// What happened to the sheet.
@@ -238,7 +233,6 @@ impl Sheet {
             purpose,
             stage,
             providers,
-            own: Vec::new(),
         }
     }
 
@@ -267,14 +261,6 @@ impl Sheet {
             | Stage::Asking { provider, .. } => Some(provider),
             _ => None,
         }
-    }
-
-    /// The same sheet that knows the person's computers on their tailnet, so that an AI server's
-    /// address may be plain `http` to one of them.
-    #[must_use]
-    pub fn with_own_machines(mut self, own: Vec<Machine>) -> Self {
-        self.own = own;
-        self
     }
 
     /// The row of `provider` among the providers this sheet lists.

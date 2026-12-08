@@ -88,7 +88,7 @@ async fn listed(proxy: &IdentitiesProxy<'_>) -> Vec<Identity> {
 async fn list_gives_the_sign_in_accounts_and_leaves_out_the_rest_and_every_secret() {
     let rig = Rig::start().await;
     let app = identities(&rig.client("org.bardo.Photos").await).await;
-    // The password account and the OAuth account, in the registry's order; the local runtime
+    // The password account and the OAuth account, in the registry's order; the key account
     // (`fake-llm`) is an account but not an identity.
     assert_eq!(listed(&app).await, [storage_identity(), mail_identity()]);
     let shown = format!("{:?}", app.list().await.expect("list"));
@@ -128,9 +128,7 @@ async fn apps_and_accounts_service_daemons_use_identities_and_everything_else_is
     let opened = rig.host_log.calls().opened.len();
     let refused_roles = [
         Some(CallerRole::Agent),
-        Some(CallerRole::ComputerUse),
         Some(CallerRole::AgentLauncher),
-        Some(CallerRole::AiBroker),
         Some(CallerRole::Terminal),
         Some(CallerRole::Compositor),
         None,
@@ -173,7 +171,7 @@ async fn offer_shows_the_picker_answers_the_pick_and_grants_nothing() {
         ("fake-storage", "ada@cloud.invalid", "fake-cloud")
     );
     // The sheet is the one `Choose` draws, asking to continue as one of the identities (and not
-    // the local runtime), for this app.
+    // the key account), for this app.
     let view = {
         let calls = rig.host_log.calls();
         assert_eq!(calls.opened.len(), 1);
@@ -244,7 +242,7 @@ async fn a_hint_that_fits_no_identity_or_is_no_provider_shows_nothing() {
         .await
         .expect_err("none fit");
     assert_eq!(error_name(&none), refusal_name(Refusal::NoFittingAccount));
-    // The local runtime's provider has an account but no identity.
+    // The key provider has an account but no identity.
     let runtime = app
         .offer("fake-llm", "")
         .await

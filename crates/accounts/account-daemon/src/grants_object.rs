@@ -3,10 +3,10 @@
 //!
 //! - An app and the accounts service daemons use it, for their own grants: the caller is the connection's,
 //!   and a grant is the caller's app's, never a name the request sends. Every other role (the
-//!   shell, Settings, the agent, the agent launcher, the AI broker, the terminal, the compositor,
+//!   shell, Settings, the agent, the agent launcher, the terminal, the compositor,
 //!   and any role a newer the accounts service adds) is refused `AccessDenied`, as a sender accountd does not
 //!   know is.
-//! - `RequestGrant` returns a Request object like `Keys.RequestKey` and answers on it with the
+//! - `RequestGrant` returns a Request object and answers on it with the
 //!   candidate the person granted. The sheet is drawn every time it is asked for: an app that
 //!   holds a grant already reads it with `Candidates` and asks only for another account, so the
 //!   consent sheet shows once for an account and its answer is kept.

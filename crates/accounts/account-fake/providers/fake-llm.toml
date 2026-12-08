@@ -1,18 +1,13 @@
-# A local runtime: no sign-in, on this computer, free.
+# An API-key provider: the person's key, no sign-in with the company, free of any server.
 id = "fake-llm"
-label = "Fake Runtime"
+label = "Fake Key"
 mark = "generic"
 
 [auth]
-kind = "local_runtime"
+kind = "none"
 
 [discovery]
-kind = "probe_ports"
-v = { ports = [65000] }
-
-[ai]
-locality = { kind = "on_device" }
-billing = { kind = "free" }
+kind = "fixed"
 
 [[capability]]
 family = "chat_completions"

@@ -90,10 +90,10 @@ mod tests {
     use base_testkit::Scratch;
 
     const SYSTEM: &str = "[[caller]]\napp = \"org.bardo.Settings\"\nrole = \"settings\"\n\n\
-        [[caller]]\napp = \"org.bardo.Inference\"\nunit = \"bardo-inferd.service\"\nrole = \"account_daemon\"\n\n\
+        [[caller]]\napp = \"org.bardo.Sync\"\nunit = \"bardo-syncd.service\"\nrole = \"account_daemon\"\n\n\
         [[caller]]\napp = \"org.example.Sheets\"\nrole = \"sheet_host\"\n";
     const USER: &str = "[[caller]]\napp = \"org.bardo.Settings\"\nrole = \"app\"\n\n\
-        [[caller]]\napp = \"org.example.Mine\"\nunit = \"bardo-inferd.service\"\nrole = \"app\"\n";
+        [[caller]]\napp = \"org.example.Mine\"\nunit = \"bardo-syncd.service\"\nrole = \"app\"\n";
 
     fn scratch(name: &str) -> Scratch {
         Scratch::new(&format!("caller-files-{name}"))
@@ -110,7 +110,7 @@ mod tests {
         std::fs::write(&system, SYSTEM).expect("system");
         std::fs::write(&user, USER).expect("user");
         let merged = load_callers(&system, &user).expect("load");
-        let unit = merged.resolve_unit("bardo-inferd.service").expect("unit");
+        let unit = merged.resolve_unit("bardo-syncd.service").expect("unit");
         assert_eq!(unit.app.name.as_str(), "org.example.Mine");
         assert_eq!(unit.role, CallerRole::App);
         assert_eq!(merged.role_of(&name("org.bardo.Settings")), CallerRole::App);

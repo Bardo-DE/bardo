@@ -105,17 +105,6 @@ pub struct LlmApiAt {
     pub api_key: String,
 }
 
-/// The fake Ollama.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct OllamaAt {
-    /// `http://127.0.0.1:<port>`.
-    pub url: String,
-    /// Its port: the same after a stop and a start.
-    pub port: u16,
-    /// The names of the models it lists.
-    pub models: Vec<String>,
-}
-
 /// Everything the rig started.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RigFile {
@@ -150,9 +139,6 @@ pub struct RigFile {
     /// The fake Google (its own issuer, not the OAuth issuer above).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub google: Option<GoogleAt>,
-    /// The fake Ollama.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub ollama: Option<OllamaAt>,
     /// The LLM API.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub llm_api: Option<LlmApiAt>,

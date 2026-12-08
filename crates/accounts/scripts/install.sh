@@ -221,8 +221,8 @@ if [ -f "$dist/clients.toml" ]; then
 fi
 
 # --- The caller tables ---------------------------------------------------------------------------
-# accountd's and syncd's (dist/callers.toml, installed as accountd-callers.toml); the inference service's install.sh installs
-# the AI broker's own. A copy that differs from the shipped one is moved aside as <name>.old.
+# accountd's and syncd's (dist/callers.toml, installed as accountd-callers.toml). A copy that differs from
+# the shipped one is moved aside as <name>.old.
 for table in callers.toml; do
     callers=$sysconfdir/bardo/accountd-$table
     if [ -f "$destdir$callers" ] && ! cmp -s "$dist/$table" "$destdir$callers"; then

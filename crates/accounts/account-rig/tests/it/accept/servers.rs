@@ -36,7 +36,6 @@ async fn the_rig_starts_lists_what_it_planted_serves_its_levers_and_ends_on_sigt
             "--pop3",
             "--dav",
             "--nextcloud",
-            "--ollama",
             "--llm-api",
         ],
         &[],
@@ -51,8 +50,7 @@ async fn the_rig_starts_lists_what_it_planted_serves_its_levers_and_ends_on_sigt
         assert!(file.secrets.iter().any(|s| s == secret), "{secret}");
     }
     let oauth = file.oauth.clone().expect("--oauth starts the issuer");
-    let ollama = file.ollama.clone().expect("ollama");
-    let mut ports = vec![oauth.port, ollama.port];
+    let mut ports = vec![oauth.port];
     for mail in [&file.imap, &file.smtp, &file.pop3] {
         let mail = mail.as_ref().expect("mail fake");
         assert_eq!(
@@ -78,26 +76,7 @@ async fn the_rig_starts_lists_what_it_planted_serves_its_levers_and_ends_on_sigt
         planted::API_KEY
     );
 
-    // Levers: a stopped Ollama refuses and comes back at its port, a refused refresh and a
-    // revoked refresh token are what the issuer answers.
-    let stopped = call(&file.control, "POST", "/ollama/stop", b"")
-        .await
-        .expect("stop");
-    assert_eq!(json(&stopped.text())["stopped"], true);
-    assert!(
-        TcpStream::connect(("127.0.0.1", ollama.port)).is_err(),
-        "stopped"
-    );
-    let status = call(&file.control, "GET", "/ollama/status", b"")
-        .await
-        .expect("status");
-    assert_eq!(json(&status.text())["running"], false);
-    let started = call(&file.control, "POST", "/ollama/start", b"")
-        .await
-        .expect("start");
-    assert_eq!(json(&started.text())["port"], ollama.port);
-    TcpStream::connect(("127.0.0.1", ollama.port)).expect("back at the same port");
-
+    // Levers: a refused refresh and a revoked refresh token are what the issuer answers.
     let (issuer, _) = split_loopback(&oauth.url).expect("address");
     let refresh = |token: &str| {
         let pairs = [
@@ -163,7 +142,7 @@ async fn a_rig_asked_for_nothing_starts_only_its_control_endpoint_and_a_lever_on
     );
     let file = eventually("rig.json is written", || RigFile::read(&dir).ok()).await;
     assert!(file.imap.is_none() && file.oauth.is_none());
-    let lever = call(&file.control, "POST", "/ollama/stop", b"")
+    let lever = call(&file.control, "POST", "/issuer/revoke", b"")
         .await
         .expect("lever");
     assert_eq!(lever.status, 409);

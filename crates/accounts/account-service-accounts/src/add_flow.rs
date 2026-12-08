@@ -401,7 +401,7 @@ pub(crate) fn ordered(mut rows: Vec<ProviderRow>) -> Vec<ProviderRow> {
 
 /// Providers a person can sign in to: not the ones with nothing to sign in.
 fn signable(spec: &ProviderSpec) -> bool {
-    !matches!(spec.auth.kind, AuthKind::None | AuthKind::LocalRuntime) && !unlisted(spec)
+    spec.auth.kind != AuthKind::None && !unlisted(spec)
 }
 
 /// Whether the add list shows `provider` now: one a person can sign in to, and whose sign-in
@@ -555,12 +555,7 @@ impl<E: Ports> Accounts<'_, E> {
         } else {
             Vec::new()
         };
-        let own = match self.state.own_machines.get() {
-            Some(machines) => machines.read().await,
-            None => Vec::new(),
-        };
-        let (sheet, begun) = Sheet::start(purpose, rows);
-        let mut sheet = sheet.with_own_machines(own);
+        let (mut sheet, begun) = Sheet::start(purpose, rows);
         let mut link = self
             .ctx
             .sheets()

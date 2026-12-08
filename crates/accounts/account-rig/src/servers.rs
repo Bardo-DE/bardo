@@ -8,19 +8,17 @@ use crate::planted::{
     API_KEY, DAV_PASSWORD, DAV_USER, GOOGLE_CLIENT, GOOGLE_CLIENT_SECRET, MAIL_PASSWORD, MAIL_USER,
     NEXTCLOUD_APP_PASSWORD, OAUTH_ACCESS_TOKEN, OAUTH_CLIENT, OAUTH_REFRESH_TOKEN, OAUTH_SCOPE,
 };
-use crate::rigfile::{GoogleAt, HttpAt, LlmApiAt, MailAt, OauthAt, OllamaAt, RigFile};
+use crate::rigfile::{GoogleAt, HttpAt, LlmApiAt, MailAt, OauthAt, RigFile};
 use account_core::Tls;
 use account_fake_servers::imap::mailbox;
 use account_fake_servers::mail::Accounts;
 use account_fake_servers::net::Bind;
 use account_fake_servers::{
-    DavHandle, FakeDav, FakeImap, FakeIssuer, FakeLlmApi, FakeModels, FakeNextcloud, FakePop3,
-    FakeSmtp, Google, IssuerHandle, LlmApiHandle, MailHandle, ModelDef, ModelsHandle,
-    NextcloudHandle, Running, Wire, llm_api::Auth, tls,
+    DavHandle, FakeDav, FakeImap, FakeIssuer, FakeLlmApi, FakeNextcloud, FakePop3, FakeSmtp,
+    Google, IssuerHandle, LlmApiHandle, MailHandle, NextcloudHandle, Running, llm_api::Auth, tls,
 };
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError};
 
 /// Which fakes to start, and how the mail ones are secured.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,8 +46,6 @@ pub struct Options {
     pub google: bool,
     /// The `expires_in` of the issuer's access tokens, in seconds (none: the issuer's 3600).
     pub token_lifetime_s: Option<u64>,
-    /// An Ollama.
-    pub ollama: bool,
     /// An LLM API that wants a bearer key.
     pub llm_api: bool,
     /// How the mail servers are secured.
@@ -62,93 +58,6 @@ fn tls_word(tls: Tls) -> &'static str {
         Tls::Implicit => "implicit",
         Tls::StartTls => "start_tls",
         Tls::Plain => "plain",
-    }
-}
-
-/// The models the fake Ollama lists.
-fn ollama_models() -> Vec<ModelDef> {
-    vec![
-        ModelDef::chat("llama3.2:3b", 8192),
-        ModelDef::embedding("nomic-embed-text", 2048),
-    ]
-}
-
-/// The fake Ollama, stoppable and startable again at the port it first had.
-#[derive(Debug)]
-pub struct Ollama {
-    port: u16,
-    running: Mutex<Option<Running<ModelsHandle>>>,
-}
-
-impl Ollama {
-    /// Binds the first time, on an ephemeral port.
-    async fn first() -> io::Result<Self> {
-        let running = FakeModels::start(Wire::Ollama, ollama_models(), None).await?;
-        let port = port_of(running.base_url());
-        Ok(Self {
-            port,
-            running: Mutex::new(Some(running)),
-        })
-    }
-
-    /// The port, the same for the rig's whole life.
-    pub fn port(&self) -> u16 {
-        self.port
-    }
-
-    /// Whether it is answering now.
-    pub fn is_running(&self) -> bool {
-        self.running
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .is_some()
-    }
-
-    /// How many chat requests it has had (across stops).
-    pub fn chats(&self) -> usize {
-        self.running
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .as_ref()
-            .map_or(0, |running| running.chats().len())
-    }
-
-    /// Stops it and returns once the port refuses connections (the serving task ends a moment
-    /// after it is dropped), so a request sent next sees a fake that is down. `false` when it
-    /// was already stopped.
-    pub async fn stop(&self) -> bool {
-        let was_running = self
-            .running
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .take()
-            .is_some();
-        if was_running {
-            // Nothing announces the port closing, so poll the connect (a loopback connect
-            // answers at once, so the blocking form does not hold the runtime).
-            base_testkit::eventually("the port refuses connections", || {
-                std::net::TcpStream::connect(("127.0.0.1", self.port)).is_err()
-            })
-            .await;
-        }
-        was_running
-    }
-
-    /// Starts it again on the same port. `false` when it was running.
-    ///
-    /// # Errors
-    ///
-    /// The I/O error of binding the port again.
-    pub async fn start(&self) -> io::Result<bool> {
-        if self.is_running() {
-            return Ok(false);
-        }
-        let fake = FakeModels::bind_on(&Bind::Port(self.port), Wire::Ollama, ollama_models(), None)
-            .await?;
-        let handle = fake.handle();
-        *self.running.lock().unwrap_or_else(PoisonError::into_inner) =
-            Some(Running::spawn(fake, handle));
-        Ok(true)
     }
 }
 
@@ -194,7 +103,6 @@ pub struct Rig {
     issuer: Option<Running<IssuerHandle>>,
     google: Option<Google>,
     llm_api: Option<Running<LlmApiHandle>>,
-    ollama: Option<Arc<Ollama>>,
     tls: Option<Tls>,
 }
 
@@ -252,9 +160,6 @@ impl Rig {
             api.seed_key(API_KEY);
             rig.llm_api = Some(api);
         }
-        if options.ollama {
-            rig.ollama = Some(Arc::new(Ollama::first().await?));
-        }
         Ok(rig)
     }
 
@@ -286,12 +191,6 @@ impl Rig {
     #[must_use]
     pub fn google(&self) -> Option<&Google> {
         self.google.as_ref()
-    }
-
-    /// The fake Ollama, when it runs.
-    #[must_use]
-    pub fn ollama(&self) -> Option<Arc<Ollama>> {
-        self.ollama.clone()
     }
 
     /// What `rig.json` says of this rig, for the scratch directory `dir` and the control
@@ -348,11 +247,6 @@ impl Rig {
                     client_id: GOOGLE_CLIENT.to_owned(),
                     client_secret: GOOGLE_CLIENT_SECRET.to_owned(),
                 }
-            }),
-            ollama: self.ollama.as_ref().map(|o| OllamaAt {
-                url: format!("http://127.0.0.1:{}", o.port()),
-                port: o.port(),
-                models: ollama_models().iter().map(|m| m.name.clone()).collect(),
             }),
             llm_api: self.llm_api.as_ref().map(|r| LlmApiAt {
                 url: r.base_url().to_owned(),

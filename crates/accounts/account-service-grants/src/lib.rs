@@ -9,7 +9,7 @@
 mod api;
 mod audience;
 mod grants;
-mod llm;
+mod permit;
 mod relay;
 
 pub use api::GrantsApi;

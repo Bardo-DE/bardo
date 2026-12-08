@@ -1,6 +1,6 @@
 //! A fake AI company's key check.
 //!
-//! `GET <prefix>/models` (`OpenRouter`: `<prefix>/key`), answered `200` with a small list only when
+//! `GET <prefix>/models`, answered `200` with a small list only when
 //! the request presents a live key the way that company documents, and `401` otherwise (a right key
 //! in the wrong header is as refused as a wrong key). Plain HTTP on loopback, built from the
 //! shipped provider file of the company (`rewrite`).
@@ -25,19 +25,15 @@ pub enum Auth {
     XApiKey,
     /// Gemini: `x-goog-api-key`; the list is `{"models": [...]}` at `/v1beta/models`.
     XGoogApiKey,
-    /// `OpenAI` and Moonshot: `Authorization: Bearer`; the list is `{"data": [...]}` at
-    /// `/v1/models`.
+    /// `OpenAI`: `Authorization: Bearer`; the list is `{"data": [...]}` at `/v1/models`.
     Bearer,
-    /// `OpenRouter`: `Authorization: Bearer` at `/v1/key` (its models list is public); the answer
-    /// is `{"data": {...}}`.
-    BearerKey,
 }
 
 impl Auth {
     fn prefix(self) -> &'static str {
         match self {
             Auth::XGoogApiKey => "/v1beta",
-            Auth::XApiKey | Auth::Bearer | Auth::BearerKey => "/v1",
+            Auth::XApiKey | Auth::Bearer => "/v1",
         }
     }
 
@@ -45,7 +41,7 @@ impl Auth {
         match self {
             Auth::XApiKey => Family::Messages,
             Auth::XGoogApiKey => Family::GenerateContent,
-            Auth::Bearer | Auth::BearerKey => Family::ChatCompletions,
+            Auth::Bearer => Family::ChatCompletions,
         }
     }
 }
@@ -197,11 +193,7 @@ impl FakeServer for FakeLlmApi {
 }
 
 fn answer(shared: &Shared, request: &Request) -> Response {
-    let leaf = match shared.auth {
-        Auth::BearerKey => "key",
-        _ => "models",
-    };
-    let wanted = format!("{}/{leaf}", shared.auth.prefix());
+    let wanted = format!("{}/models", shared.auth.prefix());
     if request.method != "GET" || request.path() != wanted {
         return Response::new(404);
     }
@@ -210,7 +202,7 @@ fn answer(shared: &Shared, request: &Request) -> Response {
             .header("anthropic-version")
             .and_then(|_| request.header("x-api-key")),
         Auth::XGoogApiKey => request.header("x-goog-api-key"),
-        Auth::Bearer | Auth::BearerKey => request.bearer(),
+        Auth::Bearer => request.bearer(),
     };
     let live = presented.is_some_and(|key| lock(&shared.keys).contains(key));
     if !live {
@@ -220,10 +212,6 @@ fn answer(shared: &Shared, request: &Request) -> Response {
         Auth::XGoogApiKey => Response::json(
             200,
             &json!({ "models": [{ "name": "models/gemini-fake", "displayName": "Gemini fake" }] }),
-        ),
-        Auth::BearerKey => Response::json(
-            200,
-            &json!({ "data": { "label": "sk-or-v1-...fake", "limit": null, "usage": 0 } }),
         ),
         Auth::XApiKey | Auth::Bearer => Response::json(
             200,

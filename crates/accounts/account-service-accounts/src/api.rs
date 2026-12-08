@@ -6,11 +6,8 @@ use crate::add_store::AllowFor;
 use crate::agent::AgentFault;
 use crate::edit::EditError;
 use crate::launcher::Launchers;
-use crate::local::LocalFault;
 use account_capability::{CapabilityKind, Claim};
-use account_core::{
-    AccountId, AccountState, AppId, OwnServerRow, ProviderHint, ProviderId, SecretText,
-};
+use account_core::{AccountId, AccountState, AppId, ProviderHint, ProviderId, SecretText};
 use account_provider::RevokeOutcome;
 use account_secrets::SecretsError;
 use account_service_core::Ports;
@@ -124,19 +121,6 @@ pub trait AccountsApi {
         account: &AccountId,
     ) -> impl Future<Output = Result<SecretText, Refusal>> + Send;
 
-    /// The accounts that are servers of the person's own (provider `openai-compatible`) and keep
-    /// a chat-completions address.
-    fn own_servers(&self) -> Vec<OwnServerRow>;
-
-    /// The key of the own server `account`, for the one request that asks it for its models. It
-    /// needs no permit; it is refused for an account that is not an own server, and as `api_key`
-    /// is for a key that is gone, with the account's switch for language models and its sign-in
-    /// state judged as for any key.
-    fn own_server_key(
-        &self,
-        account: &AccountId,
-    ) -> impl Future<Output = Result<SecretText, Refusal>> + Send;
-
     /// Records what the agent says of its own sign-in. Returns whether the account's state
     /// changed (a repeat of the same word changes nothing and writes nothing).
     fn set_agent_state(
@@ -162,18 +146,6 @@ pub trait AccountsApi {
         window: ParentWindow,
         launchers: &L,
     ) -> impl Future<Output = AccountsReply> + Send;
-
-    /// Takes what a probe found: the account of `provider` (its id is the provider's, one per
-    /// runtime) is made if it is not there, holds `models` as its claims, and is in `state`.
-    ///
-    /// An `offline` report with no models keeps the models the account had, so a stopped runtime
-    /// still lists what it ran and comes back as it was. An `ok` report replaces them.
-    fn report_local(
-        &self,
-        provider: &ProviderId,
-        models: Vec<Claim>,
-        state: AccountState,
-    ) -> impl Future<Output = Result<AccountId, LocalFault>> + Send;
 
     /// Removes an account (PLAN §2.9): asks its provider to stop honouring the credential, best
     /// effort, then wipes its secrets, grants, toggles and row, and audits `Removed`. The
@@ -282,17 +254,6 @@ impl<E: Ports> AccountsApi for Accounts<'_, E> {
         Accounts::api_key(self, account)
     }
 
-    fn own_servers(&self) -> Vec<OwnServerRow> {
-        Accounts::own_servers(self)
-    }
-
-    fn own_server_key(
-        &self,
-        account: &AccountId,
-    ) -> impl Future<Output = Result<SecretText, Refusal>> + Send {
-        Accounts::own_server_key(self, account)
-    }
-
     fn set_agent_state(
         &self,
         account: &AccountId,
@@ -319,15 +280,6 @@ impl<E: Ports> AccountsApi for Accounts<'_, E> {
         launchers: &L,
     ) -> impl Future<Output = AccountsReply> + Send {
         Accounts::login_agent_any(self, caller, account, window, launchers)
-    }
-
-    fn report_local(
-        &self,
-        provider: &ProviderId,
-        models: Vec<Claim>,
-        state: AccountState,
-    ) -> impl Future<Output = Result<AccountId, LocalFault>> + Send {
-        Accounts::report_local(self, provider, models, state)
     }
 
     fn remove_with_revoke(

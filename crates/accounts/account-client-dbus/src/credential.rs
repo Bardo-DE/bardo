@@ -17,10 +17,8 @@
 //!
 //! **Residual risk**, which no choice here removes: the child holds its own key. It, and anything
 //! it spawns, can read it and send it wherever its network allows. A handed-off key is outside
-//! The accounts service's meter (`ai.spend.*` caps count only what passes inferd), and outside the data-class
-//! floors inferd applies to a turn. The sandbox's network rules are the mitigation; the metered,
-//! key-less route is inferd as the agent's model endpoint (P4) for any agent that takes a base
-//! URL. A memfd keeps the key out of `/proc/<pid>/environ`; delivering it as text in the child's
+//! the accounts service's control. The sandbox's network rules (an allowlist of hosts) are the
+//! mitigation. A memfd keeps the key out of `/proc/<pid>/environ`; delivering it as text in the child's
 //! environment ([`Delivery::Value`]) puts it back there, readable by processes of the same user.
 
 use account_capability::EnvName;

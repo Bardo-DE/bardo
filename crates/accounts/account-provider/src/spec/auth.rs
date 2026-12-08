@@ -17,10 +17,7 @@ impl AuthSpec {
     /// Whether `kind` signs in through an OAuth issuer, and so needs one named.
     #[must_use]
     pub fn needs_issuer(&self) -> bool {
-        matches!(
-            self.kind,
-            AuthKind::OAuthPkce | AuthKind::OAuthMintsKey | AuthKind::OAuthPlan
-        )
+        self.kind == AuthKind::OAuthPkce
     }
 }
 
@@ -39,12 +36,6 @@ pub enum Issuer {
     Box,
     /// Fastmail.
     Fastmail,
-    /// `OpenRouter` (mints a key, R10).
-    #[serde(rename = "openrouter")]
-    OpenRouter,
-    /// `OpenAI` (`ChatGPT` sign-in, R9).
-    #[serde(rename = "openai")]
-    OpenAi,
     /// Yahoo (mail over IMAP and SMTP with XOAUTH2).
     Yahoo,
 }
@@ -73,14 +64,12 @@ impl Issuer {
 mod tests {
     use super::*;
 
-    const ALL: [Issuer; 8] = [
+    const ALL: [Issuer; 6] = [
         Issuer::Google,
         Issuer::Microsoft,
         Issuer::Dropbox,
         Issuer::Box,
         Issuer::Fastmail,
-        Issuer::OpenRouter,
-        Issuer::OpenAi,
         Issuer::Yahoo,
     ];
 
@@ -96,7 +85,6 @@ mod tests {
         let revokes = |i: Issuer| i.endpoints().revoke.is_some();
         assert!(revokes(Issuer::Google));
         assert!(!revokes(Issuer::Microsoft));
-        assert!(!revokes(Issuer::OpenRouter));
     }
 
     #[test]
@@ -154,20 +142,6 @@ mod tests {
                 "fastmail",
                 "https://api.fastmail.com/oauth/authorize",
                 "https://api.fastmail.com/oauth/refresh",
-                None,
-            ),
-            (
-                Issuer::OpenRouter,
-                "openrouter",
-                "https://openrouter.ai/auth",
-                "https://openrouter.ai/api/v1/auth/keys",
-                None,
-            ),
-            (
-                Issuer::OpenAi,
-                "openai",
-                "https://auth.openai.com/oauth/authorize",
-                "https://auth.openai.com/oauth/token",
                 None,
             ),
             (

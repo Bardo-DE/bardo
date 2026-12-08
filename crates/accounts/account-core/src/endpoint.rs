@@ -15,10 +15,8 @@ use base_url::{Origin, UrlScheme, WebUrl, split_authority};
 use serde::{Deserialize, Serialize};
 
 mod reach;
-mod server_address;
 
 pub use reach::{PathReach, Reach, ReachMethods};
-pub use server_address::{ServerAddress, ServerAddressError, server_address, server_address_shape};
 
 /// One server of an account, as an app or the relay needs to reach it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -247,14 +245,6 @@ impl ServiceEndpoint {
     /// with the scheme, and only a loopback host is plain. Run where an endpoint enters (a file,
     /// discovery, the bus), so nothing past that has to ask again.
     ///
-    /// One family is the exception: the address of a person's own AI server (`ChatCompletions`)
-    /// may be plain `http` to one of their own computers on their tailnet, whose traffic the
-    /// tailnet already encrypts. Whose computer it is only [`server_address`] (given the list of
-    /// computers when the address was typed) can tell; this check must not refuse an account
-    /// later because a computer has left the list, so it admits plain `http` for that family to
-    /// an address only a tailnet hands out ([`Origin::is_tailnet`]), and to no other host. A
-    /// relay never carries the family.
-    ///
     /// # Errors
     ///
     /// An `EndpointError` naming what is incoherent: a scheme that is not the family's protocol, a
@@ -271,8 +261,7 @@ impl ServiceEndpoint {
         if !admits(origin.scheme, self.tls) {
             return Err(EndpointError::TlsMismatch);
         }
-        let own_server = self.family == Family::ChatCompletions && origin.is_tailnet();
-        if self.tls == Tls::Plain && !origin.is_loopback() && !own_server {
+        if self.tls == Tls::Plain && !origin.is_loopback() {
             Err(EndpointError::PlainOffLoopback)
         } else {
             Ok(())

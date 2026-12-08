@@ -189,7 +189,6 @@ mod tests {
                 (CallerRole::Settings, true),
                 (CallerRole::App, false),
                 (CallerRole::AccountDaemon, false),
-                (CallerRole::AiBroker, false),
                 (CallerRole::Agent, false),
             ] {
                 assert_eq!(hears(role, event), heard, "{role:?} {event:?}");
@@ -240,7 +239,8 @@ mod tests {
             id: GrantId::parse("g1").expect("id"),
             key: GrantKey {
                 app: account_core::AppId {
-                    name: account_core::AppName::parse("org.bardo.Companion").expect("name"),
+                    name: account_core::AppName::parse("org.bardo.Agent.claude-code")
+                        .expect("name"),
                     isolation: account_core::Isolation::Unsandboxed,
                 },
                 account: account_fake::llm_account().id,

@@ -59,9 +59,9 @@ fn table() -> CallerTable {
     serde_json::from_value(serde_json::json!({"caller": [
         {"app": "org.bardo.Settings", "role": "settings"},
         {"app": "org.bardo.Intent", "unit": "bardo-actiond.service", "role": "agent"},
-        {"app": "org.bardo.ComputerUse", "unit": "bardo-computer-use.service", "role": "computer_use"},
+        {"app": "org.bardo.Agent", "unit": "bardo-agent.service", "role": "agent_launcher"},
         {"app": "org.bardo.Shell", "role": "sheet_host"},
-        {"app": "org.bardo.Inference", "unit": "bardo-inferd.service", "role": "account_daemon"},
+        {"app": "org.bardo.Sync", "unit": "bardo-syncd.service", "role": "account_daemon"},
         {"app": "org.example.Sheets", "role": "sheet_host"},
         {"app": "org.bardo.Shell", "unit": "bardo-shell.scope", "role": "sheet_host",
          "exe": ["/usr/bin/bardo-shell"]},
@@ -106,17 +106,17 @@ fn a_process_is_named_by_its_scope_or_unit() {
     s.process(15, Some(&scope("app-org.example.Mail\\x2dbeta-9.scope")));
     s.process(
         16,
-        Some("/user.slice/user@1000.service/app.slice/bardo-inferd.service"),
+        Some("/user.slice/user@1000.service/app.slice/bardo-syncd.service"),
     );
-    s.process(17, Some("/system.slice/bardo-computer-use.service"));
+    s.process(17, Some("/system.slice/bardo-agent.service"));
     s.process(
         18,
         Some("/user.slice/user@1000.service/app.slice/bardo-actiond.service"),
     );
     s.flatpak(12, "org.example.Photos");
     s.flatpak(13, "org.example.Sheets");
-    s.main_of("bardo-inferd.service", 16);
-    s.main_of("bardo-computer-use.service", 17);
+    s.main_of("bardo-syncd.service", 16);
+    s.main_of("bardo-agent.service", 17);
     s.main_of("bardo-actiond.service", 18);
     let cases = [
         (
@@ -160,7 +160,7 @@ fn a_process_is_named_by_its_scope_or_unit() {
         (
             16,
             got(
-                "org.bardo.Inference",
+                "org.bardo.Sync",
                 Isolation::Unsandboxed,
                 CallerRole::AccountDaemon,
             ),
@@ -168,9 +168,9 @@ fn a_process_is_named_by_its_scope_or_unit() {
         (
             17,
             got(
-                "org.bardo.ComputerUse",
+                "org.bardo.Agent",
                 Isolation::Unsandboxed,
-                CallerRole::ComputerUse,
+                CallerRole::AgentLauncher,
             ),
         ),
         (
@@ -191,22 +191,18 @@ fn a_process_is_named_by_its_scope_or_unit() {
 fn a_scope_named_after_a_daemons_app_is_an_app() {
     // Any process may start a scope by any name: only the unit itself carries the unit's role.
     let s = Procs::new();
-    s.process(30, Some(&scope("app-org.bardo.ComputerUse-1.scope")));
-    s.process(31, Some(&scope("app-flatpak-org.bardo.Inference-2.scope")));
+    s.process(30, Some(&scope("app-org.bardo.Agent-1.scope")));
+    s.process(31, Some(&scope("app-flatpak-org.bardo.Sync-2.scope")));
     s.process(32, Some(&scope("app-org.bardo.Intent-3.scope")));
-    s.flatpak(31, "org.bardo.Inference");
+    s.flatpak(31, "org.bardo.Sync");
     let cases = [
         (
             30,
-            got(
-                "org.bardo.ComputerUse",
-                Isolation::Unsandboxed,
-                CallerRole::App,
-            ),
+            got("org.bardo.Agent", Isolation::Unsandboxed, CallerRole::App),
         ),
         (
             31,
-            got("org.bardo.Inference", Isolation::Flatpak, CallerRole::App),
+            got("org.bardo.Sync", Isolation::Flatpak, CallerRole::App),
         ),
         (
             32,
@@ -305,9 +301,9 @@ fn an_unreadable_sandbox_root_leaves_the_cgroup_and_the_image_to_decide() {
     use std::os::unix::fs::PermissionsExt;
     let s = Procs::new();
     s.process(50, Some(&scope("app-flatpak-org.example.Photos-5.scope")));
-    s.process(51, Some("/system.slice/bardo-inferd.service"));
+    s.process(51, Some("/system.slice/bardo-syncd.service"));
     s.process(52, Some(&scope("app-org.example.Mail-4242.scope")));
-    s.main_of("bardo-inferd.service", 51);
+    s.main_of("bardo-syncd.service", 51);
     // `root` is there and unreadable, as ptrace-gated entries are under Landlock.
     for pid in [50, 51, 52] {
         let root = s.path().join(pid.to_string()).join("root");
@@ -318,7 +314,7 @@ fn an_unreadable_sandbox_root_leaves_the_cgroup_and_the_image_to_decide() {
     assert_eq!(
         resolve(&s, 51),
         got(
-            "org.bardo.Inference",
+            "org.bardo.Sync",
             Isolation::Unsandboxed,
             CallerRole::AccountDaemon
         )
@@ -338,10 +334,10 @@ fn a_service_whose_program_is_not_the_rows_is_nobody() {
     let s = Procs::new();
     s.process(
         90,
-        Some("/user.slice/user@1000.service/app.slice/bardo-inferd.service"),
+        Some("/user.slice/user@1000.service/app.slice/bardo-syncd.service"),
     );
     s.image(90, "/usr/bin/other");
-    s.main_of("bardo-inferd.service", 90);
+    s.main_of("bardo-syncd.service", 90);
     assert_eq!(resolve(&s, 90), None);
 }
 
@@ -387,24 +383,24 @@ async fn on_a_private_bus_a_service_is_its_unit_only_as_the_units_main_process()
     let pid = std::process::id();
     s.process(
         pid,
-        Some("/user.slice/user@1000.service/app.slice/bardo-inferd.service"),
+        Some("/user.slice/user@1000.service/app.slice/bardo-syncd.service"),
     );
     let callers = ProcCallers::with_proc_root(service.clone(), table(), s.path().to_owned());
 
     // The tree states no main process: this one only moved in.
     assert_eq!(callers.caller_of(&sender).await, None);
-    s.main_of("bardo-inferd.service", pid + 1);
+    s.main_of("bardo-syncd.service", pid + 1);
     assert_eq!(callers.caller_of(&sender).await, None);
 
     // The tree names this process.
-    s.main_of("bardo-inferd.service", pid);
+    s.main_of("bardo-syncd.service", pid);
     let caller = callers.caller_of(&sender).await.expect("the daemon");
     assert_eq!(
         (caller.app.name.as_str(), caller.role),
-        ("org.bardo.Inference", CallerRole::AccountDaemon)
+        ("org.bardo.Sync", CallerRole::AccountDaemon)
     );
 
     // A unit the tree has not loaded is nobody's.
-    s.process(pid, Some("/system.slice/bardo-computer-use.service"));
+    s.process(pid, Some("/system.slice/bardo-agent.service"));
     assert_eq!(callers.caller_of(&sender).await, None);
 }

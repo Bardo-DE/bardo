@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "v", rename_all = "snake_case")]
 pub enum AccountsRequest {
-    /// Ask the user to pick a fitting account and consent (`Keys.RequestKey`).
+    /// Ask the user to pick a fitting account and consent.
     Choose {
         /// The need.
         need: Need,

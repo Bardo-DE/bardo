@@ -269,7 +269,7 @@ mod tests {
 
     #[test]
     fn unset_opens_the_secret_service_in_the_daemons_namespace_without_touching_it() {
-        let chosen = Chosen::open(Selection::SecretService, namespace(), "inferd").expect("chosen");
+        let chosen = Chosen::open(Selection::SecretService, namespace(), "syncd").expect("chosen");
         #[cfg_attr(
             not(all(feature = "test-keys", unix)),
             expect(
@@ -281,7 +281,7 @@ mod tests {
             panic!("the Secret Service");
         };
         assert_eq!(keys.namespace(), &namespace());
-        assert!(chosen.said.starts_with("inferd:"), "{}", chosen.said);
+        assert!(chosen.said.starts_with("syncd:"), "{}", chosen.said);
         assert!(chosen.said.contains("Secret Service"));
     }
 

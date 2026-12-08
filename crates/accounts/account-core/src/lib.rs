@@ -18,7 +18,6 @@ mod helper_id;
 mod identities;
 mod identity;
 mod ids;
-mod llm;
 mod process_credential;
 mod protocol;
 mod provider_hint;
@@ -39,8 +38,7 @@ pub use candidate::Candidate;
 pub use data_class::DataClass;
 pub use endpoint::{
     Direction, EndpointError, EndpointUrl, LoginName, PathReach, Reach, ReachMethods, RelayAuth,
-    RelayPlan, ServerAddress, ServerAddressError, ServiceEndpoint, Tls, server_address,
-    server_address_shape,
+    RelayPlan, ServiceEndpoint, Tls,
 };
 pub use error::CoreError;
 pub use family::Family;
@@ -49,7 +47,6 @@ pub use helper_id::HelperId;
 pub use identities::{Identity, IdentityAddress, IdentityId, IdentityKind, IdentityName};
 pub use identity::{ClaimedId, PeerFacts, PeerIdentity, SandboxFacts, identity_of};
 pub use ids::{AccountId, GrantId, ProviderId};
-pub use llm::{AiAccountRow, LlmVerdict, OWN_SERVER_PROVIDER, OwnServerRow};
 pub use process_credential::ProcessCredentialId;
 pub use protocol::EndpointProtocol;
 pub use provider_hint::ProviderHint;

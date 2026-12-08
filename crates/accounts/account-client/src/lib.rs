@@ -29,12 +29,9 @@
 //! No feature is on by default, and the crate reaches no zbus and no service crate. No
 //! credential crosses a bus: over D-Bus an app asks accountd's `Grants1` for a grant and for a
 //! stream to the account's server that accountd has signed in ([`Grants`]), `Identities1` for
-//! "Continue as" and for a permit to use the person's AI keys (both in `account-client-dbus`).
-//! Inference is `inference-client`'s.
+//! "Continue as" (in `account-client-dbus`).
 
 mod accounts;
-mod ai_accounts;
-mod ai_keys;
 mod authenticated;
 mod changes;
 mod error;
@@ -48,8 +45,6 @@ mod spaces;
 pub use accounts::{
     AccountChange, AccountRef, AccountView, Accounts, AccountsError, EditError, NeedsReauth,
 };
-pub use ai_accounts::AiAccountsError;
-pub use ai_keys::AiKeysError;
 pub use authenticated::AuthenticatedStream;
 pub use changes::Changes;
 pub use error::{LinkError, Malformed, MalformedError, UnwritableError};

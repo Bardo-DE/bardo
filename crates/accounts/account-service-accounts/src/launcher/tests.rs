@@ -10,8 +10,6 @@ fn agent_claim(program: &str) -> Claim {
         offer: Offer::Present(Capability::Agent(Box::new(AgentCap {
             program: AgentProgram::parse(program).expect("program"),
             key_env: None,
-            base_url_env: None,
-            protocols: std::collections::BTreeSet::default(),
         }))),
         provenance: Provenance::Declared,
     }

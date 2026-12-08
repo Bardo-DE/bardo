@@ -65,8 +65,6 @@ pub enum TokenKind {
     /// A SASL XOAUTH2 string for IMAP and SMTP, unencoded (`user=..^Aauth=Bearer ..^A^A`); the
     /// protocol base64-encodes it on the wire.
     Xoauth2,
-    /// A handle inferd resolves to an API key; the key itself never leaves the daemons.
-    ApiKeyHandle,
 }
 
 /// How long before a token expires it counts as due: renewed, and no longer handed out again.

@@ -77,13 +77,6 @@ fn check(spec: ProviderSpec) -> Result<ProviderSpec, ProviderFileError> {
     if spec.capabilities.is_empty() && spec.auth.kind != AuthKind::OwnProgram {
         return Err(ProviderFileError::NoCapabilities(spec.id));
     }
-    let has_ai_kind = spec
-        .capabilities
-        .iter()
-        .any(|row| row.capability.kind().is_ai());
-    if has_ai_kind != spec.ai.is_some() {
-        return Err(ProviderFileError::AiSpecMismatch(spec.id));
-    }
     check_agent_rows(&spec)?;
     check_wires(&spec)?;
     Ok(spec)
