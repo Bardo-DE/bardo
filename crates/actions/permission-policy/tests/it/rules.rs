@@ -1,5 +1,5 @@
-//! The named hard rules of the policy set (Rule of Two, untrusted sink) and the reasons a
-//! cell gives when it asks.
+//! The named hard rules of the policy set (Rule of Two, untrusted sink) and the reasons a cell
+//! gives when it asks.
 
 use crate::support::*;
 use action_manifest::ArgSink;
@@ -49,11 +49,11 @@ fn rule_of_two_does_not_apply_to_other_effects() {
         untrusted: true,
     };
     let got = pdp().decide(&with(Effect::UndoableWrite, |r| r.context.saw = seen));
-    assert_eq!(cell(&got), Cell::Final, "{got:?}");
+    assert_eq!(cell(&got), Cell::Run, "{got:?}");
 }
 
 #[test]
-fn untrusted_recipient_asks_even_inside_task_policy() {
+fn an_untrusted_recipient_asks() {
     for effect in [Effect::Outbound, Effect::Destructive] {
         let got = pdp().decide(&with(effect, |r| {
             untrust_recipient(r);
@@ -93,11 +93,13 @@ fn every_sink_has_its_own_reason() {
 }
 
 #[test]
-fn an_untrusted_sink_does_not_ask_an_undoable_write() {
+fn an_untrusted_body_of_an_undoable_write_asks_as_a_tainted_cell() {
+    // The untrusted-sink rule is for outbound and destructive acts; an undoable write asks only
+    // because its row cannot let an untrusted value through.
     let got = pdp().decide(&with(Effect::UndoableWrite, |r| {
         r.context.sinks.body = Integrity::Untrusted;
     }));
-    assert_eq!(cell(&got), Cell::Judged, "{got:?}");
+    assert_eq!(asks(&got), [AskReason::Tainted], "{got:?}");
 }
 
 #[test]

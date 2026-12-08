@@ -25,11 +25,6 @@
    <method name="Context">
      <arg type="s" direction="out"/>
    </method>
-   <method name="Summon">
-     <arg name="serial" type="t" direction="in"/>
-     <arg name="origin" type="s" direction="in"/>
-     <arg type="s" direction="out"/>
-   </method>
    <method name="Search">
      <arg name="text" type="s" direction="in"/>
      <arg name="generation" type="t" direction="in"/>

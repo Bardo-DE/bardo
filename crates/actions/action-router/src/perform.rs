@@ -1,28 +1,28 @@
 //! Driving one call through its lifecycle: the pure step decides, this carries out what it
-//! asks (the reviewers, the app's dry run, the sheet, the app itself) and keeps the audit.
+//! asks (the app's dry run, the sheet, the app itself) and keeps the audit.
 
-use crate::deadline::within;
 use crate::perform_sheet::asked_why;
 use crate::router::Router;
 use crate::seams::Seams;
 use crate::watch::Watch;
 use action_context::who::Who;
 use action_core::{
-    ActivationToken, AuditRecord, CallEnd, CallRefusal, ConfirmAnswerKind, Confirmer, EventSink,
-    Follow, Outcome, Undoable, halted,
+    ActivationToken, AuditRecord, CallEnd, CallRefusal, ConfirmAnswerKind, Confirmer, DeniedBy,
+    EventSink, Follow, Outcome, Undoable, halted,
 };
 use action_gate::call::{CallEffect, CallEvent, CallState, call_step};
 use action_gate::confirm::offers_grant;
-use action_gate::driven::{Driven, Next, Run, code_of, reviewer_model, unissued};
+use action_gate::driven::{Driven, Next, Run, unissued};
 use action_gate::gate::Pending;
 use action_gate::prepared::Prepared;
-use action_review::{DeniedBy, ReviewVerdict, Reviewer};
-use action_vocab::{CallRequest, Depth, Millis, WindowKey};
+use action_vocab::{CallRequest, WindowKey};
 use base_time::Clock as _;
-use base_time::Sleeper as _;
-use permission_core::{AlwaysOffer, ReviewError, ReviewMark, Stage};
+use permission_core::AlwaysOffer;
 use provenance::SpaceScope;
 use tracing::Instrument;
+
+/// How many follow-up calls an app may chain after one call: a longer chain is cut off.
+const MAX_FOLLOWS: u8 = 4;
 
 impl<S: Seams> Router<S> {
     /// One call, from arguments to answer.
@@ -35,13 +35,17 @@ impl<S: Seams> Router<S> {
         watch: &Watch,
     ) -> Result<Outcome, CallRefusal> {
         let mut outcome = self
-            .perform_once(&who, request, window.clone(), activation, Depth(0), watch)
+            .perform_once(&who, request, window.clone(), activation, watch)
             .await?;
-        let mut depth = 0u8;
+        let mut followed = 0u8;
         while let Follow::Next(next) = outcome.follow.clone() {
-            depth = depth.saturating_add(1);
+            followed = followed.saturating_add(1);
+            if followed > MAX_FOLLOWS {
+                outcome.follow = Follow::Nothing;
+                break;
+            }
             if let Ok(done) = self
-                .perform_once(&who, next, window.clone(), None, Depth(depth), watch)
+                .perform_once(&who, next, window.clone(), None, watch)
                 .await
             {
                 outcome = done;
@@ -59,46 +63,39 @@ impl<S: Seams> Router<S> {
         request: CallRequest,
         window: Option<WindowKey>,
         activation: Option<ActivationToken>,
-        depth: Depth,
         watch: &Watch,
     ) -> Result<Outcome, CallRefusal> {
-        match self
-            .prepare_classified(who, request, window.clone(), depth)
-            .await
-        {
+        match self.prepare_classified(who, request, window.clone()).await {
             Err(early) => Err(self.finish_early(*early)),
             Ok(prepared) => {
-                let prepared = self
-                    .with_filled(Prepared {
-                        activation,
-                        ..prepared
-                    })
-                    .await;
+                let prepared = Prepared {
+                    activation,
+                    ..prepared
+                };
                 let driven = self
                     .drive(&prepared, watch)
                     .instrument(action_gate::spans::execute_tool(&prepared))
                     .await;
                 self.note_delegation(&prepared, &driven);
                 let changed = Self::changed_since_classified(&prepared, &driven);
-                let first = self.finish(&prepared, driven).await;
+                let first = self.finish(&prepared, driven);
                 if !changed {
                     return first;
                 }
                 // The app's state moved between `Classify` and `Perform`: ask again at the
                 // declared ceiling, without classifying afresh.
-                match self.prepare_at_ceiling(&prepared, window, depth) {
+                match self.prepare_at_ceiling(&prepared, window) {
                     Err(early) => Err(self.finish_early(*early)),
                     Ok(again) => {
                         let again = Prepared {
                             activation: prepared.activation.clone(),
-                            filled: prepared.filled.clone(),
                             ..again
                         };
                         let driven = self
                             .drive(&again, watch)
                             .instrument(action_gate::spans::execute_tool(&again))
                             .await;
-                        self.finish(&again, driven).await
+                        self.finish(&again, driven)
                     }
                 }
             }
@@ -185,12 +182,7 @@ impl<S: Seams> Router<S> {
                 }
             }
             CallEffect::NoteDenial => {
-                run.denied_by
-                    .get_or_insert(if run.receipt.is_none() && !run.verdicts.is_empty() {
-                        DeniedBy::Reviewer
-                    } else {
-                        DeniedBy::Policy
-                    });
+                run.denied_by.get_or_insert(DeniedBy::Policy);
             }
             CallEffect::Unconfirmed(end) => {
                 run.denied_by = Some(DeniedBy::User);
@@ -210,7 +202,6 @@ impl<S: Seams> Router<S> {
             }
             CallEffect::Audit(_)
             | CallEffect::Progress(_)
-            | CallEffect::StartReview(_)
             | CallEffect::DryRun
             | CallEffect::Confirm(_)
             | CallEffect::CancelConfirm
@@ -234,7 +225,6 @@ impl<S: Seams> Router<S> {
         }
         for effect in effects {
             match effect {
-                CallEffect::StartReview(stage) => return self.review(p, run, *stage).await,
                 CallEffect::DryRun => return self.dry_run(p, run).await,
                 CallEffect::Confirm(request) => return self.confirm(p, run, request).await,
                 CallEffect::Dispatch => return self.dispatch(p, run).await,
@@ -242,40 +232,5 @@ impl<S: Seams> Router<S> {
             }
         }
         Next::Stop
-    }
-
-    async fn review(&self, p: &Prepared, run: &mut Run, stage: Stage) -> Next {
-        let Some(request) = &p.review else {
-            return Next::Event(CallEvent::Verdict(stage, Err(ReviewError::Unavailable)));
-        };
-        let began = self.seams.clock().now();
-        let limit = self.agent_config().review;
-        let wait = match stage {
-            Stage::Quick => limit.quick,
-            Stage::Deliberate => limit.deliberate,
-            Stage::SecondOpinion => limit.second,
-        };
-        let verdict = within(
-            self.seams.clock().sleep(wait.duration()),
-            self.seams.reviewer().review(stage, request),
-        )
-        .await
-        .unwrap_or(Err(ReviewError::Timeout));
-        let took = self.seams.clock().now().0.saturating_sub(began.0);
-        let code = code_of(&verdict);
-        self.seams.sink().append(AuditRecord::Review {
-            at: self.seams.clock().now(),
-            call: p.id,
-            mark: ReviewMark {
-                stage,
-                verdict: verdict.as_ref().map(ReviewVerdict::kind).map_err(|e| *e),
-                code,
-                latency: Millis(u32::try_from(took.saturating_mul(1000)).unwrap_or(u32::MAX)),
-                model: reviewer_model(stage),
-            },
-        });
-        run.codes.push((stage, code));
-        run.verdicts.push((stage, verdict.clone()));
-        Next::Event(CallEvent::Verdict(stage, verdict))
     }
 }

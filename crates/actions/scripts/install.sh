@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install.sh: install the actions programs (the action router, the companion, the reader, the tool
+# install.sh: install the actions programs (the action router, the agent host, the tool
 # server and the bardo-do command), for the whole machine or for one user.
 #
 #   scripts/install.sh                   build (release, --locked) and install under /usr/local;
@@ -21,21 +21,19 @@
 #                                        it does not or cannot be asked
 #   --distro debian|fedora|arch          the family of Linux, for package names (default: read from
 #                                        /etc/os-release; ubuntu counts as debian)
-#   --with-voice                         also build and install bardo-voiced, the voice daemon (needs the
-#                                        sound and clang compiler development packages)
 #
 # What goes where (system install; --user puts the same in your own folders, see --prefix):
-#   PREFIX/libexec/bardo/               the daemons; PREFIX/bin/ has bardo-do and bardo-agent-acp
+#   PREFIX/libexec/bardo/               the daemons; PREFIX/bin/ has bardo-do and bardo-agent
 #   PREFIX/lib/systemd/user/             the units, pointed at the prefix, and
 #                                        <unit>.service.d/sandbox.conf, their protections
 #   PREFIX/share/dbus-1/services/        activation files; interfaces/ has the interface XML
-#   PREFIX/share/bardo/{settings,skills,intents}/ and PREFIX/share/bardo/actions/permissions/
+#   PREFIX/share/bardo/{settings,intents}/ and PREFIX/share/bardo/actions/permissions/
 #   SYSCONFDIR/xdg/bardo/actions/                default configuration (replaced; with --user, yours is kept)
 #   SYSCONFDIR/bardo/*-callers.toml     which units may call each daemon. They are the machine's
 #                                        security tables: always replaced, reset on every install.
 #                                        Need root; read when a daemon starts, so restart them after
 #
-# install-dev.sh stays the way to install the whole agent stack (with the accounts service and the memory service) for one user.
+# install-dev.sh stays the way to install the whole agent stack (with the accounts service) for one user.
 set -euo pipefail
 
 REPO_NAME="actions"
@@ -46,32 +44,22 @@ SANDBOX_NOTE=""
 # name|cargo package|libexec or bin
 BINARIES=(
   "bardo-actiond|action-daemon|libexec"
-  "bardo-companiond|companion-daemon|libexec"
-  "bardo-readerd|agent-reader-daemon|libexec"
   "bardo-actions-mcp|action-mcp|libexec"
   "bardo-do|action-cli|bin"
-  "bardo-agent-acp|agent-acp-bin|bin"
   "bardo-agent|agent-acp-bin|bin"
   "bardo-agent-net-forward|agent-acp-bin|bin"
   "bardo-agent-net-enter|agent-acp-bin|bin"
 )
-UNITS=(bardo-actiond bardo-companiond bardo-readerd bardo-actions-mcp bardo-agent)
-DBUS_NAMES=(Companion1 Intents1 Reader1 AcpAgent)
-CALLERS=(actiond companiond readerd agent-acp)
-WITH_VOICE=0
+UNITS=(bardo-actiond bardo-actions-mcp bardo-agent)
+DBUS_NAMES=(Intents1 Agent)
+CALLERS=(actiond agent-acp)
 
 extra_arg() {
-  case "$1" in
-    --with-voice)
-      WITH_VOICE=1
-      BINARIES+=("bardo-voiced|speech-daemon|libexec")
-      UNITS+=(bardo-voiced); DBUS_NAMES+=(Voice1); CALLERS+=(voiced) ;;
-    *) return 1 ;;
-  esac
+  return 1
 }
 
 extra_build_tools() {
-  if [ "$WITH_VOICE" = 1 ]; then need clang "clang clang-devel" "clang libclang-dev" clang; fi
+  :
 }
 
 install_rest() {
@@ -82,17 +70,15 @@ install_rest() {
   done
   put_tree 644 "$ROOT/dbus" "$SHARE/dbus-1/interfaces"
   put_tree 644 "$ROOT/dist/settings" "$SHARE/bardo/settings"
-  put_tree 644 "$ROOT/dist/skills" "$SHARE/bardo/skills"
   put_tree 644 "$ROOT/dist/intents" "$SHARE/bardo/intents"
   put_tree 644 "$ROOT/policy/presets" "$SHARE/bardo/actions/permissions"
   # With --user the configuration is the person's own and is never replaced; the system's copy
   # holds the shipped defaults (a person's own one in ~/.config takes their place), so it is.
   local conf=replace
   if [ "$MODE" = user ]; then conf=keep; fi
-  for name in actiond companiond actions-mcp; do
+  for name in actiond actions-mcp; do
     put 644 "$ROOT/dist/$name.toml" "$CONF_DIR/$name.toml" copy "$conf"
   done
-  if [ "$WITH_VOICE" = 1 ]; then put 644 "$ROOT/dist/voiced.toml" "$SYS_BARDO/voiced.toml" copy "$conf"; fi
   put 644 "$ROOT/dist/completions/bardo-do.bash" "$SHARE/bash-completion/completions/bardo-do" copy
   put 644 "$ROOT/dist/completions/_bardo-do" "$SHARE/zsh/site-functions/_bardo-do" copy
   put 644 "$ROOT/dist/completions/bardo-do.fish" "$SHARE/fish/vendor_completions.d/bardo-do.fish" copy

@@ -1,10 +1,9 @@
-//! A requester that watches its request: what the router tells it while the call is in flight
-//! (`Request.Progress`) and what it may say back (`Request.Proceed`, `Request.Close`). The
-//! router is pure, so the three are callbacks the transport fills in; a request nobody watches
-//! has none of them (`Watch::none`): it proceeds at once and nothing closes it.
+//! A requester that watches its request: what the router tells it while a `Run.Perform` is in
+//! flight (`Request.Progress`). The router is pure, so the report is a callback the transport
+//! fills in; a request nobody watches has none (`Watch::none`).
 //!
-//! `Flag` and `Queue` are the two small async primitives a transport needs to build a `Watch`
-//! without a runtime of its own: a flag that is raised once, and a queue read one at a time.
+//! `Queue` is the small async primitive a transport needs to build a `Watch` without a runtime
+//! of its own: values read one at a time, in order.
 
 use action_core::CallProgress;
 use std::collections::VecDeque;
@@ -12,15 +11,12 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::task::{Poll, Waker};
 
-type Waiting = Arc<dyn Fn() -> Pin<Box<dyn Future<Output = ()> + Send>> + Send + Sync>;
 type Telling = Arc<dyn Fn(CallProgress) -> Pin<Box<dyn Future<Output = ()> + Send>> + Send + Sync>;
 
-/// The ways a requester takes part in its own request.
+/// How a requester takes part in its own request.
 #[derive(Clone, Default)]
 pub struct Watch {
     progress: Option<Telling>,
-    proceed: Option<Waiting>,
-    closed: Option<Waiting>,
 }
 
 impl std::fmt::Debug for Watch {
@@ -32,37 +28,19 @@ impl std::fmt::Debug for Watch {
 }
 
 impl Watch {
-    /// Nobody watches: progress goes nowhere, `proceeded` is ready at once, `withdrawn` never is.
+    /// Nobody watches: progress goes nowhere.
     #[must_use]
     pub fn none() -> Self {
         Self::default()
     }
 
-    /// A watcher: `progress` carries each step to it, `proceed` resolves when it has said
-    /// `Proceed`, `closed` when it has withdrawn the request.
-    pub fn new<P, W, C>(progress: P, proceed: W, closed: C) -> Self
-    where
-        P: Fn(CallProgress) -> Pin<Box<dyn Future<Output = ()> + Send>> + Send + Sync + 'static,
-        W: Fn() -> Pin<Box<dyn Future<Output = ()> + Send>> + Send + Sync + 'static,
-        C: Fn() -> Pin<Box<dyn Future<Output = ()> + Send>> + Send + Sync + 'static,
-    {
-        Self {
-            progress: Some(Arc::new(progress)),
-            proceed: Some(Arc::new(proceed)),
-            closed: Some(Arc::new(closed)),
-        }
-    }
-
-    /// A watcher that only listens: `progress` carries each step to it; it has nothing to say back
-    /// (`proceeded` is ready at once, `withdrawn` never is). A `Run.Perform`'s requester.
+    /// A watcher: `progress` carries each step to it.
     pub fn listening<P>(progress: P) -> Self
     where
         P: Fn(CallProgress) -> Pin<Box<dyn Future<Output = ()> + Send>> + Send + Sync + 'static,
     {
         Self {
             progress: Some(Arc::new(progress)),
-            proceed: None,
-            closed: None,
         }
     }
 
@@ -72,69 +50,10 @@ impl Watch {
             tell(progress).await;
         }
     }
-
-    /// Resolves when the watcher has said `Proceed` (at once when nobody watches).
-    pub(crate) async fn proceeded(&self) {
-        if let Some(wait) = &self.proceed {
-            wait().await;
-        }
-    }
-
-    /// Resolves when the watcher withdraws the request; never when nobody watches.
-    pub(crate) async fn withdrawn(&self) {
-        match &self.closed {
-            Some(wait) => wait().await,
-            None => std::future::pending().await,
-        }
-    }
 }
 
 fn locked<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
-}
-
-#[derive(Debug, Default)]
-struct FlagState {
-    raised: bool,
-    wakers: Vec<Waker>,
-}
-
-/// A flag that is raised once and read by any number of waiters.
-#[derive(Debug, Default)]
-pub struct Flag(Mutex<FlagState>);
-
-impl Flag {
-    /// A flag that is down.
-    #[must_use]
-    pub fn new() -> Arc<Self> {
-        Arc::new(Self::default())
-    }
-
-    /// Raises it and wakes every waiter.
-    pub fn raise(&self) {
-        let mut state = locked(&self.0);
-        state.raised = true;
-        state.wakers.drain(..).for_each(Waker::wake);
-    }
-
-    /// Whether it is up now.
-    pub fn is_up(&self) -> bool {
-        locked(&self.0).raised
-    }
-
-    /// Resolves once it is up (at once if it already is).
-    pub fn up(self: &Arc<Self>) -> impl Future<Output = ()> + Send + use<> {
-        let flag = Arc::clone(self);
-        std::future::poll_fn(move |cx| {
-            let mut state = locked(&flag.0);
-            if state.raised {
-                Poll::Ready(())
-            } else {
-                state.wakers.push(cx.waker().clone());
-                Poll::Pending
-            }
-        })
-    }
 }
 
 #[derive(Debug)]

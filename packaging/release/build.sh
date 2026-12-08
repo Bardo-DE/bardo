@@ -238,7 +238,7 @@ build_memory() {
 
 build_actions() {
   local d; d=$(repo_dir actions)
-  cargo_in -p action-daemon -p companion-daemon -p agent-reader-daemon -p action-mcp -p action-cli -p agent-acp-bin
+  cargo_in -p action-daemon -p action-mcp -p action-cli -p agent-acp-bin
   # The caller tables land at system/etc/bardo/*-callers.toml
   # and the default settings at system/etc/xdg/bardo/, both system files bardo-updater places. Not built with --with-voice (the voice daemon needs the sound and clang development packages).
   (cd "$d" && ./scripts/install.sh --bin-dir "$(tdir)" --prefix "$P" --destdir "$stage" --sysconfdir "$P/system/etc")

@@ -1,19 +1,18 @@
-//! Our own rules for the Agent Client Protocol, and nothing else (design note `acp-sessions.md`).
+//! Our own rules for the Agent Client Protocol, and nothing else.
 //! Pure: no connection, no tokio, no file system, no clock, no wording. The wire types are the
-//! official `agent-client-protocol` SDK's (`schema` only); the connections are bardo-agent-acp's and agent-acp-host's.
+//! official `agent-client-protocol` SDK's (`schema` only); the connection is agent-acp-host's.
 //!
-//! - `confine`: file calls reach the session's working directory only, links and secrets included,
-//!   before any call exists.
-//! - `tool_req`, `names`, `call`: an agent's request becomes a formed `AgentCall`, named as an
-//!   action of the `org.bardo.AcpAgent` pseudo-app.
+//! - `confine`: file calls reach the session's working directory only, links and secrets
+//!   included, before any call exists.
+//! - `tool_req`, `names`, `call`: an agent's request is checked and becomes a formed
+//!   `AgentCall`, named as an action of the `org.bardo.AcpAgent` pseudo-app.
 //! - `court`: the seam through which the router rules on the agent's calls.
-//! - `permission`: the gate's ruling on a permission request: only `allow_once` allows.
-//! - `taint` and `reported`: what the agent says it did is a display record, trusted for nothing,
-//!   except that what it brought in taints the session.
+//! - `taint`: what the agent says it did is trusted for nothing, except that what it brought in
+//!   taints the session.
 //! - `strikes`: how many refusals end an agent's turn.
-//! - `cause`: the step of starting an agent that failed, for the log.
+//! - `cause`: why an agent could not be started or used, and the step that failed.
 //! - `command_deadline`: how long a terminal command may run.
-//! - `fault`: the protocol errors both edges answer with.
+//! - `fault`: the protocol errors the host answers the agent with.
 
 pub mod call;
 pub mod cause;
@@ -22,8 +21,6 @@ pub mod confine;
 pub mod court;
 pub mod fault;
 pub mod names;
-pub mod permission;
-pub mod reported;
 pub mod strikes;
 pub mod taint;
 pub mod tool_req;

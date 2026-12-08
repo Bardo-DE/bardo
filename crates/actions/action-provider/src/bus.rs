@@ -6,15 +6,13 @@
 //! The gate lives in actiond: a provider answers nothing but actiond, so a process that calls
 //! an app's bus name directly gets no way around it. Actiond is the process the accounts service's callers table
 //! names as the router (its unit, `bardo-actiond.service`, by the main process the systemd manager
-//! reports), never whoever owns a well-known name. `Summon` is the one member that also comes
-//! from the shell.
+//! reports), never whoever owns a well-known name.
 
 use crate::error::ServeError;
-use crate::provider::{ContextSource, IntentProvider, SummonTarget};
+use crate::provider::{ContextSource, IntentProvider};
 use action_dbus::callers::{ACTIOND, Callers, Identity, actiond_only, require};
 use action_dbus::{BusConnection, Details, PROVIDER_PATH};
 use action_manifest::ValidManifest;
-use action_wire::SummonSerial;
 use futures_util::StreamExt;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -31,11 +29,10 @@ fn render<T: Serialize>(value: &T) -> fdo::Result<String> {
     serde_json::to_string(value).map_err(|e| fdo::Error::Failed(e.to_string()))
 }
 
-/// One provider with the two seams ds answers for it.
-struct ProviderObject<P, C, S, K> {
+/// One provider with the seam ds answers for it.
+struct ProviderObject<P, C, K> {
     provider: P,
     context: C,
-    summon: S,
     callers: Arc<K>,
 }
 
@@ -59,11 +56,10 @@ async fn from_actiond(callers: &impl Callers, header: &Header<'_>) -> fdo::Resul
     clippy::needless_pass_by_value,
     reason = "the zbus interface macro calls every method and property getter on the interface object and hands a method its arguments by value, whatever this one holds or does"
 )]
-impl<P, C, S, K> ProviderObject<P, C, S, K>
+impl<P, C, K> ProviderObject<P, C, K>
 where
     P: IntentProvider + 'static,
     C: ContextSource + 'static,
-    S: SummonTarget + 'static,
     K: Callers,
 {
     async fn perform(
@@ -122,10 +118,6 @@ where
     async fn context(&self, #[zbus(header)] header: Header<'_>) -> fdo::Result<String> {
         from_actiond(self.callers.as_ref(), &header).await?;
         render(&self.context.snapshot())
-    }
-
-    fn summon(&self, serial: u64, origin: String) -> fdo::Result<String> {
-        render(&self.summon.summon(SummonSerial(serial), parse(&origin)?))
     }
 
     async fn search(
@@ -187,19 +179,17 @@ where
 ///
 /// Returns `ServeError::Bus` when the bus refuses or fails, and `ServeError::Taken` when another
 /// process already owns the app's bus name.
-pub async fn serve_on<P, C, S>(
+pub async fn serve_on<P, C>(
     connection: &BusConnection,
     provider: P,
     context: C,
-    summon: S,
 ) -> Result<(), ServeError>
 where
     P: IntentProvider + 'static,
     C: ContextSource + 'static,
-    S: SummonTarget + 'static,
 {
     let callers = Arc::new(Identity::on_system(connection.clone(), actiond_only()));
-    serve_on_with(connection, provider, context, summon, callers).await
+    serve_on_with(connection, provider, context, callers).await
 }
 
 /// [`serve_on`], answering the process that `callers` names as actiond (a test's fake proc root,
@@ -208,17 +198,15 @@ where
 /// # Errors
 ///
 /// Returns the same errors as `serve_on`.
-pub async fn serve_on_with<P, C, S, K>(
+pub async fn serve_on_with<P, C, K>(
     connection: &BusConnection,
     provider: P,
     context: C,
-    summon: S,
     callers: Arc<K>,
 ) -> Result<(), ServeError>
 where
     P: IntentProvider + 'static,
     C: ContextSource + 'static,
-    S: SummonTarget + 'static,
     K: Callers,
 {
     let manifest: &ValidManifest = provider.manifest();
@@ -226,7 +214,6 @@ where
     let object = ProviderObject {
         provider,
         context,
-        summon,
         callers,
     };
     connection.object_server().at(PROVIDER_PATH, object).await?;
@@ -251,7 +238,6 @@ mod tests {
         AppRefusal, ContextSnapshot, Hit, Invocation, Outcome, Preview, SuggestAsk, UndoFault,
     };
     use action_vocab::{EntityRef, UndoToken};
-    use action_wire::{SummonAnswer, SummonOrigin};
     use provenance::{Actor, EntityId};
     use zbus::object_server::Interface;
 
@@ -303,11 +289,6 @@ mod tests {
             unreachable!("introspection only")
         }
     }
-    impl SummonTarget for Blank {
-        fn summon(&self, _: SummonSerial, _: SummonOrigin) -> SummonAnswer {
-            unreachable!("introspection only")
-        }
-    }
 
     #[test]
     fn the_served_interface_is_the_declared_one() {
@@ -322,7 +303,6 @@ mod tests {
         let object = ProviderObject {
             provider: Nobody(manifest),
             context: Blank,
-            summon: Blank,
             callers: Arc::new(NoCallers),
         };
         let mut served = String::from(

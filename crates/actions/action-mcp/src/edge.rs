@@ -113,7 +113,7 @@ impl<T: Transport> McpEdge<T> {
         }
         let registry = self.registry().await?;
         let call = prepare(&registry, tool, &arguments, &self.client, |_| true)?;
-        match self.intents.perform(call, None, None).await {
+        match self.intents.perform(call, None).await {
             Ok(Ok(outcome)) => Ok(outcome_json(&outcome)),
             Ok(Err(refusal)) => Err(ToolRefusedError::from(&refusal).into()),
             Err(_) => Err(ToolError::Unavailable),

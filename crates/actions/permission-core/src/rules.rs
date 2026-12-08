@@ -1,5 +1,4 @@
-//! Limits as rules in a file. The assistant's "ask first" and "never", and the person's "never"
-//! from a sheet, are kept as forbid rules in a rules file, so the person can read them, and the
+//! Limits as rules in a file. The person's "ask first" and "never" are kept as forbid rules in a rules file, so the person can read them, and the
 //! policy rules on them like on any other rule. Each rule is named by its limit's id, so the one
 //! revoke path removes it.
 //!
@@ -16,8 +15,6 @@ use provenance::{Effect, SpaceScope};
 pub enum RuleFile {
     /// The person's `never.cedar`: what they said "never" to on a sheet.
     Never,
-    /// The assistant's `assistant.cedar`: what it was asked to check with the person before.
-    Assistant,
 }
 
 impl RuleFile {
@@ -27,7 +24,6 @@ impl RuleFile {
     pub fn of(by: LimitMaker) -> Option<RuleFile> {
         match by {
             LimitMaker::Person => Some(RuleFile::Never),
-            LimitMaker::Assistant => Some(RuleFile::Assistant),
             LimitMaker::Floor => None,
         }
     }
@@ -37,7 +33,6 @@ impl RuleFile {
     pub fn name(self) -> &'static str {
         match self {
             RuleFile::Never => "never.cedar",
-            RuleFile::Assistant => "assistant.cedar",
         }
     }
 }
@@ -124,9 +119,7 @@ fn terms(key: &LimitKey) -> String {
 pub fn rule_text(limit: &Limit) -> String {
     let action = match limit.key.level {
         LimitLevel::Never => "action == Bardo::Action::\"perform\"",
-        LimitLevel::AlwaysAsk => {
-            "action in [Bardo::Action::\"perform_unasked\", Bardo::Action::\"perform_unjudged\"]"
-        }
+        LimitLevel::AlwaysAsk => "action == Bardo::Action::\"perform_unasked\"",
     };
     format!(
         "@id({})\n@why({})\nforbid (principal, {action}, resource)\nwhen {{ {} }};",

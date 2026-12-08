@@ -4,25 +4,20 @@
 use crate::clock::FixedClock;
 use crate::files::FakeFiles;
 use crate::mail::FakeMail;
-use crate::scripted::{
-    FakeMemory, ScriptedConfirmer, ScriptedReader, ScriptedReviewer, ScriptedWriter,
-};
+use crate::scripted::ScriptedConfirmer;
 use crate::simple::{MemoryGrants, RecordingSink};
 use account_core::AppName;
-use action_checkpoint::MemoryStore;
 use action_core::LinkError;
-use action_core::PolicyWriter;
 use action_core::{
     AppRefusal, ContextSnapshot, Invocation, Outcome, Preview, SuggestAsk, UndoFault,
 };
 use action_manifest::Latency;
 use action_provider::IntentProvider;
-use action_review::Reviewer;
 use action_router::{AppFault, AppLink, Seams};
-use action_vocab::{Clock, EntityRef, UndoToken};
+use action_vocab::{EntityRef, UndoToken};
 use provenance::{Actor, EntityId};
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::Mutex;
 
 /// Whether a fake app answers `Perform`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,38 +48,6 @@ pub struct FakeLink {
     pub window: Mutex<Option<ContextSnapshot>>,
     /// Every invocation the router sent to `Perform`, in order.
     pub performed: Mutex<Vec<action_core::ActivatedInvocation>>,
-    /// The built-in `org.bardo.Companion` provider, once a test has attached the router that
-    /// hosts it (`host_companion`); until then the app is unavailable.
-    companion: Hosted,
-    /// Apps a test answers itself (`host`).
-    hosted: Mutex<BTreeMap<AppName, Arc<dyn crate::HostedApp>>>,
-}
-
-type Perform = Box<dyn Fn(Invocation) -> Result<Outcome, AppRefusal> + Send + Sync>;
-
-/// The way back to the router that hosts the built-in provider.
-#[derive(Default)]
-struct Hosted(OnceLock<Perform>);
-
-impl std::fmt::Debug for Hosted {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "Hosted(attached: {})", self.0.get().is_some())
-    }
-}
-
-/// Attaches `router` as the host of the built-in `org.bardo.Companion` provider, as actiond does:
-/// the app answers through the router's own `companion_perform`. The router is held weakly.
-pub fn host_companion(router: &std::sync::Arc<action_router::Router<FakeSeams>>) {
-    let weak = std::sync::Arc::downgrade(router);
-    let _ = router
-        .seams
-        .link
-        .companion
-        .0
-        .set(Box::new(move |inv| match weak.upgrade() {
-            Some(router) => router.companion_perform(&inv),
-            None => Err(AppRefusal::Unsupported),
-        }));
 }
 
 impl FakeLink {
@@ -97,14 +60,11 @@ impl FakeLink {
             answering: Mutex::new(BTreeMap::new()),
             window: Mutex::new(None),
             performed: Mutex::new(Vec::new()),
-            companion: Hosted::default(),
-            hosted: Mutex::new(BTreeMap::new()),
         }
     }
 
     /// Forgets what a case left in the apps and in the link itself: the mail, files and menu
-    /// data, the apps made unreachable, the window and the invocations performed. Apps a test
-    /// hosts stay, like the manifests do.
+    /// data, the apps made unreachable, the window and the invocations performed.
     pub fn clear(&self) {
         self.mail.clear();
         self.files.clear();
@@ -118,20 +78,6 @@ impl FakeLink {
         if let Ok(mut performed) = self.performed.lock() {
             performed.clear();
         }
-    }
-
-    /// Makes `app` answered by `hosted`, in the test's own process.
-    pub fn host(&self, app: AppName, hosted: Arc<dyn crate::HostedApp>) {
-        if let Ok(mut all) = self.hosted.lock() {
-            all.insert(app, hosted);
-        }
-    }
-
-    fn hosted(&self, app: &AppName) -> Option<Arc<dyn crate::HostedApp>> {
-        self.hosted
-            .lock()
-            .ok()
-            .and_then(|all| all.get(app).cloned())
     }
 
     /// Everything the fake apps list, mail first and then files: what a window of an app shows.
@@ -241,13 +187,6 @@ impl AppLink for FakeLink {
                 .perform_classified(inv, None, classified)
                 .await
                 .map_err(AppFault::Refused)
-        } else if let Some(hosted) = self.hosted(app) {
-            hosted.perform(inv).await.map_err(AppFault::Refused)
-        } else if app.as_str() == permission_core::COMPANION_APP {
-            match self.companion.0.get() {
-                Some(perform) => perform(inv).map_err(AppFault::Refused),
-                None => Err(AppFault::Unavailable),
-            }
         } else {
             Err(AppFault::Refused(AppRefusal::Unsupported))
         }
@@ -258,8 +197,6 @@ impl AppLink for FakeLink {
             self.mail.dry_run(inv).await
         } else if self.is_files(app) {
             self.files.dry_run(inv).await
-        } else if let Some(hosted) = self.hosted(app) {
-            hosted.dry_run(inv).await
         } else {
             Err(AppRefusal::Unsupported)
         }
@@ -270,8 +207,6 @@ impl AppLink for FakeLink {
             self.mail.undo(token.clone(), actor.clone()).await
         } else if self.is_files(app) {
             self.files.undo(token.clone(), actor.clone()).await
-        } else if let Some(hosted) = self.hosted(app) {
-            hosted.undo(token.clone(), actor.clone()).await
         } else {
             Err(UndoFault::AppUnavailable)
         }
@@ -327,73 +262,32 @@ impl AppLink for FakeLink {
 }
 
 /// Every fake, public so a test reads what each recorded.
-///
-/// The reviewer, the writer and the clock are parameters whose defaults are the fakes: a live run
-/// puts the real cascade, the real writer and the system clock in their places and keeps every
-/// other fake.
 #[derive(Debug)]
-pub struct FakeSeams<
-    R = ScriptedReviewer,
-    W = ScriptedWriter,
-    K = FixedClock,
-    L = std::sync::Arc<agent_session_fake::fake::MemoryLog>,
-    C = ScriptedConfirmer,
-    Rd = ScriptedReader,
-> {
+pub struct FakeSeams {
     /// The apps.
     pub link: FakeLink,
     /// The sheet.
-    pub confirmer: C,
-    /// The reviewer.
-    pub reviewer: R,
+    pub confirmer: ScriptedConfirmer,
     /// The consent store.
     pub grants: MemoryGrants,
     /// The event log.
     pub sink: RecordingSink,
     /// The clock.
-    pub clock: K,
-    /// Memory.
-    pub memory: FakeMemory,
-    /// The policy writer.
-    pub writer: W,
-    /// The reader.
-    pub reader: Rd,
-    /// The sessions' durable log. Shared by default, so a test can drop the router and restore
-    /// from it.
-    pub log: L,
-    /// The restore points of every workspace, held in memory.
-    pub checkpoints: MemoryStore,
+    pub clock: FixedClock,
 }
 
-impl<
-    R: Reviewer,
-    W: PolicyWriter,
-    K: Clock,
-    L: agent_session::SessionLog,
-    C: action_core::Confirmer,
-    Rd: action_core::Reader,
-> Seams for FakeSeams<R, W, K, L, C, Rd>
-{
+impl Seams for FakeSeams {
     type Link = FakeLink;
-    type Confirm = C;
-    type Review = R;
+    type Confirm = ScriptedConfirmer;
     type Grants = MemoryGrants;
     type Sink = RecordingSink;
-    type Time = K;
-    type Memory = FakeMemory;
-    type Writer = W;
-    type Reading = Rd;
-    type Log = L;
-    type Checkpoints = MemoryStore;
+    type Time = FixedClock;
 
     fn link(&self) -> &FakeLink {
         &self.link
     }
-    fn confirmer(&self) -> &C {
+    fn confirmer(&self) -> &ScriptedConfirmer {
         &self.confirmer
-    }
-    fn reviewer(&self) -> &R {
-        &self.reviewer
     }
     fn grants(&self) -> &MemoryGrants {
         &self.grants
@@ -401,22 +295,7 @@ impl<
     fn sink(&self) -> &RecordingSink {
         &self.sink
     }
-    fn clock(&self) -> &K {
+    fn clock(&self) -> &FixedClock {
         &self.clock
-    }
-    fn memory(&self) -> &FakeMemory {
-        &self.memory
-    }
-    fn writer(&self) -> &W {
-        &self.writer
-    }
-    fn reader(&self) -> &Rd {
-        &self.reader
-    }
-    fn log(&self) -> &L {
-        &self.log
-    }
-    fn checkpoints(&self) -> &MemoryStore {
-        &self.checkpoints
     }
 }

@@ -1,17 +1,15 @@
-//! The mode of a conversation: Auto or Manual, set by the person and read afresh each time a call
-//! is prepared, so a switch takes effect from the next step. A session that works for a
-//! conversation (a worker, a helper's job, a screen run) has no mode of its own to follow: it
-//! takes its parent's, through the chain.
+//! The mode of a session: Auto or Manual. A session starts in the person's start mode (a
+//! setting) and the mode is read afresh each time a call is prepared, so a change of the setting
+//! or of the administrator's floor takes effect from the next step.
 
 use crate::router::Router;
 use crate::seams::Seams;
 use action_context::state::RouterState;
-use action_wire::{IntentsReply, SessionModeAsk, WireRefusal};
 use permission_core::{Mode, ModeRows};
 use provenance::SessionId;
 
 impl<S: Seams> Router<S> {
-    /// The mode a new conversation starts in: the person's setting, held at Manual by a floor
+    /// The mode a new session starts in: the person's setting, held at Manual by a floor
     /// that asks for more asking.
     pub(crate) fn start_mode(&self) -> Mode {
         self.floor.clamp_mode(self.agent_config().start_mode)
@@ -19,8 +17,8 @@ impl<S: Seams> Router<S> {
 
     /// The mode a call of `session` is ruled under, and what that mode does without asking: the
     /// person's rows for the mode, with the rows the administrator's floor locks set to "asks".
-    /// A call of no session, or of one the router does not hold, is ruled as a new conversation
-    /// would be.
+    /// A call of no session, or of one the router does not hold, is ruled as a new session would
+    /// be.
     pub(crate) fn mode_in_force(
         &self,
         st: &RouterState,
@@ -33,21 +31,5 @@ impl<S: Seams> Router<S> {
         );
         let rows = self.floor.clamp_rows(self.agent_config().rows.of(mode));
         (mode, rows)
-    }
-
-    /// `.Session.SetMode`: switches a conversation between Auto and Manual from the next step.
-    /// Who may ask is the role table's (the shell and the control centre); a call already
-    /// waiting on a sheet keeps its sheet.
-    pub(crate) fn session_mode(&self, ask: &SessionModeAsk) -> IntentsReply {
-        if self.floor.holds_manual() {
-            return IntentsReply::Refused(WireRefusal::Locked);
-        }
-        match self.locked().sessions.get_mut(&ask.session) {
-            Some(record) => {
-                record.mode = ask.mode;
-                IntentsReply::Done
-            }
-            None => IntentsReply::Refused(WireRefusal::NoSuchSession),
-        }
     }
 }

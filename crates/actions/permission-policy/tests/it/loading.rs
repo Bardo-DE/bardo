@@ -51,18 +51,14 @@ fn a_broken_schema_does_not_load() {
 }
 
 #[test]
-fn the_rules_apply_to_both_unasked_and_unjudged_queries() {
-    // The rules forbid the two stricter queries, so no strictness and no reviewer reaches an
-    // allow: the text names both action ids.
+fn the_hard_rules_forbid_the_unasked_query() {
+    // The rule forbids the stricter query, so no preset reaches an allow: the text names it.
     for id in ["rule-of-two", "untrusted-sink"] {
         let at = CORE_POLICIES.find(&format!("@id(\"{id}\")")).expect(id);
         let rule = &CORE_POLICIES[at..];
         let end = rule.find("};").expect("end of rule");
         let rule = &rule[..end];
-        assert!(
-            rule.contains("perform_unasked") && rule.contains("perform_unjudged"),
-            "{id}"
-        );
+        assert!(rule.contains("perform_unasked"), "{id}");
         assert!(rule.starts_with(&format!("@id(\"{id}\")\nforbid")), "{id}");
     }
 }

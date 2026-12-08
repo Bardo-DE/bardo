@@ -1,5 +1,5 @@
 //! `org.bardo.IntentReach1`: which of a provider's actions are on right now. The installed manifest
-//! says what an action is; a provider whose actions come and go with a setting (computer use is
+//! says what an action is; a provider whose actions come and go with a setting (a feature is
 //! off until the person turns it on) says so here, on the object it serves `IntentProvider1` at.
 //! actiond asks the provider's own bus name, caches the answer, and asks again on `ReachChanged`.
 

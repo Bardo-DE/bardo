@@ -1,66 +1,19 @@
-//! The terminal's standing grants, the pure half: whether a terminal session holds a grant, and the
-//! task policy that carries it.
+//! The terminal's standing grants, the pure half: whether the terminal holds a grant for an action.
 //!
 //! A terminal cannot tell the person from an agent typing in it, so every act that is not a read
 //! asks; the one way to skip the ask is the person's own answer on the sheet, "Allow from the
 //! terminal: this action, until logout".
 
-use action_context::state::SessionRecord;
-use action_manifest::{ActionDecl, TargetKind};
-use action_vocab::{ActionRef, LabelText};
-use base_ids::Count;
-use permission_core::{ActionMatch, TaskPolicy, TaskPolicyState};
+use action_vocab::ActionRef;
 use permission_policy::TerminalGrant;
-use provenance::{Actor, EntityKind, UnixSeconds};
 use std::collections::BTreeSet;
 
-/// Whether the terminal session `record` holds a standing grant for `action` at `now`.
+/// Whether the terminal holds a standing grant for `action`.
 #[must_use]
-pub fn held(record: &SessionRecord, action: &ActionRef, now: UnixSeconds) -> TerminalGrant {
-    let named = ActionMatch::One(action.clone());
-    match &record.policy {
-        Some(policy)
-            if record.actor == Actor::Cli
-                && policy.state == TaskPolicyState::Active
-                && policy.expires >= now
-                && policy.actions.contains(&named) =>
-        {
-            TerminalGrant::Granted
-        }
-        _ => TerminalGrant::NotGranted,
-    }
-}
-
-/// The kinds of thing `decl` acts on, which a terminal grant for it covers.
-#[must_use]
-pub fn kinds_of(decl: &ActionDecl) -> BTreeSet<EntityKind> {
-    match &decl.on {
-        TargetKind::One(kind) | TargetKind::Many(kind) => BTreeSet::from([kind.clone()]),
-        TargetKind::Nothing | TargetKind::Text | TargetKind::Files => BTreeSet::new(),
-    }
-}
-
-/// The task policy a terminal session starts with when the person first allows an action from
-/// the terminal: no action yet, the declaration's kinds and ceiling, until logout.
-///
-/// # Panics
-/// Never: the fixed rationale phrase obeys the label grammar.
-#[must_use]
-pub fn grant_policy(record: &SessionRecord, decl: &ActionDecl, mass_at: Count) -> TaskPolicy {
-    TaskPolicy {
-        task: record.task.clone(),
-        space: record.space.clone(),
-        from: vec![],
-        actions: BTreeSet::new(),
-        kinds: kinds_of(decl),
-        ceiling: decl.effect,
-        max_count: mass_at,
-        recipients: vec![],
-        destinations: vec![],
-        paths: vec![],
-        expires: UnixSeconds(i64::MAX),
-        rationale: LabelText::parse("Allowed from the terminal until logout")
-            .expect("a fixed sheet phrase obeys the label grammar"),
-        state: TaskPolicyState::Active,
+pub fn held(granted: &BTreeSet<ActionRef>, action: &ActionRef) -> TerminalGrant {
+    if granted.contains(action) {
+        TerminalGrant::Granted
+    } else {
+        TerminalGrant::NotGranted
     }
 }

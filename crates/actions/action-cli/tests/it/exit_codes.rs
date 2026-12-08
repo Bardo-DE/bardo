@@ -108,7 +108,7 @@ async fn every_way_a_run_ends_has_its_code() {
         },
         Row {
             what: "a hidden action",
-            words: &["memory", "forget", "memory.fact:f1"],
+            words: &["mail", "thread.open", "t1"],
             answers: vec![],
             want: Exit::Refused,
         },
@@ -179,7 +179,7 @@ async fn every_way_a_run_ends_has_its_code() {
 }
 
 #[tokio::test]
-async fn a_halted_desktop_is_exit_7_and_so_is_a_paused_session() {
+async fn a_halted_desktop_is_exit_7_and_so_is_a_paused_terminal() {
     let desk = Desk::new();
     desk.halt().await;
     let report = desk.bardo(&["mail", "thread.read", "t2"]).await;
@@ -191,7 +191,7 @@ async fn a_halted_desktop_is_exit_7_and_so_is_a_paused_session() {
     );
     assert_eq!(report.exit, Exit::Halted, "{report:?}");
 
-    // Three refusals in a row pause the session until the person speaks.
+    // Three refusals in a row pause the terminal until the person resumes it.
     let desk = Desk::new();
     for key in ["t1", "t2", "t3", "t4"] {
         desk.router
@@ -279,7 +279,7 @@ async fn actiond_being_down_is_exit_6_for_every_command() {
 fn the_codes_are_the_table_in_cli_md() {
     assert_eq!(
         Exit::ALL.map(Exit::code),
-        [0, 2, 3, 4, 5, 6, 7, 8],
+        [0, 2, 3, 4, 5, 6, 7],
         "stable: scripts depend on them"
     );
     let help = action_cli::ExitError::usage("x").json();

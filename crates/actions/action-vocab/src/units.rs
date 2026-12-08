@@ -13,11 +13,11 @@ macro_rules! unit {
 }
 
 unit!(
-    /// A length of time in whole seconds (a confirmation's expiry, a wall budget).
+    /// A length of time in whole seconds (a confirmation's expiry).
     Seconds(u32)
 );
 unit!(
-    /// A length of time in milliseconds (a reviewer's latency, a stage timeout).
+    /// A length of time in milliseconds (a timeout).
     Millis(u32)
 );
 impl Millis {
@@ -33,7 +33,7 @@ unit!(
     Days(u32)
 );
 unit!(
-    /// A number of characters (a text limit, a size shown to a reviewer).
+    /// A number of characters (a text limit, a size shown on a sheet).
     CharCount(u32)
 );
 unit!(

@@ -8,7 +8,7 @@ use action_core::*;
 use action_daemon::DbusLink;
 use action_dbus::{INTENTS_BUS, IntentProviderProxy};
 use action_manifest::{Latency, Manifest, ValidManifest, Visibility, validate};
-use action_provider::{ContextSource, IntentProvider, SummonTarget, serve_on_with};
+use action_provider::{ContextSource, IntentProvider, serve_on_with};
 use action_router::{AppFault, AppLink};
 use action_vocab::{
     ActionRef, Args, CallId, EntityRef, IntentsVocab, Origin, ParamName, TargetValue, UndoToken,
@@ -223,7 +223,6 @@ async fn a_slow_app_is_cut_at_its_latency() {
         &slow_connection,
         Slow(manifest),
         Blank(app("org.bardo.Slow")),
-        Blank(app("org.bardo.Slow")),
         who,
     )
     .await
@@ -254,7 +253,7 @@ async fn a_provider_answers_nobody_but_actiond() {
     let agent = bus.connect().await;
     who.introduce_app(
         &agent,
-        "org.bardo.Companion1",
+        "org.bardo.ActionsMcp",
         caller_role_types::CallerRole::Agent,
     );
     for caller in [&lookalike, &agent] {
@@ -296,8 +295,8 @@ async fn a_provider_answers_nobody_but_actiond() {
     }
 }
 
-/// `Blank` keeps `ContextSource` and `SummonTarget` in scope for the slow app above.
-fn _seams<T: ContextSource + SummonTarget>() {}
+/// `Blank` keeps `ContextSource` in scope for the slow app above.
+fn _seams<T: ContextSource>() {}
 
 /// An app that keeps the activation token it is handed (and refuses the call).
 struct Keeps(
@@ -383,7 +382,6 @@ async fn the_activation_token_rides_beside_the_invocation_to_the_provider() {
     serve_on_with(
         &connection,
         Keeps(manifest, std::sync::Arc::clone(&seen)),
-        Blank(app("org.bardo.Keeps")),
         Blank(app("org.bardo.Keeps")),
         who,
     )

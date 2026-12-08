@@ -48,14 +48,7 @@ impl GrantCaller {
     pub fn as_app(&self) -> Option<&AppName> {
         match self {
             GrantCaller::App(app) => Some(app),
-            GrantCaller::Companion
-            | GrantCaller::ComputerUse
-            | GrantCaller::Mcp(_)
-            | GrantCaller::Cli
-            | GrantCaller::Editor(_)
-            | GrantCaller::AcpAgent(_)
-            | GrantCaller::AcpHelper { .. }
-            | GrantCaller::Helper(_) => None,
+            GrantCaller::Mcp(_) | GrantCaller::Cli | GrantCaller::AcpAgent(_) => None,
         }
     }
 }

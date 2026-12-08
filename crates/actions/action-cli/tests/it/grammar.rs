@@ -53,15 +53,12 @@ fn the_command_line_grammar() {
         "--body",
         "hi",
         "--dry-run",
-        "--session",
-        "s-9",
         "t1",
     ]) {
         Ok(Command::Call(call)) => {
             assert_eq!(call.app, "mail");
             assert_eq!(call.action, "message.send");
             assert!(call.dry_run);
-            assert_eq!(call.session.expect("session").as_str(), "s-9");
             assert_eq!(
                 call.params,
                 [

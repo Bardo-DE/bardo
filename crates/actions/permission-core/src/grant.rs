@@ -1,6 +1,5 @@
 //! Standing consent for actions: which app, data class and Space a caller may use at all. A
-//! grant is set by the person and lives across tasks; a task policy narrows it per task.
-//! Both must allow a call.
+//! grant is set by the person and stays until they take it back.
 
 use account_core::consent::{Grant, Usage};
 use account_core::{AppName, DataClass};
@@ -28,38 +27,20 @@ pub struct ActionGrantKey {
 /// who; the others are one party each.
 ///
 /// This is the key a grant is stored under, not the caller of a request ([`action_vocab::Caller`]
-/// and its role are that): it names a client, a program or a helper that the role does not, and
-/// it is filled from the connection and the session in one place, the router's
-/// `Who::grant_caller`. Its stored form is the grant files'.
+/// and its role are that): it names a client or a program that the role does not, and it is
+/// filled from the connection in one place, the router's `Who::grant_caller`. Its stored form is
+/// the grant files'.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "v", rename_all = "snake_case")]
 pub enum GrantCaller {
-    /// The companion's agents.
-    Companion,
-    /// The computer-use runtime.
-    ComputerUse,
     /// This external MCP client.
     Mcp(provenance::ClientName),
     /// A process running `bardo-do`.
     Cli,
     /// This app on its own.
     App(AppName),
-    /// An editor speaking ACP (`zed`): the client of the person's own session.
-    Editor(provenance::ClientName),
-    /// An external agent program the companion drives over ACP (`claude-code`).
+    /// An outside coding agent program (`claude-code`) that the host runs over ACP.
     AcpAgent(ProgramName),
-    /// An agent app that is one helper's: its grants are that helper's alone, so two helpers
-    /// that run the same program do not share them. A grant made for the program as a whole
-    /// (`AcpAgent`) before it was a helper is not this one's.
-    AcpHelper {
-        /// The program.
-        program: ProgramName,
-        /// The helper that runs it.
-        helper: provenance::HelperId,
-    },
-    /// One of the person's own helpers, spoken to through an editor: its grants are that
-    /// helper's alone, so another helper of the same editor does not share them.
-    Helper(provenance::HelperId),
 }
 
 impl GrantCaller {
@@ -67,13 +48,11 @@ impl GrantCaller {
     #[must_use]
     pub fn kind(&self) -> ActorKind {
         match self {
-            GrantCaller::Companion => ActorKind::Companion,
-            GrantCaller::ComputerUse => ActorKind::ComputerUse,
             GrantCaller::Cli => ActorKind::Cli,
             GrantCaller::App(_) => ActorKind::App,
-            // An editor drives us over ACP as an outside client; an agent we run is prov's `Acp`.
-            GrantCaller::Mcp(_) | GrantCaller::Editor(_) | GrantCaller::Helper(_) => ActorKind::Mcp,
-            GrantCaller::AcpAgent(_) | GrantCaller::AcpHelper { .. } => ActorKind::Acp,
+            GrantCaller::Mcp(_) => ActorKind::Mcp,
+            // An agent we run is prov's `Acp`.
+            GrantCaller::AcpAgent(_) => ActorKind::Acp,
         }
     }
 }
@@ -136,7 +115,7 @@ impl From<ProgramName> for String {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "v", rename_all = "snake_case")]
 pub enum GrantTarget {
-    /// "The companion may use Mail".
+    /// "The agent may use Mail".
     App,
     /// One verb.
     Action(ActionName),

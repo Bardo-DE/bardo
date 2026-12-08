@@ -2,11 +2,8 @@
 //! equal it.
 
 use crate::{
-    AgentHostSkeleton, CheckpointSkeleton, CompanionAnswerSkeleton, CompanionHelpers2Skeleton,
-    CompanionHelpersSkeleton, CompanionSkeleton, CompanionTerminalsSkeleton, ConfirmSkeleton,
-    ContextSkeleton, ControlSkeleton, GateSkeleton, IndexSkeleton, IntentProviderSkeleton,
-    MessageSkeleton, ReachServer, ReaderSkeleton, RegistrySkeleton, RequestSkeleton, RunSkeleton,
-    SearchSkeleton, SessionSkeleton,
+    ConfirmSkeleton, ContextSkeleton, ControlSkeleton, IndexSkeleton, IntentProviderSkeleton,
+    ReachServer, RegistrySkeleton, RequestSkeleton, RunSkeleton, SearchSkeleton,
 };
 use zbus::fdo;
 use zbus::object_server::Interface;
@@ -22,24 +19,15 @@ pub enum Bus {
     IntentReach,
     /// `org.bardo.Confirm1` (the shell).
     Confirm,
-    /// `org.bardo.Companion1` (companiond).
-    Companion,
-    /// `org.bardo.Reader1` (readerd).
-    Reader,
-    /// `org.bardo.AgentHost1` (bardo-agent).
-    AgentHost,
 }
 
 impl Bus {
     /// Every bus.
-    pub const ALL: [Bus; 7] = [
+    pub const ALL: [Bus; 4] = [
         Bus::Intents,
         Bus::IntentProvider,
         Bus::IntentReach,
         Bus::Confirm,
-        Bus::Companion,
-        Bus::Reader,
-        Bus::AgentHost,
     ];
 
     /// The file under `dbus/` holding its introspection.
@@ -50,9 +38,6 @@ impl Bus {
             Bus::IntentProvider => "org.bardo.IntentProvider1.xml",
             Bus::IntentReach => "org.bardo.IntentReach1.xml",
             Bus::Confirm => "org.bardo.Confirm1.xml",
-            Bus::Companion => "org.bardo.Companion1.xml",
-            Bus::Reader => "org.bardo.Reader1.xml",
-            Bus::AgentHost => "org.bardo.AgentHost1.xml",
         }
     }
 }
@@ -68,25 +53,12 @@ pub fn introspection(bus: Bus) -> String {
             &SearchSkeleton,
             &RunSkeleton,
             &ContextSkeleton,
-            &SessionSkeleton,
-            &CheckpointSkeleton,
-            &MessageSkeleton,
-            &GateSkeleton,
             &ControlSkeleton,
             &RequestSkeleton,
         ],
         Bus::IntentProvider => vec![&IntentProviderSkeleton],
         Bus::IntentReach => vec![&reach],
         Bus::Confirm => vec![&ConfirmSkeleton],
-        Bus::Companion => vec![
-            &CompanionSkeleton,
-            &CompanionAnswerSkeleton,
-            &CompanionHelpersSkeleton,
-            &CompanionHelpers2Skeleton,
-            &CompanionTerminalsSkeleton,
-        ],
-        Bus::Reader => vec![&ReaderSkeleton],
-        Bus::AgentHost => vec![&AgentHostSkeleton],
     };
     let mut xml = String::from(
         "<!DOCTYPE node PUBLIC \"-//freedesktop//DTD D-BUS Object Introspection 1.0//EN\"\n \"http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd\">\n<node>\n",

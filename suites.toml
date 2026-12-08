@@ -9,50 +9,6 @@
 
 # ---- accept: jailed, no devices, no network, scratch home ------------------------------------
 
-[suite.agent]
-kind = "accept"
-packages = ["action-accept", "action-live"]
-why = "the agent stack end to end: the real daemons on a private bus, playing cassettes"
-
-[[suite.agent.prebuild]]
-package = "account-daemon"
-bin = "bardo-accountd"
-features = ["test-proc-root", "test-keys"]
-
-[[suite.agent.prebuild]]
-package = "inference-daemon"
-bin = "bardo-inferd"
-features = ["test-proc-root"]
-
-[[suite.agent.prebuild]]
-package = "memory-daemon"
-bin = "bardo-memoryd"
-features = ["test-keys", "test-proc-root"]
-
-[[suite.agent.prebuild]]
-package = "action-accept"
-bin = "accept-actiond"
-
-[[suite.agent.prebuild]]
-package = "action-accept"
-bin = "accept-companiond"
-
-[[suite.agent.prebuild]]
-package = "action-accept"
-bin = "accept-readerd"
-
-[[suite.agent.prebuild]]
-package = "action-accept"
-bin = "accept-bardo-do"
-
-[[suite.agent.prebuild]]
-package = "action-accept"
-bin = "accept-actions-mcp"
-
-[[suite.agent.prebuild]]
-package = "action-accept"
-bin = "accept-bus-relay"
-
 [suite.services]
 kind = "accept"
 packages = [
@@ -61,8 +17,6 @@ packages = [
   "action-cli",
   "settings-app",
   "ui-icon-tool",
-  "memory-daemon",
-  "inference-daemon",
   "account-rig",
   "sync-rig",
 ]
@@ -81,7 +35,6 @@ why = "renders on this machine's real graphics adapter, and reads its installed 
 [suite.session]
 kind = "live"
 packages = [
-  "action-live",
   "agent-launch",
   "sandbox",
   "shell-services",
@@ -96,40 +49,3 @@ package = "account-daemon"
 bin = "bardo-accountd"
 features = ["test-proc-root", "test-keys"]
 
-[[suite.session.prebuild]]
-package = "inference-daemon"
-bin = "bardo-inferd"
-features = ["test-proc-root"]
-
-[[suite.session.prebuild]]
-package = "memory-daemon"
-bin = "bardo-memoryd"
-features = ["test-keys", "test-proc-root"]
-
-[[suite.session.prebuild]]
-package = "action-accept"
-bin = "accept-actiond"
-
-[[suite.session.prebuild]]
-package = "action-accept"
-bin = "accept-companiond"
-
-[[suite.session.prebuild]]
-package = "action-accept"
-bin = "accept-readerd"
-
-[[suite.session.prebuild]]
-package = "action-accept"
-bin = "accept-bardo-do"
-
-[[suite.session.prebuild]]
-package = "action-accept"
-bin = "accept-actions-mcp"
-
-[[suite.session.prebuild]]
-package = "action-accept"
-bin = "accept-bus-relay"
-
-[[suite.session.prebuild]]
-package = "action-accept"
-bin = "accept-fake-agent"

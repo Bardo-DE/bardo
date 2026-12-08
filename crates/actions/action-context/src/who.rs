@@ -8,7 +8,7 @@ use action_core::ExternalAgent;
 use action_vocab::CallerRole;
 use action_wire::{CallerId, WireRefusal};
 use permission_core::{GrantCaller, ProgramName};
-use provenance::{Actor, AgentRef, AgentRole, ClientName, SessionId, TaskId};
+use provenance::{Actor, ClientName, SessionId};
 
 /// The party behind a request.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,9 +29,6 @@ pub struct Who {
     /// The external agent the call is made for, when its host makes it: the program the host
     /// named when it opened the session, never a name the agent sent.
     pub agent: Option<AgentSeat>,
-    /// The helper whose job or conversation the session is, when the companion opened it for
-    /// one: an editor's "always" in it is that helper's alone.
-    pub helper: Option<provenance::HelperId>,
 }
 
 /// The external agent behind a host's call.
@@ -41,9 +38,6 @@ pub struct AgentSeat {
     pub program: ProgramName,
     /// The host that shows this session's sheets itself, when the session asked for that.
     pub host: Option<ClientName>,
-    /// The helper this agent app is, when the session was opened for one: its grants are that
-    /// helper's alone.
-    pub helper: Option<provenance::HelperId>,
 }
 
 /// How an external agent program is named as an actor: `acp:<program>`, cut to a client name's
@@ -56,26 +50,13 @@ pub(crate) fn acp_client(program: &ProgramName) -> Option<ClientName> {
     ClientName::parse(&text).ok()
 }
 
-/// The editor the person last spoke through in `record`: the app that recorded its latest turn,
-/// if that turn came from an editor.
-#[must_use]
-pub fn editor_of(record: &SessionRecord) -> Option<ClientName> {
-    let from = &record.turns.last()?.from;
-    if from.role() != CallerRole::Editor {
-        return None;
-    }
-    ClientName::parse(from.app()?.as_str()).ok()
-}
-
-/// Where a sheet for a call of `who` goes when an editor is driving its session.
+/// Where a sheet for a call of `who` goes when the host that launched its agent shows sheets
+/// itself.
 #[must_use]
 pub fn route_of(who: &Who) -> Option<action_core::EditorRoute> {
-    let client = match &who.agent {
-        Some(seat) => seat.host.clone()?,
-        None => who.editor.clone()?,
-    };
+    let seat = who.agent.as_ref()?;
     Some(action_core::EditorRoute {
-        client,
+        client: seat.host.clone()?,
         session: who.session.clone()?,
     })
 }
@@ -85,41 +66,19 @@ impl Who {
     #[must_use]
     pub fn grant_caller(&self) -> GrantCaller {
         if let Some(seat) = &self.agent {
-            return match &seat.helper {
-                Some(helper) => GrantCaller::AcpHelper {
-                    program: seat.program.clone(),
-                    helper: helper.clone(),
-                },
-                None => GrantCaller::AcpAgent(seat.program.clone()),
-            };
+            return GrantCaller::AcpAgent(seat.program.clone());
         }
-        if let (Some(_), Some(helper)) = (&self.editor, &self.helper) {
-            return GrantCaller::Helper(helper.clone());
-        }
-        if let Some(client) = &self.editor
-            && !matches!(
-                self.actor,
-                Actor::Companion {
-                    role: AgentRole::ComputerUse { .. },
-                    ..
-                }
-            )
-        {
+        if let Some(client) = &self.editor {
             return GrantCaller::Editor(client.clone());
         }
         match &self.actor {
-            Actor::Companion {
-                role: AgentRole::ComputerUse { .. },
-                ..
-            } => GrantCaller::ComputerUse,
             Actor::Mcp { client } => GrantCaller::Mcp(client.clone()),
             Actor::Acp { program, .. } => GrantCaller::AcpAgent(program.into()),
             Actor::Cli => GrantCaller::Cli,
-            Actor::App { app } | Actor::ThirdParty { app, .. } => GrantCaller::App(app.clone()),
-            Actor::Companion { .. }
-            | Actor::User { .. }
-            | Actor::System { .. }
-            | Actor::Unknown => GrantCaller::Companion,
+            Actor::User { via: app } | Actor::App { app } | Actor::ThirdParty { app, .. } => {
+                GrantCaller::App(app.clone())
+            }
+            _ => GrantCaller::Cli,
         }
     }
 }
@@ -127,24 +86,16 @@ impl Who {
 impl RouterState {
     /// Who a `role` calling as `caller` is.
     ///
-    /// The person's surfaces act directly; a companion acts in the session it names, else its
-    /// newest (a closed one refuses its calls, so a halt reads as a halt); MCP clients, terminals
-    /// and apps act in a session of their own, made when they first call.
+    /// The person's surfaces act directly; MCP clients, the host of an outside agent, terminals and apps act in a session of
+    /// their own, made when they first call.
     ///
     /// # Errors
     ///
-    /// Returns a [`WireRefusal`] when the named session is closed or the caller may not act in the
-    /// session it names.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "one match over every caller role, each arm a short rule of who acts"
-    )]
+    /// Returns a [`WireRefusal`] when the role may not act or its app is not a client name.
     pub fn who_for(
         &mut self,
         caller: &CallerId,
         role: CallerRole,
-        named: Option<&SessionId>,
-        now: provenance::UnixSeconds,
         start: permission_core::Mode,
     ) -> Result<Who, WireRefusal> {
         let app = caller.app.name.clone();
@@ -162,47 +113,9 @@ impl RouterState {
                     voice: Voice::Person,
                     editor,
                     agent: None,
-                    helper: None,
                 });
             }
-            CallerRole::Companion => {
-                let mut companions = self
-                    .sessions
-                    .iter()
-                    .filter(|(_, r)| matches!(r.actor, Actor::Companion { .. }));
-                let session = match named {
-                    Some(wanted) => companions.find(|(id, _)| *id == wanted),
-                    // A helper's conversation is the person's to talk in: a call that names no session is
-                    // never taken to be in it.
-                    None => companions
-                        .filter(|(_, r)| {
-                            !r.helper.as_ref().is_some_and(|seat| {
-                                seat.place == companion_model::helper::SeatPlace::Conversation
-                            })
-                        })
-                        .max_by_key(|(id, _)| crate::session::age(id)),
-                }
-                .map(|(id, r)| {
-                    (
-                        id.clone(),
-                        r.actor.clone(),
-                        editor_of(r),
-                        r.helper.as_ref().map(|seat| seat.helper.clone()),
-                    )
-                })
-                .ok_or(WireRefusal::NoSuchSession)?;
-                return Ok(Who {
-                    caller: caller.clone(),
-                    role,
-                    session: Some(session.0),
-                    actor: session.1,
-                    voice: Voice::Model,
-                    editor: session.2,
-                    agent: None,
-                    helper: session.3,
-                });
-            }
-            CallerRole::Mcp => {
+            CallerRole::Mcp | CallerRole::AcpAgent => {
                 let client = ClientName::parse(app.as_str()).map_err(|error| {
                     tracing::warn!(error = %error, "an MCP caller's app is not a client name");
                     WireRefusal::Malformed
@@ -214,14 +127,11 @@ impl RouterState {
                     Voice::External(client),
                 )
             }
-            CallerRole::AcpAgent => return self.agent_who(caller, named),
             CallerRole::Cli => (Actor::Cli, Voice::Cli),
             CallerRole::App => (Actor::App { app: app.clone() }, Voice::App),
-            CallerRole::Reader
-            | CallerRole::ComputerUse
-            | CallerRole::Confirm
-            | CallerRole::Compositor
-            | CallerRole::Control => return Err(WireRefusal::NotAllowed),
+            CallerRole::Confirm | CallerRole::Compositor | CallerRole::Control => {
+                return Err(WireRefusal::NotAllowed);
+            }
         };
         let key = (role, app.clone());
         let session = if let Some(existing) = self
@@ -236,17 +146,7 @@ impl RouterState {
                 tracing::warn!(error = %error, "a minted session id is not a session id");
                 WireRefusal::Malformed
             })?;
-            let task = TaskId::parse(&format!("t-{n}")).map_err(|error| {
-                tracing::warn!(error = %error, "a minted task id is not a task id");
-                WireRefusal::Malformed
-            })?;
-            let mut record = SessionRecord::new(
-                task,
-                actor.clone(),
-                app,
-                provenance::SpaceId::desktop(),
-                now,
-            );
+            let mut record = SessionRecord::new(actor.clone(), app, provenance::SpaceId::desktop());
             // A program that opened no session acts in one that starts in the start mode.
             record.mode = start;
             self.sessions.insert(session.clone(), record);
@@ -261,54 +161,14 @@ impl RouterState {
             voice,
             editor: None,
             agent: None,
-            helper: None,
-        })
-    }
-
-    /// The host of an external agent, acting in the agent's session. The session must be named,
-    /// must be an agent session, and must have been opened by this very app: a host acts only
-    /// in the sessions it opened, as the program it named then.
-    fn agent_who(&self, caller: &CallerId, named: Option<&SessionId>) -> Result<Who, WireRefusal> {
-        let session = named.ok_or(WireRefusal::Malformed)?;
-        let record = self
-            .sessions
-            .get(session)
-            .ok_or(WireRefusal::NoSuchSession)?;
-        let external = record
-            .external
-            .as_ref()
-            .filter(|_| record.opener == caller.app.name)
-            .ok_or(WireRefusal::NotAllowed)?;
-        let client = acp_client(&external.program).ok_or(WireRefusal::Malformed)?;
-        let host = match external.sheets {
-            action_core::SheetSurface::Host => ClientName::parse(caller.app.name.as_str()).ok(),
-            action_core::SheetSurface::Desktop => None,
-        };
-        Ok(Who {
-            caller: caller.clone(),
-            role: CallerRole::AcpAgent,
-            session: Some(session.clone()),
-            actor: record.actor.clone(),
-            voice: Voice::Agent(client),
-            editor: None,
-            helper: None,
-            agent: Some(AgentSeat {
-                program: external.program.clone(),
-                host,
-                helper: external.helper.clone(),
-            }),
         })
     }
 }
 
-/// Who acts in the session of `agent`, opened by `opener`: how calls and the journal name it.
+/// Who acts in a session opened by `opener`: the external agent when the host named one, else
+/// the person through the opening app. How calls and the journal name it.
 #[must_use]
-pub fn actor_of(
-    agent: &AgentRef,
-    external: Option<&ExternalAgent>,
-    session: &SessionId,
-    opener: &AppName,
-) -> Actor {
+pub fn actor_of(external: Option<&ExternalAgent>, opener: &AppName) -> Actor {
     if let Some(external) = external {
         // prov's own actor when the program fits the accounts service's grammar; the older `acp:<program>`
         // client name otherwise, so the audit still tells the agent apart.
@@ -322,21 +182,7 @@ pub fn actor_of(
             return Actor::Mcp { client };
         }
     }
-    match agent {
-        AgentRef::Companion => Actor::Companion {
-            session: session.clone(),
-            role: AgentRole::Planner,
-        },
-        AgentRef::Worker { task } => Actor::Companion {
-            session: session.clone(),
-            role: AgentRole::Worker { task: task.clone() },
-        },
-        AgentRef::ComputerUse { run } => Actor::Companion {
-            session: session.clone(),
-            role: AgentRole::ComputerUse { run: run.clone() },
-        },
-        AgentRef::User => Actor::User {
-            via: opener.clone(),
-        },
+    Actor::User {
+        via: opener.clone(),
     }
 }

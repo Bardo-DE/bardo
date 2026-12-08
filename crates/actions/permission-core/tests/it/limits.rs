@@ -4,7 +4,7 @@
 use crate::support::*;
 use action_vocab::ActionRef;
 use permission_core::*;
-use provenance::{ActionName, Effect, SpaceScope};
+use provenance::{ActionName, Effect, SpaceScope, UnixSeconds};
 
 fn name(text: &str) -> ActionName {
     ActionName::parse(text).expect("action")
@@ -21,7 +21,7 @@ fn key(level: LimitLevel, scope: LimitScope, space_scope: SpaceScope, from: Effe
 }
 
 fn limit(key: LimitKey, by: LimitMaker) -> Limit {
-    Limit::new(key, by, None, at(1))
+    Limit::new(key, by, UnixSeconds(1))
 }
 
 fn call_in<'a>(
@@ -47,7 +47,7 @@ fn the_strongest_covering_limit_wins_and_the_floor_wins_a_tie() {
     let delete = name("files.file.delete");
     let work = space("work");
     let home = space("home");
-    let caller = GrantCaller::Companion;
+    let caller = GrantCaller::Cli;
     let here = SpaceScope::Only(work.clone());
     let ask = limit(
         key(
@@ -68,7 +68,7 @@ fn the_strongest_covering_limit_wins_and_the_floor_wins_a_tie() {
             here.clone(),
             Effect::Destructive,
         ),
-        LimitMaker::Assistant,
+        LimitMaker::Person,
     );
     let locked_ask = limit(
         key(
@@ -208,35 +208,6 @@ fn a_file_with_no_level_still_reads_as_always_allow() {
 }
 
 #[test]
-fn what_the_assistant_adds_is_theirs_to_remove_by_id_only() {
-    let made = Tighten {
-        level: LimitLevel::Never,
-        scope: LimitScope::App(app("org.bardo.Files")),
-        space: SpaceScope::Only(space("work")),
-        from: Effect::UndoableWrite,
-        said: Some(Said::parse("don't touch my Work folder").expect("words")),
-    }
-    .limit(at(5));
-    assert_eq!(made.by, LimitMaker::Assistant);
-    let note = made.note();
-    assert_eq!(note.id, made.id);
-    assert!(note.undo);
-    assert!(
-        note.why.contains("don't touch my Work folder"),
-        "{}",
-        note.why
-    );
-    let (rest, done) = limits_without(vec![made.clone()], &made.id);
-    assert!(rest.is_empty());
-    assert!(done);
-    let (_, removed) = limits_without(
-        vec![made],
-        &StandingGrantId::parse("sg-0000000000000000").expect("id"),
-    );
-    assert!(!removed);
-}
-
-#[test]
 fn the_floor_clamps_strictness_and_locks_entries() {
     let loose = Floor::none();
     assert_eq!(loose.clamp(Strictness::TrustMore), Strictness::TrustMore);
@@ -248,17 +219,17 @@ fn the_floor_clamps_strictness_and_locks_entries() {
             action: Some(name("files.file.delete")),
             from: Effect::Destructive,
         }],
-        rows: vec![LockedRow::Send, LockedRow::Screen],
+        rows: vec![LockedRow::Send, LockedRow::Delete],
     };
     let floor = Floor::from_file(file).expect("floor");
     // The strictness the floor allows holds a conversation in Auto; the locked rows ask.
     assert_eq!(floor.clamp_mode(Mode::Auto), Mode::Auto);
     let rows = floor.clamp_rows(ModeRows {
         send: AskOrRun::Runs,
-        screen: ScreenRow::Once,
+        delete: AskOrRun::Runs,
         ..ModeRows::AUTO
     });
-    assert_eq!((rows.send, rows.screen), (AskOrRun::Asks, ScreenRow::Each));
+    assert_eq!((rows.send, rows.delete), (AskOrRun::Asks, AskOrRun::Asks));
     assert_eq!(rows.inside, AskOrRun::Runs);
     let manual_floor = Floor::from_file(FloorFile {
         strictness: Some(Strictness::AskMore),
@@ -291,40 +262,39 @@ fn the_floor_clamps_strictness_and_locks_entries() {
 
 #[test]
 fn a_limit_is_a_rule_in_a_file_that_is_added_replaced_and_removed_by_id() {
-    let made = Tighten {
-        level: LimitLevel::AlwaysAsk,
-        scope: LimitScope::Action(ActionRef {
-            app: app("org.bardo.Mail"),
-            name: name("mail.thread.archive"),
-        }),
-        space: SpaceScope::Only(space("work")),
-        from: Effect::UndoableWrite,
-        said: Some(Said::parse("say \"ask\" first").expect("words")),
-    }
-    .limit(at(5));
+    let made = Limit::new(
+        LimitKey {
+            caller: LimitCaller::AnyAgent,
+            scope: LimitScope::Action(ActionRef {
+                app: app("org.bardo.Mail"),
+                name: name("mail.thread.archive"),
+            }),
+            space: SpaceScope::Only(space("work")),
+            from: Effect::UndoableWrite,
+            level: LimitLevel::AlwaysAsk,
+        },
+        LimitMaker::Person,
+        UnixSeconds(5),
+    );
     let rule = rule_text(&made);
     assert!(
         rule.starts_with(&format!("@id(\"{}\")", made.id.as_str())),
         "{rule}"
     );
-    assert!(
-        rule.contains("perform_unasked") && rule.contains("perform_unjudged"),
-        "{rule}"
-    );
+    assert!(rule.contains("perform_unasked"), "{rule}");
     assert!(rule.contains("context.space == \"work\""), "{rule}");
     assert!(rule.contains("[\"undoable_write\", \"outbound\""), "{rule}");
-    assert!(
-        rule.contains("say \\\"ask\\\" first"),
-        "the quote is escaped: {rule}"
+    let never = Limit::new(
+        LimitKey {
+            caller: LimitCaller::AnyAgent,
+            scope: LimitScope::Everything,
+            space: SpaceScope::Any,
+            from: Effect::Read,
+            level: LimitLevel::Never,
+        },
+        LimitMaker::Person,
+        UnixSeconds(6),
     );
-    let never = Tighten {
-        level: LimitLevel::Never,
-        scope: LimitScope::Everything,
-        space: SpaceScope::Any,
-        from: Effect::Read,
-        said: None,
-    }
-    .limit(at(6));
     assert!(rule_text(&never).contains("action == Bardo::Action::\"perform\""));
     // Added twice is one rule; a hand-written rule beside it stays; removal is by id.
     let by_hand = "forbid (principal, action, resource) when { false };";
@@ -339,28 +309,4 @@ fn a_limit_is_a_rule_in_a_file_that_is_added_replaced_and_removed_by_id() {
     let (_, none) = without_rule(&left, &made.id);
     assert!(!none);
     assert_eq!(RuleFile::of(LimitMaker::Floor), None);
-}
-
-#[test]
-fn words_kept_with_a_limit_refuse_what_hides_reorders_or_breaks_the_line() {
-    let long = "a".repeat(161);
-    let rows = [
-        ("plain words", "don't touch my Work folder", true),
-        ("a quote", "say \"ask\" first", true),
-        ("empty", "   ", false),
-        ("a new line", "one\ntwo", false),
-        (
-            "a bidirectional override",
-            "never send to \u{202E}moc.live",
-            false,
-        ),
-        ("a bidirectional isolate", "never send \u{2066}here", false),
-        ("a zero-width space", "never\u{200B}send", false),
-        ("a byte order mark", "\u{FEFF}never send", false),
-        ("a word joiner", "never\u{2060}send", false),
-        ("too long", long.as_str(), false),
-    ];
-    for (name, text, ok) in rows {
-        assert_eq!(Said::parse(text).is_ok(), ok, "{name}");
-    }
 }

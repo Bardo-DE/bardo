@@ -1,5 +1,5 @@
-//! The policy files, live: a `notify` watch on the person's, assistant's, administrator's and
-//! preset directories (the directories, not the files: editors replace the inode), the same
+//! The policy files, live: a `notify` watch on the person's, administrator's and preset
+//! directories (the directories, not the files: editors replace the inode), the same
 //! debounce as the settings watch, then the whole set is built again and swapped into the router.
 //! The next call decides by it.
 //!
@@ -32,15 +32,12 @@ pub fn reload<S: Seams>(router: &Router<S>, dirs: &PolicyDirs) {
     }
 }
 
-/// The directories to watch: the person's two are made if missing, the others only watched if
-/// they are there.
+/// The directories to watch: the person's is made if missing, the others only watched if they are
+/// there.
 fn watched(dirs: &PolicyDirs) -> Vec<PathBuf> {
-    let mine = [dirs.person.clone(), dirs.assistant()];
-    for dir in &mine {
-        // A missing directory that cannot be made is reported by the watch that follows.
-        let _ = std::fs::create_dir_all(dir);
-    }
-    mine.into_iter()
+    // A missing directory that cannot be made is reported by the watch that follows.
+    let _ = std::fs::create_dir_all(&dirs.person);
+    std::iter::once(dirs.person.clone())
         .chain(dirs.preset_dirs())
         .chain([dirs.admin.clone()])
         .filter(|d| d.is_dir())

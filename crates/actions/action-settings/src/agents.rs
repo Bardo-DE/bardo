@@ -18,4 +18,4 @@ pub use detect::{Found, KNOWN, KnownAgent, dirs_of, find_known, unlisted};
 pub use model::{AgentRow, Agents, Availability, ModelState, Offers, SignInState, Source};
 pub use read::{AgentRecords, read_agents};
 pub use refresh::{REFRESH_PROGRAM, RefreshRequest};
-pub use write::{AgentChoice, ChoiceError, Pick, edit_agent_choice, edit_agent_rewind};
+pub use write::{AgentChoice, ChoiceError, Pick, edit_agent_choice};

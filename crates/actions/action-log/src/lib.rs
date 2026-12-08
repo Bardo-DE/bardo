@@ -220,13 +220,13 @@ mod tests {
     #[test]
     fn a_line_has_the_priority_only_for_the_journal() {
         let rows = [
-            (Reader::Journal, Level::WARN, "<4>voiced: WARN refused"),
-            (Reader::Journal, Level::ERROR, "<3>voiced: ERROR refused"),
-            (Reader::Journal, Level::INFO, "<6>voiced: INFO refused"),
-            (Reader::Plain, Level::WARN, "voiced: WARN refused"),
+            (Reader::Journal, Level::WARN, "<4>actiond: WARN refused"),
+            (Reader::Journal, Level::ERROR, "<3>actiond: ERROR refused"),
+            (Reader::Journal, Level::INFO, "<6>actiond: INFO refused"),
+            (Reader::Plain, Level::WARN, "actiond: WARN refused"),
         ];
         for (reader, level, want) in rows {
-            assert_eq!(render(reader, "voiced", level, " refused"), want);
+            assert_eq!(render(reader, "actiond", level, " refused"), want);
         }
     }
 }

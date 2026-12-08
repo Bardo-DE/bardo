@@ -27,7 +27,7 @@ const SECRET_PAIRS: &[(&str, &str)] = &[
     (".config", "chromium"),
     (".config", "google-chrome"),
     (".local", "share/keyrings"),
-    // The accounts service's state: the AI key registry, its audit and, in a test-keys build, the
+    // The accounts service's state: its key registry, its audit and, in a test-keys build, the
     // plain key file. The folders of the earlier release stay listed until the services have moved
     // their files out of them.
     (".config", "bardo/accounts"),

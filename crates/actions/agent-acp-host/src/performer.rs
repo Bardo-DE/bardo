@@ -82,7 +82,7 @@ pub(super) struct Inner<F, S: Sandbox> {
     pub(super) next: u64,
 }
 
-/// The host's performer. Cloning shares it: the backend stages through one handle and the router's
+/// The host's performer. Cloning shares it: the session stages through one handle and the router's
 /// `Perform` arrives at another.
 pub struct Performer<F: Files, S: Sandbox> {
     inner: Arc<Mutex<Inner<F, S>>>,

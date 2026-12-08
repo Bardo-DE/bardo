@@ -55,60 +55,6 @@ members! {
     UndoAll <= R::UndoAll(_),
     /// `.Context.Current`.
     Context <= R::Context { .. },
-    /// `.Session.Open`.
-    SessionOpen <= R::SessionOpen(_),
-    /// `.Session.Turn`.
-    SessionTurn <= R::SessionTurn { .. },
-    /// `.Session.Close`.
-    SessionClose <= R::SessionClose { .. },
-    /// `.Session.TurnEnded`.
-    SessionTurnEnded <= R::SessionTurnEnded { .. },
-    /// `.Session.SetMode`.
-    SessionMode <= R::SessionMode(_),
-    /// `.Session.Resolve`.
-    SessionResolve <= R::SessionResolve { .. },
-    /// `.Session.Display`.
-    SessionDisplay <= R::SessionDisplay { .. },
-    /// `.Session.DisplayLabelled`.
-    SessionDisplayLabelled <= R::SessionDisplayLabelled { .. },
-    /// `.Session.Read`.
-    SessionRead <= R::SessionRead { .. },
-    /// `.Session.TaskPolicy`.
-    SessionTaskPolicy <= R::SessionTaskPolicy { .. },
-    /// `.Session.Widen`.
-    SessionWiden <= R::SessionWiden { .. },
-    /// `.Session.Note`.
-    SessionNote <= R::SessionNote { .. },
-    /// `.Session.Recall`.
-    SessionRecall <= R::SessionRecall { .. },
-    /// `.Session.Narrow`.
-    SessionNarrow <= R::SessionNarrow { .. },
-    /// `.Session.Handles`.
-    SessionHandles <= R::SessionHandles { .. },
-    /// `.Session.Stored`.
-    SessionStored <= R::SessionStored { .. },
-    /// `.Checkpoint.List`.
-    CheckpointList <= R::CheckpointList { .. },
-    /// `.Checkpoint.Plan`.
-    CheckpointPlan <= R::CheckpointPlan { .. },
-    /// `.Checkpoint.Watch`.
-    CheckpointWatch <= R::CheckpointWatch { .. },
-    /// `.Checkpoint.Mark`.
-    CheckpointMark <= R::CheckpointMark { .. },
-    /// `.Checkpoint.WatchAgent`.
-    CheckpointWatchAgent <= R::CheckpointWatchAgent { .. },
-    /// `.Checkpoint.Handover`.
-    CheckpointHandover <= R::CheckpointHandover { .. },
-    /// `.Checkpoint.Watched`.
-    CheckpointWatched <= R::CheckpointWatched,
-    /// `.Message.Send`.
-    MessageSend <= R::MessageSend { .. },
-    /// `.Message.Inbox`.
-    MessageInbox <= R::MessageInbox(_),
-    /// `.Gate.Grant`.
-    GateGrant <= R::GateGrant(_),
-    /// `.Gate.Check`.
-    GateCheck <= R::GateCheck(_),
     /// `.Control.Halt`.
     ControlHalt <= R::ControlHalt { .. },
     /// `.Control.Resume`.

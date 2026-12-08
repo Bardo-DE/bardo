@@ -20,7 +20,7 @@ fn a_daemon_is_installed_under_each_root_and_a_program_in_bin() {
 fn only_a_plain_service_name_is_a_daemon() {
     let cases = [
         ("bardo-inferd.service", Some("bardo-inferd")),
-        ("bardo-agent-acp.service", Some("bardo-agent-acp")),
+        ("bardo-agent.service", Some("bardo-agent")),
         ("org.bardo.Settings.service", None),
         ("bardo-shell.scope", None),
         (".service", None),

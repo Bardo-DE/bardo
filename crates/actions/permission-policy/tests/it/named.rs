@@ -2,31 +2,25 @@
 //! the single-query operations.
 
 use crate::support::*;
-use action_core::*;
-use action_manifest::{AgentReach, Lasting};
+use action_manifest::AgentReach;
 use action_vocab::Origin;
 use base_ids::Count;
 use permission_core::{AskReason, PolicyId, Ruling, SessionSaw};
 use permission_policy::*;
-use provenance::{ActorKind, Effect, Integrity};
+use provenance::{ActorKind, Effect};
 
 #[test]
 fn cells_that_ask_without_a_rule_say_why() {
     let rows = [
         (
-            "outside the task policy",
-            with(Effect::Outbound, outside),
-            AskReason::OutsideTask,
-        ),
-        (
-            "untrusted planner",
-            with(Effect::Outbound, untrust_planner),
-            AskReason::Tainted,
-        ),
-        (
             "the effect itself",
             with(Effect::Destructive, |_| {}),
             AskReason::Effect(Effect::Destructive),
+        ),
+        (
+            "an untrusted recipient of a change",
+            with(Effect::UndoableWrite, untrust_recipient),
+            AskReason::Tainted,
         ),
     ];
     for (name, request, want) in rows {
@@ -52,7 +46,7 @@ fn the_named_rules_of_the_table_ask_or_deny() {
             with(Effect::Read, |r| {
                 r.context.target_space = SpaceRelation::Unbound;
             }),
-            Cell::Final,
+            Cell::Run,
             None,
         ),
         (
@@ -64,13 +58,13 @@ fn the_named_rules_of_the_table_ask_or_deny() {
         (
             "at the mass threshold",
             with(Effect::UndoableWrite, |r| r.context.count = Count(20)),
-            Cell::Final,
+            Cell::Run,
             None,
         ),
         (
             "a read of many things",
             with(Effect::Read, |r| r.context.count = Count(500)),
-            Cell::Final,
+            Cell::Run,
             None,
         ),
         (
@@ -82,7 +76,7 @@ fn the_named_rules_of_the_table_ask_or_deny() {
         (
             "first use of a read",
             with(Effect::Read, |r| r.context.grant = GrantState::None),
-            Cell::Final,
+            Cell::Run,
             None,
         ),
         (
@@ -102,23 +96,6 @@ fn the_named_rules_of_the_table_ask_or_deny() {
             Some(AskReason::FirstUse),
         ),
         (
-            "lasting from untrusted",
-            with(Effect::UndoableWrite, |r| {
-                r.resource.lasting = Lasting::AgentMemory;
-                r.context.args = Integrity::Untrusted;
-            }),
-            Cell::Ask,
-            Some(AskReason::LastingFromUntrusted),
-        ),
-        (
-            "lasting from trusted",
-            with(Effect::UndoableWrite, |r| {
-                r.resource.lasting = Lasting::AgentMemory;
-            }),
-            Cell::Final,
-            None,
-        ),
-        (
             "hidden from an agent",
             with(Effect::Read, |r| r.resource.reach = AgentReach::Hidden),
             Cell::Deny,
@@ -127,26 +104,6 @@ fn the_named_rules_of_the_table_ask_or_deny() {
         (
             "grant denied",
             with(Effect::Read, |r| r.context.grant = GrantState::Denied),
-            Cell::Deny,
-            None,
-        ),
-        (
-            "an MCP client restoring a workspace",
-            with(Effect::Destructive, |r| {
-                r.principal.kind = ActorKind::Mcp;
-                r.resource.app =
-                    account_core::AppName::parse("org.bardo.Checkpoints").expect("app");
-            }),
-            Cell::Deny,
-            None,
-        ),
-        (
-            "an external agent restoring a workspace",
-            with(Effect::Destructive, |r| {
-                r.principal.kind = ActorKind::Acp;
-                r.resource.app =
-                    account_core::AppName::parse("org.bardo.Checkpoints").expect("app");
-            }),
             Cell::Deny,
             None,
         ),
@@ -177,7 +134,6 @@ fn the_person_through_the_launcher_skips_policy() {
         with(effect, |r| {
             r.principal.kind = ActorKind::User;
             r.context.origin = Origin::Launcher;
-            r.context.coverage = CoverageState::Outside;
             r.context.grant = GrantState::None;
             r.resource.reach = AgentReach::Hidden;
             edit(r);
@@ -185,11 +141,11 @@ fn the_person_through_the_launcher_skips_policy() {
     };
     for effect in [Effect::UndoableWrite, Effect::Outbound, Effect::Destructive] {
         let got = pdp().decide(&from_launcher(effect, |_| {}));
-        assert_eq!(cell(&got), Cell::Final, "{effect:?}: {got:?}");
+        assert_eq!(cell(&got), Cell::Run, "{effect:?}: {got:?}");
     }
     // A hidden action is still the person's; a model standing in for the person is not.
     let impostor = with(Effect::Read, |r| {
-        r.principal.kind = ActorKind::Companion;
+        r.principal.kind = ActorKind::Acp;
         r.context.origin = Origin::Launcher;
         r.resource.reach = AgentReach::Hidden;
     });
@@ -206,7 +162,7 @@ fn an_mcp_client_reads_and_otherwise_asks() {
         })
     };
     let pdp = pdp();
-    assert_eq!(cell(&pdp.decide(&mcp(Effect::Read, |_| {}))), Cell::Final);
+    assert_eq!(cell(&pdp.decide(&mcp(Effect::Read, |_| {}))), Cell::Run);
     assert_eq!(
         cell(&pdp.decide(&mcp(Effect::UndoableWrite, |_| {}))),
         Cell::Ask
@@ -233,7 +189,7 @@ fn other_operations_are_one_query() {
         Op::IndexPush,
     ] {
         let got = pdp.decide(&with(Effect::Read, |r| r.op = op));
-        assert_eq!(cell(&got), Cell::Final, "{op:?}: {got:?}");
+        assert_eq!(cell(&got), Cell::Run, "{op:?}: {got:?}");
         let hidden = with(Effect::Read, |r| {
             r.op = op;
             r.resource.reach = AgentReach::Hidden;
@@ -243,19 +199,18 @@ fn other_operations_are_one_query() {
 }
 
 #[test]
-fn nothing_loosens_what_a_hijacked_reviewer_or_wide_policy_would() {
-    // Whatever the task policy and preset, the hard rules never reach AllowJudged or Final.
-    let seen = SessionSaw {
-        private: true,
-        untrusted: true,
-    };
+fn nothing_loosens_the_hard_rules() {
     for (name, set) in [("auto", pdp()), ("manual", manual())] {
         for effect in [Effect::Outbound, Effect::Destructive] {
             let bad_sink = set.decide(&with(effect, |r| {
-                r.context.sinks.path = Integrity::Untrusted;
+                r.context.sinks.path = provenance::Integrity::Untrusted;
             }));
             assert_eq!(cell(&bad_sink), Cell::Ask, "{name} {effect:?}");
         }
+        let seen = SessionSaw {
+            private: true,
+            untrusted: true,
+        };
         let two = set.decide(&with(Effect::Outbound, |r| r.context.saw = seen));
         assert_eq!(cell(&two), Cell::Ask, "{name}");
     }
@@ -264,7 +219,7 @@ fn nothing_loosens_what_a_hijacked_reviewer_or_wide_policy_would() {
 fn denied_by(ruling: &Ruling) -> Vec<String> {
     match ruling {
         Ruling::Deny(ids) => ids.iter().map(|id| id.0.clone()).collect(),
-        Ruling::Ask(_) | Ruling::AllowJudged(_) | Ruling::AllowFinal(_) => vec![],
+        Ruling::Ask(_) | Ruling::Allow(_) => vec![],
     }
 }
 
@@ -275,13 +230,6 @@ fn a_fact_that_refuses_denies_by_its_rule_whatever_else_is_granted() {
             "a halt",
             with(Effect::Read, |r| r.context.halt = HaltFact::Halted),
             "halted",
-        ),
-        (
-            "a budget that is out",
-            with(Effect::Read, |r| {
-                r.context.budget = BudgetFact::Over(BudgetKind::Calls);
-            }),
-            "over-budget",
         ),
         (
             "an exact repeat",
@@ -332,14 +280,14 @@ fn a_tainted_always_grant_asks_with_the_taint_reason_and_only_for_a_change() {
             Effect::Read,
             GrantState::Always,
             true,
-            Cell::Final,
+            Cell::Run,
         ),
         (
             "clean change",
             Effect::UndoableWrite,
             GrantState::Always,
             false,
-            Cell::Final,
+            Cell::Run,
         ),
     ];
     for (name, effect, grant, taint, want) in rows {
@@ -357,11 +305,11 @@ fn a_tainted_always_grant_asks_with_the_taint_reason_and_only_for_a_change() {
         r.context.origin = Origin::Launcher;
         r.context.taint = true;
     }));
-    assert_eq!(cell(&user), Cell::Final, "the person's own act: {user:?}");
+    assert_eq!(cell(&user), Cell::Run, "the person's own act: {user:?}");
 }
 
 #[test]
-fn a_first_use_still_says_first_use_when_the_session_is_tainted() {
+fn a_first_use_still_says_first_use_when_the_caller_is_tainted() {
     let got = pdp().decide(&with(Effect::UndoableWrite, |r| {
         r.context.grant = GrantState::None;
         r.context.taint = true;

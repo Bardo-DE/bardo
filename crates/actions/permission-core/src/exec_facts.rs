@@ -135,7 +135,7 @@ mod tests {
                 "{r:?}"
             );
         }
-        assert!(!own.excuses(&AskReason::OutsideTask));
+        assert!(!own.excuses(&AskReason::CrossSpace));
         assert!(!own.excuses(&AskReason::AskAlways));
     }
 }

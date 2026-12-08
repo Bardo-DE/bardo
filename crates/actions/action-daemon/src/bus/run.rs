@@ -1,6 +1,5 @@
-//! `Run` and `Gate`: the members that act, most of them through a Request object.
+//! `Run`: the members that act, most of them through a Request object.
 
-use super::request::Watching;
 use super::{Gateway, json};
 use action_core::ActivationToken;
 use action_dbus::{Details, IntentsError};
@@ -24,22 +23,16 @@ impl RunBus {
     async fn perform(
         &self,
         call: String,
-        session: String,
         parent_window: String,
         options: Details,
         #[zbus(header)] header: Header<'_>,
         #[zbus(connection)] connection: &zbus::Connection,
     ) -> Result<OwnedObjectPath, IntentsError> {
-        // A caller that watches is told how far the call is (`Reviewing`, `Previewing`,
-        // `Confirming`, `Dispatched`); nothing waits for it.
-        let watching = if options.contains_key(action_dbus::OPTION_WATCH) {
-            Watching::Listening
-        } else {
-            Watching::No
-        };
+        // A caller that watches is told how far the call is (`Previewing`, `Confirming`,
+        // `Dispatched`); nothing waits for it.
+        let watching = options.contains_key(action_dbus::OPTION_WATCH);
         let request = IntentsRequest::Perform {
             call: json(&call)?,
-            session: json(&session)?,
             parent_window: json(&parent_window)?,
             activation: activation_of(&options),
         };
@@ -51,13 +44,9 @@ impl RunBus {
     async fn dry_run(
         &self,
         call: String,
-        session: String,
         #[zbus(header)] header: Header<'_>,
     ) -> Result<String, IntentsError> {
-        let request = IntentsRequest::DryRun {
-            call: json(&call)?,
-            session: json(&session)?,
-        };
+        let request = IntentsRequest::DryRun { call: json(&call)? };
         self.0
             .answer(&header, request, |reply| {
                 super::or_refused(reply, |r| match r {
@@ -117,44 +106,6 @@ impl RunBus {
     ) -> Result<OwnedObjectPath, IntentsError> {
         self.0
             .start(&header, connection, IntentsRequest::UndoAll(json(&scope)?))
-            .await
-    }
-}
-
-pub(crate) struct GateBus(pub(crate) Gateway);
-
-#[zbus::interface(name = "org.bardo.Intents1.Gate")]
-impl GateBus {
-    async fn grant(
-        &self,
-        ask: String,
-        #[zbus(header)] header: Header<'_>,
-        #[zbus(connection)] connection: &zbus::Connection,
-    ) -> Result<OwnedObjectPath, IntentsError> {
-        self.0
-            .start(&header, connection, IntentsRequest::GateGrant(json(&ask)?))
-            .await
-    }
-
-    async fn check(
-        &self,
-        ask: String,
-        options: Details,
-        #[zbus(header)] header: Header<'_>,
-        #[zbus(connection)] connection: &zbus::Connection,
-    ) -> Result<OwnedObjectPath, IntentsError> {
-        let watching = if options.contains_key(action_dbus::OPTION_WATCH) {
-            Watching::Yes
-        } else {
-            Watching::No
-        };
-        self.0
-            .start_as(
-                &header,
-                connection,
-                IntentsRequest::GateCheck(json(&ask)?),
-                watching,
-            )
             .await
     }
 }

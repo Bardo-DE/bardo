@@ -1,42 +1,11 @@
-//! What the person is looking at, as an app reports it, and the view a planner may see.
-//!
-//! [`ContextSnapshot`] is the app's answer (text carries labels). [`ContextView`] is what the
-//! router derives for a companion session: every untrusted text is a [`Reveal::Handle`]. Only
-//! the router builds a view, so a model never reads text it was not meant to.
+//! What the person is looking at, as an app reports it. [`ContextSnapshot`] is the app's answer;
+//! text carries labels.
 
 use account_core::AppName;
-use action_vocab::{CharCount, EntityRef, Handle, TextTargetRef, ViewName};
+use action_vocab::{CharCount, EntityRef, TextTargetRef, ViewName};
 use base_ids::Count;
-use provenance::{EntityId, EntityKind, Labelled};
+use provenance::{EntityKind, Labelled};
 use serde::{Deserialize, Serialize};
-
-/// A value shown to a reader, or a handle to it when the reader may not read it.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(tag = "kind", content = "v", rename_all = "snake_case")]
-pub enum Reveal<T> {
-    /// The value itself.
-    Plain(T),
-    /// A reference the router resolves for the reader or for the screen, never for a planner.
-    Handle(Handle),
-}
-
-impl<T> Reveal<T> {
-    /// Transforms a plain value; a handle stays a handle.
-    pub fn map<U>(self, f: impl FnOnce(T) -> U) -> Reveal<U> {
-        match self {
-            Reveal::Plain(v) => Reveal::Plain(f(v)),
-            Reveal::Handle(h) => Reveal::Handle(h),
-        }
-    }
-
-    /// The handle, if this is one.
-    pub fn handle(&self) -> Option<Handle> {
-        match self {
-            Reveal::Plain(_) => None,
-            Reveal::Handle(h) => Some(*h),
-        }
-    }
-}
 
 /// What the user is looking at in one window: the `Context` call's answer.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -150,7 +119,7 @@ pub enum TextPurpose {
     Search,
 }
 
-/// Whether a window may be described to the companion.
+/// Whether a window may be described to an agent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum WindowPrivacy {
@@ -158,126 +127,4 @@ pub enum WindowPrivacy {
     Normal,
     /// Private: the router drops everything but the app.
     Private,
-}
-
-/// Whether the person kept a chip of context with their prompt.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Keep {
-    /// Sent with the prompt.
-    Kept,
-    /// Removed by the person.
-    Dropped,
-}
-
-/// Which chips of context the person kept.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct ContextKeep {
-    /// The search query.
-    pub query: Keep,
-    /// The visible results.
-    pub results: Keep,
-    /// The selection.
-    pub selection: Keep,
-    /// The window.
-    pub window: Keep,
-}
-
-/// A thing with its words as a reader may see them.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct EntityLine {
-    /// The handle that names the thing itself (of its kind), beside the handles of its words.
-    /// A planner names the thing as `{"handle": n}`; the router resolves it as it resolves the
-    /// thing's `id`.
-    pub handle: Handle,
-    /// The thing.
-    pub id: EntityId,
-    /// Its title.
-    pub title: Reveal<String>,
-    /// Its subtitle.
-    pub subtitle: Reveal<String>,
-}
-
-/// [`Here`] as a reader sees it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", content = "v", rename_all = "snake_case")]
-pub enum HereView {
-    /// Nowhere in particular.
-    Nowhere,
-    /// Looking at one thing.
-    Entity(EntityLine),
-    /// In a view.
-    View {
-        /// Which view.
-        view: ViewName,
-        /// What they searched for.
-        query: Option<Reveal<String>>,
-    },
-}
-
-/// [`Selection`] as a reader sees it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", content = "v", rename_all = "snake_case")]
-pub enum SelectionView {
-    /// Nothing.
-    Nothing,
-    /// These things.
-    Entities {
-        /// Their kind.
-        kind: EntityKind,
-        /// Which.
-        items: Vec<EntityLine>,
-    },
-    /// Some text.
-    Text(Reveal<String>),
-    /// These files.
-    Files(Vec<action_vocab::FileRef>),
-}
-
-/// [`Visible`] as a reader sees it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct VisibleView {
-    /// The kind of the listed things, if one.
-    pub kind: Option<EntityKind>,
-    /// Those in view.
-    pub items: Vec<EntityLine>,
-    /// How many there are in all.
-    pub total: Count,
-}
-
-/// [`TextTarget`] as a reader sees it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", content = "v", rename_all = "snake_case")]
-pub enum TextTargetView {
-    /// No field.
-    None,
-    /// This field.
-    Field {
-        /// The app's token for the field.
-        field: TextTargetRef,
-        /// What it is for.
-        purpose: TextPurpose,
-        /// The selected span.
-        selection: CharRange,
-        /// The text around the caret.
-        around: Reveal<String>,
-    },
-}
-
-/// A [`ContextSnapshot`] with untrusted text replaced by handles: all a planner sees of where
-/// the person is.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ContextView {
-    /// The app.
-    pub app: AppName,
-    /// The window title.
-    pub window: Reveal<String>,
-    /// Where in the app.
-    pub here: HereView,
-    /// What is selected.
-    pub selection: SelectionView,
-    /// What is on screen.
-    pub visible: VisibleView,
-    /// The editable field, if any.
-    pub text_target: TextTargetView,
 }

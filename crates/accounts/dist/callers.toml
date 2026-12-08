@@ -11,7 +11,7 @@
 # reads the person's computers from `org.bardo.Tailnet1` and nothing else), `compositor` (bardo-compositor:
 # lists the desktop-wide Spaces and registers the ids it mints for its workspaces through
 # `org.bardo.Spaces1.Register`, and nothing else); anything unlisted is an `app`.
-# `agent_launcher` (the launcher that runs external coding agents, bardo-agent-acp) may call accountd's
+# `agent_launcher` (the launcher that runs external coding agents, bardo-agent) may call accountd's
 # `Launcher` interface (its programs, sessions, the consent sheet for an agent's key, the keys
 # it hands the processes it spawns) and nothing else of accountd. It is never listed by default:
 # a machine that runs the launcher writes its row here (below) and in inferd's own table
@@ -83,39 +83,6 @@ app = "org.bardo.Intents"
 unit = "bardo-actiond.service"
 role = "agent"
 
-[[caller]]
-app = "org.bardo.Companion"
-unit = "bardo-companiond.service"
-role = "agent"
-name = "Assistant"
-
-[[caller]]
-app = "org.bardo.Reader"
-unit = "bardo-readerd.service"
-role = "agent"
-
-# bardo-agent-acp, the editor-agent launcher, runs the planner's turns in its own scope as the
-# companion. A scope's name gives no program, so the row names bardo-agent-acp's.
-[[caller]]
-app = "org.bardo.Companion"
-unit = "bardo-agent-acp.scope"
-role = "agent"
-exe = ["/usr/bin/bardo-agent-acp", "/usr/local/bin/bardo-agent-acp", "/opt/bardo/releases/*/bin/bardo-agent-acp"]
-
-# memoryd and voiced hold permits for the AI keys like any app, so accountd knows them as inferd
-# does (the inference service's dist/inferd-callers.toml names the same units).
-[[caller]]
-app = "org.bardo.Memory"
-unit = "bardo-memoryd.service"
-role = "app"
-name = "Memory"
-
-[[caller]]
-app = "org.bardo.Voice"
-unit = "bardo-voiced.service"
-role = "app"
-name = "Voice"
-
 # bardo-compositor, the compositor: mints a desktop-wide Space id for each workspace and registers it
 # (`Spaces1.Register`); it may list the Spaces and nothing else. The row goes live once bardo-compositor
 # runs as its own unit (today bardo-session starts it as a plain child process, which proves no
@@ -127,11 +94,11 @@ name = "Voice"
 #   role = "compositor"
 #   name = "Desktop"
 
-# The launcher of external coding agents (bardo-agent-acp), on a machine that runs it. Its unit and
+# The launcher of external coding agents (bardo-agent), on a machine that runs it. Its unit and
 # programs are the machine's own; a row here gives the launcher its `Launcher` interface.
 #
 #   [[caller]]
 #   app = "org.bardo.AcpAgent"
-#   unit = "bardo-agent-acp.service"
+#   unit = "bardo-agent.service"
 #   role = "agent_launcher"
 #   name = "Agents"

@@ -4,8 +4,6 @@
 )]
 
 pub mod apps;
-pub mod inferd;
-pub mod memoryd;
 pub mod spaces;
 pub mod system;
 pub mod world;

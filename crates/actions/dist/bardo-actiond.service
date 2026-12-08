@@ -1,8 +1,7 @@
 # bardo-actiond's systemd user unit: the router, the one decision point for every action the person's
-# terminal, the companion, an MCP client or computer use takes. It talks D-Bus to apps, the shell,
-# inferd, bardo-readerd and memoryd, watches logind on the system bus for the end of the person's
-# session (the terminal's "allow until logout" grants end with it), and writes one file (the
-# person's standing consent). Each sandbox line says what it protects.
+# terminal, an MCP client or an outside coding agent takes. It talks D-Bus to apps and the shell,
+# watches logind on the system bus for the end of the person's session (the terminal's "allow until
+# logout" grants end with it), and writes one file (the person's standing consent). Each sandbox line says what it protects.
 #
 # Install: the binary at /usr/libexec/bardo/bardo-actiond, this unit in /usr/lib/systemd/user/, the
 # activation file dist/dbus/org.bardo.Intents1.service in /usr/share/dbus-1/services/, and the
@@ -28,7 +27,7 @@ RestartSec=2
 UnsetEnvironment=LD_PRELOAD LD_LIBRARY_PATH LD_AUDIT GCONV_PATH GIO_EXTRA_MODULES GTK_MODULES GTK_PATH GST_PLUGIN_PATH GST_PLUGIN_SYSTEM_PATH LIBGL_DRIVERS_PATH MESA_LOADER_DRIVER_OVERRIDE __EGL_VENDOR_LIBRARY_DIRS __EGL_VENDOR_LIBRARY_FILENAMES GBM_BACKENDS_PATH LIBVA_DRIVERS_PATH VK_ICD_FILENAMES VK_DRIVER_FILES VK_ADD_DRIVER_FILES VK_LAYER_PATH VK_ADD_LAYER_PATH VK_INSTANCE_LAYERS VK_LOADER_LAYERS_ENABLE
 
 # --- Sandbox ---
-# Only Unix sockets (the session bus, inferd's and memoryd's sockets). The rest of the sandbox (no
+# Only Unix sockets (the session bus). The rest of the sandbox (no
 # network at all, a read-only system, no home folder, private temporary files, no devices and no
 # kernel surfaces) is bardo-actiond.service.d/sandbox.conf, which the installer leaves out on a system
 # that refuses private namespaces for user units.

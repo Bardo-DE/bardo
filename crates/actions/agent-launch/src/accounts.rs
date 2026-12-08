@@ -1,15 +1,13 @@
-//! What a launcher asks of the accounts service, behind a seam: accountd (sessions, grants, process credentials,
-//! the agent's login) and inferd (the per-session model endpoint, P4).
+//! What a launcher asks of the accounts service, behind a seam: accountd (sessions, grants, process
+//! credentials, the agent's login).
 //!
-//! The real link is `dbus::DbusAccounts`; `fake::FakeAccounts` stands in for it in tests. Methods
-//! take `&self` because one link serves every session and the supervisor listens on it at the same
+//! The real link is `dbus::DbusAccounts`. Methods take `&self` because one link serves every session and the supervisor listens on it at the same
 //! time.
 //!
 //! The types are ours so this file names no bus: a secret is the accounts service's `SecretText` (its `Debug`
 //! shows nothing).
 
-use crate::config::EndpointKind;
-use account_capability::{AgentProgram, AgentProtocol};
+use account_capability::AgentProgram;
 use account_capability::{LoginOutcome, LoginRequestId};
 use account_core::{AccountId, DataClass, GrantId, ProcessCredentialId, SecretText, SessionToken};
 
@@ -39,32 +37,6 @@ impl AccountError {
     {
         Some(std::sync::Arc::new(source))
     }
-}
-
-/// What the endpoint serves, as the bus names it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RouteWish {
-    /// An account or a model.
-    pub kind: EndpointKind,
-    /// The account id or catalogue model id.
-    pub id: String,
-    /// Model ids the agent may name; empty means any.
-    pub models: Vec<String>,
-}
-
-/// An endpoint inferd opened for one session.
-#[derive(Debug, Clone)]
-pub struct OpenedEndpoint {
-    /// inferd's own name for the session (the one to close).
-    pub session: String,
-    /// The host: `127.0.0.1`.
-    pub host: String,
-    /// The port.
-    pub port: u16,
-    /// The base URL to give the agent.
-    pub base_url: String,
-    /// What the agent sends as its API key. A per-session token, not the account's key.
-    pub token: SecretText,
 }
 
 /// A key handed to one process.
@@ -127,22 +99,7 @@ pub trait Accounts: Send + Sync {
         session: &SessionToken,
     ) -> impl Future<Output = Result<(), AccountError>> + Send;
 
-    /// inferd opens a loopback endpoint for `program` over `route` (P4).
-    fn open_endpoint(
-        &self,
-        program: &AgentProgram,
-        route: &RouteWish,
-        class: DataClass,
-        protocol: AgentProtocol,
-    ) -> impl Future<Output = Result<OpenedEndpoint, AccountError>> + Send;
-
-    /// Closes it.
-    fn close_endpoint(
-        &self,
-        session: &str,
-    ) -> impl Future<Output = Result<(), AccountError>> + Send;
-
-    /// Asks the person which account `program` may use for this session (P2).
+    /// Asks the person which account `program` may use for this session.
     fn request_key(
         &self,
         program: &AgentProgram,

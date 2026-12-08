@@ -13,15 +13,9 @@ pub enum CallerRole {
     Launcher,
     /// A Bardo app recording a turn from its own prompt field.
     Field,
-    /// A code editor driving the companion over ACP (`bardo-agent-acp`): opens sessions, records its
-    /// person's turns and cancels. It answers no `Confirm1` sheet and halts nothing.
+    /// A code editor: opens sessions, records its person's turns and cancels. It answers no
+    /// `Confirm1` sheet and halts nothing.
     Editor,
-    /// companiond.
-    Companion,
-    /// readerd: the only caller that may resolve a handle.
-    Reader,
-    /// The computer-use daemon.
-    ComputerUse,
     /// bardo-actions-mcp.
     Mcp,
     /// Any process running `bardo-do`: connection-derived, like every role.
@@ -43,13 +37,10 @@ pub enum CallerRole {
 
 impl CallerRole {
     /// Every role.
-    pub const ALL: [CallerRole; 13] = [
+    pub const ALL: [CallerRole; 10] = [
         CallerRole::Launcher,
         CallerRole::Field,
         CallerRole::Editor,
-        CallerRole::Companion,
-        CallerRole::Reader,
-        CallerRole::ComputerUse,
         CallerRole::Mcp,
         CallerRole::Cli,
         CallerRole::Confirm,
@@ -64,8 +55,7 @@ impl CallerRole {
 /// act for an app (a prompt field, an editor, an agent host).
 ///
 /// Other types that name a caller derive from this one: `GrantCaller` (permission-core) is the key
-/// a grant is stored under and `Speaker` (companion-core) is the policy subject of the companion's
-/// bus; both are different facts with more or other data, filled from the connection.
+/// a grant is stored under: a different fact with more data, filled from the connection.
 ///
 /// A caller records a turn as the launcher, a terminal, a field, an editor or an agent host; the
 /// constructors build only those, so the stored form below always reads back as the same caller.

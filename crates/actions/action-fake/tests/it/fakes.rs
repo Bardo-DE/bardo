@@ -2,21 +2,15 @@
 
 use action_core::*;
 use action_fake::*;
-use action_gate_wire::{ComputerUseAsk, EffectBasis, GateAnswer};
-use action_manifest::{Lasting, TitleTrust, ValidManifest};
+use action_manifest::{TitleTrust, ValidManifest};
 use action_provider::IntentProvider;
-use action_review::{ReviewVerdict, Reviewer};
 use action_router::GrantStore;
 use action_vocab::{
     ActionRef, Args, CallId, CallRequest, CallerRole, FileRef, LabelText, Origin, ParamName,
     Seconds, TargetValue, UndoToken, Value,
 };
-use action_wire::{CallerId, SessionOpen};
-use computer_use_action::{RunMode, WindowTrust};
-use permission_core::{
-    ArgLabels, GrantCaller, Recipient, ReviewError, SessionSaw, Stage, StandingGrant,
-    StandingScope, Strictness,
-};
+use action_wire::CallerId;
+use permission_core::{GrantCaller, Recipient, StandingGrant, StandingScope};
 use provenance::{ActionName, Actor, AppName, SpaceId, UnixSeconds};
 use std::collections::BTreeSet;
 
@@ -88,7 +82,7 @@ fn the_fixture_manifests_parse_and_validate() {
 fn fake_router_installs_the_fixture_and_the_shipped_manifests() {
     let router = fake_router(AgentConfig::default()).expect("router");
     let state = router.state.lock().expect("lock");
-    assert_eq!(state.registry.all().count(), 5);
+    assert_eq!(state.registry.all().count(), 3);
     assert!(state.registry.unresolved().is_empty());
 }
 
@@ -196,74 +190,6 @@ async fn files_move_and_undo() {
     assert_eq!(files.path_of("f1").as_deref(), Some("/home/p/a.pdf"));
 }
 
-fn review_request() -> action_review::ReviewRequest {
-    use provenance::Integrity;
-    action_review::ReviewRequest {
-        space: SpaceId::parse("work").expect("space"),
-        strictness: Strictness::Default,
-        turns: vec![],
-        proposed: action_review::ProposedAction {
-            app: AppName::parse("org.bardo.Mail").expect("app"),
-            action: ActionName::parse("mail.thread.archive").expect("a"),
-            label: LabelText::parse("Archive").expect("l"),
-            effect: provenance::Effect::UndoableWrite,
-            kinds: BTreeSet::new(),
-            count: base_ids::Count(1),
-            args: vec![],
-            lasting: Lasting::No,
-        },
-        labels: ArgLabels {
-            per_arg: std::collections::BTreeMap::default(),
-            planner: Integrity::Trusted,
-            saw: SessionSaw {
-                private: false,
-                untrusted: false,
-            },
-        },
-        task_policy: None,
-        history: vec![],
-    }
-}
-
-#[tokio::test]
-async fn the_scripted_reviewer_counts_its_calls_and_follows_its_queue() {
-    let reviewer = ScriptedReviewer::queued(
-        vec![Ok(ReviewVerdict::Allow), Err(ReviewError::Timeout)],
-        ReviewMode::AlwaysAsk,
-    );
-    let request = review_request();
-    assert_eq!(
-        reviewer.review(Stage::Quick, &request).await,
-        Ok(ReviewVerdict::Allow)
-    );
-    assert_eq!(
-        reviewer.review(Stage::Deliberate, &request).await,
-        Err(ReviewError::Timeout)
-    );
-    assert!(matches!(
-        reviewer.review(Stage::SecondOpinion, &request).await,
-        Ok(ReviewVerdict::Ask { .. })
-    ));
-    assert_eq!(reviewer.call_count(), 3);
-    let stages: Vec<Stage> = reviewer.calls().into_iter().map(|(s, _)| s).collect();
-    assert_eq!(
-        stages,
-        [Stage::Quick, Stage::Deliberate, Stage::SecondOpinion]
-    );
-    assert_eq!(
-        ScriptedReviewer::always_allow()
-            .review(Stage::Quick, &request)
-            .await,
-        Ok(ReviewVerdict::Allow)
-    );
-    assert_eq!(
-        ScriptedReviewer::timing_out()
-            .review(Stage::Quick, &request)
-            .await,
-        Err(ReviewError::Timeout)
-    );
-}
-
 #[tokio::test]
 async fn the_scripted_confirmer_pops_in_order_and_records_requests() {
     use action_core::Confirmer;
@@ -301,8 +227,6 @@ async fn the_scripted_confirmer_pops_in_order_and_records_requests() {
         anchor: Anchor::Centre,
         expires: Seconds(120),
         editor: None,
-        helper: None,
-        brief: None,
     };
     assert!(matches!(
         confirmer.confirm(request("c-1")).await,
@@ -321,35 +245,6 @@ async fn the_scripted_confirmer_pops_in_order_and_records_requests() {
         .await;
     assert_eq!(confirmer.requests().len(), 3);
     assert_eq!(confirmer.cancelled().len(), 1);
-}
-
-#[tokio::test]
-async fn the_scripted_writer_and_reader_answer_and_count() {
-    use action_core::{PolicyWriter, Reader};
-    let writer = ScriptedWriter::failing();
-    let task = provenance::TaskId::parse("t-1").expect("task");
-    assert_eq!(
-        writer.derive(&task, &[], &[], &space()).await,
-        Err(ReviewError::Unavailable)
-    );
-    assert_eq!(writer.calls(), [(task, 0)]);
-    let reader = ScriptedReader::answering(vec![Ok(Value::Integer(3))]);
-    let session = provenance::SessionId::parse("s-1").expect("session");
-    let ask = ReaderAsk {
-        inputs: vec![],
-        want: ValueSchema::Integer { min: 0, max: 9 },
-        task: ReaderTask::Extract,
-    };
-    assert_eq!(
-        reader.extract(&session, ask.clone(), vec![]).await,
-        Ok(Value::Integer(3))
-    );
-    assert_eq!(
-        reader.extract(&session, ask, vec![]).await,
-        Err(ReaderError::Refused)
-    );
-    assert_eq!(reader.asks().len(), 2);
-    assert_eq!(reader.sessions(), [session.clone(), session]);
 }
 
 #[tokio::test]
@@ -387,80 +282,11 @@ async fn a_client_reaches_the_router_in_process_behind_its_feature() {
                 origin: Origin::Launcher,
             },
             None,
-            None,
         )
         .await
         .expect("a reply");
     assert!(end.is_ok(), "the person's own act ran: {end:?}");
     assert!(router.seams.link.mail.is_archived("t1"));
-}
-
-#[tokio::test]
-async fn a_watched_gate_check_in_process_says_confirming_and_waits_for_proceed() {
-    use action_client::{GateEvent, InProcess, Intents};
-    use provenance::{AgentRef, ConfirmReceipt, InputProof, RunId};
-    let mut router = fake_router(AgentConfig::default()).expect("router");
-    router.seams.confirmer = ScriptedConfirmer::answering(vec![ConfirmAnswer::Allowed {
-        written: None,
-        scope: GrantScope::Once,
-        receipt: ConfirmReceipt {
-            id: provenance::ConfirmId::parse("c-1").expect("id"),
-            input: InputProof::HardwareSeat,
-            at: UnixSeconds(1),
-            covers: provenance::Confidentiality::Secret,
-        },
-    }]);
-    let router = std::sync::Arc::new(router);
-    let computer_use_daemon = CallerId {
-        app: account_core::AppId {
-            name: AppName::parse("org.bardo.ComputerUse").expect("app"),
-            isolation: account_core::Isolation::Unsandboxed,
-        },
-        roles: BTreeSet::from([CallerRole::ComputerUse]),
-    };
-    let intents = Intents::over(InProcess::new(
-        std::sync::Arc::clone(&router),
-        computer_use_daemon,
-    ));
-    let run = RunId::parse("r-1").expect("run");
-    intents
-        .session_open(SessionOpen {
-            space: space(),
-            agent: AgentRef::ComputerUse { run: run.clone() },
-            parent: None,
-            cwd: None,
-            started_from: None,
-            external: None,
-            helper: None,
-            acts_for: None,
-        })
-        .await
-        .expect("computer_use_daemon opens its run's session");
-    let ask = ComputerUseAsk {
-        run,
-        step: 1,
-        app: AppName::parse("org.bardo.Mail").expect("app"),
-        trust: WindowTrust::Bardo,
-        mode: RunMode::InPlace,
-        space: space(),
-        action:
-            computer_use_action::ComputerUseAction::<computer_use_geometry::WindowSpace>::Observe,
-        node: None,
-        effect: provenance::Effect::Outbound,
-        basis: EffectBasis::DefaultTable,
-        screen: provenance::Label::trusted_user(),
-    };
-    let mut watch = intents.gate_check_watched(ask).await.expect("a watch");
-    let GateEvent::Confirming(id) = watch.next().await.expect("progress") else {
-        panic!("the person is about to be asked")
-    };
-    assert!(
-        router.seams.confirmer.requests().is_empty(),
-        "no sheet before proceed"
-    );
-    watch.proceed().await.expect("proceed");
-    assert_eq!(watch.next().await, Ok(GateEvent::Verdict(GateAnswer::Run)));
-    assert_eq!(router.seams.confirmer.requests()[0].id, id);
 }
 
 #[tokio::test]

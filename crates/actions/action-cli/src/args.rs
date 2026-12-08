@@ -3,8 +3,6 @@
 //! parameters exist is `resolve`'s and `params`'s business, from the manifests.
 
 use crate::exit::ExitError;
-use crate::sessions::SessionsCmd;
-use provenance::{SessionId, SpaceId};
 use std::collections::BTreeSet;
 
 /// Whether the person asked for JSON; without it, JSON is chosen when stdout is not a terminal.
@@ -34,8 +32,6 @@ pub struct CallArgs {
     pub action: String,
     /// `--dry-run`: print the preview instead of performing the call.
     pub dry_run: bool,
-    /// `--session`.
-    pub session: Option<SessionId>,
     /// `--<param> <value>`, in order, the flag spelled with underscores.
     pub params: Vec<(String, String)>,
     /// What the action acts on.
@@ -51,8 +47,6 @@ pub enum Command {
     Version,
     /// `apps`.
     Apps,
-    /// `skills`.
-    Skills,
     /// `<app> --list`.
     List {
         /// The app word.
@@ -79,16 +73,6 @@ pub enum Command {
     },
     /// `undo <id>` or `undo --last`.
     Undo(UndoWhich),
-    /// `ask [--space <id>] <text>`: talk to the companion.
-    Ask {
-        /// What the person says.
-        text: String,
-        /// The Space the conversation lives in (default `desktop`).
-        space: SpaceId,
-    },
-    /// `sessions`, `sessions load <id>`, `sessions fork <id> [--at <row>]`: the stored sessions
-    /// the terminal may bring back.
-    Sessions(SessionsCmd),
     /// `<app> <action> …`.
     Call(CallArgs),
     /// `__complete <words…>`: what a shell completes next (the completion files call it).
@@ -113,8 +97,6 @@ struct Scan {
     params: Vec<(String, String)>,
     /// Which of [`SWITCHES`] were given.
     switches: BTreeSet<&'static str>,
-    session: Option<String>,
-    space: Option<String>,
 }
 
 impl Scan {
@@ -156,21 +138,10 @@ fn scan(words: &[String]) -> Result<Scan, ExitError> {
                     .cloned()
                     .ok_or_else(|| ExitError::usage(format!("--{other} needs a value")))?,
             };
-            if other == "session" {
-                out.session = Some(value);
-            } else if other == "space" {
-                out.space = Some(value);
-            } else {
-                out.params.push((other.replace('-', "_"), value));
-            }
+            out.params.push((other.replace('-', "_"), value));
         }
     }
     Ok(out)
-}
-
-fn session_word(word: &str) -> Result<SessionId, ExitError> {
-    SessionId::parse(word)
-        .map_err(|e| ExitError::usage_because(format!("{word:?} is not a session id"), &e))
 }
 
 fn command(scan: &Scan) -> Result<Command, ExitError> {
@@ -191,49 +162,11 @@ fn command(scan: &Scan) -> Result<Command, ExitError> {
         [] => Err(ExitError::usage("no command given (try: bardo-do --help)")),
         ["apps"] => no_flags("apps").map(|()| Command::Apps),
         ["apps", ..] => Err(ExitError::usage("apps takes no arguments")),
-        ["skills"] => no_flags("skills").map(|()| Command::Skills),
-        ["skills", ..] => Err(ExitError::usage("skills takes no arguments")),
         ["describe", app, action] => Ok(Command::Describe {
             app: (*app).to_owned(),
             action: (*action).to_owned(),
         }),
         ["describe", ..] => Err(ExitError::usage("usage: bardo-do describe <app> <action>")),
-        ["ask", text @ ..] if !text.is_empty() => no_flags("ask").and_then(|()| {
-            Ok(Command::Ask {
-                text: text.join(" "),
-                space: match scan.space.as_deref() {
-                    None => SpaceId::desktop(),
-                    Some(id) => SpaceId::parse(id)
-                        .map_err(|e| ExitError::usage_because("--space is not a Space id", &e))?,
-                },
-            })
-        }),
-        ["ask"] => Err(ExitError::usage("usage: bardo-do ask <text>")),
-        ["sessions"] => no_flags("sessions").map(|()| Command::Sessions(SessionsCmd::List)),
-        ["sessions", "load", id] => no_flags("sessions load")
-            .and_then(|()| session_word(id))
-            .map(|id| Command::Sessions(SessionsCmd::Load(id))),
-        ["sessions", "fork", id] => {
-            let at = match scan.params.as_slice() {
-                [] => None,
-                [(name, row)] if name == "at" => Some(
-                    row.parse::<u64>()
-                        .map_err(|e| ExitError::usage_because("--at is not a row number", &e))?,
-                ),
-                _ => {
-                    return Err(ExitError::usage(
-                        "usage: bardo-do sessions fork <id> [--at <row>]",
-                    ));
-                }
-            };
-            Ok(Command::Sessions(SessionsCmd::Fork {
-                session: session_word(id)?,
-                at,
-            }))
-        }
-        ["sessions", ..] => Err(ExitError::usage(
-            "usage: bardo-do sessions | sessions load <id> | sessions fork <id> [--at <row>]",
-        )),
         ["undo", id] => id
             .parse::<u64>()
             .map(|n| Command::Undo(UndoWhich::Entry(n)))
@@ -257,12 +190,6 @@ fn command(scan: &Scan) -> Result<Command, ExitError> {
             app: (*app).to_owned(),
             action: (*action).to_owned(),
             dry_run: scan.has("dry-run"),
-            session: scan
-                .session
-                .as_deref()
-                .map(SessionId::parse)
-                .transpose()
-                .map_err(|e| ExitError::usage_because("--session is not a session id", &e))?,
             params: scan.params.clone(),
             targets: targets.iter().map(|t| (*t).to_owned()).collect(),
         })),

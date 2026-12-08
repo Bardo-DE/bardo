@@ -101,16 +101,16 @@ impl Pdp {
 
     /// Rules on one request. Pure. `perform` not permitted is `Deny` (with the forbid ids, or
     /// none when no policy permitted it); else `perform_unasked` not permitted is `Ask` with
-    /// the reasons the forbids name; else `perform_unjudged` not permitted is `AllowJudged`;
-    /// else `AllowFinal`. Any other operation is one query: permitted is `AllowFinal`, else
-    /// `Deny`. A query Cedar cannot evaluate counts as not permitted: failure never permits.
+    /// the reasons the forbids name; else `Allow`. Any other operation is one query: permitted is
+    /// `Allow`, else `Deny`. A query Cedar cannot evaluate counts as not permitted: failure never
+    /// permits.
     pub fn decide(&self, request: &PolicyRequest) -> Ruling {
         self.decide_checked(request).ruling
     }
 
     /// [`decide`](Self::decide), with the evaluation faults it met. A query that faulted counts as
     /// not permitted, so the ruling is never looser for it; `perform_unasked` faulting asks with
-    /// `AskReason::EvaluationFailed`. The caller logs the faults with the task it knows.
+    /// `AskReason::EvaluationFailed`. The caller logs the faults.
     pub fn decide_checked(&self, request: &PolicyRequest) -> Ruled {
         crate::eval::decide(&self.policies, &self.schema, request)
     }

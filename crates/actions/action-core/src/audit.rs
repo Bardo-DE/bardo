@@ -1,21 +1,15 @@
-//! What the router appends to the event log. Never content: ids, kinds, decisions, codes.
-//! actiond stores most of these as `EventBody::Area { area: Actions }` in this serde form, with
-//! the things each names for cascade-forget; a message and an episode are the memory service's own typed
-//! bodies, so they travel as such.
+//! What the router records in the journal, as `tracing` events in this serde form. Never content:
+//! ids, kinds, decisions, codes.
 
-use crate::budget::HaltCause;
 use crate::call::CallEnd;
 use crate::confirm::{ConfirmEnd, GrantScope};
+use crate::halt::HaltCause;
 use crate::undo::UndoState;
 use action_vocab::{ActionRef, CallId, UndoId};
-use memory_core::Episode;
-use permission_core::TaskPolicyState;
-use permission_core::{BreakerTrip, PolicyId, ReasonCode, ReviewMark, Stage};
-use permission_core::{GrantCaller, PolicyChangeKind};
-use permission_core::{ScopeKind, StandingGrantId};
+use permission_core::{BreakerTrip, GrantCaller, PolicyId, ScopeKind, StandingGrantId};
 use provenance::{
-    Actor, AgentRef, ConfirmId, ConfirmReceipt, Effect, EntityId, InputProof, Message, SessionId,
-    SpaceId, SpaceScope, TaskId, UnixSeconds,
+    Actor, ConfirmId, ConfirmReceipt, Effect, EntityId, InputProof, SessionId, SpaceId, SpaceScope,
+    UnixSeconds,
 };
 use serde::{Deserialize, Serialize};
 
@@ -25,13 +19,6 @@ use serde::{Deserialize, Serialize};
 pub enum DecidedBy {
     /// Policy alone, by these rules.
     Policy(Vec<PolicyId>),
-    /// A reviewer tightened or passed it.
-    Reviewer {
-        /// The coded reason.
-        code: ReasonCode,
-        /// The last stage that ran.
-        stage: Stage,
-    },
     /// The person, by this receipt.
     User(ConfirmReceipt),
 }
@@ -98,15 +85,6 @@ pub enum AuditRecord {
         to: ActionRef,
         /// How it ended.
         end: action_vocab::DelegationEnd,
-    },
-    /// One stage of a review ended; every stage is logged once.
-    Review {
-        /// When.
-        at: UnixSeconds,
-        /// Which call.
-        call: CallId,
-        /// What happened.
-        mark: ReviewMark,
     },
     /// A confirmation was answered.
     Confirm {
@@ -190,26 +168,6 @@ pub enum AuditRecord {
         /// Why.
         cause: HaltCause,
     },
-    /// A task policy was made, narrowed, widened, lapsed or revoked.
-    TaskPolicy {
-        /// When.
-        at: UnixSeconds,
-        /// The task.
-        task: TaskId,
-        /// Where it stands.
-        state: TaskPolicyState,
-        /// How it changed.
-        change: PolicyChangeKind,
-    },
-    /// The policy writer's draft contradicted itself and was corrected before it became a policy.
-    PolicyCorrected {
-        /// When.
-        at: UnixSeconds,
-        /// The task.
-        task: TaskId,
-        /// What was changed.
-        corrected: crate::Corrected,
-    },
     /// The breaker tripped.
     Breaker {
         /// When.
@@ -218,63 +176,5 @@ pub enum AuditRecord {
         session: SessionId,
         /// Why.
         trip: BreakerTrip,
-    },
-    /// A task was spawned by a step of another.
-    TaskStarted {
-        /// When.
-        at: UnixSeconds,
-        /// The new task.
-        task: TaskId,
-        /// Its agent.
-        agent: AgentRef,
-        /// The task that spawned it.
-        parent: Option<TaskId>,
-        /// Its Space.
-        space: SpaceId,
-        /// The spawning call.
-        by_call: CallId,
-    },
-    /// The person confirmed a brief on a sheet. Never the words: they live in the session's own
-    /// record like a turn the person typed.
-    BriefConfirmed {
-        /// When.
-        at: UnixSeconds,
-        /// The call that asked.
-        call: CallId,
-        /// The session the brief was confirmed in.
-        session: SessionId,
-        /// Whether the person changed the planner's draft.
-        edit: crate::brief::BriefEdit,
-        /// How long the confirmed words are.
-        bytes: u32,
-    },
-    /// A message was delivered. Stored as the memory service's `EventBody::Message`.
-    Message(Box<Message>),
-    /// A task ended and left its skeleton, or the idle pass added its narrative. Stored as
-    /// The memory service's `EventBody::Episode`.
-    Episode(Box<Episode>),
-    /// A record of the companion's own session (`Session.Note`): stored as
-    /// `Area { Companion }` of kind `companion.session.<slug>`, trusted and private to its Space.
-    Session {
-        /// When.
-        at: UnixSeconds,
-        /// The Space of the session.
-        space: SpaceId,
-        /// The record's kind.
-        slug: action_vocab::NoteSlug,
-        /// The record, in its owner's serde form.
-        json: memory_core::JsonText,
-    },
-    /// A record of the helpers (`Session.Note`): stored as `Area { Helpers }` of the kind's tag,
-    /// trusted and private to its Space.
-    Helper {
-        /// When.
-        at: UnixSeconds,
-        /// The Space of the helper.
-        space: SpaceId,
-        /// Which kind of record.
-        kind: companion_model::helper::HelperRecordKind,
-        /// The record, in its owner's serde form.
-        json: memory_core::JsonText,
     },
 }

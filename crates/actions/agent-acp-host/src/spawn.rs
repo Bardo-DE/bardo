@@ -1,6 +1,5 @@
 //! The seam that starts an external agent and hands back its stdio as a transport for the SDK's
-//! client role. The real one is `agent-launch`'s (accounts, sandbox, process); `fake::FakeSpawn`
-//! returns an in-memory pipe.
+//! client role. The real one is `agent-launch`'s (accounts, sandbox, process).
 
 use super::edge::EdgeBind;
 use super::models::ModelId;
@@ -96,15 +95,9 @@ pub enum SandboxStepError {
     /// The network forwarder's path is not one the sandbox can bind.
     #[error("the network forwarder path is not usable")]
     Forwarder,
-    /// The account's endpoint was not lent where the agent needs it.
-    #[error("no endpoint was lent")]
-    NoEndpoint,
     /// The agent's entry names no places it may reach.
     #[error("the entry names no places to reach")]
     NoReach,
-    /// The bridge to the endpoint did not start.
-    #[error("the bridge to the endpoint did not start")]
-    Bridge,
     /// The filter for the allowed places did not start.
     #[error("the filter for the allowed places did not start")]
     Filter,
@@ -187,7 +180,7 @@ pub trait AgentChild: Send {
     /// Ends the process now. Safe to repeat.
     fn kill(&mut self);
 
-    /// Ends the process and gives back everything it was lent: the model endpoint, the
+    /// Ends the process and gives back everything it was lent: the
     /// session at the account service, a credential. Safe to repeat.
     fn close(&mut self) -> impl Future<Output = ()> + Send;
 }

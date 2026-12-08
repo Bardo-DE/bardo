@@ -1,18 +1,15 @@
 //! A request the caller watches: `Request.Progress` comes out as it happens and the caller may
-//! say `Proceed` or `Close` while it runs. The computer-use daemon watches its gate checks: when
-//! the router is about to ask the person it says `Confirming(id)`, the daemon stops its own input
-//! (so the injector cannot answer the sheet it caused), calls `proceed`, and the sheet is drawn.
+//! say `Proceed` or `Close` while it runs. When the router is about to ask the person it says
+//! `Confirming(id)`.
 //!
 //! A transport that cannot watch (the default of `Transport::watch`) answers once: its events
 //! are the answer alone, and `proceed` and `close` do nothing.
 
 use crate::intents::{ClientError, Intents};
 use crate::transport::{Transport, TransportError};
-use action_core::{ActivationToken, CallProgress, CallRefusal, ConfirmId, Outcome};
-use action_gate_wire::{ComputerUseAsk, GateAnswer};
+use action_core::{ActivationToken, CallProgress, CallRefusal, Outcome};
 use action_vocab::{CallRequest, WindowKey};
 use action_wire::{IntentsReply, IntentsRequest};
-use provenance::SessionId;
 use std::pin::Pin;
 use std::sync::Arc;
 
@@ -36,7 +33,7 @@ pub trait Events: Send {
 
 /// What the caller says back to a request in flight.
 pub trait Steering: Send + Sync {
-    /// The caller has suspended what it holds (its input lease): the router may show the sheet.
+    /// The caller is ready: the router may show the sheet.
     fn proceed(&self) -> Boxed<'_, Result<(), TransportError>>;
     /// Takes the request back: no answer follows, and a sheet that is up is withdrawn.
     fn close(&self) -> Boxed<'_, Result<(), TransportError>>;
@@ -94,134 +91,6 @@ impl Watched {
             events: Box::new(Once(Some(reply))),
             steering: Arc::new(Settled),
         }
-    }
-}
-
-/// What a watched gate check says.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum GateEvent {
-    /// The router is about to ask the person about this step (sheet `id`): suspend the run's
-    /// own input, then `proceed`.
-    Confirming(ConfirmId),
-    /// The step's verdict. Nothing follows.
-    Verdict(GateAnswer),
-}
-
-/// The caller's hand on a gate check in flight; cheap to clone and send to another task.
-#[derive(Clone)]
-pub struct GateSteer(Arc<dyn Steering>);
-
-impl std::fmt::Debug for GateSteer {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("GateSteer")
-    }
-}
-
-impl GateSteer {
-    /// The run's input is suspended: the router may show the sheet.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ClientError`] when the request could not be made or the service's reply was not
-    /// the one wanted.
-    pub async fn proceed(&self) -> Result<(), ClientError> {
-        Ok(self.0.proceed().await?)
-    }
-
-    /// Withdraws the check (a paused run): the sheet comes down and no verdict follows.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ClientError`] when the request could not be made or the service's reply was not
-    /// the one wanted.
-    pub async fn close(&self) -> Result<(), ClientError> {
-        Ok(self.0.close().await?)
-    }
-}
-
-/// A gate check in flight: read its events, steer it.
-pub struct GateWatch {
-    events: Box<dyn Events>,
-    steer: GateSteer,
-}
-
-impl std::fmt::Debug for GateWatch {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("GateWatch")
-    }
-}
-
-impl GateWatch {
-    /// The next event. Other progress is not the gate's and is skipped; a verdict ends the
-    /// watch, and a refused request is an error.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ClientError`] when the request could not be made or the service's reply was not
-    /// the one wanted.
-    pub async fn next(&mut self) -> Result<GateEvent, ClientError> {
-        loop {
-            match self.events.next().await? {
-                Said::Progress(CallProgress::Confirming(id)) => {
-                    return Ok(GateEvent::Confirming(id));
-                }
-                Said::Progress(_) => {}
-                Said::Answer(reply) => {
-                    return match *reply {
-                        IntentsReply::Gate(answer) => Ok(GateEvent::Verdict(answer)),
-                        IntentsReply::Refused(why) => Err(ClientError::Refused(why)),
-                        _ => Err(ClientError::Unexpected),
-                    };
-                }
-            }
-        }
-    }
-
-    /// A hand on the check that another task may hold while this one reads the events.
-    #[must_use]
-    pub fn steer(&self) -> GateSteer {
-        self.steer.clone()
-    }
-
-    /// `GateSteer::proceed`.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ClientError`] when the request could not be made or the service's reply was not
-    /// the one wanted.
-    pub async fn proceed(&self) -> Result<(), ClientError> {
-        self.steer.proceed().await
-    }
-
-    /// `GateSteer::close`.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ClientError`] when the request could not be made or the service's reply was not
-    /// the one wanted.
-    pub async fn close(&self) -> Result<(), ClientError> {
-        self.steer.close().await
-    }
-}
-
-impl<T: Transport> Intents<T> {
-    /// Computer use: may this pixel step run, watched. The router says `Confirming(id)` before it
-    /// draws a sheet and waits for `proceed`; the verdict is the last event. A transport that
-    /// cannot watch gives the verdict alone (`gate_check` is the same without the watch).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ClientError`] when the request could not be made or the service's reply was not
-    /// the one wanted.
-    pub async fn gate_check_watched(&self, ask: ComputerUseAsk) -> Result<GateWatch, ClientError> {
-        let Watched { events, steering } = self
-            .transport()
-            .watch(IntentsRequest::GateCheck(ask))
-            .await?;
-        Ok(GateWatch {
-            events,
-            steer: GateSteer(steering),
-        })
     }
 }
 
@@ -285,10 +154,9 @@ impl<T: Transport> Intents<T> {
     pub async fn perform_watched(
         &self,
         call: CallRequest,
-        session: Option<SessionId>,
         parent_window: Option<WindowKey>,
     ) -> Result<PerformWatch, ClientError> {
-        self.perform_watched_activated(call, session, parent_window, None)
+        self.perform_watched_activated(call, parent_window, None)
             .await
     }
 
@@ -301,7 +169,6 @@ impl<T: Transport> Intents<T> {
     pub async fn perform_watched_activated(
         &self,
         call: CallRequest,
-        session: Option<SessionId>,
         parent_window: Option<WindowKey>,
         activation: Option<ActivationToken>,
     ) -> Result<PerformWatch, ClientError> {
@@ -310,7 +177,6 @@ impl<T: Transport> Intents<T> {
             .watch(IntentsRequest::Perform {
                 activation,
                 call,
-                session,
                 parent_window,
             })
             .await?;

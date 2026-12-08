@@ -2,15 +2,13 @@
 //! manifest. This crate is a thin client over `action-client` with caller role `cli`: it lists
 //! the installed manifests, maps `--param value` words onto the manifest's declared types, and
 //! asks bardo-actiond to perform, dry-run, search, read context or undo. It never talks to an app, never
-//! decides, and has no way around the gate: a terminal cannot tell the person from an agent typing
+//! decides, and has no way around the gate: a terminal cannot tell the person from a program typing
 //! in it, so every argument is untrusted and every act that is not a read asks the person.
 //!
 //! `run` is the whole command over any `Transport`; `program::execute` is the whole program over
 //! what the process hands it (`Process`) and the session bus (`SessionBus`); `main` only collects those.
 
 mod args;
-mod ask;
-mod ask_render;
 mod complete;
 mod exec;
 pub mod exit;
@@ -22,19 +20,14 @@ mod render;
 pub mod resolve;
 pub mod schema;
 mod session_bus;
-mod sessions;
-mod skills;
 pub mod when;
 
 pub use args::{CallArgs, Command, JsonFlag, Parsed, UndoWhich, parse};
-pub use ask::ask as ask_companion;
 pub use exec::Style;
 pub use exit::{Exit, ExitError};
 pub use params::Stdin;
 pub use resolve::Apps;
 pub use session_bus::SessionBus;
-pub use sessions::SessionsCmd;
-pub use skills::list as skills_list;
 
 use action_client::{Intents, Transport};
 use exec::Printed;
@@ -138,7 +131,6 @@ async fn command<T: Transport>(
     intents: &Intents<T>,
     parsed: &Parsed,
     stdin: Stdin,
-    roots: &agent_skills::Roots,
 ) -> Result<Printed, ExitError> {
     let plain = |text: String| Printed {
         human: text.clone(),
@@ -148,17 +140,7 @@ async fn command<T: Transport>(
         Command::Help => Ok(plain(help::text())),
         Command::Version => Ok(plain(format!("bardo-do {}", env!("CARGO_PKG_VERSION")))),
         Command::Undo(which) => exec::undo(intents, *which).await,
-        Command::Ask { .. } => Err(ExitError::new(
-            Exit::Unavailable,
-            "ask talks to the assistant, not to bardo-actiond: it needs the assistant's bus",
-        )),
-        Command::Sessions(SessionsCmd::List) => sessions::list(intents).await,
-        Command::Sessions(SessionsCmd::Load(id)) => sessions::load(intents, id).await,
-        Command::Sessions(SessionsCmd::Fork { session, at }) => {
-            sessions::fork(intents, session, *at).await
-        }
         Command::Apps => Ok(exec::apps(&apps_of(intents).await?)),
-        Command::Skills => Ok(skills::list(&apps_of(intents).await?, roots)),
         Command::List { app } => exec::list(&apps_of(intents).await?, app),
         Command::Describe { app, action } => exec::describe(&apps_of(intents).await?, app, action),
         Command::Search { app, text } => {
@@ -176,18 +158,8 @@ async fn command<T: Transport>(
     }
 }
 
-/// The whole program with no skill directories: `skills` lists none.
+/// The whole program: parse the command line, ask bardo-actiond, print, and say how it ended.
 pub async fn run<T: Transport>(intents: &Intents<T>, invocation: Invocation) -> Report {
-    run_in(intents, invocation, &agent_skills::Roots::default()).await
-}
-
-/// The whole program: parse the command line, ask bardo-actiond, print, and say how it ended. `roots`
-/// are the skill directories `main` read from the environment, for `skills`.
-pub async fn run_in<T: Transport>(
-    intents: &Intents<T>,
-    invocation: Invocation,
-    roots: &agent_skills::Roots,
-) -> Report {
     let parsed = match parse(&invocation.words) {
         Ok(parsed) => parsed,
         Err(failure) => {
@@ -199,7 +171,7 @@ pub async fn run_in<T: Transport>(
         parsed.command,
         Command::Help | Command::Version | Command::Complete(_)
     );
-    match command(intents, &parsed, invocation.stdin, roots).await {
+    match command(intents, &parsed, invocation.stdin).await {
         Ok(printed) if plain_text => Report::said(&match &printed.json {
             serde_json::Value::String(text) => text.clone(),
             other => other.to_string(),

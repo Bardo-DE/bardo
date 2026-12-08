@@ -1,19 +1,17 @@
 //! The labels the router computes itself.
 //!
-//! A model never vouches for what it passes: a value it supplies is trusted only if the router can
-//! trace it to the person's own words or to something the router showed it, and a handle brings
-//! back the label it was minted with.
+//! An agent never vouches for what it passes: what a caller supplies earns the label its voice
+//! earns, and an external agent's words stop being trusted once it has been served something
+//! untrusted.
 
-use crate::handles::HandleValue;
 use crate::session::SessionEvent;
-use crate::spoken::whole_in;
 use crate::state::SessionRecord;
 use account_core::AppName;
 use action_core::ArgFault;
 use action_manifest::{ActionDecl, ArgSink};
 use action_vocab::{Args, ParamName, TargetValue, Value};
 use permission_core::{ArgLabels, SessionSaw, SinkIntegrity};
-use provenance::{ClientName, Confidentiality, Integrity, Label, Labelled, ModelRole, Source};
+use provenance::{ClientName, Confidentiality, Integrity, Label, Labelled, Source};
 use std::collections::BTreeSet;
 
 /// Who is speaking, which sets how much of the labels it supplies the router believes.
@@ -23,16 +21,13 @@ pub enum Voice {
     Person,
     /// An app calling its own actions: its labels are its own.
     App,
-    /// A model: the router derives every label.
-    Model,
     /// An external client: everything it sends is untrusted.
     External(ClientName),
     /// A terminal (`bardo-do`): the person or an agent typing in it; everything is untrusted.
     Cli,
-    /// An external coding agent, through the host that launched it: a model's words like a
-    /// planner's, so what it sends is as trusted as a planner that has seen nothing untrusted,
-    /// and untrusted from the first untrusted thing it was served or reported (the session's
-    /// taint). The name is the host's, never the agent's.
+    /// An external coding agent, through the host that launched it: what it sends is trusted
+    /// until the first untrusted thing it was served or reported (the session's taint). The name
+    /// is the host's, never the agent's.
     Agent(ClientName),
 }
 
@@ -51,12 +46,6 @@ pub fn user_label() -> Label {
     Label::trusted_user()
 }
 
-/// Text a model wrote.
-#[must_use]
-pub fn model_label() -> Label {
-    label(Integrity::Untrusted, Source::Model(ModelRole::Planner))
-}
-
 /// The name of a file in a workspace: written by an agent or by the person, so third-party text.
 #[must_use]
 pub fn path_label() -> Label {
@@ -67,11 +56,6 @@ pub fn path_label() -> Label {
 #[must_use]
 pub fn app_label(app: &AppName) -> Label {
     label(Integrity::Trusted, Source::App(app.clone()))
-}
-
-/// A closed-set value a model chose (a count, a choice, a date): it cannot carry words.
-fn closed_label() -> Label {
-    label(Integrity::Trusted, Source::Model(ModelRole::Planner))
 }
 
 fn private(c: &Confidentiality) -> bool {
@@ -90,13 +74,12 @@ pub fn fold_labels(labels: impl IntoIterator<Item = Label>) -> Option<Label> {
     distinct.into_iter().reduce(|a, b| a.join(&b))
 }
 
-/// Labels and resolves every argument: handles become the values they hold with their labels,
-/// and a plain value gets the label its speaker's voice earns.
+/// Labels every argument: a plain value gets the label its speaker's voice earns.
 ///
 /// # Errors
 ///
-/// Returns the parameter name and the [`ArgFault`] of the first argument that cannot be labelled
-/// or resolved.
+/// Returns the parameter name and the [`ArgFault`] of the first argument that cannot be labelled:
+/// a handle, which no caller holds.
 pub fn label_args(
     session: &SessionRecord,
     voice: &Voice,
@@ -112,27 +95,16 @@ pub fn label_args(
         .collect()
 }
 
-/// The target with every handle resolved to the thing it holds: a handle that is not held is
-/// unknown, one that holds words or a file is the wrong type.
+/// The target, unless it names handles, which no caller holds.
 ///
 /// # Errors
 ///
-/// Returns an [`ArgFault`] when a handle in the target is not held or holds the wrong type.
-pub fn resolve_target(
-    session: &SessionRecord,
-    target: TargetValue,
-) -> Result<TargetValue, ArgFault> {
-    let TargetValue::Handles(held) = target else {
-        return Ok(target);
-    };
-    held.into_iter()
-        .map(|h| match session.handles.value(h).map(|v| &v.value) {
-            Some(HandleValue::Entity(e)) => Ok(e.clone()),
-            Some(HandleValue::Text(_) | HandleValue::File(_)) => Err(ArgFault::WrongType),
-            Some(HandleValue::Forgotten(_)) | None => Err(ArgFault::UnknownHandle),
-        })
-        .collect::<Result<Vec<_>, _>>()
-        .map(TargetValue::Entities)
+/// Returns [`ArgFault::WrongType`] when the target is a list of handles.
+pub fn plain_target(target: TargetValue) -> Result<TargetValue, ArgFault> {
+    match target {
+        TargetValue::Handles(_) => Err(ArgFault::WrongType),
+        other => Ok(other),
+    }
 }
 
 fn relabel(
@@ -142,26 +114,13 @@ fn relabel(
     given: Label,
 ) -> Result<Labelled<Value>, ArgFault> {
     match value {
-        Value::Handle(h) => {
-            let held = session.handles.value(h).ok_or(ArgFault::UnknownHandle)?;
-            let value = match &held.value {
-                HandleValue::Text(t) => Value::Text(t.clone()),
-                HandleValue::Entity(e) => Value::Entity(e.clone()),
-                HandleValue::File(f) => Value::File(f.clone()),
-                HandleValue::Forgotten(_) => return Err(ArgFault::UnknownHandle),
-            };
-            Ok(Labelled {
-                value,
-                label: held.label.clone(),
-            })
-        }
+        Value::Handle(_) => Err(ArgFault::WrongType),
         Value::List(items) => {
             let parts = items
                 .into_iter()
                 .map(|v| relabel(session, voice, v, given.clone()))
                 .collect::<Result<Vec<_>, _>>()?;
-            let (values, label) =
-                split(parts, || claim(session, voice, &Value::List(vec![]), given));
+            let (values, label) = split(parts, || claim(session, voice, given));
             Ok(Labelled {
                 value: Value::List(values),
                 label,
@@ -174,21 +133,14 @@ fn relabel(
                 .collect::<Result<Vec<_>, _>>()?
                 .into_iter()
                 .unzip();
-            let (values, label) = split(parts, || {
-                claim(
-                    session,
-                    voice,
-                    &Value::Record(std::collections::BTreeMap::default()),
-                    given,
-                )
-            });
+            let (values, label) = split(parts, || claim(session, voice, given));
             Ok(Labelled {
                 value: Value::Record(names.into_iter().zip(values).collect()),
                 label,
             })
         }
         plain => {
-            let label = claim(session, voice, &plain, given);
+            let label = claim(session, voice, given);
             Ok(Labelled {
                 value: plain,
                 label,
@@ -203,51 +155,12 @@ fn split(parts: Vec<Labelled<Value>>, empty: impl FnOnce() -> Label) -> (Vec<Val
 }
 
 /// The label a plain value earns from its speaker.
-fn claim(session: &SessionRecord, voice: &Voice, value: &Value, given: Label) -> Label {
+fn claim(session: &SessionRecord, voice: &Voice, given: Label) -> Label {
     match voice {
         Voice::Person | Voice::App => given,
         Voice::External(client) => label(Integrity::Untrusted, Source::Mcp(client.clone())),
         Voice::Cli => label(Integrity::Untrusted, Source::Cli),
-        Voice::Agent(client) => label(planner_integrity(&session.saw), Source::Mcp(client.clone())),
-        Voice::Model => trace(session, value),
-    }
-}
-
-/// A model's value is trusted when it is words of the person's own turns or of a brief they
-/// confirmed (whole tokens of them, see `spoken`), a thing the router showed the session, or a closed-set value; anything else is
-/// the model's own writing.
-fn trace(session: &SessionRecord, value: &Value) -> Label {
-    let spoken = |text: &str| {
-        session.turns.iter().any(|t| whole_in(&t.text, text))
-            || session
-                .briefs
-                .iter()
-                .any(|b| whole_in(b.text.as_str(), text))
-    };
-    match value {
-        Value::Text(t) | Value::Url(t) if spoken(t) => user_label(),
-        Value::File(f) if spoken(f.as_str()) => user_label(),
-        Value::Text(_)
-        | Value::Url(_)
-        | Value::File(_)
-        | Value::Handle(_)
-        | Value::List(_)
-        | Value::Record(_) => model_label(),
-        Value::Entity(e) if session.known.contains(e) => app_label(&e.app),
-        Value::Entities(es) if !es.is_empty() && es.iter().all(|e| session.known.contains(e)) => {
-            app_label(&es[0].app)
-        }
-        #[expect(
-            clippy::match_same_arms,
-            reason = "these only get here after the known-entity arms above failed; merged into the first `model_label()` arm they would skip those checks"
-        )]
-        Value::Entity(_) | Value::Entities(_) => model_label(),
-        Value::Integer(_)
-        | Value::Decimal(_)
-        | Value::Date(_)
-        | Value::DateTime(_)
-        | Value::Duration(_)
-        | Value::Choice(_) => closed_label(),
+        Voice::Agent(client) => label(agent_integrity(&session.saw), Source::Mcp(client.clone())),
     }
 }
 
@@ -284,14 +197,14 @@ pub fn arg_labels(args: &Args, session: &SessionRecord) -> ArgLabels {
             .iter()
             .map(|(k, v)| (k.clone(), v.label.clone()))
             .collect(),
-        planner: planner_integrity(&session.saw),
+        planner: agent_integrity(&session.saw),
         saw: session.saw,
     }
 }
 
-/// A planner that has seen untrusted content is untrusted.
+/// An agent that has seen untrusted content is untrusted.
 #[must_use]
-pub fn planner_integrity(saw: &SessionSaw) -> Integrity {
+pub fn agent_integrity(saw: &SessionSaw) -> Integrity {
     if saw.untrusted {
         Integrity::Untrusted
     } else {
@@ -317,64 +230,84 @@ pub fn absorb(session: &mut SessionRecord, label: &Label) {
     if private(&label.confidentiality) {
         session.saw.private = true;
     }
-    if !session.seen.contains(label) {
-        session.seen.push(label.clone());
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use action_vocab::Handle;
-    use provenance::{
-        Actor, DataClass, EntityId, EntityKey, EntityKind, SpaceId, TaskId, UnixSeconds,
-    };
+    use provenance::{Actor, SpaceId};
 
     fn record() -> SessionRecord {
         SessionRecord::new(
-            TaskId::parse("t-1").expect("task"),
             Actor::Cli,
             AppName::parse("org.bardo.Mail").expect("app"),
             SpaceId::desktop(),
-            UnixSeconds(0),
         )
     }
 
-    fn thing() -> EntityId {
-        EntityId {
-            app: AppName::parse("org.bardo.Mail").expect("app"),
-            kind: EntityKind::parse("mail.thread").expect("kind"),
-            key: EntityKey::parse("t1").expect("key"),
+    fn args_of(value: Value) -> Args {
+        let mut args = Args::new();
+        args.insert(
+            ParamName::parse("body").expect("param"),
+            Labelled {
+                value,
+                label: user_label(),
+            },
+        );
+        args
+    }
+
+    #[test]
+    fn a_terminal_and_a_client_label_what_they_send_untrusted() {
+        let record = record();
+        let client = ClientName::parse("claude").expect("client");
+        for voice in [Voice::Cli, Voice::External(client)] {
+            let labelled = label_args(&record, &voice, args_of(Value::Text("hi".into())))
+                .unwrap_or_else(|(name, fault)| panic!("{name:?}: {fault:?}"));
+            assert!(
+                labelled
+                    .values()
+                    .all(|a| a.label.integrity == Integrity::Untrusted)
+            );
         }
     }
 
     #[test]
-    fn a_target_handle_is_its_thing_and_words_or_a_stranger_are_refused() {
+    fn an_agent_is_trusted_until_it_has_read_something_untrusted() {
         let mut record = record();
-        let own = record.handles.mint_entity(thing(), app_label(&thing().app));
-        let words = record
-            .handles
-            .reveal(
-                Labelled {
-                    value: "hello".to_owned(),
-                    label: Label::untrusted(Source::Mail, DataClass::Mail, SpaceId::desktop()),
-                },
-                Source::Mail,
-            )
-            .handle()
-            .expect("untrusted words are held");
-        let resolved = resolve_target(&record, TargetValue::Handles(vec![own]));
+        let voice = Voice::Agent(ClientName::parse("acp:claude-code").expect("client"));
+        let text = || args_of(Value::Text("hi".into()));
+        let before = label_args(&record, &voice, text()).expect("labelled");
         assert!(
-            matches!(&resolved, Ok(TargetValue::Entities(found)) if *found == vec![thing()]),
-            "{resolved:?}"
+            before
+                .values()
+                .all(|a| a.label.integrity == Integrity::Trusted)
         );
-        assert!(matches!(
-            resolve_target(&record, TargetValue::Handles(vec![words])),
+        absorb(
+            &mut record,
+            &Label::untrusted(
+                Source::Mail,
+                provenance::DataClass::Mail,
+                SpaceId::desktop(),
+            ),
+        );
+        let after = label_args(&record, &voice, text()).expect("labelled");
+        assert!(
+            after
+                .values()
+                .all(|a| a.label.integrity == Integrity::Untrusted)
+        );
+    }
+
+    #[test]
+    fn a_handle_is_no_value_and_no_target() {
+        let record = record();
+        let fault = label_args(&record, &Voice::Person, args_of(Value::Handle(Handle(1))));
+        assert!(matches!(fault, Err((_, ArgFault::WrongType))));
+        assert_eq!(
+            plain_target(TargetValue::Handles(vec![Handle(1)])),
             Err(ArgFault::WrongType)
-        ));
-        assert!(matches!(
-            resolve_target(&record, TargetValue::Handles(vec![Handle(999)])),
-            Err(ArgFault::UnknownHandle)
-        ));
+        );
     }
 }

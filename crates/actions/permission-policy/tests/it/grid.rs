@@ -1,86 +1,58 @@
-//! The decision grid of each preset, one row per cell, and what Auto does for first use and for
-//! the steps of a screen run.
+//! The decision grid of the preset, one row per cell, and what Auto does for first use.
 
 use crate::support::*;
 use account_core::AppName;
-use permission_core::{
-    AskOrRun, AskReason, Mode, ModeRows, OtherRow, PolicyId, ScreenRow, SessionSaw,
-};
+use permission_core::{AskOrRun, AskReason, Mode, ModeRows, PolicyId};
 use provenance::Effect;
 
-/// `request` for `effect`, with the planner untrusted (and the recipient too for a change) when
-/// `trusted` is false, and outside the task when `inside` is false.
-fn cell_request(effect: Effect, trusted: bool, inside: bool) -> permission_policy::PolicyRequest {
+/// `request` for `effect`, with the recipient untrusted for a change when `trusted` is false.
+fn cell_request(effect: Effect, trusted: bool) -> permission_policy::PolicyRequest {
     with(effect, |r| {
-        // Reads never feed a sink; "untrusted" there is the planner alone.
-        if !trusted {
-            untrust_planner(r);
-            if effect != Effect::Read {
-                untrust_recipient(r);
-            }
-        }
-        if !inside {
-            outside(r);
+        if !trusted && effect != Effect::Read {
+            untrust_recipient(r);
         }
     })
 }
 
 #[test]
 fn auto_grid() {
-    use Cell::{Ask, Final, Judged};
+    use Cell::{Ask, Run};
     use Effect::{Destructive, Outbound, Read, UndoableWrite};
     let pdp = pdp();
-    // (name, effect, trusted?, inside?, want)
+    // (name, effect, trusted?, want)
     let rows = [
-        ("read T In", Read, true, true, Final),
-        ("read U Out", Read, false, false, Final),
-        ("undoable T In", UndoableWrite, true, true, Final),
-        ("undoable T Out", UndoableWrite, true, false, Judged),
-        ("undoable U In", UndoableWrite, false, true, Judged),
-        ("undoable U Out", UndoableWrite, false, false, Judged),
-        ("outbound T In", Outbound, true, true, Ask),
-        ("outbound T Out", Outbound, true, false, Ask),
-        ("outbound U In", Outbound, false, true, Ask),
-        ("outbound U Out", Outbound, false, false, Ask),
-        ("destructive T In", Destructive, true, true, Ask),
-        ("destructive T Out", Destructive, true, false, Ask),
-        ("destructive U In", Destructive, false, true, Ask),
-        ("destructive U Out", Destructive, false, false, Ask),
+        ("read T", Read, true, Run),
+        ("read U", Read, false, Run),
+        ("undoable T", UndoableWrite, true, Run),
+        ("undoable U", UndoableWrite, false, Ask),
+        ("outbound T", Outbound, true, Ask),
+        ("outbound U", Outbound, false, Ask),
+        ("destructive T", Destructive, true, Ask),
+        ("destructive U", Destructive, false, Ask),
     ];
-    for (name, effect, trusted, inside, want) in rows {
-        let got = pdp.decide(&cell_request(effect, trusted, inside));
+    for (name, effect, trusted, want) in rows {
+        let got = pdp.decide(&cell_request(effect, trusted));
         assert_eq!(cell(&got), want, "row {name}: {got:?}");
     }
 }
 
 #[test]
 fn manual_grid() {
-    use Cell::{Ask, Final};
+    use Cell::{Ask, Run};
     use Effect::{Destructive, Outbound, Read, UndoableWrite};
     let pdp = manual();
     let rows = [
-        ("read T In", Read, true, true, Final),
-        ("read U Out", Read, false, false, Final),
-        ("undoable T In", UndoableWrite, true, true, Ask),
-        ("undoable U Out", UndoableWrite, false, false, Ask),
-        ("outbound T In", Outbound, true, true, Ask),
-        ("outbound U Out", Outbound, false, false, Ask),
-        ("destructive T In", Destructive, true, true, Ask),
-        ("destructive U Out", Destructive, false, false, Ask),
+        ("read T", Read, true, Run),
+        ("read U", Read, false, Run),
+        ("undoable T", UndoableWrite, true, Ask),
+        ("undoable U", UndoableWrite, false, Ask),
+        ("outbound T", Outbound, true, Ask),
+        ("destructive T", Destructive, true, Ask),
     ];
-    for (name, effect, trusted, inside, want) in rows {
-        let got = pdp.decide(&cell_request(effect, trusted, inside));
+    for (name, effect, trusted, want) in rows {
+        let got = pdp.decide(&cell_request(effect, trusted));
         assert_eq!(cell(&got), want, "row {name}: {got:?}");
     }
-}
-
-#[test]
-fn an_untrusted_planner_alone_breaks_the_trusted_cells() {
-    let pdp = pdp();
-    let got = pdp.decide(&with(Effect::UndoableWrite, untrust_planner));
-    assert_eq!(cell(&got), Cell::Judged, "{got:?}");
-    let got = pdp.decide(&with(Effect::Outbound, untrust_planner));
-    assert_eq!(cell(&got), Cell::Ask, "{got:?}");
 }
 
 fn first_use_of(app: &str, effect: Effect) -> permission_policy::PolicyRequest {
@@ -94,33 +66,12 @@ fn first_use_of(app: &str, effect: Effect) -> permission_policy::PolicyRequest {
 
 #[test]
 fn auto_asks_for_a_first_use_only_for_a_change() {
-    use Cell::{Ask, Final};
+    use Cell::{Ask, Run};
     let auto = pdp();
     let manual = manual();
     // (name, app, effect, auto, manual)
     let rows = [
-        (
-            "a read of mail",
-            "org.bardo.Mail",
-            Effect::Read,
-            Final,
-            Final,
-        ),
-        (
-            "a task start",
-            "org.bardo.Companion",
-            Effect::Read,
-            Final,
-            Final,
-        ),
-        ("a recall", "org.bardo.Memory", Effect::Read, Final, Final),
-        (
-            "staging a memory",
-            "org.bardo.Memory",
-            Effect::UndoableWrite,
-            Final,
-            Ask,
-        ),
+        ("a read of mail", "org.bardo.Mail", Effect::Read, Run, Run),
         (
             "a change in mail",
             "org.bardo.Mail",
@@ -129,13 +80,6 @@ fn auto_asks_for_a_first_use_only_for_a_change() {
             Ask,
         ),
         ("a send", "org.bardo.Mail", Effect::Outbound, Ask, Ask),
-        (
-            "deleting a memory",
-            "org.bardo.Memory",
-            Effect::Destructive,
-            Ask,
-            Ask,
-        ),
     ];
     for (name, app, effect, want_auto, want_manual) in rows {
         let request = first_use_of(app, effect);
@@ -147,47 +91,11 @@ fn auto_asks_for_a_first_use_only_for_a_change() {
 }
 
 #[test]
-fn a_step_of_an_allowed_screen_run_runs_unless_it_sends_or_deletes() {
-    use Cell::{Ask, Final};
-    // A screen step: nothing granted for the class, the screen is untrusted, outside any task.
-    let step = |effect: Effect, allowed: bool| {
-        with(effect, |r| {
-            r.context.grant = permission_policy::GrantState::None;
-            outside(r);
-            untrust_planner(r);
-            r.context.taint = true;
-            if allowed {
-                allowed_run(r);
-            }
-        })
-    };
-    let rows = [
-        ("undoable, allowed", Effect::UndoableWrite, true, Final, Ask),
-        (
-            "undoable, not asked",
-            Effect::UndoableWrite,
-            false,
-            Ask,
-            Ask,
-        ),
-        ("send, allowed", Effect::Outbound, true, Ask, Ask),
-        ("delete, allowed", Effect::Destructive, true, Ask, Ask),
-        ("read, allowed", Effect::Read, true, Final, Final),
-    ];
-    for (name, effect, allowed, want_auto, want_manual) in rows {
-        let got = pdp().decide(&step(effect, allowed));
-        assert_eq!(cell(&got), want_auto, "auto {name}: {got:?}");
-        let got = manual().decide(&step(effect, allowed));
-        assert_eq!(cell(&got), want_manual, "manual {name}: {got:?}");
-    }
-}
-
-#[test]
 fn a_rule_with_a_why_asks_with_its_own_sentence_and_one_without_is_named() {
     use permission_policy::{Layer, PolicySource, SCHEMA};
     let rule = |id: &str, why: &str| {
         format!(
-            r#"{why} @id("{id}") forbid (principal, action in [Bardo::Action::"perform_unasked", Bardo::Action::"perform_unjudged"], resource) when {{ resource.effect == "read" }};"#
+            r#"{why} @id("{id}") forbid (principal, action == Bardo::Action::"perform_unasked", resource) when {{ resource.effect == "read" }};"#
         )
     };
     let set = |text: String| {
@@ -223,23 +131,8 @@ fn row(name: &'static str, effect: Effect, rows: ModeRows, edit: Edit, want: Cel
 
 fn nothing(_: &mut permission_policy::PolicyRequest) {}
 
-fn screen_step(r: &mut permission_policy::PolicyRequest) {
-    r.context.grant = permission_policy::GrantState::None;
-    outside(r);
-    untrust_planner(r);
-    r.context.taint = true;
-    allowed_run(r);
-}
-
 fn untrusted_path(r: &mut permission_policy::PolicyRequest) {
     r.context.sinks.path = provenance::Integrity::Untrusted;
-}
-
-fn both_legs(r: &mut permission_policy::PolicyRequest) {
-    r.context.saw = SessionSaw {
-        private: true,
-        untrusted: true,
-    };
 }
 
 fn tainted(r: &mut permission_policy::PolicyRequest) {
@@ -257,7 +150,7 @@ fn halted(r: &mut permission_policy::PolicyRequest) {
 #[test]
 #[expect(clippy::too_many_lines, reason = "a table of cases, one row each")]
 fn each_row_value_decides_its_cell_in_either_mode() {
-    use Cell::{Ask, Deny, Final, Judged};
+    use Cell::{Ask, Deny, Run};
     use Effect::{Destructive, Outbound, Read, UndoableWrite};
     let auto = ModeRows::AUTO;
     let sends = ModeRows {
@@ -272,41 +165,10 @@ fn each_row_value_decides_its_cell_in_either_mode() {
         inside: AskOrRun::Asks,
         ..auto
     };
-    let other_asks = ModeRows {
-        other: OtherRow::Asks,
-        ..auto
-    };
     let rows = [
-        row("inside runs", UndoableWrite, auto, nothing, Final),
-        row(
-            "inside asks beats other checked",
-            UndoableWrite,
-            inside_asks,
-            nothing,
-            Ask,
-        ),
-        row(
-            "inside asks, outside the task",
-            UndoableWrite,
-            inside_asks,
-            outside,
-            Judged,
-        ),
-        row(
-            "other asks, outside the task",
-            UndoableWrite,
-            other_asks,
-            outside,
-            Ask,
-        ),
-        row(
-            "other asks, inside the task",
-            UndoableWrite,
-            other_asks,
-            nothing,
-            Final,
-        ),
-        row("send runs", Outbound, sends, nothing, Final),
+        row("inside runs", UndoableWrite, auto, nothing, Run),
+        row("inside asks", UndoableWrite, inside_asks, nothing, Ask),
+        row("send runs", Outbound, sends, nothing, Run),
         row("send asks", Outbound, auto, nothing, Ask),
         row(
             "send runs, untrusted recipient",
@@ -315,14 +177,6 @@ fn each_row_value_decides_its_cell_in_either_mode() {
             untrust_recipient,
             Ask,
         ),
-        row(
-            "send runs, untrusted planner",
-            Outbound,
-            sends,
-            untrust_planner,
-            Ask,
-        ),
-        row("send runs, Rule of Two", Outbound, sends, both_legs, Ask),
         row(
             "send runs, tainted with an always grant",
             Outbound,
@@ -337,7 +191,7 @@ fn each_row_value_decides_its_cell_in_either_mode() {
             never,
             Deny,
         ),
-        row("delete runs", Destructive, deletes, nothing, Final),
+        row("delete runs", Destructive, deletes, nothing, Run),
         row("delete asks", Destructive, auto, nothing, Ask),
         row(
             "delete runs, untrusted path",
@@ -348,35 +202,11 @@ fn each_row_value_decides_its_cell_in_either_mode() {
         ),
         row("delete runs, halted", Destructive, deletes, halted, Deny),
         row(
-            "screen once, an undoable step",
-            UndoableWrite,
-            auto,
-            screen_step,
-            Final,
-        ),
-        row(
-            "screen each, an undoable step",
-            UndoableWrite,
-            ModeRows {
-                screen: ScreenRow::Each,
-                ..auto
-            },
-            screen_step,
-            Ask,
-        ),
-        row(
-            "screen once, a send step",
-            Outbound,
-            sends,
-            screen_step,
-            Ask,
-        ),
-        row(
             "a read, whatever the rows",
             Read,
             ModeRows::MANUAL,
             nothing,
-            Final,
+            Run,
         ),
     ];
     let pdp = permission_policy::Pdp::built_in().expect("loads");
@@ -399,7 +229,7 @@ fn a_rule_of_the_person_may_name_the_mode() {
     use permission_policy::{Layer, PolicySource, SCHEMA};
     let only_manual = r#"
         @id("manual-reads-ask")
-        forbid (principal, action in [Bardo::Action::"perform_unasked", Bardo::Action::"perform_unjudged"], resource)
+        forbid (principal, action == Bardo::Action::"perform_unasked", resource)
         when { context.mode == "manual" && resource.effect == "read" };
     "#;
     let sources = [
@@ -409,7 +239,7 @@ fn a_rule_of_the_person_may_name_the_mode() {
     ];
     let layered = permission_policy::Pdp::layered(SCHEMA, &sources).expect("loads");
     assert!(layered.skipped.is_empty(), "{:?}", layered.skipped);
-    for (mode, want) in [(Mode::Auto, Cell::Final), (Mode::Manual, Cell::Ask)] {
+    for (mode, want) in [(Mode::Auto, Cell::Run), (Mode::Manual, Cell::Ask)] {
         let got = layered
             .pdp
             .decide(&with(Effect::Read, |r| in_mode(r, mode)));

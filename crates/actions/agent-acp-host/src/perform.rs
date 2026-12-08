@@ -78,7 +78,6 @@ impl<F: Files, S: Sandbox> Performer<F, S> {
             FILES_WRITE | FILES_SENSITIVE => self.write(inv),
             TERMINAL_RUN => self.run(inv),
             REPORTED => Ok(Self::reported(inv)),
-            other if PermissionKind::ALL.iter().any(|k| k.action_name() == other) => Ok(done()),
             _ => Err(AppRefusal::Unsupported),
         }
     }

@@ -14,8 +14,7 @@ const TERMINAL_SCOPES: [&str; 3] = ["vte-spawn-", "tmux-spawn-", "session-"];
 /// Whether the cgroup path (the unified line of `/proc/<pid>/cgroup`) ends in a terminal child's
 /// scope.
 ///
-/// The one place the desktop says what a terminal is: actiond derives the cli role from it and
-/// companiond lets the same processes open, ask and close.
+/// The one place the desktop says what a terminal is: actiond derives the cli role from it.
 #[must_use]
 pub fn is_terminal_scope(cgroup: &str) -> bool {
     let leaf = cgroup.rsplit('/').next().unwrap_or_default();

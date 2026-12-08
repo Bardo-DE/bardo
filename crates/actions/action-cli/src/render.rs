@@ -1,12 +1,10 @@
 //! What a person reads on a terminal: short lines, no tables to parse. A program reads the JSON.
 
-use crate::outcome::{entity_word, mentioned};
+use crate::outcome::entity_word;
 use crate::resolve::{Apps, short_name, slug, visible};
-use action_core::{
-    ContextView, EntityLine, Follow, HereView, Hit, Outcome, Preview, Reveal, SelectionView,
-};
+use action_core::{ContextSnapshot, Follow, Here, Hit, Outcome, Preview, Selection};
 use action_manifest::{ActionDecl, Manifest, ParamDecl, ParamNeed};
-use action_vocab::{Decimal, UndoId, Value};
+use action_vocab::{Decimal, EntityRef, UndoId, Value};
 use provenance::Labelled;
 
 fn words(value: &Value) -> String {
@@ -31,7 +29,6 @@ fn words(value: &Value) -> String {
         Value::Entity(e) => entity_word(e),
         Value::Entities(es) => es.iter().map(entity_word).collect::<Vec<_>>().join("\n"),
         Value::File(f) => f.to_string(),
-        Value::Handle(h) => format!("#{}", h.0),
         Value::List(items) => items.iter().map(words).collect::<Vec<_>>().join("\n"),
         Value::Record(fields) => fields
             .iter()
@@ -112,11 +109,6 @@ pub fn outcome(outcome: &Outcome, undo: Option<UndoId>) -> String {
     if let Follow::Open(e) = &outcome.follow {
         out.push(format!("open: {}", entity_word(e)));
     }
-    let (_, held) = mentioned(outcome);
-    if !held.is_empty() {
-        let list: Vec<String> = held.iter().map(|h| format!("#{}", h.0)).collect();
-        out.push(format!("held text, for later commands: {}", list.join(" ")));
-    }
     if let Some(id) = undo {
         out.push(format!("undo: bardo-do undo {}", id.0));
     }
@@ -165,12 +157,8 @@ pub fn list(app: &Manifest) -> String {
         .join("\n")
 }
 
-fn line(l: &EntityLine) -> String {
-    let title = match &l.title {
-        Reveal::Plain(t) => t.clone(),
-        Reveal::Handle(h) => format!("#{}", h.0),
-    };
-    format!("{}  {title}", entity_word(&l.id))
+fn line(l: &EntityRef) -> String {
+    format!("{}  {}", entity_word(&l.id), shown(&l.title))
 }
 
 /// Search hits, one per line.
@@ -182,25 +170,22 @@ pub fn hits(hits: &[Hit]) -> String {
 }
 
 /// What the app shows now.
-pub fn context(view: &ContextView) -> String {
+pub fn context(view: &ContextSnapshot) -> String {
     let mut out = vec![format!("app: {}", slug(&view.app))];
-    out.push(match &view.window {
-        Reveal::Plain(t) => format!("window: {t}"),
-        Reveal::Handle(h) => format!("window: #{}", h.0),
-    });
+    out.push(format!("window: {}", shown(&view.window)));
     match &view.here {
-        HereView::Nowhere => {}
-        HereView::Entity(l) => out.push(format!("here: {}", line(l))),
-        HereView::View { view, .. } => out.push(format!("view: {view}")),
+        Here::Nowhere => {}
+        Here::Entity(l) => out.push(format!("here: {}", line(l))),
+        Here::View { view, .. } => out.push(format!("view: {view}")),
     }
     match &view.selection {
-        SelectionView::Entities { items, .. } => {
+        Selection::Entities { items, .. } => {
             out.extend(items.iter().map(|l| format!("selected: {}", line(l))));
         }
-        SelectionView::Files(files) => {
+        Selection::Files(files) => {
             out.extend(files.iter().map(|f| format!("selected: {f}")));
         }
-        SelectionView::Text(_) | SelectionView::Nothing => {}
+        Selection::Text(_) | Selection::Nothing => {}
     }
     out.extend(
         view.visible

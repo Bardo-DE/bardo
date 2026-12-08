@@ -28,7 +28,7 @@ pub fn contract_grant(id: &str, action: &str, scope: GrantScope) -> ActionGrant 
     Grant {
         id: GrantId::parse(id).expect("id"),
         key: ActionGrantKey {
-            caller: GrantCaller::Companion,
+            caller: GrantCaller::Cli,
             owner: AppName::parse("org.bardo.Mail").expect("app"),
             target: GrantTarget::Action(ActionName::parse(action).expect("action")),
             class: DataClass::Mail,
@@ -49,7 +49,7 @@ pub fn contract_grant(id: &str, action: &str, scope: GrantScope) -> ActionGrant 
 #[must_use]
 pub fn contract_standing(prefix: &str) -> StandingGrant {
     StandingGrant::new(
-        GrantCaller::Companion,
+        GrantCaller::Cli,
         StandingScope::Files {
             action: ActionRef {
                 app: AppName::parse("org.bardo.Files").expect("app"),

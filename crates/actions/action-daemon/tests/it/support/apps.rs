@@ -16,9 +16,8 @@ use action_dbus::BusConnection;
 use action_dbus::callers::Identity;
 use action_fake::{FakeMail, MailThread};
 use action_manifest::ValidManifest;
-use action_provider::{ContextSource, IntentProvider, SummonTarget, serve_on_with};
+use action_provider::{ContextSource, IntentProvider, serve_on_with};
 use action_vocab::{CallerRole, EntityRef, UndoToken};
-use action_wire::{SummonAnswer, SummonOrigin, SummonSerial};
 use base_ids::Count;
 use caller_role_types::CallerRole as Role;
 use provenance::{Actor, EntityId, Label, SpaceId};
@@ -28,7 +27,7 @@ use zbus::fdo;
 use zbus::zvariant::OwnedObjectPath;
 
 /// The role the callers table gives a process that plays `roles`: the sheet host for the sheet
-/// roles, `computer_use` and `compositor` for theirs, an agent for a daemon's or an editor's, a plain app
+/// roles, `compositor` for its own, an agent for the MCP edge's or an outside agent's host, a plain app
 /// for the rest.
 pub fn held_by(roles: &BTreeSet<CallerRole>) -> Role {
     let plays = |wanted: &[CallerRole]| wanted.iter().any(|r| roles.contains(r));
@@ -38,17 +37,9 @@ pub fn held_by(roles: &BTreeSet<CallerRole>) -> Role {
         CallerRole::Control,
     ]) {
         Role::SheetHost
-    } else if plays(&[CallerRole::ComputerUse]) {
-        Role::ComputerUse
     } else if plays(&[CallerRole::Compositor]) {
         Role::Compositor
-    } else if plays(&[
-        CallerRole::Companion,
-        CallerRole::Reader,
-        CallerRole::Mcp,
-        CallerRole::Editor,
-        CallerRole::AcpAgent,
-    ]) {
+    } else if plays(&[CallerRole::Mcp, CallerRole::AcpAgent]) {
         Role::Agent
     } else {
         Role::App
@@ -135,12 +126,6 @@ impl ContextSource for Blank {
     }
 }
 
-impl SummonTarget for Blank {
-    fn summon(&self, _: SummonSerial, _: SummonOrigin) -> SummonAnswer {
-        SummonAnswer::Declined
-    }
-}
-
 /// Who a provider on `connection` answers: the process told to be actiond (`actiond`, a connection
 /// of the same process as everything in a test), by the table that names actiond's unit alone. The
 /// fake proc root under `dir` names nobody else.
@@ -183,7 +168,6 @@ pub async fn serve_mail(connection: &BusConnection, who: Arc<Identity>) -> Share
     serve_on_with(
         connection,
         shared.clone(),
-        Blank(app.clone()),
         Blank(app),
         who,
     )

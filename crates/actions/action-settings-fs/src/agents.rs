@@ -1,10 +1,9 @@
 //! The records beside the agents, read from the agents directory, and the writes of
 //! `agents.toml`: the file is replaced whole or not at all.
 
-use action_core::Rewind;
 use action_settings::{
     AddError, AgentChoice, AgentRecords, Agents, ChoiceError, NewAgent, edit_agent_add,
-    edit_agent_choice, edit_agent_remove, edit_agent_rewind, read_agents,
+    edit_agent_choice, edit_agent_remove, read_agents,
 };
 use action_store::write_atomic;
 use agent_registry::dirs::AgentsDir;
@@ -70,19 +69,6 @@ pub fn write_agent_add(path: &Path, agent: &NewAgent) -> Result<(), AddError> {
 pub fn write_agent_remove(path: &Path, program: &str) -> Result<(), ChoiceError> {
     let text = std::fs::read_to_string(path).map_err(ChoiceError::Io)?;
     let edited = edit_agent_remove(&text, program)?;
-    write_atomic(path, edited.as_bytes()).map_err(ChoiceError::Io)
-}
-
-/// Sets `checkpoints` in the entry of `program` in the file at `path`; the file is replaced
-/// whole or not at all.
-///
-/// # Errors
-///
-/// [`ChoiceError`] when the file cannot be read or written, or [`edit_agent_rewind`] refuses the
-/// edit.
-pub fn write_agent_rewind(path: &Path, program: &str, rewind: Rewind) -> Result<(), ChoiceError> {
-    let text = std::fs::read_to_string(path).map_err(ChoiceError::Io)?;
-    let edited = edit_agent_rewind(&text, program, rewind)?;
     write_atomic(path, edited.as_bytes()).map_err(ChoiceError::Io)
 }
 

@@ -4,7 +4,6 @@
 
 use action_core::CallRefusal;
 use permission_core::BreakerTrip;
-use provenance::SessionId;
 
 /// Why a session closed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -13,8 +12,6 @@ pub enum CloseCause {
     Closed,
     /// Its Space was halted.
     SpaceHalted,
-    /// The wall budget ran out.
-    WallExhausted,
 }
 
 /// Where a session stands.
@@ -36,7 +33,7 @@ pub enum SessionState {
 /// What happens to a session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SessionEvent {
-    /// The first plain untrusted value reached a model.
+    /// The first plain untrusted value reached the agent.
     UntrustedReveal,
     /// The breaker tripped.
     BreakerTrip(BreakerTrip),
@@ -48,8 +45,6 @@ pub enum SessionEvent {
     Close,
     /// Its Space was halted.
     SpaceHalted,
-    /// The wall budget ran out.
-    WallExhausted,
 }
 
 /// What the router does about it.
@@ -76,7 +71,6 @@ pub fn session_step(
         (S::Closed(cause), _) => (S::Closed(cause), vec![]),
         (_, V::Close) => (S::Closed(CloseCause::Closed), vec![]),
         (_, V::SpaceHalted) => (S::Closed(CloseCause::SpaceHalted), vec![]),
-        (_, V::WallExhausted) => (S::Closed(CloseCause::WallExhausted), vec![]),
         (S::Open(_), V::UntrustedReveal) => (S::Open(true), vec![]),
         (S::Paused { trip, .. }, V::UntrustedReveal) => (S::Paused { taint: true, trip }, vec![]),
         (S::Open(taint), V::BreakerTrip(trip)) => {
@@ -89,14 +83,4 @@ pub fn session_step(
             (paused, vec![E::Refuse(CallRefusal::Paused(trip))])
         }
     }
-}
-
-/// How recently a session was opened: ids are minted in order.
-#[must_use]
-pub fn age(id: &SessionId) -> u64 {
-    id.as_str()
-        .rsplit('-')
-        .next()
-        .and_then(|n| n.parse().ok())
-        .unwrap_or(0)
 }

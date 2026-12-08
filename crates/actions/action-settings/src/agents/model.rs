@@ -1,7 +1,6 @@
 //! The rows' types. An invalid state has no value: an agent that never started has no offers, a
 //! model is chosen or it is the agent's own, and only one that needs signing in lists ways.
 
-use action_core::Rewind;
 use agent_registry::offered::Named;
 
 /// Where an agent's program came from.
@@ -97,9 +96,6 @@ pub struct AgentRow {
     pub sign_in: SignInState,
     /// The way of signing in the person chose, by id.
     pub way: Option<String>,
-    /// Who keeps the history of the files it changes: what `checkpoints` says, else `Agent` for
-    /// the `claude-code` profile and `Actions` for any other.
-    pub rewind: Rewind,
 }
 
 /// Every agent in `agents.toml`, in the order listed.

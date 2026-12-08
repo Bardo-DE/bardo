@@ -1,9 +1,9 @@
 //! What the router makes of an app's answer to a kind's related action (`<kind>.related`): the
 //! things must be of the kind the relation names, as many as it says, and their label is never
-//! better than the relation's declared trust or the label of the thing they were found from. The
-//! app labels what it returns, but a relation whose answer comes from content somebody else wrote
-//! (the sender of a message) is untrusted whatever the app says, so a recipient chosen through it
-//! meets the same sink checks as any untrusted recipient.
+//! better than the relation's declared trust. The app labels what it returns, but a relation
+//! whose answer comes from content somebody else wrote (the sender of a message) is untrusted
+//! whatever the app says, so a recipient chosen through it meets the same sink checks as any
+//! untrusted recipient.
 
 use crate::router::Router;
 use crate::seams::Seams;
@@ -46,8 +46,7 @@ fn conforms(value: Option<&Labelled<Value>>, kind: &EntityKind, many: Cardinalit
 impl<S: Seams> Router<S> {
     /// `outcome` as the router accepts it for `p`: unchanged for any action but a related one;
     /// for that, refused if it does not name things of the relation's kind, and labelled with the
-    /// join of the app's label, the relation's declared trust and the label of every handle the
-    /// call was made from.
+    /// join of the app's label and the relation's declared trust.
     pub(crate) fn related_outcome(
         &self,
         p: &Prepared,
@@ -79,19 +78,8 @@ impl<S: Seams> Router<S> {
                 Some(Label::untrusted(source.clone(), class, p.space.clone()))
             }
         };
-        let held = p
-            .who
-            .session
-            .as_ref()
-            .and_then(|s| st.sessions.get(s))
-            .into_iter()
-            .flat_map(|record| p.named.iter().filter_map(|h| record.handles.label(*h)))
-            .cloned();
-        if let Some(value) = outcome.value.as_mut() {
-            value.label = floor
-                .into_iter()
-                .chain(held)
-                .fold(value.label.clone(), |all, label| all.join(&label));
+        if let (Some(value), Some(floor)) = (outcome.value.as_mut(), floor) {
+            value.label = value.label.join(&floor);
         }
         Ok(outcome)
     }

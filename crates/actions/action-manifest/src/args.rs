@@ -1,5 +1,5 @@
 //! The arguments of a call named in JSON, read by the types the action declares: one place for the
-//! companion's tool calls and the MCP edge. The JSON is the schema `tool_schema` writes: an entity is
+//! MCP edge. The JSON is the schema `tool_schema` writes: an entity is
 //! `{app, kind, key}`, a decimal `{units, scale}`, a date `{year, month, day}`, an instant or a
 //! duration whole seconds, and a value the caller holds only by handle is `{ "handle": n }`. The
 //! target of an action is the one extra key, `target`, whose shape follows the action's `on` (a target held

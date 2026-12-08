@@ -10,7 +10,7 @@ use zbus::Connection;
 
 use super::ask::Window;
 use super::names::{APP_BUS_NAME, MANIFEST};
-use super::provider::{Files, NoPrompt, Snapshot};
+use super::provider::{Files, Snapshot};
 use crate::error::IntentError;
 
 /// The shipped file, validated the way the router validates it.
@@ -65,7 +65,6 @@ async fn serve<W: Window>(
         connection,
         provider,
         Snapshot { app },
-        NoPrompt,
         Arc::new(callers),
     )
     .await

@@ -14,7 +14,7 @@ fn grant(id: &str, action: &str, scope: GrantScope) -> ActionGrant {
     Grant {
         id: GrantId::parse(id).expect("id"),
         key: ActionGrantKey {
-            caller: GrantCaller::Companion,
+            caller: GrantCaller::Cli,
             owner: AppName::parse("org.bardo.Mail").expect("app"),
             target: GrantTarget::Action(ActionName::parse(action).expect("action")),
             class: DataClass::Mail,
@@ -132,17 +132,30 @@ fn the_shipped_configuration_gives_a_terminal_the_cli_role_and_shell_the_rest() 
         roles("org.bardo.Shell"),
         [R::Launcher, R::Confirm, R::Control]
     );
-    assert_eq!(roles("org.bardo.Companion1"), [R::Companion]);
     assert!(roles("org.bardo.Mail").is_empty(), "an app is a plain app");
 }
 
 // ---- shipped default grants ----
 
-const SHIPPED_DEFAULTS: &str = include_str!("../../../dist/intents/default-grants.json");
+/// The defaults file's text: the shell's own data, allowed always, in both usages.
+fn defaults_text() -> String {
+    let list: Vec<ActionGrant> = [Usage::Interactive, Usage::Background]
+        .into_iter()
+        .enumerate()
+        .map(|(n, usage)| Grant {
+            id: GrantId::parse(&format!("g-default-shell-{n}")).expect("id"),
+            key: shell_key(usage),
+            decision: Decision::Allow,
+            scope: GrantScope::Always,
+            at: UnixSeconds(0),
+        })
+        .collect();
+    serde_json::to_string_pretty(&list).expect("json")
+}
 
 fn shell_key(usage: Usage) -> ActionGrantKey {
     ActionGrantKey {
-        caller: GrantCaller::Companion,
+        caller: GrantCaller::Cli,
         owner: AppName::parse("org.bardo.Shell").expect("app"),
         target: GrantTarget::App,
         class: DataClass::AppOwn,
@@ -169,8 +182,8 @@ fn with_defaults(text: &str) -> (tempfile::TempDir, FileGrants) {
 }
 
 #[test]
-fn the_shipped_defaults_allow_the_shell_in_both_usages_and_nothing_else() {
-    let (_data, store) = with_defaults(SHIPPED_DEFAULTS);
+fn defaults_allow_the_shell_in_both_usages_and_nothing_else() {
+    let (_data, store) = with_defaults(&defaults_text());
     for usage in [Usage::Interactive, Usage::Background] {
         assert!(granted(&verdict(&store, &shell_key(usage))), "{usage:?}");
     }
@@ -184,7 +197,7 @@ fn the_shipped_defaults_allow_the_shell_in_both_usages_and_nothing_else() {
         ..shell_key(Usage::Interactive)
     };
     let other_caller = ActionGrantKey {
-        caller: GrantCaller::ComputerUse,
+        caller: GrantCaller::App(AppName::parse("org.bardo.Other").expect("app")),
         ..shell_key(Usage::Interactive)
     };
     for key in [other_app, other_class, other_caller] {
@@ -205,8 +218,8 @@ fn without_a_defaults_file_nothing_is_granted() {
 }
 
 #[test]
-fn a_denial_the_person_records_wins_over_a_default_and_the_shipped_file_stays_as_it_was() {
-    let (data, store) = with_defaults(SHIPPED_DEFAULTS);
+fn a_denial_the_person_records_wins_over_a_default_and_the_defaults_file_stays_as_it_was() {
+    let (data, store) = with_defaults(&defaults_text());
     let defaults = store.grants();
     for (n, default) in defaults.iter().enumerate() {
         let id = GrantId::parse(&format!("g-revoked-{n}")).expect("id");
@@ -225,7 +238,7 @@ fn a_denial_the_person_records_wins_over_a_default_and_the_shipped_file_stays_as
             .join(action_daemon::DEFAULT_GRANTS_FILE),
     )
     .expect("read");
-    assert_eq!(kept, SHIPPED_DEFAULTS, "the shipped file is never written");
+    assert_eq!(kept, defaults_text(), "the defaults file is never written");
     // The revocation survives a restart, and an allowance given later brings the default's
     // effect back for that key.
     let reopened = FileGrants::at(data.path().join("bardo/intents/grants.json"))
@@ -243,7 +256,7 @@ fn a_denial_the_person_records_wins_over_a_default_and_the_shipped_file_stays_as
 
 #[test]
 fn a_default_broader_than_app_own_allowances_is_skipped() {
-    let mut list: Vec<ActionGrant> = serde_json::from_str(SHIPPED_DEFAULTS).expect("shipped");
+    let mut list: Vec<ActionGrant> = serde_json::from_str(&defaults_text()).expect("shipped");
     let mut mail = list[0].clone();
     mail.key.class = DataClass::Mail;
     let mut once = list[0].clone();

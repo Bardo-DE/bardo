@@ -6,7 +6,7 @@
 //! [`revoking`]). Only the narrowest kind of default is accepted: an `Always` allowance over the
 //! `AppOwn` class, which is the data an app made itself (for the shell: window and menu state).
 //! Anything else in the file is skipped with a line on standard error, so a defaults file can
-//! never lend the companion mail, files or the screen.
+//! never lend an agent mail, files or the screen.
 
 use account_core::DataClass;
 use account_core::GrantId;

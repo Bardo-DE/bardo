@@ -13,7 +13,6 @@ use action_core::{SearchAsk, SearchScope, UndoState, Undoable};
 use action_vocab::{ActionRef, CallRequest, Generation, IntentsVocab, Origin, UndoId};
 use action_wire::JournalFilter;
 use base_ids::Count;
-use provenance::SessionId;
 use serde_json::{Value, json};
 
 /// How the answer is written: for a person, or for a program.
@@ -95,7 +94,7 @@ pub fn describe(apps: &Apps, app: &str, action: &str) -> Result<Printed, ExitErr
         .ok()
         .filter(|a| a.reach != action_manifest::AgentReach::Hidden)
         .ok_or_else(|| ExitError::usage(format!("{} has no action {action:?}", slug(&app.app))))?;
-    let document = schema::described(app, decl)?;
+    let document = schema::described(app, decl);
     let human = format!(
         "{} ({:?}): {}\n{}",
         decl.name,
@@ -117,7 +116,6 @@ async fn undo_id<T: Transport>(
     let rows = intents
         .journal(JournalFilter {
             run: None,
-            session: None,
             limit: Count(10),
         })
         .await
@@ -149,17 +147,14 @@ pub async fn call<T: Transport>(
         origin: Origin::Cli,
     };
     if args.dry_run {
-        let preview = intents
-            .dry_run(request, args.session.clone())
-            .await
-            .map_err(|e| of_client(&e))?;
+        let preview = intents.dry_run(request).await.map_err(|e| of_client(&e))?;
         return Ok(Printed {
             human: render::preview(&preview),
             json: dry_run_json(&preview),
         });
     }
     let outcome = intents
-        .perform(request, args.session.clone(), None)
+        .perform(request, None)
         .await
         .map_err(|e| of_client(&e))?
         .map_err(|refusal| of_refusal(&refusal))?;
@@ -200,17 +195,15 @@ pub async fn search<T: Transport>(
     })
 }
 
-/// `<app> context`: what the app shows now. The terminal has one session of its own, which the
-/// router uses whatever id is sent.
+/// `<app> context`: what the app shows now.
 pub async fn context<T: Transport>(
     intents: &Intents<T>,
     apps: &Apps,
     word: &str,
 ) -> Result<Printed, ExitError> {
     let app = apps.app(word)?;
-    let own = SessionId::parse("s-0").map_err(|e| ExitError::usage_because("no session", &e))?;
     let view = intents
-        .context(own, app.app.clone())
+        .context(app.app.clone())
         .await
         .map_err(|e| of_client(&e))?;
     Ok(Printed {
@@ -229,7 +222,6 @@ pub async fn undo<T: Transport>(
         UndoWhich::Last => intents
             .journal(JournalFilter {
                 run: None,
-                session: None,
                 limit: Count(50),
             })
             .await

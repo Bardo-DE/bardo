@@ -57,8 +57,8 @@ fn handler<S: Seams + 'static>(router: Arc<Router<S>>, store: Option<IndexStore>
 /// The router's search as the bus asks it: the index, for a caller whose role may search.
 fn search_port<S: Seams + 'static>(router: Arc<Router<S>>) -> IndexedSearch {
     Arc::new(move |caller, ask| {
-        let role = acting_role(&caller.roles, Member::SearchQuery)?;
-        Some(router.search_indexed(role, ask))
+        acting_role(&caller.roles, Member::SearchQuery)?;
+        Some(router.search_indexed(ask))
     })
 }
 
@@ -109,8 +109,8 @@ pub async fn serve_on_with<S: Seams + 'static>(
     .await
 }
 
-/// As [`serve_on_with`], with callers named by `who` (the daemon's table) and `org.bardo.Acp` an
-/// app only while `acp` shows the setting on. With an `index` store, what each app pushes is kept
+/// As [`serve_on_with`], with callers named by `who` (the daemon's table) and `org.bardo.AcpAgent`
+/// an app only while `acp` shows its setting on. With an `index` store, what each app pushes is kept
 /// in it.
 ///
 /// # Errors

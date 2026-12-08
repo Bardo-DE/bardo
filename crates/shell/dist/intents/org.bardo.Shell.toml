@@ -28,7 +28,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -49,7 +48,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -87,7 +85,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -108,7 +105,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -129,7 +125,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 params = []
 
@@ -144,7 +139,6 @@ reach = "ask_always"
 latency = "quick"
 result = { kind = "value", v = { ty = { kind = "text", v = { max = 4096, multiline = false } }, trust = { kind = "app_authored" } } }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -169,7 +163,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "value", v = { ty = { kind = "text", v = { max = 12000, multiline = true } }, trust = { kind = "third_party", v = { kind = "app", v = "org.bardo.Shell" } } } }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 params = []
 
@@ -184,7 +177,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -205,7 +197,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -226,7 +217,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -261,7 +251,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -282,7 +271,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -303,7 +291,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -324,7 +311,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 params = []
 
@@ -339,7 +325,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "value", v = { ty = { kind = "text", v = { max = 12000, multiline = true } }, trust = { kind = "third_party", v = { kind = "app", v = "org.bardo.Shell" } } } }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 params = []
 
@@ -360,7 +345,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "value", v = { ty = { kind = "text", v = { max = 12000, multiline = true } }, trust = { kind = "third_party", v = { kind = "screen", v = { app = "org.bardo.Shell" } } } } }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -382,7 +366,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]

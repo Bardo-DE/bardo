@@ -6,9 +6,9 @@ use crate::resolve::{Apps, short_name, slug, visible};
 use action_manifest::Manifest;
 use action_vocab::ParamType;
 
-const COMMANDS: [&str; 6] = ["apps", "ask", "describe", "undo", "--help", "--version"];
+const COMMANDS: [&str; 5] = ["apps", "describe", "undo", "--help", "--version"];
 const ACTIONLESS: [&str; 3] = ["--list", "search", "context"];
-const GLOBALS: [&str; 3] = ["--dry-run", "--json", "--session"];
+const GLOBALS: [&str; 2] = ["--dry-run", "--json"];
 
 fn actions(app: &Manifest) -> Vec<String> {
     visible(app).map(|a| short_name(app, a)).collect()

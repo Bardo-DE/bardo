@@ -1,6 +1,6 @@
 [package]
 name = "action-dbus"
-description = "org.bardo.Intents1, IntentProvider1, Confirm1, Companion1 and Reader1 as zbus proxies and skeletons, their introspection, bus names and the error mapping."
+description = "org.bardo.Intents1, IntentProvider1, IntentReach1 and Confirm1 as zbus proxies and skeletons, their introspection, bus names and the error mapping."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,19 +11,12 @@ publish.workspace = true
 [dependencies]
 caller-identity-core = {default-features = false, path = "../../identity/caller-identity-core"}
 base-xdg = { path = "../../base/base-xdg" }
-account-match = {path = "../../accounts/account-match"}
-account-capability = {path = "../../accounts/account-capability"}
-action-core = {path = "../action-core"}
 action-wire = {path = "../action-wire"}
 action-manifest = {path = "../action-manifest"}
 action-vocab = {path = "../action-vocab"}
-provenance = {path = "../../provenance/provenance"}
 account-callers = {features = ["file"], path = "../../accounts/account-callers"}
 account-dbus = {path = "../../accounts/account-dbus"}
-inference-client = {features = ["dbus"], optional = true, path = "../../inference/inference-client"}
-inference-dbus = {path = "../../inference/inference-dbus"}
 account-core = {path = "../../accounts/account-core"}
-inference-core = {optional = true, path = "../../inference/inference-core"}
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 zbus = {workspace = true, features = ["tokio"]}
@@ -31,15 +24,13 @@ thiserror = { workspace = true }
 caller-role-types = {path = "../../identity/caller-role-types"}
 
 [features]
-# `inferd_transport`: the one place a daemon makes its inferd link (actiond, companiond, readerd),
-# and the watch on it that a live run turns on (`watch`; action-trace is the watcher).
-inferd = ["dep:inference-client", "dep:inference-core"]
 # Callers read from a fixture tree standing for /proc and the unit manager (`Identity::on_fixture`):
-# The accounts service reads one only in a test build. Turned on by action-accept and by tests' dev-dependencies,
+# The accounts service reads one only in a test build. Turned on by tests' dev-dependencies,
 # never by a shipped crate (`cargo xtask check layers` checks every shipped package's feature tree).
 fixture-callers = ["account-callers/test-proc-root"]
 
 [dev-dependencies]
+action-core = {path = "../action-core"}
 # The shipped caller table is read by the role test, so the table reader is on.
 caller-identity-core = {path = "../../identity/caller-identity-core"}
 action-dbus = { path = ".", features = ["fixture-callers"] }

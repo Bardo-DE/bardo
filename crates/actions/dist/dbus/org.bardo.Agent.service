@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.bardo.Agent
+Exec=/usr/bin/bardo-agent
+SystemdService=bardo-agent.service

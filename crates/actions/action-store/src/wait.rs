@@ -1,5 +1,5 @@
-//! Waiting on another process without waiting forever. Every await on a peer (a model, the router,
-//! an agent child, a reader) goes through here: [`within`] gives it a deadline, [`until`] a
+//! Waiting on another process without waiting forever. Every await on a peer (the router, an agent
+//! child) goes through here: [`within`] gives it a deadline, [`until`] a
 //! deadline and a [`Cancel`], and [`Waits`] is the typed config the spans come from. Nothing here
 //! names a runtime: a host hands in the future that sleeps (its own timer, or [`thread_sleep`]
 //! where it has none).
@@ -17,10 +17,8 @@ pub use crate::wait_timer::{ThreadSleep, thread_sleep};
 /// How long each kind of peer may take, from config with these defaults.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Waits {
-    /// A peer that should answer at once: a router call, a reader ask, a write to a child.
+    /// A peer that should answer at once: a router call, a write to a child.
     pub prompt: Duration,
-    /// A model turn, from the request to the end of its reply.
-    pub model: Duration,
     /// A wait that has the person in it: a confirmation sheet is up.
     pub person: Duration,
     /// An agent child starting: its handshake and session set-up.
@@ -30,11 +28,10 @@ pub struct Waits {
 }
 
 impl Waits {
-    /// The defaults: a minute for what should be quick, three minutes for a model, a quarter of
+    /// The defaults: a minute for what should be quick, a quarter of
     /// an hour for a person.
     pub const DEFAULT: Waits = Waits {
         prompt: Duration::from_secs(60),
-        model: Duration::from_secs(180),
         person: Duration::from_mins(15),
         handshake: Duration::from_secs(60),
         startup: Duration::from_secs(30),

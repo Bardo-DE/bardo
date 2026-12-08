@@ -1,30 +1,34 @@
 //! What a staged request does once it runs. Each forms the call the agent asked for (confining its
 //! paths first: a path outside the session's directory never becomes a call), has the router rule
-//! on it, and answers the agent as the router ruled. The reply is returned with how the call ends
-//! in our record; the loop (`serve`) sends the one and reports the other.
+//! on it, and answers the agent as the router ruled. The reply is returned with whether the router
+//! paused the session; the loop (`serve`) sends the reply and acts on the pause.
 //!
-//! The router's refusal is carried as it came: the agent is told only that the call was not
-//! allowed, and the record keeps the router's reason.
+//! A permission request is not the router's to rule: it is the agent asking whether a tool of its
+//! own may run, so it goes to the person (`Screened::Person`) unless it names a place the agent
+//! may not reach or is a call to our own tool edge, which the router rules when it arrives.
+//!
+//! The router's refusal is not carried to the agent: it is told only that the call was not
+//! allowed.
 
-use super::backend::{AcpBackend, Seams};
 use super::link::Work;
 use super::own_edge::{OwnEdge, claim};
-use action_core::{AppRefusal, CallRefusal, FailText, Outcome, StepEnd, Undoable};
+use super::session::{AcpSession, Seams};
+use action_core::{CallRefusal, Outcome};
 use action_vocab::Value;
 use agent_acp_core::call::{AgentCall, Command, RunFacts};
 use agent_acp_core::confine::{Confined, confine, named};
 use agent_acp_core::court::{Court, Ruled};
 use agent_acp_core::fault;
 use agent_acp_core::taint::TaintSource;
-use agent_acp_core::tool_req::{Asked, tool_req};
+use agent_acp_core::tool_req::forbidden;
 use agent_client_protocol::schema::v1::{
-    CreateTerminalRequest, CreateTerminalResponse, Error, PermissionOptionId, PermissionOptionKind,
+    CreateTerminalRequest, CreateTerminalResponse, Error, PermissionOptionKind,
     ReadTextFileRequest, ReadTextFileResponse, RequestPermissionOutcome, RequestPermissionRequest,
     RequestPermissionResponse, SelectedPermissionOutcome, TerminalId, WriteTextFileRequest,
     WriteTextFileResponse,
 };
 use base_path::AbsPath;
-use permission_core::{BreakerTrip, DenyCode, SandboxState};
+use permission_core::{BreakerTrip, SandboxState};
 use sandbox_core::Argv;
 use serde::Serialize;
 use serde_json::Value as Json;
@@ -39,43 +43,21 @@ pub(super) fn ok(value: &impl Serialize) -> Result<Json, Error> {
 /// What running a staged request produced.
 pub(super) struct Ran {
     pub reply: Result<Json, Error>,
-    pub end: StepEnd,
     /// The router paused the session: the turn ends after the agent is told to stop.
     pub paused: Option<BreakerTrip>,
 }
 
-fn not_allowed() -> StepEnd {
-    StepEnd::Refused(CallRefusal::Denied(DenyCode::NotAllowed))
+/// What became of a staged request.
+pub(super) enum Screened {
+    /// It ran, or was refused, and the agent is answered with this.
+    Ran(Ran),
+    /// A permission request for the person to answer.
+    Person(Box<RequestPermissionRequest>),
 }
 
-/// How a call the router refused ends in our record.
-fn refused_end(why: CallRefusal) -> StepEnd {
-    match why {
-        CallRefusal::Unconfirmed(end) => StepEnd::Unconfirmed(end),
-        other => StepEnd::Refused(other),
-    }
-}
-
-fn lost_end() -> StepEnd {
-    StepEnd::Refused(CallRefusal::App(AppRefusal::Failed(FailText(
-        "the router could not be asked".to_owned(),
-    ))))
-}
-
-fn done_end(outcome: &Outcome) -> StepEnd {
-    StepEnd::Done {
-        said: outcome.said.clone(),
-        value: None,
-        undo: match &outcome.undo {
-            Undoable::Journaled(row) => Some(*row),
-            Undoable::No | Undoable::Yes(_) => None,
-        },
-    }
-}
-
-fn paused_by(end: &StepEnd) -> Option<BreakerTrip> {
-    match end {
-        StepEnd::Refused(CallRefusal::Paused(trip)) => Some(*trip),
+fn paused_by(ruled: &Ruled) -> Option<BreakerTrip> {
+    match ruled {
+        Ruled::Refused(CallRefusal::Paused(trip)) => Some(*trip),
         _ => None,
     }
 }
@@ -88,13 +70,13 @@ fn text_of(outcome: &Outcome) -> Option<&str> {
     }
 }
 
-impl<X: Seams> AcpBackend<X> {
-    pub(super) async fn run(&mut self, work: &Work, n: u64) -> Ran {
+impl<X: Seams> AcpSession<X> {
+    pub(super) async fn run(&mut self, work: &Work, n: u64) -> Screened {
         match work {
-            Work::Read(request) => self.read(n, request).await,
-            Work::Write(request) => self.write(n, request).await,
-            Work::Permission(request) => self.permission(n, request).await,
-            Work::Create(request) => self.create(n, request).await,
+            Work::Read(request) => Screened::Ran(self.read(n, request).await),
+            Work::Write(request) => Screened::Ran(self.write(n, request).await),
+            Work::Permission(request) => self.permission(request).await,
+            Work::Create(request) => Screened::Ran(self.create(n, request).await),
         }
     }
 
@@ -104,7 +86,6 @@ impl<X: Seams> AcpBackend<X> {
         self.strikes.refused();
         Ran {
             reply: Err(error),
-            end: not_allowed(),
             paused: self.strikes.trip(),
         }
     }
@@ -123,10 +104,7 @@ impl<X: Seams> AcpBackend<X> {
 
     /// Makes `call` and returns how the router ruled.
     pub(super) async fn ask(&mut self, n: u64, call: &AgentCall) -> Ruled {
-        let Some(session) = self.live.as_ref().map(|l| l.session.clone()) else {
-            return Ruled::Lost;
-        };
-        let ruled = self.court.call(&session, n, call).await;
+        let ruled = self.court.call(n, call).await;
         if matches!(ruled, Ruled::Done(_)) {
             self.strikes.let_through();
         }
@@ -140,9 +118,7 @@ impl<X: Seams> AcpBackend<X> {
         let Some(file) = self.confined(request.path.to_str()) else {
             return self.denied(fault::invalid("not a path this session may read"));
         };
-        let Some(session) = self.live.as_ref().map(|l| l.session.clone()) else {
-            return self.denied(fault::unknown_session());
-        };
+        let session = self.session.clone();
         let stage =
             self.stage_once(|p| p.stage_read(&session, file.clone(), request.line, request.limit));
         let ruled = self
@@ -165,32 +141,25 @@ impl<X: Seams> AcpBackend<X> {
                     }
                     Ran {
                         reply: ok(&ReadTextFileResponse::new(text)),
-                        end: done_end(&outcome),
                         paused: None,
                     }
                 }
                 None => Ran {
                     reply: Err(fault::invalid("the file could not be read")),
-                    end: lost_end(),
                     paused: None,
                 },
             },
-            other => self.refused(&stage, other, "the read was not allowed"),
+            other => self.refused(&stage, &other, "the read was not allowed"),
         }
     }
 
     /// A call the router did not let through: the staged request is dropped and the agent told
     /// only that it was not allowed.
-    fn refused(&self, stage: &agent_acp_core::call::StageId, ruled: Ruled, why: &str) -> Ran {
+    fn refused(&self, stage: &agent_acp_core::call::StageId, ruled: &Ruled, why: &str) -> Ran {
         self.performer.drop_stage(stage);
-        let end = match ruled {
-            Ruled::Refused(refusal) => refused_end(refusal),
-            Ruled::Done(_) | Ruled::Lost => lost_end(),
-        };
         Ran {
             reply: Err(fault::not_now(why)),
-            paused: paused_by(&end),
-            end,
+            paused: paused_by(ruled),
         }
     }
 
@@ -201,9 +170,7 @@ impl<X: Seams> AcpBackend<X> {
         let Some(file) = self.confined(request.path.to_str()) else {
             return self.denied(fault::invalid("not a path this session may write"));
         };
-        let Some(session) = self.live.as_ref().map(|l| l.session.clone()) else {
-            return self.denied(fault::unknown_session());
-        };
+        let session = self.session.clone();
         let lines = u32::try_from(request.content.lines().count()).unwrap_or(u32::MAX);
         let (path, care) = (file.path.clone(), file.care);
         let stage = self.stage_once(|p| p.stage_write(&session, file, request.content.clone()));
@@ -219,72 +186,48 @@ impl<X: Seams> AcpBackend<X> {
             )
             .await;
         match ruled {
-            Ruled::Done(outcome) => Ran {
+            Ruled::Done(_) => Ran {
                 reply: ok(&WriteTextFileResponse::new()),
-                end: done_end(&outcome),
                 paused: None,
             },
-            other => self.refused(&stage, other, "the write was not allowed"),
+            other => self.refused(&stage, &other, "the write was not allowed"),
         }
     }
 
-    async fn permission(&mut self, n: u64, request: &RequestPermissionRequest) -> Ran {
+    /// A permission request: refused at once when it names a place the agent may not reach,
+    /// answered "once" when it is for our own tool edge (the call is ruled when it arrives
+    /// there), and otherwise the person's to answer.
+    async fn permission(&mut self, request: &RequestPermissionRequest) -> Screened {
         if !self.for_agent(&request.session_id) {
-            return self.denied(fault::unknown_session());
+            return Screened::Ran(self.denied(fault::unknown_session()));
         }
         if let Some(once) = self.own_edge_once(request).await {
-            return once;
+            return Screened::Ran(once);
         }
         let Some(live) = self.live.as_ref() else {
-            return self.denied(fault::unknown_session());
+            return Screened::Ran(self.denied(fault::unknown_session()));
         };
-        let asked = tool_req(
+        if forbidden(
             &live.cwd,
             &live.real_cwd,
             &|path| self.performer.real(path).ok(),
             &request.tool_call,
-        );
-        let pick = |kind: PermissionOptionKind| {
-            request
+        ) {
+            self.strikes.refused();
+            let option = request
                 .options
                 .iter()
-                .find(|o| o.kind == kind)
-                .map(|o| o.option_id.clone())
-        };
-        let answer = |option: Option<PermissionOptionId>| {
+                .find(|o| o.kind == PermissionOptionKind::RejectOnce)
+                .map(|o| o.option_id.clone());
             let outcome = option.map_or(RequestPermissionOutcome::Cancelled, |option| {
                 RequestPermissionOutcome::Selected(SelectedPermissionOutcome::new(option))
             });
-            ok(&RequestPermissionResponse::new(outcome))
-        };
-        let (reply, end) = match asked {
-            Asked::Forbidden => {
-                self.strikes.refused();
-                (
-                    answer(pick(PermissionOptionKind::RejectOnce)),
-                    not_allowed(),
-                )
-            }
-            Asked::Ask(ask) => match self.ask(n, &AgentCall::Permission(ask)).await {
-                // Our answer is always the "once" option: an "always" the agent offered is never
-                // chosen, so its own memory of one never exists; ours is the standing grant in
-                // our store. With no matching "once" option the answer is cancelled.
-                Ruled::Done(outcome) => (
-                    answer(pick(PermissionOptionKind::AllowOnce)),
-                    done_end(&outcome),
-                ),
-                Ruled::Refused(why) => (
-                    answer(pick(PermissionOptionKind::RejectOnce)),
-                    refused_end(why),
-                ),
-                Ruled::Lost => (answer(pick(PermissionOptionKind::RejectOnce)), lost_end()),
-            },
-        };
-        Ran {
-            reply,
-            paused: paused_by(&end).or(self.strikes.trip()),
-            end,
+            return Screened::Ran(Ran {
+                reply: ok(&RequestPermissionResponse::new(outcome)),
+                paused: self.strikes.trip(),
+            });
         }
+        Screened::Person(Box::new(request.clone()))
     }
 
     /// A request for a call to our own edge, answered with the agent's "once" option and no
@@ -304,15 +247,8 @@ impl<X: Seams> AcpBackend<X> {
         let reply = ok(&RequestPermissionResponse::new(
             RequestPermissionOutcome::Selected(outcome),
         ));
-        self.ready
-            .extend(agent_acp_core::reported::door_opened(&mut self.next_call));
         Some(Ran {
             reply,
-            end: StepEnd::Done {
-                said: None,
-                value: None,
-                undo: None,
-            },
             paused: None,
         })
     }
@@ -375,16 +311,14 @@ impl<X: Seams> AcpBackend<X> {
             Ruled::Done(outcome) => match text_of(&outcome) {
                 Some(id) => Ran {
                     reply: ok(&CreateTerminalResponse::new(TerminalId::new(id.to_owned()))),
-                    end: done_end(&outcome),
                     paused: None,
                 },
                 None => Ran {
                     reply: Err(fault::internal("the terminal has no name")),
-                    end: lost_end(),
                     paused: None,
                 },
             },
-            other => self.refused(&stage, other, "the command was not allowed"),
+            other => self.refused(&stage, &other, "the command was not allowed"),
         }
     }
 }

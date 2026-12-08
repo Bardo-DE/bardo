@@ -2,7 +2,6 @@
 //! process that launched it opens the session and says which program it is; the router never
 //! takes the name from the agent, which is a model's.
 
-use crate::checkpoint::Rewind;
 use permission_core::ProgramName;
 use serde::{Deserialize, Serialize};
 
@@ -30,13 +29,4 @@ pub struct ExternalAgent {
     /// Never read from the agent, which is a model's: it is shown in the audit and the journal.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
-    /// Who keeps the history of its file changes (`checkpoints` in `agents.toml`), as the host
-    /// that launched it says. Never read from the agent. Absent in older records: `Actions`.
-    #[serde(default)]
-    pub rewind: Rewind,
-    /// The helper this agent app is, when it runs as one: its grants are that helper's alone.
-    /// Said by the host that launched it, never by the agent. Absent in older records and for an
-    /// agent the person runs on its own.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub helper: Option<provenance::HelperId>,
 }

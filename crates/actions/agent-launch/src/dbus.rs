@@ -1,35 +1,26 @@
-//! The real the accounts link: the accounts service's launcher interface
-//! (`account_client_dbus::Launcher`) and its `org.bardo.Inference1.Agents` (`OpenEndpoint`,
-//! `CloseEndpoint`) over the bus.
+//! The real accounts link: the accounts service's launcher interface
+//! (`account_client_dbus::Launcher`) over the bus.
 //!
 //! Built only with the `dbus` feature. A secret passes through here once, from the bus reply into
 //! the caller's hands, and is in no log: `SecretText`'s `Debug` shows nothing, and no error carries
 //! a value.
 
-use crate::accounts::{
-    AccountError, Accounts, AskKind, Heard, Issued, LoginAsk, OpenedEndpoint, RouteWish,
-};
-use crate::config::EndpointKind;
+use crate::accounts::{AccountError, Accounts, AskKind, Heard, Issued, LoginAsk};
 use account_capability::LoginOutcome;
-use account_capability::{AgentProgram, AgentProtocol, EnvName};
+use account_capability::{AgentProgram, EnvName};
 use account_client::{Changes, LinkError};
 use account_client_dbus::{
     AskKind as AccountAskKind, Bus, ChildKey, Delivery as KeyDelivery, Launcher, LauncherError,
     LauncherRequest, Revoked,
 };
-use account_core::{DataClass, GrantId, ProcessCredentialId, SecretText, SessionToken};
+use account_core::{DataClass, GrantId, ProcessCredentialId, SessionToken};
 use account_dbus::BusConnection;
 use account_wire::LauncherWireError;
-use inference_dbus::inference::{
-    AgentsProxy, MODELS_ANY, MODELS_LISTED, ROUTE_ACCOUNT, ROUTE_MODEL,
-};
-use std::collections::HashMap;
 use tokio::sync::Mutex;
 
-/// The launcher's link to accountd and inferd.
+/// The launcher's link to accountd.
 pub struct DbusAccounts {
     launcher: Launcher,
-    agents: AgentsProxy<'static>,
     requests: Mutex<Changes<LauncherRequest>>,
     revocations: Mutex<Changes<Revoked>>,
 }
@@ -55,35 +46,11 @@ fn fault(error: LauncherError) -> AccountError {
     }
 }
 
-fn bus_fault(error: zbus::Error) -> AccountError {
-    match &error {
-        zbus::Error::MethodError(..) => AccountError::Refused(AccountError::source_of(error)),
-        zbus::Error::InputOutput(_) => AccountError::Unreachable(AccountError::source_of(error)),
-        _ => AccountError::Other(AccountError::source_of(error)),
-    }
-}
-
-/// A name for the bus, which the value's own text gives; anything else is no name.
+/// What was wrong with the key accountd handed over.
 #[derive(Debug, thiserror::Error)]
 enum BadReplyError {
-    #[error("the value does not serialise")]
-    Serialise(#[source] serde_json::Error),
-    #[error("the value is not a plain name")]
-    NotText,
     #[error("the key was not given as a value")]
     NotValue,
-}
-
-fn slug<T: serde::Serialize>(value: &T) -> Result<String, AccountError> {
-    match serde_json::to_value(value) {
-        Ok(serde_json::Value::String(s)) => Ok(s),
-        Ok(_) => Err(AccountError::Other(AccountError::source_of(
-            BadReplyError::NotText,
-        ))),
-        Err(error) => Err(AccountError::Other(AccountError::source_of(
-            BadReplyError::Serialise(error),
-        ))),
-    }
 }
 
 impl DbusAccounts {
@@ -94,15 +61,13 @@ impl DbusAccounts {
     /// # Errors
     ///
     /// Returns an [`AccountError`] when the bus cannot subscribe to the launcher's request and
-    /// revocation streams, or does not reach the agents interface.
+    /// revocation streams.
     pub async fn connect(connection: &BusConnection) -> Result<Self, AccountError> {
         let launcher = Bus::over(connection.clone()).launcher();
         let requests = launcher.requests().await.map_err(fault)?;
         let revocations = launcher.revocations().await.map_err(fault)?;
-        let agents = AgentsProxy::new(connection).await.map_err(bus_fault)?;
         Ok(Self {
             launcher,
-            agents,
             requests: Mutex::new(requests),
             revocations: Mutex::new(revocations),
         })
@@ -120,54 +85,6 @@ impl Accounts for DbusAccounts {
 
     async fn end_session(&self, session: &SessionToken) -> Result<(), AccountError> {
         self.launcher.end_session(session).await.map_err(fault)
-    }
-
-    async fn open_endpoint(
-        &self,
-        program: &AgentProgram,
-        route: &RouteWish,
-        class: DataClass,
-        protocol: AgentProtocol,
-    ) -> Result<OpenedEndpoint, AccountError> {
-        let kind = match route.kind {
-            EndpointKind::Model => ROUTE_MODEL,
-            EndpointKind::Account => ROUTE_ACCOUNT,
-        };
-        let models = if route.models.is_empty() {
-            MODELS_ANY
-        } else {
-            MODELS_LISTED
-        };
-        let arg = (
-            kind.to_owned(),
-            route.id.clone(),
-            models.to_owned(),
-            route.models.clone(),
-        );
-        let class = slug(&class)?;
-        let protocol = slug(&protocol)?;
-        let (session, _scheme, host, port, base_url, token, _protocol) = self
-            .agents
-            .open_endpoint(
-                program.as_str(),
-                &arg,
-                &class,
-                &[protocol.as_str()],
-                &HashMap::new(),
-            )
-            .await
-            .map_err(bus_fault)?;
-        Ok(OpenedEndpoint {
-            session,
-            host,
-            port,
-            base_url,
-            token: SecretText::new(token),
-        })
-    }
-
-    async fn close_endpoint(&self, session: &str) -> Result<(), AccountError> {
-        self.agents.close_endpoint(session).await.map_err(bus_fault)
     }
 
     async fn request_key(

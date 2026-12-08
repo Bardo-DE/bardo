@@ -18,14 +18,12 @@ fn performed(router: &Router<action_fake::FakeSeams>) -> Vec<ActivatedInvocation
 fn perform_with(
     who: &action_wire::CallerId,
     call: action_vocab::CallRequest,
-    session: Option<provenance::SessionId>,
 ) -> (action_wire::CallerId, IntentsRequest) {
     (
         who.clone(),
         IntentsRequest::Perform {
             activation: Some(token()),
             call,
-            session,
             parent_window: None,
         },
     )
@@ -34,7 +32,7 @@ fn perform_with(
 #[tokio::test]
 async fn the_launchers_token_reaches_the_app_unchanged() {
     let router = router();
-    let (who, request) = perform_with(&launcher(), call("mail.thread.read", &["t2"], vec![]), None);
+    let (who, request) = perform_with(&launcher(), call("mail.thread.read", &["t2"], vec![]));
     let reply = ask(&router, &who, request).await;
     assert!(
         matches!(reply, IntentsReply::Performed(ref end) if end.is_ok()),
@@ -54,13 +52,12 @@ async fn a_call_without_a_token_carries_none() {
         IntentsRequest::Perform {
             activation: None,
             call: call("mail.thread.read", &["t2"], vec![]),
-            session: None,
             parent_window: None,
         },
     )
     .await;
     assert!(matches!(reply, IntentsReply::Performed(_)), "{reply:?}");
-    assert_eq!(performed(&router)[0].activation, None);
+    assert_eq!(performed(&router)[0].activation);
 }
 
 #[tokio::test]
@@ -71,7 +68,7 @@ async fn the_cli_and_the_field_have_the_token_dropped() {
     ] {
         let router = router();
         let (who, request) =
-            perform_with(&who, from_cli("mail.thread.read", &["t2"], vec![]), None);
+            perform_with(&who, from_cli("mail.thread.read", &["t2"], vec![]));
         let reply = ask(&router, &who, request).await;
         assert!(
             matches!(reply, IntentsReply::Performed(ref end) if end.is_ok()),
@@ -84,25 +81,17 @@ async fn the_cli_and_the_field_have_the_token_dropped() {
 }
 
 #[tokio::test]
-async fn the_companion_and_mcp_have_the_token_dropped() {
-    for (name, who) in [
-        ("companion", companion()),
-        ("mcp", caller("org.bardo.ActionsMcp", CallerRole::Mcp)),
-    ] {
+async fn mcp_has_the_token_dropped() {
+    for (name, who) in [("mcp", mcp())] {
         let mut router = router();
-        // The companion is granted; an MCP client is asked, and the person allows it once.
+        // An MCP client is asked, and the person allows it once.
         router.seams.confirmer =
             action_fake::ScriptedConfirmer::answering(vec![action_core::ConfirmAnswer::Allowed {
                 written: None,
                 scope: action_core::GrantScope::Once,
                 receipt: receipt(),
             }]);
-        let opened = ready(&router).await;
-        let (who, request) = perform_with(
-            &who,
-            call("mail.thread.read", &["t2"], vec![]),
-            Some(opened.session.clone()),
-        );
+        let (who, request) = perform_with(&who, call("mail.thread.read", &["t2"], vec![]));
         let reply = ask(&router, &who, request).await;
         assert!(
             matches!(reply, IntentsReply::Performed(ref end) if end.is_ok()),

@@ -9,8 +9,8 @@ use zbus::fdo;
     default_path = "/org/bardo/Intents1"
 )]
 pub trait Context {
-    /// The context in the window of `app`, the app the person summoned the companion from (an app name), for this session (`Result<ContextView, CallRefusal>` JSON), untrusted text as handles.
-    fn current(&self, session: &str, app: &str) -> zbus::Result<String>;
+    /// The context in the window of `app` (an app name): `Result<ContextSnapshot, CallRefusal>` JSON.
+    fn current(&self, app: &str) -> zbus::Result<String>;
 }
 
 /// The daemon's side.
@@ -23,8 +23,8 @@ impl ContextSkeleton {
         clippy::unused_self,
         reason = "a zbus interface method takes `&self` whether or not it reads it"
     )]
-    fn current(&self, session: String, app: String) -> fdo::Result<String> {
-        let _ = (session, app);
+    fn current(&self, app: String) -> fdo::Result<String> {
+        let _ = (app,);
         Err(crate::introspect::frozen())
     }
 }

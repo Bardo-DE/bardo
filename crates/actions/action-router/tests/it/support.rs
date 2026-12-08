@@ -1,27 +1,20 @@
-//! A router over the fakes and the helpers every behaviour test uses: callers, sessions,
-//! labelled handles and the calls of the fixture mail app.
+//! A router over the fakes and the helpers every behaviour test uses: callers and the calls of
+//! the fixture mail app.
 #![allow(
     dead_code,
     reason = "builders shared by the tests; a test file uses only some of them"
 )]
 
 use account_core::{AppId, AppName, Isolation};
-use action_context::state::SessionRecord;
 use action_core::*;
 use action_fake::{FakeSeams, MailContact, MailThread, fake_router};
 use action_router::Router;
-use action_vocab::{
-    ActionRef, CallRequest, CallerRole, Handle, LabelText, Origin, ParamName, TargetValue, TurnId,
-    Value,
-};
-use action_wire::{CallerId, IntentsReply, IntentsRequest, SessionOpen, SessionOpened};
-use base_ids::Count;
-use permission_core::{
-    ActionGrantKey, ActionMatch, GrantCaller, GrantTarget, TaskPolicy, TaskPolicyState,
-};
+use action_vocab::{ActionRef, CallRequest, CallerRole, Origin, ParamName, TargetValue, Value};
+use action_wire::{CallerId, IntentsReply, IntentsRequest};
+use permission_core::{ActionGrantKey, GrantCaller, GrantTarget};
 use provenance::{
-    ActionName, AgentRef, DataClass, Effect, EntityId, EntityKey, EntityKind, Label, Labelled,
-    SessionId, Source, SpaceId, TaskId, UnixSeconds,
+    ActionName, ClientName, DataClass, EntityId, EntityKey, EntityKind, Label, Labelled, Source,
+    SpaceId, UnixSeconds,
 };
 use std::collections::BTreeSet;
 
@@ -43,8 +36,14 @@ pub fn caller(name: &str, role: CallerRole) -> CallerId {
         roles: BTreeSet::from([role]),
     }
 }
-pub fn companion() -> CallerId {
-    caller("org.bardo.Companion", CallerRole::Companion)
+/// An outside program calling through MCP.
+pub fn mcp() -> CallerId {
+    caller("org.example.Agent", CallerRole::Mcp)
+}
+
+/// The consent key of [`mcp`].
+pub fn mcp_grantee() -> GrantCaller {
+    GrantCaller::Mcp(ClientName::parse("org.example.Agent").expect("client"))
 }
 pub fn launcher() -> CallerId {
     caller("org.bardo.Shell", CallerRole::Launcher)
@@ -112,108 +111,9 @@ pub async fn ask(
     router.handle(who, request).await
 }
 
-/// Opens a companion session in `in_space` and returns it.
-pub async fn open(router: &Router<FakeSeams>, in_space: &str, agent: AgentRef) -> SessionOpened {
-    open_as(router, &companion(), in_space, agent).await
-}
-
-/// `who` opens a session in `in_space`.
-pub async fn open_as(
-    router: &Router<FakeSeams>,
-    who: &CallerId,
-    in_space: &str,
-    agent: AgentRef,
-) -> SessionOpened {
-    let reply = ask(
-        router,
-        who,
-        IntentsRequest::SessionOpen(SessionOpen {
-            space: space(in_space),
-            agent,
-            parent: None,
-            cwd: None,
-            started_from: None,
-            external: None,
-            helper: None,
-            acts_for: None,
-        }),
-    )
-    .await;
-    match reply {
-        IntentsReply::SessionOpened(opened) => opened,
-        other => panic!("session open: {other:?}"),
-    }
-}
-
-/// The person says something in a session.
-pub async fn say(router: &Router<FakeSeams>, session: &SessionId, text: &str) -> TurnId {
-    say_as(router, &launcher(), session, text).await
-}
-
-/// `who` (a launcher, a field, an editor) says something in a session.
-pub async fn say_as(
-    router: &Router<FakeSeams>,
-    who: &CallerId,
-    session: &SessionId,
-    text: &str,
-) -> TurnId {
-    let reply = ask(
-        router,
-        who,
-        IntentsRequest::SessionTurn {
-            session: session.clone(),
-            turn: TurnIn {
-                text: text.into(),
-                origin: Origin::Launcher,
-                keep: ContextKeep {
-                    query: Keep::Dropped,
-                    results: Keep::Dropped,
-                    selection: Keep::Dropped,
-                    window: Keep::Dropped,
-                },
-                via: TurnVia::Typed,
-                mode: None,
-            },
-        },
-    )
-    .await;
-    match reply {
-        IntentsReply::TurnRecorded(id) => id,
-        other => panic!("turn: {other:?}"),
-    }
-}
-
-/// A policy that covers all of Mail up to destructive, with no trusted patterns.
-pub fn wide_policy(task: &TaskId, in_space: &str) -> TaskPolicy {
-    TaskPolicy {
-        task: task.clone(),
-        space: space(in_space),
-        from: vec![],
-        actions: BTreeSet::from([ActionMatch::AppUpTo(mail_app(), Effect::Destructive)]),
-        kinds: BTreeSet::from([
-            EntityKind::parse("mail.thread").expect("kind"),
-            EntityKind::parse("mail.contact").expect("kind"),
-        ]),
-        ceiling: Effect::Destructive,
-        max_count: Count(100),
-        recipients: vec![],
-        destinations: vec![],
-        paths: vec![],
-        expires: UnixSeconds(i64::MAX),
-        rationale: LabelText::parse("test policy").expect("words"),
-        state: TaskPolicyState::Active,
-    }
-}
-
-/// Gives a session a task policy directly, as a writer's result would.
-pub fn give_policy(router: &Router<FakeSeams>, session: &SessionId, policy: TaskPolicy) {
-    let mut st = router.state.lock().expect("lock");
-    st.sessions.get_mut(session).expect("session").policy = Some(policy);
-}
-
-/// Standing consent: the companion may use Mail's classes in `in_space`, always.
+/// Standing consent: [`mcp`] may use Mail's classes in `in_space`, always.
 pub fn grant_mail(router: &Router<FakeSeams>, in_space: &str) {
-    grant_mail_to(router, &GrantCaller::Companion, in_space);
+    grant_mail_to(router, &mcp_grantee(), in_space);
 }
 
 /// Standing consent: `caller` may use Mail's classes in `in_space`, always.
@@ -243,19 +143,6 @@ pub fn grant_mail_to(router: &Router<FakeSeams>, caller: &GrantCaller, in_space:
     }
 }
 
-/// Holds `text` in a session as a handle with `label`, as the router would for a read.
-pub fn hold(router: &Router<FakeSeams>, session: &SessionId, text: &str, label: Label) -> Handle {
-    let mut st = router.state.lock().expect("lock");
-    let record: &mut SessionRecord = st.sessions.get_mut(session).expect("session");
-    record.handles.mint(
-        Labelled {
-            value: action_context::handles::HandleValue::Text(text.into()),
-            label,
-        },
-        Source::Mail,
-    )
-}
-
 pub fn call(name: &str, targets: &[&str], args: Vec<(&str, Value)>) -> CallRequest {
     CallRequest {
         action: action(name),
@@ -276,7 +163,7 @@ pub fn call(name: &str, targets: &[&str], args: Vec<(&str, Value)>) -> CallReque
                 )
             })
             .collect(),
-        origin: Origin::Companion,
+        origin: Origin::Mcp,
     }
 }
 
@@ -286,11 +173,10 @@ pub async fn perform(
 ) -> Result<Outcome, CallRefusal> {
     match ask(
         router,
-        &companion(),
+        &mcp(),
         IntentsRequest::Perform {
             activation: None,
             call: request,
-            session: None,
             parent_window: None,
         },
     )
@@ -301,22 +187,9 @@ pub async fn perform(
     }
 }
 
-/// A session ready to act: opened, spoken in, allowed to use Mail, with a wide task policy.
-pub async fn ready(router: &Router<FakeSeams>) -> SessionOpened {
-    let opened = open(router, "work", AgentRef::Companion).await;
-    say(router, &opened.session, "tidy my inbox").await;
-    give_policy(router, &opened.session, wide_policy(&opened.task, "work"));
+/// Standing consent for the outside program of [`mcp`] to use Mail's classes in `work`.
+pub fn ready(router: &Router<FakeSeams>) {
     grant_mail(router, "work");
-    opened
-}
-
-/// [`ready`] with no task policy: the person's words are on record and the mail is granted, but
-/// no call is inside the task, so an undoable change goes to the reviewers.
-pub async fn ready_outside(router: &Router<FakeSeams>) -> SessionOpened {
-    let opened = open(router, "work", AgentRef::Companion).await;
-    say(router, &opened.session, "tidy my inbox").await;
-    grant_mail(router, "work");
-    opened
 }
 
 pub fn cli() -> CallerId {

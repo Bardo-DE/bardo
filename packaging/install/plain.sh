@@ -93,7 +93,7 @@ for part in "${parts[@]}"; do quietly "$part" install_part "$part"; done
 # background services' old programs. Reload it, restart the services that are running (the session's
 # own compositor, shell and portal wait for the next login; Settings and the apps for their next start)
 # and start the sockets the install linked in sockets.target.wants.
-daemons=(bardo-accountd bardo-inferd bardo-syncd bardo-memoryd bardo-actiond bardo-companiond bardo-readerd bardo-computer-use bardo-actions-mcp bardo-agent)
+daemons=(bardo-accountd bardo-inferd bardo-syncd bardo-memoryd bardo-actiond bardo-computer-use bardo-actions-mcp bardo-agent)
 reload_user() {
   systemctl --user daemon-reload &&
     systemctl --user try-restart "${daemons[@]/%/.service}" &&

@@ -2,11 +2,11 @@
 //! replies to the requests we sent and routes each message the agent sends to the handler for its
 //! type (a method it has no handler for is answered "method not found", one whose parameters do
 //! not fit is answered "invalid params"). The handlers here only hand what they get to the
-//! backend, through one channel, so the backend alone holds the state and the order is the order
-//! the agent sent them in. [`Link`] is the backend's end: what the agent sent, and the agent to
+//! session, through one channel, so the session alone holds the state and the order is the order
+//! the agent sent them in. [`Link`] is the session's end: what the agent sent, and the agent to
 //! send to.
 //!
-//! The connection runs as a task of its own, so that the agent is heard between the backend's
+//! The connection runs as a task of its own, so that the agent is heard between the session's
 //! calls. It ends when the agent closes its output (or sends a line over the cap), and is stopped
 //! when the link is dropped.
 
@@ -29,7 +29,7 @@ use serde_json::Value;
 use std::pin::pin;
 use tokio::task::JoinHandle;
 
-/// How many messages from the agent wait for the backend. Past it the SDK stops reading the
+/// How many messages from the agent wait for the session. Past it the SDK stops reading the
 /// agent's output, which holds the agent back as a full pipe did.
 const DEPTH: usize = 32;
 
@@ -99,7 +99,7 @@ pub(super) enum FromAgent {
     Prompt(Result<PromptResponse, Error>),
 }
 
-/// Registers the handler that hands each `$request` the SDK receives to the backend as
+/// Registers the handler that hands each `$request` the SDK receives to the session as
 /// `FromAgent::$kind($make(request), reply)`.
 macro_rules! forward {
     ($builder:expr, $tx:expr, $request:ty, $kind:ident, $make:path) => {{
@@ -177,7 +177,7 @@ impl Link {
                 .connect_with(transport, async move |cx| {
                     let _ = up_tx.send(cx.clone());
                     // The connection is over when the agent has closed its output; the handlers
-                    // go with it, and the backend hears the end after what was queued.
+                    // go with it, and the session hears the end after what was queued.
                     cx.incoming_closed().await;
                     Ok(())
                 })

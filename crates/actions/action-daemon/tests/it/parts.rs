@@ -1,14 +1,10 @@
-//! actiond's parts without a bus: the configuration, the built-in manifests, the record kinds,
-//! the queue, the memory seam and the clock.
+//! actiond's parts without a bus: the configuration, the binary with no bus, and the packaged
+//! units.
 
 use account_core::AppName;
-use action_core::*;
-use action_daemon::*;
+use action_core::AgentConfig;
+use action_daemon::ActiondConfig;
 use action_vocab::CallerRole;
-use companion_memory_core::{QueuedSink, kind_tag_of};
-use memory_client::Absent;
-use permission_core::BreakerTrip;
-use provenance::{Effect, SpaceScope, UnixSeconds};
 use std::path::PathBuf;
 
 fn fixture() -> String {
@@ -49,113 +45,6 @@ fn the_fixture_parses_and_one_name_may_play_several_roles() {
 }
 
 #[test]
-fn a_second_opinion_of_the_same_family_does_not_load() {
-    let same = fixture().replace("family = \"other\"", "family = \"holo\"");
-    assert_eq!(ActiondConfig::parse(&same), Err(ConfigError::SameFamily));
-    assert!(matches!(
-        ActiondConfig::parse("roles = 3"),
-        Err(ConfigError::Toml(_))
-    ));
-}
-
-#[test]
-fn the_built_in_manifests_validate_and_carry_their_prefixes() {
-    let manifests = builtin_manifests().expect("shipped manifests are valid");
-    let apps: Vec<String> = manifests
-        .iter()
-        .map(|m| m.manifest().app.to_string())
-        .collect();
-    assert_eq!(
-        apps,
-        [
-            "org.bardo.Memory",
-            "org.bardo.Companion",
-            "org.bardo.AcpAgent",
-            "org.bardo.Checkpoints"
-        ]
-    );
-    let companion = &manifests[1];
-    assert!(
-        companion
-            .manifest()
-            .actions
-            .iter()
-            .any(|a| a.name.as_str() == "companion.task.start")
-    );
-}
-
-#[test]
-fn every_record_has_a_header_kind_in_the_dotted_grammar() {
-    let at = UnixSeconds(1);
-    let space = provenance::SpaceId::parse("work").expect("space");
-    let halt = AuditRecord::Halt {
-        at,
-        scope: SpaceScope::Only(space),
-        cause: HaltCause::StopKey,
-    };
-    let confirm = AuditRecord::Confirm {
-        at,
-        id: ConfirmId::parse("c-1").expect("id"),
-        answer: ConfirmAnswerKind::Ended(ConfirmEnd::Expired),
-        input: None,
-    };
-    let breaker = AuditRecord::Breaker {
-        at,
-        session: provenance::SessionId::parse("s-1").expect("s"),
-        trip: BreakerTrip::Probing,
-    };
-    let cases = [
-        (halt, "actions.halt"),
-        (confirm, "actions.confirm"),
-        (breaker, "actions.breaker"),
-    ];
-    for (record, want) in cases {
-        assert_eq!(
-            kind_tag_of(&record)
-                .map(|k| k.as_str().to_owned())
-                .as_deref(),
-            Some(want)
-        );
-    }
-    let _ = Effect::Read;
-}
-
-#[test]
-fn the_queue_hands_over_everything_oldest_first_once() {
-    let sink = QueuedSink::new();
-    let at = |t| UnixSeconds(t);
-    sink.append(AuditRecord::Halt {
-        at: at(1),
-        scope: SpaceScope::Any,
-        cause: HaltCause::KillChord,
-    });
-    sink.append(AuditRecord::Halt {
-        at: at(2),
-        scope: SpaceScope::Any,
-        cause: HaltCause::ControlCentre,
-    });
-    let drained = sink.drain();
-    assert_eq!(drained.len(), 2);
-    assert!(matches!(
-        drained[0],
-        AuditRecord::Halt {
-            at: UnixSeconds(1),
-            ..
-        }
-    ));
-    assert!(sink.drain().is_empty(), "drained records are gone");
-}
-
-#[tokio::test]
-async fn no_memory_on_the_desktop_is_an_unavailable_link_not_a_panic() {
-    let memory = MemoryServiceLink::over(Absent);
-    let space = provenance::SpaceId::parse("work").expect("space");
-    let got = memory.ask(memory_core::MemoryRequest::Spaces).await;
-    assert_eq!(got, Err(LinkError::Unavailable));
-    let _ = space;
-}
-
-#[test]
 fn the_binary_with_no_bus_to_serve_on_says_so_and_exits_one() {
     let exe = env!("CARGO_BIN_EXE_bardo-actiond");
     let dir = tempfile::tempdir().expect("scratch");
@@ -186,10 +75,7 @@ fn every_unit_carries_the_sandbox_lines_and_every_activation_file_names_a_unit()
             units.push(path);
         }
     }
-    assert!(
-        units.len() >= 5,
-        "bardo-actiond, bardo-companiond, bardo-readerd, bardo-voiced and bardo-actions-mcp"
-    );
+    assert!(units.len() >= 2, "bardo-actiond and bardo-actions-mcp");
     for path in &units {
         let text = std::fs::read_to_string(path).expect("unit");
         // The host of coding agents is the one named exception (owner 2026-10-17): the limits of

@@ -11,14 +11,14 @@ publish.workspace = true
 [dependencies]
 agent-registry = {path = "../agent-registry"}
 action-core = {path = "../action-core"}
-permission-core = {path = "../permission-core"}
-action-vocab = {path = "../action-vocab"}
 settings-store = { path = "../../settings/settings-store" }
-model-types = {path = "../../models/model-types"}
 serde = { workspace = true, features = ["derive"] }
 thiserror = { workspace = true }
 toml = { workspace = true }
 toml_edit = { workspace = true }
+
+[dev-dependencies]
+permission-core = {path = "../permission-core"}
 
 [lints]
 workspace = true

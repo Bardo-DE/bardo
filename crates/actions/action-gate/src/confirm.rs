@@ -5,7 +5,6 @@
 //! from.
 
 use crate::prepared::Prepared;
-use action_context::state::SessionRecord;
 use action_core::{
     Anchor, ArgLine, ConfirmDetail, ConfirmId, ConfirmOffer, ConfirmRequest, Gesture, NeverOffer,
     Preview, SheetLimits, Shown, TaintNote,
@@ -15,12 +14,11 @@ use action_vocab::{CallerRole, Seconds, Value};
 use base_ids::Count;
 use permission_core::{AlwaysOffer, AskReason, Limited};
 use provenance::{Actor, Effect, Integrity, Label, Source};
-use std::collections::BTreeSet;
 
 /// Whether the sheet may offer the standing grant for `p`.
 ///
 /// It comes from the terminal, the only thing that asks is the terminal rule itself (no Rule of
-/// Two, untrusted sink, mass or memory rule would ask on top, which a grant could not lift), and
+/// Two, untrusted sink or mass rule would ask on top, which a grant could not lift), and
 /// the action is neither destructive nor one that asks every time.
 #[must_use]
 pub fn offers_grant(p: &Prepared, why: &[AskReason]) -> bool {
@@ -90,33 +88,18 @@ fn detail(p: &Prepared, preview: Option<&Preview>) -> ConfirmDetail {
     }
 }
 
-fn taint_note(record: Option<&SessionRecord>) -> TaintNote {
-    let sources: BTreeSet<Source> = record.map_or_default(|r| {
-        r.seen
-            .iter()
-            .filter(|l| l.integrity == Integrity::Untrusted)
-            .flat_map(|l| l.sources.iter().cloned())
-            .collect()
-    });
-    if sources.is_empty() {
-        TaintNote::Clean
-    } else {
-        TaintNote::ReadUntrusted(sources)
-    }
-}
-
-/// The request the sheet draws for `p`.
+/// The request the sheet draws for `p`, with what the caller read that was not the person's own
+/// (`taint`).
 pub fn confirm_request(
     id: ConfirmId,
     p: &Prepared,
-    record: Option<&SessionRecord>,
+    taint: TaintNote,
     why: &[AskReason],
     preview: Option<&Preview>,
     expires: Seconds,
 ) -> ConfirmRequest {
     let standing = p.standing.as_ref();
     let always = standing.map_or_else(AlwaysOffer::default, |s| s.offer(&p.decl, why));
-    let taint = taint_note(record);
     let destructive = p.decl.effect == Effect::Destructive;
     // A caller that holds standing grants is offered the scoped one (`always`), never the broad
     // class grant.
@@ -129,10 +112,8 @@ pub fn confirm_request(
             Limited::Free | Limited::Never(_) => None,
         }),
     };
-    let offer = if crate::brief_sheet::is_brief_confirm(&p.request.action) {
-        // A brief is checked every time and a "yes" for one is no grant for the next.
-        ConfirmOffer::OnceOnly
-    } else if limits.held.is_some() || standing.is_some_and(super::standing_ctx::StandingCtx::holds)
+    let offer = if limits.held.is_some()
+        || standing.is_some_and(super::standing_ctx::StandingCtx::holds)
     {
         ConfirmOffer::OnceOnly
     } else if offers_grant(p, why) {
@@ -179,9 +160,5 @@ pub fn confirm_request(
         },
         expires,
         editor: action_context::who::route_of(&p.who),
-        helper: record
-            .and_then(|r| r.helper.as_ref())
-            .map(|seat| seat.name.clone()),
-        brief: crate::brief_sheet::sheet_of(p),
     }
 }

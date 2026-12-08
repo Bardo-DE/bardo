@@ -43,7 +43,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "value", v = { ty = { kind = "text", v = { max = 20000, multiline = true } }, trust = { kind = "third_party", v = { kind = "mail" } } } }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 params = []
 
@@ -59,7 +58,6 @@ reach = "hidden"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 params = []
 
@@ -74,7 +72,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "chord", v = "E" }
-lasting = "no"
 dry_run = "none"
 params = []
 
@@ -89,7 +86,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -111,7 +107,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "preview"
 
 [[actions.params]]
@@ -139,7 +134,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "preview"
 
 [[actions.params]]
@@ -160,6 +154,5 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 params = []

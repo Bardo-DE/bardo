@@ -11,12 +11,10 @@ publish.workspace = true
 [dependencies]
 action-settings = {path = "../action-settings"}
 action-store = {path = "../action-store"}
-action-core = {path = "../action-core"}
 agent-registry = {path = "../agent-registry"}
 settings-store-fs = { path = "../../settings/settings-store-fs" }
 
 [dev-dependencies]
-model-types = {path = "../../models/model-types"}
 settings-store = { path = "../../settings/settings-store" }
 tempfile = { workspace = true }
 

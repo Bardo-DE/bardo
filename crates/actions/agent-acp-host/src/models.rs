@@ -3,12 +3,12 @@
 //! still send. The model the person configured is set once, before the first turn, and the
 //! reply is awaited; a model the agent does not offer is a refusal that lists the ones it does.
 
+use agent_acp_core::cause::{Choice, Choices};
 use agent_client_protocol::UntypedMessage;
 use agent_client_protocol::schema::v1::{
     AGENT_METHOD_NAMES, Error, NewSessionResponse, SessionConfigKind, SessionConfigOptionCategory,
     SessionConfigSelectOptions, SessionConfigValueId, SessionId, SetSessionConfigOptionRequest,
 };
-use agent_session::{Choice, Choices};
 use serde_json::{Value, json};
 
 /// The model the person chose, by the id the agent gives it. Written in `agents.toml`.

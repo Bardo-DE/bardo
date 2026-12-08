@@ -11,9 +11,8 @@ use action_core::{
     Preview, Selection, SuggestAsk, TextTarget, UndoFault, Visible, WindowPrivacy,
 };
 use action_manifest::{Manifest, ValidManifest, validate};
-use action_provider::{ContextSource, IntentProvider, SummonTarget};
+use action_provider::{ContextSource, IntentProvider};
 use action_vocab::{CallClass, EntityRef, UndoToken};
-use action_wire::{SummonAnswer, SummonOrigin, SummonSerial};
 use base_ids::Count;
 use provenance::{Actor, EntityId, Label, Labelled};
 use shell_model::intents::shell::{
@@ -198,15 +197,5 @@ impl ContextSource for ShellContext {
             text_target: TextTarget::None,
             privacy: WindowPrivacy::Normal,
         }
-    }
-}
-
-/// The shell has no prompt field to summon the companion into.
-pub(super) struct NoSummon;
-
-impl SummonTarget for NoSummon {
-    fn summon(&self, serial: SummonSerial, origin: SummonOrigin) -> SummonAnswer {
-        let _ = (serial, origin);
-        SummonAnswer::Declined
     }
 }

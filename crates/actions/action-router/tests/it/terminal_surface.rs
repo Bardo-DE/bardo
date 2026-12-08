@@ -6,7 +6,7 @@ use crate::support::*;
 use action_core::*;
 use action_fake::ScriptedConfirmer;
 use action_router::Router;
-use action_vocab::{ActionRef, CallRequest, Origin, TargetValue, Value};
+use action_vocab::{CallRequest, Value};
 use action_wire::{IntentsReply, IntentsRequest, JournalFilter, WireRefusal};
 use permission_core::{ActionGrantKey, DenyCode, GrantCaller, GrantTarget};
 use provenance::{Actor, UnixSeconds};
@@ -41,7 +41,6 @@ async fn run(
         IntentsRequest::Perform {
             activation: None,
             call: request,
-            session: None,
             parent_window: None,
         },
     )
@@ -63,10 +62,7 @@ async fn a_dry_run_goes_through_the_same_gate_and_asks_nobody() {
         ask(
             &router,
             &cli(),
-            IntentsRequest::DryRun {
-                call,
-                session: None,
-            },
+            IntentsRequest::DryRun { call },
         )
         .await
     };
@@ -103,19 +99,7 @@ async fn a_dry_run_goes_through_the_same_gate_and_asks_nobody() {
         "{bad:?}"
     );
     // A hidden action is refused, not previewed.
-    let hidden = dry(CallRequest {
-        action: ActionRef {
-            app: app("org.bardo.Memory"),
-            name: provenance::ActionName::parse("memory.forget").expect("action"),
-        },
-        target: TargetValue::Entities(vec![provenance::EntityId {
-            app: app("org.bardo.Memory"),
-            kind: provenance::EntityKind::parse("memory.fact").expect("kind"),
-            key: provenance::EntityKey::parse("f1").expect("key"),
-        }]),
-        args: std::collections::BTreeMap::default(),
-        origin: Origin::Cli,
-    })
+    let hidden = dry(from_cli("mail.thread.open", &["t2"], vec![]))
     .await;
     assert_eq!(
         hidden,
@@ -129,17 +113,16 @@ async fn a_terminal_undoes_only_what_a_terminal_did() {
     answering(&mut router, vec![once()]);
     let done = run(&router, archive()).await.expect("archived");
     assert!(matches!(done.undo, Undoable::Journaled(_)));
-    // The companion archives another thread.
-    let _opened = ready(&router).await;
+    // An outside program archives another thread.
+    ready(&router);
     perform(&router, call("mail.thread.archive", &["t1"], vec![]))
         .await
-        .expect("archived by the companion");
+        .expect("archived by the program");
     let mine = match ask(
         &router,
         &cli(),
         IntentsRequest::ControlJournal(JournalFilter {
             run: None,
-            session: None,
             limit: base_ids::Count(10),
         }),
     )
@@ -155,7 +138,6 @@ async fn a_terminal_undoes_only_what_a_terminal_did() {
         &control(),
         IntentsRequest::ControlJournal(JournalFilter {
             run: None,
-            session: None,
             limit: base_ids::Count(10),
         }),
     )
@@ -165,12 +147,12 @@ async fn a_terminal_undoes_only_what_a_terminal_did() {
         other => panic!("{other:?}"),
     };
     assert_eq!(theirs.len(), 2);
-    let companions = theirs
+    let theirs_row = theirs
         .iter()
         .find(|e| e.actor != Actor::Cli)
-        .expect("the companion's row");
+        .expect("the program's row");
     assert_eq!(
-        ask(&router, &cli(), IntentsRequest::Undo(companions.id)).await,
+        ask(&router, &cli(), IntentsRequest::Undo(theirs_row.id)).await,
         IntentsReply::Refused(WireRefusal::NotAllowed)
     );
     assert_eq!(

@@ -1,20 +1,12 @@
 [package]
 name = "action-gate-wire"
-description = "The computer-use gate's wire: the ask `computer_use_daemon` sends to `Intents1.Gate.Check` for each pixel step (`ComputerUseAsk`, `NodeFacts`, `EffectBasis`) and the router's answer (`GateAnswer`). Sits above action-core, whose `CallRefusal` the answer holds."
+description = "Empty: the computer-use gate wire it carried is gone; the lane that deletes the deleted crates removes it."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 publish.workspace = true
-
-[dependencies]
-computer-use-action = {path = "../../models/computer-use-action"}
-computer-use-geometry = {path = "../../models/computer-use-geometry"}
-action-core = {path = "../action-core"}
-account-core = {path = "../../accounts/account-core"}
-provenance = {path = "../../provenance/provenance"}
-serde = { workspace = true, features = ["derive"] }
 
 [lints]
 workspace = true

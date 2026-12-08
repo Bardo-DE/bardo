@@ -1,17 +1,11 @@
-//! Calls, confirmations, audit records, messages and the planner's view survive JSON.
+//! Calls, confirmations and audit records survive JSON.
 
 use crate::support::*;
 use action_core::*;
-use action_vocab::{
-    ActionRef, Args, CallId, CallRequest, Caller, CharCount, Handle, LabelText, Millis, Origin,
-    Seconds, TargetValue, TurnId, Value,
-};
+use action_vocab::{ActionRef, Args, CallId, CallRequest, Origin, Seconds, TargetValue, Value};
 use base_ids::Count;
-use permission_core::{
-    AlwaysOffer, AskReason, BreakerTrip, DenyCode, GrantCaller, PolicyId, ReasonCode, ReviewMark,
-    Stage, VerdictKind, Withheld,
-};
-use provenance::{Address, AgentRef, Effect, MessageKind, MessageText, ReportStatus, TaskId};
+use permission_core::{AlwaysOffer, AskReason, BreakerTrip, GrantCaller, PolicyId, Withheld};
+use provenance::Effect;
 use serde::{Serialize, de::DeserializeOwned};
 use std::collections::BTreeSet;
 
@@ -31,7 +25,7 @@ fn calls_confirmations_and_audit_round_trip() {
     );
     args.insert(
         param("body"),
-        lab(Value::Handle(Handle(2)), untrusted_mail("work")),
+        lab(Value::Text("see attached".into()), untrusted_mail("work")),
     );
     let call = CallRequest {
         action: ActionRef {
@@ -40,13 +34,13 @@ fn calls_confirmations_and_audit_round_trip() {
         },
         target: TargetValue::Entities(vec![entity("mail.thread", "t")]),
         args,
-        origin: Origin::Companion,
+        origin: Origin::Cli,
     };
     round(&call);
     let confirm = ConfirmRequest::new(ConfirmParts {
         id: ConfirmId::parse("c-1").expect("id"),
         space: space("work"),
-        actor: planner(),
+        actor: provenance::Actor::Cli,
         app: app("org.bardo.Mail"),
         action: words("Send 1 message"),
         effect: Effect::Outbound,
@@ -88,7 +82,7 @@ fn calls_confirmations_and_audit_round_trip() {
         AuditRecord::Call {
             at: at(7),
             call: CallId(3),
-            actor: planner(),
+            actor: provenance::Actor::Cli,
             action: ActionRef {
                 app: app("org.bardo.Mail"),
                 name: action("mail.thread.archive"),
@@ -102,140 +96,6 @@ fn calls_confirmations_and_audit_round_trip() {
     ] {
         round(&record);
     }
-}
-
-#[test]
-fn the_audit_record_holds_no_content() {
-    let record = AuditRecord::Review {
-        at: at(1),
-        call: CallId(1),
-        mark: ReviewMark {
-            stage: Stage::Quick,
-            verdict: Ok(VerdictKind::Ask),
-            code: ReasonCode::Uncertain,
-            latency: Millis(120),
-            model: account_capability::ModelId::parse("holo").expect("model"),
-        },
-    };
-    let json = round(&record);
-    assert!(
-        json.contains(r#""code":"uncertain""#) && !json.contains("text"),
-        "{json}"
-    );
-}
-
-#[test]
-fn messages_use_the_one_prov_model() {
-    let draft = MessageDraft {
-        to: Address::new(
-            AgentRef::Worker {
-                task: TaskId::parse("t-9").expect("task"),
-            },
-            space("home"),
-        ),
-        thread: None,
-        in_reply_to: None,
-        kind: MessageKind::Request,
-        parts: vec![
-            DraftPart::Text(MessageText::new("skip the newsletter folder")),
-            DraftPart::Handle(Handle(4)),
-        ],
-    };
-    let json = round(&draft);
-    assert!(json.contains(r#""kind":"request""#), "{json}");
-    for status in [
-        ReportStatus::Done,
-        ReportStatus::Failed,
-        ReportStatus::Cancelled,
-        ReportStatus::Progress,
-    ] {
-        round(&MessageKind::Report { status });
-    }
-    round(&SendRefusal::Malformed(provenance::Fault::NoParts));
-    round(&Delivery {
-        message: provenance::MessageId::parse("m-1").expect("m"),
-        thread: provenance::ThreadId::parse("m-1").expect("t"),
-        crosses: true,
-    });
-    round(&InboxAsk {
-        agent: AgentRef::Companion,
-        after: None,
-    });
-}
-
-#[test]
-fn the_planner_view_and_the_roster_round_trip() {
-    let view = PlannerView {
-        turns: vec![UserTurn {
-            id: TurnId(1),
-            text: "summarise this".into(),
-            at: at(1),
-            from: Caller::field(app("org.bardo.Mail")),
-            via: TurnVia::Spoken,
-            mode: None,
-        }],
-        context: ContextView {
-            app: app("org.bardo.Mail"),
-            window: Reveal::Handle(Handle(1)),
-            here: HereView::Nowhere,
-            selection: SelectionView::Nothing,
-            visible: VisibleView {
-                kind: None,
-                items: vec![],
-                total: Count(0),
-            },
-            text_target: TextTargetView::None,
-        },
-        actions: vec![],
-        handles: vec![HandleCard {
-            handle: Handle(1),
-            shape: HandleShape::Text,
-            from: provenance::Source::Mail,
-            size: CharCount(40),
-        }],
-        history: vec![StepLine {
-            call: CallId(1),
-            action: ActionRef {
-                app: app("org.bardo.Mail"),
-                name: action("mail.thread.read"),
-            },
-            effect: Effect::Read,
-            end: StepEnd::Refused(CallRefusal::Denied(DenyCode::NotAllowed)),
-            shown: StepShown::Masked,
-            with: vec![Handle(1)],
-        }],
-        taint: provenance::Integrity::Untrusted,
-        task_policy: None,
-        primer: Some(PrimerText("likes short answers".into())),
-        profile: vec![ProfileLine("name: Po".into())],
-        rollup: None,
-        roster: Roster {
-            entries: vec![RosterLine {
-                agent: AgentRef::User,
-                space: space("work"),
-                state: RosterState::Working,
-                detail: RosterDetail::PresenceOnly,
-            }],
-            helpers: vec![],
-        },
-        episodes: vec![],
-        recalled: vec![],
-        inbox: vec![],
-        skills: vec![],
-        skill_texts: vec![],
-        shown: vec![],
-        summary: None,
-    };
-    let json = round(&view);
-    // The view holds a handle where the window title was, and the history codes only.
-    assert!(
-        json.contains(r#""window":{"kind":"handle","v":1}"#),
-        "{json}"
-    );
-    assert!(
-        json.contains(r#""kind":"denied","v":"not_allowed""#),
-        "{json}"
-    );
 }
 
 #[test]
@@ -265,73 +125,15 @@ fn the_terminal_words_are_pinned() {
         receipt: receipt.clone(),
     };
     assert!(round(&answer).starts_with(r#"{"kind":"allowed_from_terminal""#));
-    // A sheet that never offered the grant (a computer-use step, a widened policy) cannot be
-    // answered with it: it reads as the router withdrawing the sheet.
+    // A sheet that never offered the grant cannot be answered with it: it reads as the router
+    // withdrawing the sheet.
     assert_eq!(
         answer.without_terminal_grant(),
         ConfirmAnswer::Ended(ConfirmEnd::Cancelled)
     );
     let plain = ConfirmAnswer::Allowed {
-        written: None,
         scope: GrantScope::Once,
         receipt,
     };
     assert_eq!(plain.clone().without_terminal_grant(), plain);
-}
-
-/// A sheet and an answer written before briefs existed still read, and the new fields stay out of
-/// the JSON when they are empty, so an older surface reads what a newer router writes.
-#[test]
-fn briefs_add_only_optional_fields_to_the_sheet_and_the_answer() {
-    let receipt = provenance::ConfirmReceipt {
-        id: ConfirmId::parse("c-1").expect("id"),
-        input: provenance::InputProof::HardwareSeat,
-        at: at(1),
-        covers: provenance::Confidentiality::Secret,
-    };
-    let plain = ConfirmAnswer::Allowed {
-        scope: GrantScope::Once,
-        receipt: receipt.clone(),
-        written: None,
-    };
-    let json = round(&plain);
-    assert!(!json.contains("written"), "{json}");
-    let old: ConfirmAnswer = serde_json::from_str(&json).expect("an answer without words");
-    assert_eq!(old, plain);
-    let words = BriefText::parse("Seat 45 x 45 cm").expect("brief");
-    let with_words = ConfirmAnswer::Allowed {
-        scope: GrantScope::Once,
-        receipt,
-        written: Some(words.clone()),
-    };
-    assert!(round(&with_words).contains(r#""written":"Seat 45 x 45 cm""#));
-
-    let request = ConfirmRequest::new(ConfirmParts {
-        id: ConfirmId::parse("c-2").expect("id"),
-        space: provenance::SpaceId::desktop(),
-        actor: provenance::Actor::Unknown,
-        app: app("org.bardo.Companion"),
-        action: LabelText::parse("Check what the helpers will work from").expect("label"),
-        effect: Effect::Read,
-        count: Count(1),
-        detail: ConfirmDetail::Plain,
-        lines: Vec::new(),
-        why: Vec::new(),
-        taint: TaintNote::Clean,
-        offer: ConfirmOffer::OnceOnly,
-        gesture: Gesture::Press,
-        anchor: Anchor::Centre,
-        expires: Seconds(120),
-    });
-    let json = round(&request);
-    assert!(!json.contains("brief"), "{json}");
-    let old: ConfirmRequest = serde_json::from_str(&json).expect("a sheet without a brief");
-    assert_eq!(old.brief, None);
-    let sheet = BriefSheet::of(
-        LabelText::parse("A garden chair").expect("label"),
-        words,
-        vec![LabelText::parse("legs").expect("label")],
-    );
-    let asked = request.for_brief(Some(sheet));
-    assert!(round(&asked).contains(r#""brief":{"#));
 }

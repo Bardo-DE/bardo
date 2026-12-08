@@ -9,7 +9,7 @@
 use crate::grant::GrantCaller;
 use crate::standing::StandingGrantId;
 use account_core::AppName;
-use action_vocab::{ActionRef, plain_text};
+use action_vocab::ActionRef;
 use provenance::{ActionName, Effect, SpaceId, SpaceScope, UnixSeconds};
 use serde::{Deserialize, Serialize};
 
@@ -37,8 +37,7 @@ impl Level {
     }
 }
 
-/// The levels a limit can hold: only the two that tighten. The assistant's one action takes
-/// this type, so an always-allow cannot be written, and a limit file that says `always_allow`
+/// The levels a limit can hold: only the two that tighten. A limit file that says `always_allow`
 /// does not read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -119,7 +118,7 @@ pub struct LimitCall<'a> {
     pub caller: &'a GrantCaller,
     /// The app that owns the action.
     pub app: &'a AppName,
-    /// The action; none for a question about the whole app (a computer-use grant).
+    /// The action; none for a question about the whole app.
     pub action: Option<&'a ActionName>,
     /// The Space of the call.
     pub space: &'a SpaceId,
@@ -150,63 +149,12 @@ impl LimitKey {
     }
 }
 
-/// The person's own words, kept to show why a limit exists: 1 to 160 characters, one line.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(try_from = "String", into = "String")]
-pub struct Said(String);
-
-/// Why text is not a saying.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-#[error("words kept with a limit are 1 to 160 characters on one line")]
-pub struct SaidError;
-
-impl Said {
-    /// `text` as a saying.
-    ///
-    /// # Errors
-    ///
-    /// Returns `SaidError` when `text` is not a valid saying.
-    pub fn parse(text: &str) -> Result<Self, SaidError> {
-        let text = text.trim();
-        // The words are drawn on a sheet and in the activity view: the same marks that a
-        // reviewer's reason may not hold (controls, bidirectional overrides, hidden marks) are
-        // refused here too.
-        if text.is_empty() || text.chars().count() > 160 || !plain_text(text, &[]) {
-            Err(SaidError)
-        } else {
-            Ok(Self(text.to_owned()))
-        }
-    }
-
-    /// The words.
-    #[must_use]
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-impl TryFrom<String> for Said {
-    type Error = SaidError;
-
-    fn try_from(text: String) -> Result<Self, Self::Error> {
-        Self::parse(&text)
-    }
-}
-
-impl From<Said> for String {
-    fn from(said: Said) -> String {
-        said.0
-    }
-}
-
 /// Who made a limit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum LimitMaker {
     /// The person: from a sheet's "never", or in Settings.
     Person,
-    /// The assistant, tightening on the person's word.
-    Assistant,
     /// The administrator's floor.
     Floor,
 }
@@ -220,9 +168,6 @@ pub struct Limit {
     pub key: LimitKey,
     /// Who made it.
     pub by: LimitMaker,
-    /// The person's words, when the assistant made it from a sentence.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub said: Option<Said>,
     /// When.
     pub at: UnixSeconds,
 }
@@ -244,30 +189,29 @@ pub struct LimitNote {
 impl Limit {
     /// The limit with `key`, made by `by` at `at`.
     #[must_use]
-    pub fn new(key: LimitKey, by: LimitMaker, said: Option<Said>, at: UnixSeconds) -> Self {
+    pub fn new(key: LimitKey, by: LimitMaker, at: UnixSeconds) -> Self {
         Self {
             id: StandingGrantId::of_limit(&key),
             key,
             by,
-            said,
             at,
         }
     }
 
-    /// The reason a call meets this limit: the person's words when they are kept, else a plain
-    /// phrase made from the level and the maker.
+    /// The reason a call meets this limit: a plain phrase made from the level and the maker.
     #[must_use]
     pub fn note(&self) -> LimitNote {
-        let why = match (&self.said, self.by, self.key.level) {
-            (Some(said), _, _) => format!("You said: \u{201c}{}\u{201d}", said.as_str()),
-            (None, LimitMaker::Floor, LimitLevel::AlwaysAsk) => {
+        let why = match (self.by, self.key.level) {
+            (LimitMaker::Floor, LimitLevel::AlwaysAsk) => {
                 "Your administrator requires asking first.".to_owned()
             }
-            (None, LimitMaker::Floor, LimitLevel::Never) => {
+            (LimitMaker::Floor, LimitLevel::Never) => {
                 "Your administrator does not allow this.".to_owned()
             }
-            (None, _, LimitLevel::AlwaysAsk) => "You asked to be asked first.".to_owned(),
-            (None, _, LimitLevel::Never) => "You said never to do this.".to_owned(),
+            (LimitMaker::Person, LimitLevel::AlwaysAsk) => {
+                "You asked to be asked first.".to_owned()
+            }
+            (LimitMaker::Person, LimitLevel::Never) => "You said never to do this.".to_owned(),
         };
         let undo = !matches!(self.by, LimitMaker::Floor);
         LimitNote {
@@ -290,7 +234,7 @@ pub enum Limited {
     Never(LimitNote),
 }
 
-/// What `held` (the person's and the assistant's limits) and `locked` (the administrator's) say
+/// What `held` (the person's limits) and `locked` (the administrator's) say
 /// about `call`.
 ///
 /// The strongest covering limit wins, and the administrator's wins a tie, so its reason is the one
@@ -316,37 +260,6 @@ impl From<&Limited> for Level {
             Limited::Ask(_) => Level::AlwaysAsk,
             Limited::Never(_) => Level::Never,
         }
-    }
-}
-
-/// What the assistant may ask for: a tightening of its own. The level type holds no allow, so
-/// nothing built from this can loosen anything.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Tighten {
-    /// Ask first, or never.
-    pub level: LimitLevel,
-    /// What it covers.
-    pub scope: LimitScope,
-    /// Which Spaces.
-    pub space: SpaceScope,
-    /// From which effect up.
-    pub from: Effect,
-    /// The person's words, when they were kept.
-    pub said: Option<Said>,
-}
-
-impl Tighten {
-    /// The limit this makes, at `at`. It binds every agent.
-    #[must_use]
-    pub fn limit(self, at: UnixSeconds) -> Limit {
-        let key = LimitKey {
-            caller: LimitCaller::AnyAgent,
-            scope: self.scope,
-            space: self.space,
-            from: self.from,
-            level: self.level,
-        };
-        Limit::new(key, LimitMaker::Assistant, self.said, at)
     }
 }
 

@@ -1,14 +1,12 @@
 //! The agent's environment, built from nothing.
 //!
 //! The launcher's own environment is never inherited: the child gets a fixed base, the entry's
-//! plain `set` variables, and the one model variable pair its route needs. The key is put in the
-//! child only, by the route:
+//! plain `set` variables, and the key its route needs. The key is put in the child only, by the
+//! route:
 //!
-//! - endpoint (P4): the base URL and inferd's per-session token. Never the account's key.
-//! - handoff (P2): the key under `key_env`.
+//! - handoff: the key under `key_env`.
 //! - login: nothing. The agent has its own sign-in in its own state directory.
 
-use crate::accounts::OpenedEndpoint;
 use crate::config::Entry;
 use crate::managed::claude_code_env;
 use account_capability::EnvName;
@@ -21,8 +19,6 @@ use sandbox_core::{EnvVar, SANDBOX_HOME, SANDBOX_PATH};
 pub enum Lent {
     /// Nothing (the login route).
     Nothing,
-    /// An opened inferd endpoint (the endpoint route).
-    Endpoint(OpenedEndpoint),
     /// A key (the handoff route).
     Key(SecretText),
 }
@@ -69,14 +65,6 @@ pub fn child_env(entry: &Entry, lent: &Lent) -> Built {
     }
     match lent {
         Lent::Nothing => {}
-        Lent::Endpoint(endpoint) => {
-            if let Some(base) = &entry.base_url_env {
-                put(&mut vars, base, &endpoint.base_url);
-            }
-            if let Some(key) = &entry.key_env {
-                put(&mut vars, key, endpoint.token.expose());
-            }
-        }
         Lent::Key(secret) => {
             if let Some(key) = &entry.key_env {
                 put(&mut vars, key, secret.expose());

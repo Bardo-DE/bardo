@@ -9,10 +9,8 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-companion-model = {path = "../companion-model"}
 action-core = {path = "../action-core"}
 action-wire = {path = "../action-wire"}
-action-gate-wire = {path = "../action-gate-wire"}
 action-manifest = {path = "../action-manifest"}
 permission-core = {path = "../permission-core"}
 action-vocab = {path = "../action-vocab"}
@@ -26,8 +24,6 @@ provenance = {path = "../../provenance/provenance"}
 thiserror = { workspace = true }
 
 [dev-dependencies]
-computer-use-action = {path = "../../models/computer-use-action"}
-computer-use-geometry = {path = "../../models/computer-use-geometry"}
 action-fake = {path = "../action-fake"}
 account-core = {path = "../../accounts/account-core"}
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros", "net", "io-util", "process"]}
@@ -40,7 +36,7 @@ default = ["desktop"]
 desktop = ["dbus"]
 # The D-Bus transport (Linux, the desktop's actiond).
 dbus = ["dep:action-dbus", "dep:futures-util", "dep:serde", "dep:serde_json", "dep:zbus"]
-# `InProcess`: the router in the caller's own process. Off by default so a client (the computer-use daemon, an app)
+# `InProcess`: the router in the caller's own process. Off by default so a client (an app)
 # never links the router, and with it cedar and permission-policy.
 in_process = ["dep:action-router"]
 

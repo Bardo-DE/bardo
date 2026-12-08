@@ -11,9 +11,8 @@ use action_core::{
     Selection, SuggestAsk, TextTarget, UndoFault, Undoable, Visible, WindowPrivacy,
 };
 use action_manifest::ValidManifest;
-use action_provider::{ContextSource, IntentProvider, SummonTarget};
+use action_provider::{ContextSource, IntentProvider};
 use action_vocab::{EntityRef, LabelText, UndoToken, Value};
-use action_wire::{SummonAnswer, SummonOrigin, SummonSerial};
 use base_ids::Count;
 use files_core::{Location, OpKind};
 use provenance::{Actor, Confidentiality, EntityId, Integrity, Label, Labelled, Source};
@@ -121,15 +120,6 @@ impl ContextSource for Snapshot {
             text_target: TextTarget::None,
             privacy: WindowPrivacy::Normal,
         }
-    }
-}
-
-/// Files has no prompt field for the companion to summon into.
-pub(super) struct NoPrompt;
-
-impl SummonTarget for NoPrompt {
-    fn summon(&self, _serial: SummonSerial, _origin: SummonOrigin) -> SummonAnswer {
-        SummonAnswer::Declined
     }
 }
 

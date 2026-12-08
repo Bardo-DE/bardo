@@ -6,10 +6,10 @@
 use crate::router::Router;
 use crate::seams::{AppLink, Seams};
 use action_context::who::Who;
-use action_core::{CallRefusal, Invocation, Preview};
+use action_core::{CallRefusal, Preview};
 use action_gate::gate::Pending;
 use action_manifest::DryRun;
-use action_vocab::{CallRequest, Depth};
+use action_vocab::CallRequest;
 use action_wire::{IntentsReply, WireRefusal};
 
 fn refused(why: CallRefusal) -> IntentsReply {
@@ -19,7 +19,7 @@ fn refused(why: CallRefusal) -> IntentsReply {
 impl<S: Seams> Router<S> {
     /// The preview of `request` for `who`, or the refusal the call itself would get.
     pub(crate) async fn run_dry(&self, who: Who, request: CallRequest) -> IntentsReply {
-        let prepared = match self.prepare(&who, request, None, Depth(0)) {
+        let prepared = match self.prepare(&who, request, None) {
             Ok(prepared) => prepared,
             Err(early) => return refused(early.refusal),
         };
@@ -29,19 +29,10 @@ impl<S: Seams> Router<S> {
         if prepared.decl.dry_run == DryRun::None {
             return IntentsReply::Preview(Preview::None);
         }
-        let invocation = Invocation {
-            call: prepared.id,
-            action: prepared.decl.name.clone(),
-            target: prepared.request.target.clone(),
-            args: prepared.request.args.clone(),
-            actor: prepared.who.actor.clone(),
-            origin: prepared.request.origin,
-            space: prepared.space.clone(),
-        };
         match self
             .seams
             .link()
-            .dry_run(&prepared.request.action.app, invocation)
+            .dry_run(&prepared.request.action.app, Self::invocation(&prepared))
             .await
         {
             Ok(preview) => IntentsReply::Preview(preview),

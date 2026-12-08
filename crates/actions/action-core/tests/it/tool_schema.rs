@@ -111,15 +111,6 @@ fn entity_schema(kind: &str) -> serde_json::Value {
     })
 }
 
-fn handle_schema() -> serde_json::Value {
-    json!({
-        "type": "object",
-        "properties": { "handle": { "type": "integer", "minimum": 0 } },
-        "required": ["handle"],
-        "additionalProperties": false
-    })
-}
-
 #[test]
 fn a_tool_schema_describes_each_parameter_type() {
     let cases = [
@@ -130,21 +121,25 @@ fn a_tool_schema_describes_each_parameter_type() {
                 "type": "object",
                 "properties": {
                     "to": {
-                        "anyOf": [entity_schema("mail.contact"), handle_schema()],
+                        "type": "object",
+                        "properties": {
+                            "app": { "type": "string" },
+                            "kind": { "const": "mail.contact" },
+                            "key": { "type": "string" }
+                        },
+                        "required": ["app", "kind", "key"],
+                        "additionalProperties": false,
                         "description": "Field"
                     },
                     "body": {
-                        "anyOf": [
-                            { "type": "string", "maxLength": 500 },
-                            handle_schema()
-                        ],
+                        "type": "string",
+                        "maxLength": 500,
                         "description": "Field"
                     },
                     "subject": {
-                        "anyOf": [
-                            { "type": "string", "maxLength": 80, "pattern": "^[^\\n]*$" },
-                            handle_schema()
-                        ],
+                        "type": "string",
+                        "maxLength": 80,
+                        "pattern": "^[^\\n]*$",
                         "description": "Field"
                     }
                 },
@@ -159,7 +154,7 @@ fn a_tool_schema_describes_each_parameter_type() {
                 "type": "object",
                 "properties": {
                     "into": {
-                        "anyOf": [{ "type": "string" }, handle_schema()],
+                        "type": "string",
                         "description": "Field"
                     },
                     "label": {
@@ -169,7 +164,7 @@ fn a_tool_schema_describes_each_parameter_type() {
                     },
                     "also": {
                         "type": "array",
-                        "items": { "anyOf": [entity_schema("files.file"), handle_schema()] },
+                        "items": entity_schema("files.file"),
                         "description": "Field"
                     }
                 },
@@ -230,7 +225,7 @@ fn an_action_with_no_parameters_takes_an_empty_object() {
 }
 
 #[test]
-fn a_parameter_the_router_fills_is_not_in_the_planners_schema() {
+fn a_parameter_the_router_fills_is_not_in_the_offered_schema() {
     let mut a = send();
     let mut said = param_of(
         "said",

@@ -1,0 +1,15 @@
+[package]
+name = "agent-acp-dbus"
+description = "The caller's side of org.bardo.Agent1: zbus proxies for the assistant host (bardo-agent) and its session objects, and the bus name and object path. No agent protocol, no process management."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+zbus = {workspace = true, features = ["tokio"]}
+
+[lints]
+workspace = true

@@ -72,7 +72,7 @@ fn a_grant_for_an_app_over_another_apps_space_is_ended_on_reading() {
     let held = vec![
         grant("g-1", photos.clone(), only("app:org.bardo.Photos:1")),
         grant("g-2", photos.clone(), only("app:org.bardo.Mail:1")),
-        grant("g-3", GrantCaller::Companion, only("app:org.bardo.Mail:1")),
+        grant("g-3", GrantCaller::Cli, only("app:org.bardo.Mail:1")),
     ];
     let read = reconcile(held, None);
     assert_eq!(ids(&read), ["g-1", "g-3"]);
@@ -88,11 +88,11 @@ fn a_grant_for_an_app_over_another_apps_space_is_ended_on_reading() {
 #[test]
 fn a_space_the_registry_lacks_ends_its_grants_and_only_those() {
     let held = vec![
-        grant("g-1", GrantCaller::Companion, only("work")),
-        grant("g-2", GrantCaller::Companion, only("home")),
-        grant("g-3", GrantCaller::Companion, only("desktop")),
-        grant("g-4", GrantCaller::Companion, only("app:org.bardo.Mail:2")),
-        grant("g-5", GrantCaller::Companion, SpaceScope::Any),
+        grant("g-1", GrantCaller::Cli, only("work")),
+        grant("g-2", GrantCaller::Cli, only("home")),
+        grant("g-3", GrantCaller::Cli, only("desktop")),
+        grant("g-4", GrantCaller::Cli, only("app:org.bardo.Mail:2")),
+        grant("g-5", GrantCaller::Cli, SpaceScope::Any),
     ];
     let read = reconcile(held, Some(&known(&["work"])));
     assert_eq!(ids(&read), ["g-1", "g-3", "g-4", "g-5"]);
@@ -108,10 +108,14 @@ fn a_space_the_registry_lacks_ends_its_grants_and_only_those() {
 #[test]
 fn removing_a_space_drops_what_is_scoped_to_it_and_never_widens_the_rest() {
     let held = vec![
-        grant("g-1", GrantCaller::Companion, only("work")),
-        grant("g-2", GrantCaller::ComputerUse, only("work")),
-        grant("g-3", GrantCaller::Companion, only("home")),
-        grant("g-4", GrantCaller::Companion, SpaceScope::Any),
+        grant("g-1", GrantCaller::Cli, only("work")),
+        grant(
+            "g-2",
+            GrantCaller::Mcp(provenance::ClientName::parse("zed").expect("client")),
+            only("work"),
+        ),
+        grant("g-3", GrantCaller::Cli, only("home")),
+        grant("g-4", GrantCaller::Cli, SpaceScope::Any),
     ];
     let read = without_space(held, &space("work"));
     assert_eq!(ids(&read), ["g-3", "g-4"]);
@@ -127,10 +131,10 @@ fn text(grants: &[ActionGrant]) -> String {
 fn an_old_file_is_read_by_the_accounts_services_rules_and_what_it_cannot_place_is_dropped_never_widened()
  {
     let held = [
-        grant("g-1", GrantCaller::Companion, only("work")),
-        grant("g-2", GrantCaller::Companion, only("placeholder-a")),
-        grant("g-3", GrantCaller::Companion, only("placeholder-b")),
-        grant("g-4", GrantCaller::Companion, SpaceScope::Any),
+        grant("g-1", GrantCaller::Cli, only("work")),
+        grant("g-2", GrantCaller::Cli, only("placeholder-a")),
+        grant("g-3", GrantCaller::Cli, only("placeholder-b")),
+        grant("g-4", GrantCaller::Cli, SpaceScope::Any),
     ];
     // Write the file as an older build did: the Space was any text.
     let file = text(&held)
@@ -158,7 +162,7 @@ fn a_file_that_is_wrong_in_any_other_way_is_a_fault_not_a_migration() {
     decode_grants("{}").unwrap_err();
     decode_grants(r#"[{"id":"g-1"}]"#).unwrap_err();
     let mut broken =
-        serde_json::to_value(grant("g-1", GrantCaller::Companion, only("work"))).expect("json");
+        serde_json::to_value(grant("g-1", GrantCaller::Cli, only("work"))).expect("json");
     broken["decision"] = serde_json::json!("maybe");
     decode_grants(&format!("[{broken}]")).unwrap_err();
 }

@@ -1,6 +1,6 @@
 [package]
 name = "agent-acp-bin"
-description = "The bardo-agent-acp process: the ACP server edge on stdio, hosting its own companion (agent-native NativeHost) over the session bus. Refuses to serve unless agent.acp.expose is on. The lib is what the acceptance harness runs under its own name."
+description = "The bardo-agent process: the ACP client host on the session bus. It lists the installed coding agents and opens sessions on them (org.bardo.Agent1, org.bardo.AgentSession1), and plays the pseudo-app that performs an agent's calls once the router allowed them. Also ships the two small programs an agent starts behind."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,10 +10,6 @@ publish.workspace = true
 
 [lib]
 name = "agent_acp_bin"
-
-[[bin]]
-name = "bardo-agent-acp"
-path = "src/main.rs"
 
 [[bin]]
 name = "bardo-agent"
@@ -28,65 +24,43 @@ name = "bardo-agent-net-enter"
 path = "src/bin/bardo-agent-net-enter.rs"
 
 [dependencies]
-base-time = { path = "../../base/base-time" }
-account-capability = {path = "../../accounts/account-capability"}
-base-ids = { path = "../../base/base-ids" }
-base-xdg = { path = "../../base/base-xdg" }
-companion-client = {path = "../companion-client"}
-companion-model = {path = "../companion-model"}
-companion-wire = {path = "../companion-wire"}
-agent-acp-core = {path = "../agent-acp-core"}
-agent-acp-server = {path = "../agent-acp-server"}
-agent-acp-host = {path = "../agent-acp-host"}
-agent-registry = {path = "../agent-registry"}
-agent-install = {path = "../agent-install"}
+account-core = {path = "../../accounts/account-core"}
 action-client = {path = "../action-client", default-features = false, features = ["dbus"]}
-permission-core = {path = "../permission-core"}
-action-provider = {path = "../action-provider", features = ["dbus"]}
 action-core = {path = "../action-core"}
-action-wire = {path = "../action-wire"}
-action-manifest = {path = "../action-manifest", features = ["manifest-file"]}
-action-vocab = {path = "../action-vocab"}
-action-dbus = {path = "../action-dbus", features = ["inferd"]}
-action-host = {path = "../action-host"}
-agent-launch = {path = "../agent-launch", features = ["dbus"]}
+action-dbus = {path = "../action-dbus"}
 action-log = {path = "../action-log"}
-agent-native = {path = "../agent-native"}
-agent-planner = {path = "../agent-planner"}
-agent-session = {path = "../agent-session"}
+action-manifest = {path = "../action-manifest", features = ["manifest-file"]}
+action-provider = {path = "../action-provider", features = ["dbus"]}
 action-settings = {path = "../action-settings"}
 action-settings-fs = {path = "../action-settings-fs"}
-settings-store-fs = { path = "../../settings/settings-store-fs" }
-clap = {workspace = true, features = ["derive", "std", "help", "usage", "error-context"]}
+action-vocab = {path = "../action-vocab"}
+agent-acp-core = {path = "../agent-acp-core"}
+agent-acp-dbus = {path = "../agent-acp-dbus"}
+agent-acp-host = {path = "../agent-acp-host"}
+agent-client-protocol = { workspace = true }
+agent-launch = {path = "../agent-launch", features = ["dbus"]}
+agent-registry = {path = "../agent-registry"}
+base-ids = { path = "../../base/base-ids" }
 base-path = { path = "../../base/base-path" }
-base-clock = { path = "../../base/base-clock" }
+base-xdg = { path = "../../base/base-xdg" }
+dbus-kit = { path = "../../bus/dbus-kit" }
+futures-util = { workspace = true, features = ["std"] }
+permission-core = {path = "../permission-core"}
+provenance = {path = "../../provenance/provenance"}
 sandbox = {path = "../../sandbox/sandbox"}
 sandbox-core = {path = "../../sandbox/sandbox-core"}
 sandbox-enter = {path = "../../sandbox/sandbox-enter"}
-companion-tasks = {path = "../companion-tasks"}
-futures-util = { workspace = true, features = ["std"] }
-account-core = {path = "../../accounts/account-core"}
-account-callers = {path = "../../accounts/account-callers"}
+serde = { workspace = true }
 serde_json = { workspace = true }
-provenance = {path = "../../provenance/provenance"}
+settings-store-fs = { path = "../../settings/settings-store-fs" }
 thiserror = { workspace = true }
-tokio = {workspace = true, features = ["io-std", "io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"]}
+tokio = {workspace = true, features = ["macros", "rt-multi-thread", "sync"]}
+tracing = { workspace = true }
 zbus = {workspace = true, features = ["tokio"]}
-dbus-kit = { path = "../../bus/dbus-kit" }
 
 [dev-dependencies]
-agent-acp-bin = {path = ".", features = ["test-system-callers"]}
 action-fake = {path = "../action-fake"}
 tempfile = { workspace = true }
-
-[features]
-# TEST ONLY, off by default and never in dist: `BARDO_AGENT_ACP_SYSTEM_CALLERS=<file>` makes the program read that file as the
-# system's callers table, so no test reads this computer's `/etc/bardo`. Without this feature the variable is ignored (with a
-# line on standard error). The crate's own tests turn it on (the dev-dependency on itself).
-test-system-callers = []
-# What the acceptance harness needs to host an agent in its own process (`harness`). Only dev-dependencies
-# and the harness crates turn it on; no packaged binary does.
-testing = []
 
 [lints]
 workspace = true

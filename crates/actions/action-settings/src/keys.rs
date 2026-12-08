@@ -3,11 +3,10 @@
 //! tables to each other, so a row without a reader or a reader without a row fails.
 
 use crate::AgentSettings;
-use model_types::Money;
 use serde::Deserialize;
 use serde::de::value::{Error as DeError, StrDeserializer};
 use serde::de::{DeserializeOwned, IntoDeserializer};
-use settings_store::rules::{RuleKey, number, toggle, word};
+use settings_store::rules::{RuleKey, toggle, word};
 
 /// Reads `word` into `slot` by the type's serde name; whether it was one.
 fn parse_into<T: DeserializeOwned>(slot: &mut T, word: &str) -> bool {
@@ -21,12 +20,10 @@ fn parse_into<T: DeserializeOwned>(slot: &mut T, word: &str) -> bool {
     }
 }
 
-/// The start mode and the ten rows of the two modes.
+/// The start mode and the six rows of the two modes.
 fn mode_keys() -> Vec<RuleKey<AgentSettings>> {
     let inside: &[&str] = &["runs", "asks"];
-    let other: &[&str] = &["check", "asks"];
     let ask_or_runs: &[&str] = &["asks", "runs"];
-    let screen: &[&str] = &["once", "each"];
     vec![
         word("agent.start_mode", &["auto", "manual"], |s, w| {
             parse_into(&mut s.agent.start_mode, w)
@@ -34,32 +31,20 @@ fn mode_keys() -> Vec<RuleKey<AgentSettings>> {
         word("agent.auto.inside", inside, |s, w| {
             parse_into(&mut s.agent.rows.auto.inside, w)
         }),
-        word("agent.auto.other", other, |s, w| {
-            parse_into(&mut s.agent.rows.auto.other, w)
-        }),
         word("agent.auto.send", ask_or_runs, |s, w| {
             parse_into(&mut s.agent.rows.auto.send, w)
         }),
         word("agent.auto.delete", ask_or_runs, |s, w| {
             parse_into(&mut s.agent.rows.auto.delete, w)
         }),
-        word("agent.auto.screen", screen, |s, w| {
-            parse_into(&mut s.agent.rows.auto.screen, w)
-        }),
         word("agent.manual.inside", inside, |s, w| {
             parse_into(&mut s.agent.rows.manual.inside, w)
-        }),
-        word("agent.manual.other", other, |s, w| {
-            parse_into(&mut s.agent.rows.manual.other, w)
         }),
         word("agent.manual.send", ask_or_runs, |s, w| {
             parse_into(&mut s.agent.rows.manual.send, w)
         }),
         word("agent.manual.delete", ask_or_runs, |s, w| {
             parse_into(&mut s.agent.rows.manual.delete, w)
-        }),
-        word("agent.manual.screen", screen, |s, w| {
-            parse_into(&mut s.agent.rows.manual.screen, w)
         }),
     ]
 }
@@ -74,12 +59,6 @@ pub(crate) fn table() -> Vec<RuleKey<AgentSettings>> {
 fn rest() -> Vec<RuleKey<AgentSettings>> {
     vec![
         toggle("agent.mcp.expose", |s, on| s.expose = on),
-        toggle("agent.acp.expose", |s, on| s.acp = on),
         toggle("agent.acp.agents", |s, on| s.agents = on),
-        number("agent.budget.spend_microusd", 0..=1_000_000_000, |s, v| {
-            // Millionths of a US dollar in the file. 0 is a cap of nothing: the turn after any
-            // reported charge stops (a free or unpriced turn reports none).
-            s.agent.budget.spend = Some(Money::usd(v, 6));
-        }),
     ]
 }

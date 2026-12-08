@@ -8,7 +8,7 @@ use action_context::session::{
 use action_core::*;
 use action_vocab::{ActionRef, LabelText, Seconds, UndoId, UndoToken};
 use permission_core::BreakerTrip;
-use provenance::{Actor, AgentRole, RunId, SessionId, UnixSeconds};
+use provenance::{Actor, UnixSeconds};
 
 #[test]
 fn session_machine_table() {
@@ -94,13 +94,6 @@ fn session_machine_table() {
             vec![],
         ),
         (
-            "the wall closes",
-            S::Open(false),
-            V::WallExhausted,
-            S::Closed(CloseCause::WallExhausted),
-            vec![],
-        ),
-        (
             "closed stays closed",
             S::Closed(CloseCause::Closed),
             V::UserTurn,
@@ -183,40 +176,29 @@ fn index_machine_table() {
 }
 
 #[test]
-fn undo_all_replays_newest_first_and_only_what_is_available() {
+fn an_undo_plans_its_entry_only_while_it_is_available() {
     let mut journal = UndoJournal::new();
-    let actor = Actor::Companion {
-        session: SessionId::parse("s-1").expect("s"),
-        role: AgentRole::ComputerUse {
-            run: RunId::parse("r-1").expect("r"),
-        },
-    };
+    let actor = Actor::Cli;
     let act = ActionRef {
         app: account_core::AppName::parse("org.bardo.Mail").expect("app"),
         name: provenance::ActionName::parse("mail.thread.archive").expect("a"),
     };
-    let run = |n: &str| Some(RunId::parse(n).expect("run"));
     let mut ids = Vec::new();
-    for (t, r) in [(10, "r-1"), (20, "r-2"), (30, "r-1")] {
+    for t in [10, 20, 30] {
         ids.push(journal.record(
             UnixSeconds(t),
             actor.clone(),
             act.clone(),
             LabelText::parse("Archived").expect("l"),
             UndoToken::parse(&format!("tok-{t}")).expect("t"),
-            run(r),
             None,
         ));
     }
     assert_eq!(ids, [UndoId(1), UndoId(2), UndoId(3)]);
-    let r1 = UndoScope::Run(RunId::parse("r-1").expect("run"));
-    assert_eq!(journal.plan_undo(&r1, &[]), [UndoId(3), UndoId(1)]);
-    assert!(journal.mark(UndoId(3), UndoState::Undone { by: actor.clone() }));
-    assert_eq!(journal.plan_undo(&r1, &[]), [UndoId(1)]);
-    assert_eq!(
-        journal.plan_undo(&UndoScope::Entry(UndoId(2)), &[]),
-        [UndoId(2)]
-    );
+    let second = UndoScope::Entry(UndoId(2));
+    assert_eq!(journal.plan_undo(&second), [UndoId(2)]);
+    assert!(journal.mark(UndoId(2), UndoState::Undone { by: actor }));
+    assert!(journal.plan_undo(&second).is_empty());
     assert!(!journal.mark(UndoId(99), UndoState::Expired));
 }
 
@@ -236,7 +218,6 @@ fn old_entries_expire() {
         act,
         LabelText::parse("Archived").expect("l"),
         UndoToken::parse("t").expect("t"),
-        None,
         None,
     );
     journal.expire(UnixSeconds(100), Seconds(200));

@@ -1,20 +1,19 @@
-//! `AgentSpawn`: the real `Spawn` behind `AcpBackend`. For one session it does a launcher's
+//! `AgentSpawn`: the real `Spawn` behind `AcpSession`. For one session it does a launcher's
 //! duties in order, and undoes them in the reverse order whatever happens:
 //!
 //! 1. open a launcher session at accountd (`begin_session`);
-//! 2. get the model by the entry's route: an inferd endpoint (P4, then a bridge to it if the
-//!    sandbox's network is endpoint-only; or, for an allowlist network, the filter that stands
-//!    between the agent and the sites it may reach), or a key handed to this one process (P2), or nothing
-//!    (the agent signs itself in);
+//! 2. get the key by the entry's route: a key handed to this one process, or nothing (the agent
+//!    signs itself in);
 //! 3. build the environment from nothing (`env`), the binds from the entry, the network from the
-//!    entry's mode, and start the process confined (`Procs`);
+//!    entry's mode (for an allowlist network, the filter that stands between the agent and the
+//!    sites it may reach), and start the process confined (`Procs`);
 //! 4. remember a credential's process so a revocation can end it (`Registry`).
 //!
-//! `close` kills the process, revokes the credential, closes the endpoint, ends the session and
-//! removes the socket directory. A process that is dropped without `close` is cleaned up the same
+//! `close` kills the process, revokes the credential, ends the session and removes the socket
+//! directory. A process that is dropped without `close` is cleaned up the same
 //! way on the runtime.
 
-use crate::accounts::{Accounts, RouteWish};
+use crate::accounts::Accounts;
 use crate::child::{Child, Registry, Release};
 use crate::config::{AgentsFile, Entry, Route};
 use crate::egress;
@@ -27,7 +26,6 @@ use account_core::SessionToken;
 use agent_acp_host::{EdgeBind, LaunchPlan, SandboxStepError, Spawn, SpawnError, Spawned};
 use base_path::AbsPath;
 use sandbox::egress::{Resolver, SystemResolver};
-use sandbox::forward::{Bridge, Loopback};
 use sandbox_core::{Access, AgentNet, AgentRun, Argv, Bind, EndpointBind, NetworkMode};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -40,7 +38,6 @@ pub struct AgentSpawn<A: Accounts + 'static, P: Procs> {
     run_dir: PathBuf,
     forwarder: AbsPath,
     registry: Registry<P::Proc>,
-    protected: Vec<AbsPath>,
     enter: Option<AbsPath>,
     resolver: Arc<dyn Resolver>,
 }
@@ -71,7 +68,6 @@ impl<A: Accounts + 'static, P: Procs> AgentSpawn<A, P> {
             run_dir,
             forwarder,
             registry,
-            protected: Vec::new(),
             enter: None,
             resolver: Arc::new(SystemResolver),
         }
@@ -91,15 +87,6 @@ impl<A: Accounts + 'static, P: Procs> AgentSpawn<A, P> {
     #[must_use]
     pub fn with_resolver(mut self, resolver: Arc<dyn Resolver>) -> Self {
         self.resolver = resolver;
-        self
-    }
-
-    /// Paths kept read-only wherever they fall inside an agent's writable workspace, on top of
-    /// every `.git` directory (always protected): the checkpoint repository, say. A path
-    /// outside the workspace is not the agent's to write anyway and is ignored.
-    #[must_use]
-    pub fn with_protected(mut self, paths: Vec<AbsPath>) -> Self {
-        self.protected = paths;
         self
     }
 }
@@ -164,9 +151,7 @@ impl<A: Accounts + 'static, P: Procs> Spawn for AgentSpawn<A, P> {
             accounts: Arc::clone(&self.accounts),
             registry: self.registry.clone(),
             session: session.clone(),
-            endpoint: None,
             credential: None,
-            bridge: None,
             proxy: None,
             dir: None,
         };
@@ -204,20 +189,6 @@ impl<A: Accounts + 'static, P: Procs> AgentSpawn<A, P> {
     ) -> Result<Lent, SpawnError> {
         match entry.route {
             Route::Login => Ok(Lent::Nothing),
-            Route::Endpoint => {
-                let target = entry.endpoint.as_ref().ok_or(SpawnError::NotAllowed)?;
-                let wish = RouteWish {
-                    kind: target.kind,
-                    id: target.id.clone(),
-                    models: target.models.clone(),
-                };
-                let opened = accounts
-                    .open_endpoint(&entry.program, &wish, entry.class, entry.protocol)
-                    .await
-                    .map_err(SpawnError::accounts)?;
-                release.endpoint = Some(opened.session.clone());
-                Ok(Lent::Endpoint(opened))
-            }
             Route::Handoff => {
                 let key_env = entry.key_env.as_ref().ok_or(SpawnError::NotAllowed)?;
                 let permit = accounts
@@ -234,18 +205,17 @@ impl<A: Accounts + 'static, P: Procs> AgentSpawn<A, P> {
         }
     }
 
-    /// The network plan: for endpoint-only a socket directory, a bridge to the endpoint, and the
-    /// forwarder's binds; for an allowlist the same socket directory with the filter on it; for
-    /// host and none nothing more. A mode this build does not know starts nothing.
+    /// The network plan: for an allowlist a socket directory with the filter on it and the
+    /// forwarder's binds; for host and none nothing more. A mode this build does not know starts
+    /// nothing.
     fn network(
         &self,
         entry: &Entry,
-        lent: &Lent,
         session: &SessionToken,
         release: &mut Release<A, P::Proc>,
     ) -> Result<AgentNet, SpawnError> {
         match entry.network {
-            NetworkMode::EndpointOnly => self.endpoint_net(lent, session, release),
+            NetworkMode::EndpointOnly => Err(SpawnError::Sandbox(SandboxStepError::NetworkMode)),
             NetworkMode::Allowlist => self.allowlist_net(entry, session, release),
             NetworkMode::None | NetworkMode::Host => AgentNet::of(entry.network, None)
                 .map_err(SpawnError::at(SandboxStepError::NetworkPlan)),
@@ -275,23 +245,6 @@ impl<A: Accounts + 'static, P: Procs> AgentSpawn<A, P> {
         ))
     }
 
-    fn endpoint_net(
-        &self,
-        lent: &Lent,
-        session: &SessionToken,
-        release: &mut Release<A, P::Proc>,
-    ) -> Result<AgentNet, SpawnError> {
-        let Lent::Endpoint(endpoint) = lent else {
-            return Err(SpawnError::Sandbox(SandboxStepError::NoEndpoint));
-        };
-        let target = Loopback::new(&endpoint.host, endpoint.port).map_err(SpawnError::accounts)?;
-        let (socket, bind) = self.bind(session, release, target.port())?;
-        release.bridge =
-            Some(Bridge::start(&socket, target).map_err(SpawnError::at(SandboxStepError::Bridge))?);
-        AgentNet::of(NetworkMode::EndpointOnly, Some(bind))
-            .map_err(SpawnError::at(SandboxStepError::NetworkPlan))
-    }
-
     /// The filter listens on the socket for exactly the life of the session (`Release` holds
     /// it); the agent finds it on loopback `PROXY_PORT` inside its own network.
     fn allowlist_net(
@@ -313,17 +266,13 @@ impl<A: Accounts + 'static, P: Procs> AgentSpawn<A, P> {
             .map_err(SpawnError::at(SandboxStepError::NetworkPlan))
     }
 
-    /// `run` with every `.git` directory of the workspace, and the named extra paths that lie
-    /// in it, bound read-only over the writable workspace. A `.git` that cannot be protected
-    /// stops the start; an extra outside the workspace is not the agent's and is left out.
+    /// `run` with every `.git` directory of the workspace bound read-only over the writable
+    /// workspace. A `.git` that cannot be protected stops the start.
     fn guarded(&self, run: AgentRun, cwd: &base_path::AbsPath) -> Result<AgentRun, SpawnError> {
-        let run = protect::git_dirs(cwd)
+        protect::git_dirs(cwd)
             .into_iter()
             .try_fold(run, AgentRun::with_protect)
-            .map_err(SpawnError::at(SandboxStepError::Protect))?;
-        Ok(self.protected.iter().cloned().fold(run, |run, path| {
-            run.clone().with_protect(path).unwrap_or(run)
-        }))
+            .map_err(SpawnError::at(SandboxStepError::Protect))
     }
 
     async fn launch(
@@ -334,7 +283,7 @@ impl<A: Accounts + 'static, P: Procs> AgentSpawn<A, P> {
         release: &mut Release<A, P::Proc>,
     ) -> Result<(P::Transport, Arc<Mutex<P::Proc>>), SpawnError> {
         let lent = Self::lend(&self.accounts, entry, session, release).await?;
-        let net = self.network(entry, &lent, session, release)?;
+        let net = self.network(entry, session, release)?;
         let built = child_env(entry, &lent);
         let command = entry.command.as_str();
         let cwd = plan.cwd.clone();

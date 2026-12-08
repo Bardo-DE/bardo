@@ -1,24 +1,19 @@
 //! What the router is handed instead of reaching for it: the apps, the person's consent store,
-//! the event log, the clock and memory. The seams that draw (`Confirmer`), review (`Reviewer`),
-//! derive a policy (`PolicyWriter`) and read untrusted text (`Reader`) are traits of
-//! `action-core` and `action-review`; `Seams` bundles all of them so the router is generic over
-//! one parameter and the implementations stay closed sets, not `dyn`.
+//! the event log and the clock. The seam that draws (`Confirmer`) is a trait of `action-core`;
+//! `Seams` bundles all of them so the router is generic over one parameter and the
+//! implementations stay closed sets, not `dyn`.
 
 use account_core::AppName;
-use action_checkpoint::CheckpointStore;
 use action_core::{
-    AppRefusal, Confirmer, ContextSnapshot, Invocation, Outcome, PolicyWriter, Preview, Reader,
+    AppRefusal, Confirmer, ContextSnapshot, EventSink, Invocation, LinkError, Outcome, Preview,
     SuggestAsk, UndoFault,
 };
-use action_core::{EventSink, LinkError, MemoryLink};
 use action_manifest::Latency;
-use action_review::Reviewer;
 use action_vocab::{EntityRef, UndoToken};
-use agent_session::{Appended, LogError, LogPage, PageSize, Seq, SessionEntry, SessionLog};
 use permission_core::Limit;
 use permission_core::{ActionGrant, StandingGrant, StandingGrantId};
 use permission_policy::Presets;
-use provenance::{Actor, EntityId, SessionId};
+use provenance::{Actor, EntityId};
 
 /// Why `Perform` got no outcome: the app said no, said nothing in time, or is not there.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -144,62 +139,14 @@ pub trait GrantStore: Send + Sync {
     /// Holds a limit; the same id replaces the earlier one. Removing one is `revoke_standing`.
     /// This is the older store, still read; a new limit is a rule (`add_rule`).
     fn add_limit(&self, _limit: Limit) {}
-    /// Writes the forbid rule for `limit` into its rules file (the person's `never.cedar` or the
-    /// assistant's `assistant.cedar`); the same id replaces the earlier rule, and the one revoke
-    /// path removes it. A store that keeps no rules files writes none.
+    /// Writes the forbid rule for `limit` into the person's rules file (`never.cedar`); the same
+    /// id replaces the earlier rule, and the one revoke path removes it. A store that keeps no
+    /// rules files writes none.
     fn add_rule(&self, _limit: &Limit) {}
     /// The policy sets the rules files make now, after a rule was added or removed; none when the
     /// store keeps no rules files or the files do not load (the sets in force then stay).
     fn rebuilt(&self) -> Option<Presets> {
         None
-    }
-}
-
-/// The seam to a session's durable record when there is none.
-///
-/// Every entry is accepted and nothing is kept, so a session cannot be restored.
-///
-/// What an app that hosts its own agent
-/// without memory runs with; the daemon passes `companion-memory`'s log over the memory service.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct NoLog;
-
-impl SessionLog for NoLog {
-    #[expect(
-        clippy::unused_async_trait_impl,
-        reason = "the trait method is async; this implementation has nothing to await"
-    )]
-    async fn append(
-        &self,
-        _session: &SessionId,
-        seq: Seq,
-        _entry: &SessionEntry,
-    ) -> Result<Appended, LogError> {
-        Ok(Appended { seq })
-    }
-
-    #[expect(
-        clippy::unused_async_trait_impl,
-        reason = "the trait method is async; this implementation has nothing to await"
-    )]
-    async fn page(
-        &self,
-        _session: &SessionId,
-        _from: Option<Seq>,
-        _size: PageSize,
-    ) -> Result<LogPage, LogError> {
-        Ok(LogPage {
-            rows: Vec::new(),
-            next: None,
-        })
-    }
-
-    #[expect(
-        clippy::unused_async_trait_impl,
-        reason = "the trait method is async; this implementation has nothing to await"
-    )]
-    async fn sessions(&self) -> Result<Vec<SessionId>, LogError> {
-        Ok(Vec::new())
     }
 }
 
@@ -210,46 +157,21 @@ pub trait Seams: Send + Sync {
     type Link: AppLink;
     /// The sheet that asks the person.
     type Confirm: Confirmer;
-    /// The reviewer cascade.
-    type Review: Reviewer;
     /// The consent store.
     type Grants: GrantStore;
     /// The event log.
     type Sink: EventSink;
     /// The clock.
     type Time: action_vocab::Clock;
-    /// Memory.
-    type Memory: MemoryLink;
-    /// The task-policy writer.
-    type Writer: PolicyWriter;
-    /// The quarantined reader.
-    type Reading: Reader;
-    /// The durable record of sessions.
-    type Log: SessionLog;
-    /// Where restore points of a session's workspace are kept (`NoStore` for a build that
-    /// cannot keep history).
-    type Checkpoints: CheckpointStore;
 
     /// The apps.
     fn link(&self) -> &Self::Link;
     /// The sheet.
     fn confirmer(&self) -> &Self::Confirm;
-    /// The reviewer.
-    fn reviewer(&self) -> &Self::Review;
     /// The consent store.
     fn grants(&self) -> &Self::Grants;
     /// The event log.
     fn sink(&self) -> &Self::Sink;
     /// The clock.
     fn clock(&self) -> &Self::Time;
-    /// Memory.
-    fn memory(&self) -> &Self::Memory;
-    /// The policy writer.
-    fn writer(&self) -> &Self::Writer;
-    /// The reader.
-    fn reader(&self) -> &Self::Reading;
-    /// The session log.
-    fn log(&self) -> &Self::Log;
-    /// The restore-point store.
-    fn checkpoints(&self) -> &Self::Checkpoints;
 }

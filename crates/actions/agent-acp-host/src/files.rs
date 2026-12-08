@@ -1,5 +1,5 @@
 //! The file system the agent's `fs/*` calls reach, behind a seam. `OsFiles` is the real one, std
-//! only; a test uses `FakeFiles` (in `fake`). The seam answers three things: where a path really
+//! only; a test may put its own behind the seam. The seam answers three things: where a path really
 //! leads (links followed), a bounded read, and a write that hands back what it replaced so the
 //! undo journal can keep it.
 //!

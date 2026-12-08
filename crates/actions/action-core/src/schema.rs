@@ -1,10 +1,9 @@
-//! The JSON Schema of an action's arguments: the one source for the planner's grammar and for
-//! MCP. The planner supplies entity arguments as the `{app, kind, key}` object of an `EntityId`
-//! and handles as `{ "handle": n }`; the router labels everything it receives.
+//! The JSON Schema of an action's arguments, as the MCP edge offers it. A caller supplies an
+//! entity argument as the `{app, kind, key}` object of an `EntityId`; the router labels everything
+//! it receives.
 
 use action_manifest::{ActionDecl, ParamDecl, ParamNeed};
-use action_vocab::{ParamName, ParamType};
-use model_types::{CharCount, ChoiceText, SchemaDialect, Shape};
+use action_vocab::ParamType;
 use provenance::EntityKind;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -18,8 +17,7 @@ pub struct ToolSchema(pub serde_json::Value);
 /// (a parameter the router fills is not offered), the required ones listed, no additional
 /// properties.
 ///
-/// A parameter a planner may fill from something it holds only by handle also accepts `{ "handle":
-/// n }`; entities are the `{app, kind, key}` object of an `EntityId`.
+/// Entities are the `{app, kind, key}` object of an `EntityId`.
 #[must_use]
 pub fn tool_schema(action: &ActionDecl) -> ToolSchema {
     let properties: Map<String, Value> = action
@@ -42,70 +40,12 @@ pub fn tool_schema(action: &ActionDecl) -> ToolSchema {
     }))
 }
 
-/// The values one text parameter may take on this turn, known from what the planner is shown:
-/// its schema lists exactly these, and a call naming another is refused before the router.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct OneOf {
-    /// The parameter.
-    pub param: ParamName,
-    /// The values it may take, in the order they are offered.
-    pub values: Vec<String>,
-}
-
-impl OneOf {
-    /// Whether `text` is one of the values.
-    #[must_use]
-    pub fn admits(&self, text: &str) -> bool {
-        self.values.iter().any(|v| v == text)
-    }
-
-    /// `schema` (an action's [`tool_schema`]) with this parameter narrowed to the values: a
-    /// string and nothing else, so a handle cannot stand in for a name.
-    pub fn narrow(&self, schema: &mut Value) {
-        let Some(slot) = schema
-            .get_mut("properties")
-            .and_then(|properties| properties.get_mut(self.param.as_str()))
-        else {
-            return;
-        };
-        let mut narrowed = json!({ "type": "string", "enum": self.values });
-        if let (Some(description), Value::Object(fields)) =
-            (slot.get("description").cloned(), &mut narrowed)
-        {
-            fields.insert("description".into(), description);
-        }
-        *slot = narrowed;
-    }
-}
-
 fn property(param: &ParamDecl) -> Value {
     let mut schema = of_type(&param.ty);
     if let Value::Object(fields) = &mut schema {
         fields.insert("description".into(), json!(param.label.as_str()));
     }
     schema
-}
-
-/// A leaf parameter as the model layer's structured-output vocabulary renders it: text, integers and
-/// choices are `Shape`s, so the planner's grammar and the reader's reply shapes say the same
-/// thing the same way. Entities, handles, dates and the rest have no form in that vocabulary
-/// (an entity-or-handle form is an interface ask of the model layer), so they stay hand-written below.
-fn shaped(shape: &Shape) -> Value {
-    serde_json::from_str(shape.to_json_schema(SchemaDialect::Plain).0.as_str())
-        .unwrap_or(Value::Null)
-}
-
-fn handle() -> Value {
-    json!({
-        "type": "object",
-        "properties": { "handle": { "type": "integer", "minimum": 0 } },
-        "required": ["handle"],
-        "additionalProperties": false,
-    })
-}
-
-fn or_handle(inner: &Value) -> Value {
-    json!({ "anyOf": [inner, handle()] })
 }
 
 fn entity(kind: &EntityKind) -> Value {
@@ -124,18 +64,15 @@ fn entity(kind: &EntityKind) -> Value {
 fn of_type(ty: &ParamType) -> Value {
     match ty {
         ParamType::Text { max, multiline } => {
-            let mut text = shaped(&Shape::Text {
-                max: CharCount(max.0),
-            });
+            let mut text = json!({ "type": "string", "maxLength": max.0 });
             if !*multiline && let Value::Object(fields) = &mut text {
                 fields.insert("pattern".into(), json!("^[^\\n]*$"));
             }
-            or_handle(&text)
+            text
         }
-        ParamType::Integer { min, max } => shaped(&Shape::Integer {
-            min: *min,
-            max: *max,
-        }),
+        ParamType::Integer { min, max } => {
+            json!({ "type": "integer", "minimum": min, "maximum": max })
+        }
         ParamType::Decimal { scale } => json!({
             "type": "object",
             "properties": {
@@ -158,19 +95,16 @@ fn of_type(ty: &ParamType) -> Value {
         ParamType::DateTime => json!({ "type": "integer" }),
         ParamType::Duration => json!({ "type": "integer", "minimum": 0 }),
         ParamType::Choice(options) => {
-            let ids = options
-                .iter()
-                .map(|o| ChoiceText(o.id.as_str().to_owned()))
-                .collect();
-            shaped(&Shape::Choice(ids))
+            let ids: Vec<&str> = options.iter().map(|o| o.id.as_str()).collect();
+            json!({ "type": "string", "enum": ids })
         }
-        ParamType::Entity(kind) => or_handle(&entity(kind)),
+        ParamType::Entity(kind) => entity(kind),
         ParamType::Entities(kind) => json!({
             "type": "array",
-            "items": or_handle(&entity(kind)),
+            "items": entity(kind),
         }),
-        ParamType::File => or_handle(&json!({ "type": "string" })),
-        ParamType::Url => or_handle(&json!({ "type": "string", "format": "uri" })),
+        ParamType::File => json!({ "type": "string" }),
+        ParamType::Url => json!({ "type": "string", "format": "uri" }),
         ParamType::Dynamic(_) => json!({ "type": "string" }),
     }
 }

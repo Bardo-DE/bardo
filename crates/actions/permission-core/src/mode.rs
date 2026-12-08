@@ -1,11 +1,11 @@
-//! How a conversation's changes are handled: its mode, and the five rows that say what each
+//! How an agent's changes are handled: its mode, and the three rows that say what each
 //! mode does without asking. The words are the settings words (`agent.auto.inside`, ...), so the
 //! wire, the settings file and the policy files read the same ones.
 
 use crate::review::Strictness;
 use serde::{Deserialize, Serialize};
 
-/// How a conversation's changes are handled. Each conversation has its own.
+/// How an agent's changes are handled.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default, Serialize, Deserialize,
 )]
@@ -28,7 +28,7 @@ impl From<Strictness> for Mode {
 }
 
 impl Mode {
-    /// What a reviewer is told: Manual reviews with the most care, Auto with the usual.
+    /// How strict the mode is: Manual asks the most, Auto the usual.
     #[must_use]
     pub fn strictness(self) -> Strictness {
         match self {
@@ -49,7 +49,7 @@ impl Mode {
 
 /// What a row of a mode does: it goes ahead (`Runs`) or it asks (`Asks`).
 ///
-/// Used for changes it can undo within what the person asked, for mail and messages that leave this
+/// Used for changes it can undo, for mail and messages that leave this
 /// computer, and for things that cannot be brought back.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -71,80 +71,30 @@ impl AskOrRun {
     }
 }
 
-/// Other changes it can undo.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum OtherRow {
-    /// Another model looks first, then it goes ahead.
-    Check,
-    /// It asks.
-    Asks,
-}
-
-impl OtherRow {
-    /// The word the settings and the policy files use.
-    #[must_use]
-    pub fn word(self) -> &'static str {
-        match self {
-            OtherRow::Check => "check",
-            OtherRow::Asks => "asks",
-        }
-    }
-}
-
-/// Working in another app's window by looking at the screen.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum ScreenRow {
-    /// It asks once, when the run starts.
-    Once,
-    /// It asks at each change.
-    Each,
-}
-
-impl ScreenRow {
-    /// The word the settings and the policy files use.
-    #[must_use]
-    pub fn word(self) -> &'static str {
-        match self {
-            ScreenRow::Once => "once",
-            ScreenRow::Each => "each",
-        }
-    }
-}
-
-/// What one mode does without asking: the five rows of its section in Settings.
+/// What one mode does without asking: the three rows of its section in Settings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct ModeRows {
-    /// Changes it can undo, within what the person asked.
+    /// Changes it can undo.
     pub inside: AskOrRun,
-    /// Other changes it can undo.
-    pub other: OtherRow,
     /// Sending.
     pub send: AskOrRun,
     /// Deleting.
     pub delete: AskOrRun,
-    /// Using another app's window.
-    pub screen: ScreenRow,
 }
 
 impl ModeRows {
     /// The rows Auto starts with.
     pub const AUTO: ModeRows = ModeRows {
         inside: AskOrRun::Runs,
-        other: OtherRow::Check,
         send: AskOrRun::Asks,
         delete: AskOrRun::Asks,
-        screen: ScreenRow::Once,
     };
 
     /// The rows Manual starts with.
     pub const MANUAL: ModeRows = ModeRows {
         inside: AskOrRun::Asks,
-        other: OtherRow::Asks,
         send: AskOrRun::Asks,
         delete: AskOrRun::Asks,
-        screen: ScreenRow::Each,
     };
 }
 

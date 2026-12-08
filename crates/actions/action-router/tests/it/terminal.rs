@@ -1,5 +1,5 @@
-//! The terminal (`bardo-do`, role `cli`): a read runs, everything else asks and never goes to a
-//! reviewer, a hidden action is refused, arguments are untrusted from `Source::Cli`, and the one
+//! The terminal (`bardo-do`, role `cli`): a read runs, everything else asks, a hidden action is
+//! refused, arguments are untrusted from `Source::Cli`, and the one
 //! way to skip the ask is the person's own "allow from the terminal until logout" on the sheet.
 
 use crate::support::*;
@@ -33,7 +33,6 @@ async fn run(
         IntentsRequest::Perform {
             activation: None,
             call: request,
-            session: None,
             parent_window: None,
         },
     )
@@ -65,7 +64,7 @@ async fn a_read_from_the_terminal_runs_without_asking() {
 }
 
 #[tokio::test]
-async fn an_undoable_write_asks_as_the_terminal_and_never_goes_to_a_reviewer() {
+async fn an_undoable_write_asks_as_the_terminal() {
     let router = router();
     let end = run(&router, archive()).await;
     assert_eq!(end, Err(CallRefusal::Unconfirmed(ConfirmEnd::Dismissed)));
@@ -74,14 +73,10 @@ async fn an_undoable_write_asks_as_the_terminal_and_never_goes_to_a_reviewer() {
     assert_eq!(sheets[0].actor, Actor::Cli);
     assert_eq!(sheets[0].why, [AskReason::FromTerminal]);
     assert_eq!(sheets[0].offer, ConfirmOffer::OnceOrFromTerminal);
-    assert!(
-        router.seams.reviewer.calls().is_empty(),
-        "no auto-approval for a terminal"
-    );
 }
 
 #[tokio::test]
-async fn every_effect_asks_in_every_preset_and_no_reviewer_runs() {
+async fn every_effect_asks_in_every_preset() {
     for strictness in [Mode::Auto, Mode::Manual] {
         for (name, targets, args) in [
             ("mail.thread.archive", vec!["t2"], vec![]),
@@ -103,10 +98,6 @@ async fn every_effect_asks_in_every_preset_and_no_reviewer_runs() {
                 "{name} {strictness:?}"
             );
             assert_eq!(shown(&router).len(), 1, "{name} {strictness:?}");
-            assert!(
-                router.seams.reviewer.calls().is_empty(),
-                "{name} {strictness:?}"
-            );
         }
     }
 }
@@ -193,19 +184,7 @@ async fn allowing_once_runs_it_and_the_next_call_asks_again() {
 #[tokio::test]
 async fn a_hidden_action_is_refused_without_asking() {
     let router = router();
-    let forget = CallRequest {
-        action: ActionRef {
-            app: app("org.bardo.Memory"),
-            name: provenance::ActionName::parse("memory.forget").expect("action"),
-        },
-        target: TargetValue::Entities(vec![provenance::EntityId {
-            app: app("org.bardo.Memory"),
-            kind: provenance::EntityKind::parse("memory.fact").expect("kind"),
-            key: provenance::EntityKey::parse("f1").expect("key"),
-        }]),
-        args: std::collections::BTreeMap::default(),
-        origin: Origin::Cli,
-    };
+    let forget = from_cli("mail.thread.open", &["t2"], vec![]);
     assert_eq!(
         run(&router, forget).await,
         Err(CallRefusal::Denied(DenyCode::NotAllowed))
@@ -224,7 +203,6 @@ async fn a_standing_grant_skips_the_ask_until_it_is_revoked() {
         .await
         .unwrap();
     assert_eq!(shown(&router).len(), 1, "the grant skipped the ask");
-    assert!(router.seams.reviewer.calls().is_empty());
     // Another action is not covered.
     run(
         &router,
@@ -316,11 +294,9 @@ async fn a_standing_grant_never_covers_a_destructive_act_or_one_that_asks_every_
 
 #[tokio::test]
 async fn only_the_terminal_may_hold_the_grant() {
-    // A sheet that answers "from the terminal" to a companion's call is still the person's yes
-    // for that one call, and records nothing.
+    // A sheet that answers "from the terminal" to an outside program's call is still the person's
+    // yes for that one call, and records nothing.
     let mut router = router();
-    let opened = ready(&router).await;
-    let _ = opened;
     answering(&mut router, vec![from_terminal()]);
     let planned = call(
         "mail.message.forward",
@@ -339,19 +315,7 @@ async fn only_the_terminal_may_hold_the_grant() {
 }
 
 fn forget(key: &str) -> CallRequest {
-    CallRequest {
-        action: ActionRef {
-            app: app("org.bardo.Memory"),
-            name: provenance::ActionName::parse("memory.forget").expect("action"),
-        },
-        target: TargetValue::Entities(vec![provenance::EntityId {
-            app: app("org.bardo.Memory"),
-            kind: provenance::EntityKind::parse("memory.fact").expect("kind"),
-            key: provenance::EntityKey::parse(key).expect("key"),
-        }]),
-        args: std::collections::BTreeMap::default(),
-        origin: Origin::Cli,
-    }
+    from_cli("mail.thread.open", &[key], vec![])
 }
 
 async fn resume_as(router: &Router<action_fake::FakeSeams>, who: &CallerId) -> IntentsReply {
@@ -365,8 +329,7 @@ async fn resume_as(router: &Router<action_fake::FakeSeams>, who: &CallerId) -> I
     .await
 }
 
-/// Item 89: the breaker pauses a session "until the person speaks", and a terminal has no turn to
-/// record. The way back is `Control.Resume` from the control centre, and nothing a terminal can
+/// The breaker pauses a terminal until the control centre resumes it. The way back is `Control.Resume` from the control centre, and nothing a terminal can
 /// send does it.
 #[tokio::test]
 async fn a_terminal_the_breaker_paused_goes_on_only_when_the_control_centre_resumes() {

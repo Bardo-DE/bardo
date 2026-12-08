@@ -17,9 +17,6 @@ pub fn text() -> String {
                     "unavailable: bardo-actiond is down, or the app is not installed or does not start"
                 }
                 Exit::Halted => "halted or paused (kill switch, breaker)",
-                Exit::NeedsYou => {
-                    "the assistant waits for you: a confirmation is answered in the shell, not here"
-                }
             };
             format!("  {}  {meaning}", e.code())
         })

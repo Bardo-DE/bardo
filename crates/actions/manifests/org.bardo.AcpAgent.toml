@@ -1,6 +1,6 @@
 # The pseudo-app of an external coding agent's calls: `org.bardo.AcpAgent`. The host that launched
 # the agent (`bardo-agent`) makes every call the agent asks of it as a router call of one of these
-# actions, so the policy point, the reviewers, taint, the breaker, the budgets and the audit all
+# actions, so the policy point, taint, the breaker and the audit all
 # apply, and it performs a call only after the router has allowed it. The host serves the actions
 # on this bus name; the declarations are bardo-actiond's own (no installed file may declare them).
 #
@@ -8,12 +8,12 @@
 # - Files are the call's target, so a standing grant scopes to a directory (`Files`), and a
 #   command's grant scopes to a command prefix and a directory (the `command` and `cwd` names are
 #   the ones the standing grant reads).
-# - `stage` is a handle for what is too big or too private for a sheet and a reviewer (the text of
+# - `stage` is a handle for what is too big or too private for a sheet (the text of
 #   a write, the argument vector and environment of a command): the host holds it, the router
 #   never sees it. `lines` only tells the sheet how big a write is.
 # - The classes are `files` for every action: launching an agent in a directory is the person's
 #   act (the router treats it as the class consent), and the rest of the gate still decides.
-# - `visibility = "host_only"`: planners, MCP clients and the policy writer of an ordinary session are
+# - `visibility = "host_only"`: MCP clients and other agents are
 #   not told these actions exist (only the host's role may call them anyway).
 # - The agent's own title for a request is never carried: the sheet draws the manifest's words
 #   and the typed arguments, not an agent's prose.
@@ -33,7 +33,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "value", v = { ty = { kind = "text", v = { max = 2097152, multiline = true } }, trust = { kind = "third_party", v = { kind = "file" } } } }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -54,7 +53,6 @@ reach = "offered"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -82,7 +80,6 @@ reach = "ask_always"
 latency = "quick"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -110,7 +107,6 @@ reach = "offered"
 latency = "long"
 result = { kind = "value", v = { ty = { kind = "text", v = { max = 64, multiline = false } }, trust = { kind = "app_authored" } } }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -167,7 +163,6 @@ reach = "offered"
 latency = "instant"
 result = { kind = "value", v = { ty = { kind = "text", v = { max = 64, multiline = false } }, trust = { kind = "third_party", v = { kind = "file" } } } }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -191,7 +186,6 @@ reach = "offered"
 latency = "instant"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 params = []
 
@@ -206,7 +200,6 @@ reach = "offered"
 latency = "instant"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 params = []
 
@@ -221,7 +214,6 @@ reach = "offered"
 latency = "instant"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 params = []
 
@@ -236,7 +228,6 @@ reach = "offered"
 latency = "instant"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 params = []
 
@@ -251,7 +242,6 @@ reach = "offered"
 latency = "instant"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 params = []
 
@@ -266,7 +256,6 @@ reach = "offered"
 latency = "instant"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 params = []
 
@@ -281,7 +270,6 @@ reach = "offered"
 latency = "instant"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -309,7 +297,6 @@ reach = "offered"
 latency = "instant"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 
 [[actions.params]]
@@ -330,7 +317,6 @@ reach = "offered"
 latency = "instant"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 params = []
 
@@ -345,6 +331,5 @@ reach = "offered"
 latency = "instant"
 result = { kind = "nothing" }
 keys = { kind = "none" }
-lasting = "no"
 dry_run = "none"
 params = []

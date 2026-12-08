@@ -1,7 +1,7 @@
 //! The layers a policy set is made of, and the sources that fill them.
 //!
 //! The order is the order of loading: the core is ours and compiled in, a preset is the grid, the
-//! person adds to it, the assistant and the administrator may only add rules that ask or refuse.
+//! person adds to it, the administrator may only add rules that ask or refuse.
 //! Reading files is the caller's: this crate is pure and takes the text.
 
 use crate::pdp::{CORE_POLICIES, PRESET};
@@ -14,12 +14,10 @@ use std::path::PathBuf;
 pub enum Layer {
     /// The safety invariants that hold in every mode (compiled in).
     Core,
-    /// The grid: which calls are final, judged or asked.
+    /// The grid: which calls run and which are asked.
     Preset,
     /// The person's own rules; anything the schema allows.
     Person,
-    /// Rules the assistant wrote; forbids only.
-    Assistant,
     /// The administrator's rules; forbids only, and never skipped.
     Admin,
 }
@@ -28,7 +26,7 @@ impl Layer {
     /// Whether a rule of this layer may only forbid: a permit there is refused.
     #[must_use]
     pub fn forbids_only(self) -> bool {
-        matches!(self, Layer::Assistant | Layer::Admin)
+        matches!(self, Layer::Admin)
     }
 }
 
@@ -38,7 +36,6 @@ impl fmt::Display for Layer {
             Layer::Core => "core",
             Layer::Preset => "preset",
             Layer::Person => "person",
-            Layer::Assistant => "assistant",
             Layer::Admin => "administrator",
         })
     }

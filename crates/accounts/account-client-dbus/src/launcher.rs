@@ -1,6 +1,6 @@
 //! The launcher's side of an agent's login (accountd's `Launcher` over the bus; it is this crate's and
 //! not `AccountClient`'s, because the key it hands over is a sealed memfd, a Linux descriptor) (design/31 R7-R9, C5, C6). The agent launcher
-//! (bardo-agent-acp) registers the programs it runs, hears when accountd asks it to sign an agent in or
+//! (bardo-agent) registers the programs it runs, hears when accountd asks it to sign an agent in or
 //! out, has the agent do it, and reports only a coarse [`LoginOutcome`]. Nothing of the login
 //! itself (a token, a URL, a code) crosses to the accounts service: there is no way to send one.
 //!

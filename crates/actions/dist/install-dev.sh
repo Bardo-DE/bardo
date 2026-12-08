@@ -3,23 +3,21 @@
 #
 #   dist/install-dev.sh                       build (release, --locked) and install under ~/.local
 #   dist/install-dev.sh --prefix DIR          binaries in DIR/bin (default: $PREFIX, else ~/.local)
-#   dist/install-dev.sh --cloud               also let bardo-inferd reach the network (hosted models); without it inferd is offline
 #   dist/install-dev.sh --dry-run             print every action; write nothing, build nothing
 #   dist/install-dev.sh --uninstall           remove exactly what the last install put down
 #
-# The programs are crates of the tree this is in: the account, inference and memory daemons, the
-# model catalog inferd reads, and the actions programs (bardo-actiond, bardo-companiond, bardo-readerd,
-# bardo-actions-mcp, bardo-do, agent-eval), all built by one cargo run at the tree root. bardo-voiced (a skeleton), bardo-syncd and bardo-computer-use are not installed.
+# The programs are crates of the tree this is in: the account daemon and the actions programs
+# (bardo-actiond, bardo-actions-mcp, bardo-do, bardo-agent), all built by one cargo run at the tree
+# root. bardo-syncd is not installed.
 #
 # What goes where (XDG_CONFIG_HOME and XDG_DATA_HOME are honoured):
 #   $PREFIX/bin/                              the binaries
 #   ~/.config/systemd/user/                   the units, ExecStart pointed at $PREFIX/bin; a drop-in
-#                                             for bardo-inferd and bardo-accountd (see "dev-only changes")
+#                                             for bardo-accountd (see "dev-only changes")
 #   ~/.local/share/dbus-1/services/           the activation files that start a service on demand, pointed at $PREFIX/bin
-#   ~/.local/share/bardo/{intents,skills,settings}/   manifests, skills, settings schemas
+#   ~/.local/share/bardo/{intents,settings}/   manifests, settings schemas
 #   ~/.local/share/bardo/actions/permissions/   policy presets
-#   ~/.local/share/bardo/accounts/providers/  provider files (openrouter, ...): the AI keys and the identities accountd keeps
-#   ~/.local/share/bardo/models/catalog/     the model catalogue, for inferd
+#   ~/.local/share/bardo/accounts/providers/  provider files: the identities accountd keeps
 #   ~/.config/bardo/actions/*.toml            default configs, ONLY where absent (never overwritten)
 #   ~/.local/state/bardo/dev/install-dev.manifest   what was installed, for --uninstall
 #
@@ -27,16 +25,11 @@
 # this computer refuses them to user services (INSTALL_DEV_SANDBOX=auto, on or off). When they are
 # left out, drop-ins an earlier install put down are removed. Dev-only change to them: when the
 # prefix is under $HOME, the home folder is made read-only instead of hidden (hidden, the programs
-# could not start from there, and bardo-companiond could not read its config and skills). The accounts units need nothing: they make their own
-# directories. --cloud installs the inference service's dist/inferd-cloud.conf as bardo-inferd.service.d/cloud.conf (network
-# on); it is opt-in because local engines share inferd's sandbox, so an on-device-only setup keeps none.
-# memoryd has no unit in memory/dist: memory/dbus/bardo-memoryd.service is its unit, started by D-Bus
-# activation (org.bardo.Memory1.service names it), and that is what is installed.
+# could not start from there). The accounts units need nothing: they make their own
+# directories.
 #
 # Needs root, and is printed but never run: /etc/bardo/accountd-callers.toml (the caller table accountd
-# reads, at startup only) and inferd's own. After it, restart both: systemctl --user restart bardo-accountd bardo-inferd.
-# AI keys are accountd's: add one with `accountd add <provider> --allow <app>` while accountd is
-# stopped.
+# reads, at startup only). After it, restart it: systemctl --user restart bardo-accountd.
 #
 # INSTALL_DEV_BIN_DIR=DIR installs prebuilt binaries from DIR instead of building (the test does).
 set -euo pipefail
@@ -46,15 +39,10 @@ ACTIONS="$(cd "$HERE/.." && pwd)"
 TREE="$(cd "$ACTIONS/../.." && pwd)"   # the bardo tree
 CRATES="$TREE/crates"
 ACCOUNTS="$CRATES/accounts"
-INFERENCE="$CRATES/inference"
-MEMORY="$CRATES/memory"
-MODELS="$CRATES/models"
-COMPUTER_USE="$CRATES/computer-use"
 
 PREFIX="${PREFIX:-$HOME/.local}"
 DRY=0
 UNINSTALL=0
-CLOUD=0
 
 usage() { sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]}" | sed '$d' | sed 's/^# \{0,1\}//'; }
 
@@ -64,7 +52,6 @@ while [ $# -gt 0 ]; do
     --prefix=*) PREFIX="${1#--prefix=}" ;;
     --dry-run) DRY=1 ;;
     --uninstall) UNINSTALL=1 ;;
-    --cloud) CLOUD=1 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "unknown argument: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -86,16 +73,11 @@ MANIFEST="$STATE/bardo/dev/install-dev.manifest"
 # Binary -> the repo and package that builds it.
 BINARIES=(
   "bardo-actiond the actions service action-daemon"
-  "bardo-companiond the actions service companion-daemon"
-  "bardo-readerd the actions agent-reader-daemon"
   "bardo-actions-mcp the actions service action-mcp"
   "bardo-do the actions service action-cli"
-  "agent-eval the actions service action-eval"
   "bardo-agent the actions agent-acp-bin"
   "bardo-agent-net-forward the actions agent-acp-bin"
   "bardo-agent-net-enter the actions agent-acp-bin"
-  "bardo-memoryd the memory service memory-daemon"
-  "bardo-inferd the inference service inference-daemon"
   "bardo-accountd the accounts account-daemon"
 )
 
@@ -115,7 +97,7 @@ plan_units() {
   local dir="$1" unit
   for unit in "$dir"/*.service; do
     [ -e "$unit" ] || continue
-    case "$(basename "$unit")" in bardo-voiced.service|bardo-syncd.service|bardo-computer-use.service) continue ;; esac
+    case "$(basename "$unit")" in bardo-syncd.service) continue ;; esac
     plan unit "$unit" "$UNITS/$(basename "$unit")"
     plan_sandbox "$unit"
   done
@@ -124,7 +106,7 @@ plan_dbus() {
   local dir="$1" file
   for file in "$dir"/*.service; do
     [ -e "$file" ] || continue
-    case "$(basename "$file")" in org.bardo.Voice1.service|org.bardo.Sync1.service) continue ;; esac
+    case "$(basename "$file")" in org.bardo.Sync1.service) continue ;; esac
     plan dbus "$file" "$DBUS/$(basename "$file")"
   done
 }
@@ -141,32 +123,22 @@ build_plan() {
     read -r name repo pkg <<<"$entry"
     plan bin "$(bin_source "$name" "$repo")" "$BIN/$name"
   done
-  plan_units "$ACTIONS/dist"; plan_units "$ACCOUNTS/dist"; plan_units "$INFERENCE/dist"
-  plan unit "$MEMORY/dbus/bardo-memoryd.service" "$UNITS/bardo-memoryd.service"
-  plan_sandbox "$MEMORY/dbus/bardo-memoryd.service"
-  plan_dbus "$ACTIONS/dist/dbus"; plan_dbus "$ACCOUNTS/dist/dbus"; plan_dbus "$INFERENCE/dist/dbus"
-  plan dbus "$MEMORY/dbus/org.bardo.Memory1.service" "$DBUS/org.bardo.Memory1.service"
-  plan_tree data "$ACTIONS/dist/skills" "$DATA/bardo/skills"
+  plan_units "$ACTIONS/dist"; plan_units "$ACCOUNTS/dist"
+  plan_dbus "$ACTIONS/dist/dbus"; plan_dbus "$ACCOUNTS/dist/dbus"
   plan_tree data "$ACTIONS/policy/presets" "$DATA/bardo/actions/permissions"
   local dir
-  for dir in "$ACTIONS" "$MEMORY" "$ACCOUNTS" "$INFERENCE" "$COMPUTER_USE"; do
+  for dir in "$ACTIONS" "$ACCOUNTS"; do
     plan_tree data "$dir/dist/intents" "$DATA/bardo/intents"
     plan_tree data "$dir/dist/settings" "$DATA/bardo/settings"
   done
-  plan data "$INFERENCE/dist/inference.settings.toml" "$DATA/bardo/settings/inference.settings.toml"
-  plan data "$MEMORY/memory-settings/schema/memory.settings.toml" "$DATA/bardo/settings/memory.settings.toml"
   plan_tree data "$ACCOUNTS/providers" "$DATA/bardo/accounts/providers"
-  plan_tree data "$MODELS/catalog" "$DATA/bardo/models/catalog"
   local cfg
   for cfg in "$ACTIONS"/dist/*.toml; do
     # The callers files are the system's (sudo_step prints them): a fixed role (the shell's sheet_host)
     # comes from /etc/bardo alone, and the one in the person's config is ignored.
-    case "$(basename "$cfg")" in voiced.toml|*-callers.toml) continue ;; esac
+    case "$(basename "$cfg")" in *-callers.toml) continue ;; esac
     plan config "$cfg" "$BARDO_CONFIG/$(basename "$cfg")"
   done
-  if [ "$CLOUD" = 1 ]; then plan dropin "$INFERENCE/dist/inferd-cloud.conf" "$UNITS/bardo-inferd.service.d/cloud.conf"; fi
-  plan config "$INFERENCE/dist/inferd.toml" "$CONFIG/bardo/inference/inferd.toml"
-  plan config "$MEMORY/dbus/memoryd-callers.toml" "$CONFIG/bardo/memoryd/callers.toml"
 }
 
 bin_source() { # name repo -> the file to install
@@ -246,7 +218,7 @@ install_file() { # kind source dest
 # An earlier install-dev put its own drop-ins here; the units no longer need them.
 drop_stale() {
   local path
-  for path in "$UNITS/bardo-inferd.service.d/10-dev.conf" "$UNITS/bardo-accountd.service.d/10-dev.conf"; do
+  for path in "$UNITS/bardo-accountd.service.d/10-dev.conf"; do
     [ -n "${OWNED[$path]:-}" ] || continue
     if [ "$DRY" = 1 ]; then act "remove stale $path"; else rm -f "$path"; unset 'OWNED[$path]'; act "removed stale: $path"; fi
   done
@@ -333,13 +305,10 @@ sudo_step() {
 
 One step needs root, and is not run here. accountd reads its caller table from
 /etc/bardo/accountd-callers.toml (rows of \$XDG_CONFIG_HOME/bardo/accounts/callers.toml win, but the system
-file is where bardo-inferd.service is named the AI broker, and where a machine that runs the agent
-launcher writes its row, role agent_launcher). inferd reads who is calling from
-/etc/bardo/inferd-callers.toml alone: a [callers] table in inferd.toml is ignored. They read them
-only when they start:
+file is where a machine that runs the agent launcher writes its row, role agent_launcher). It
+reads it only when it starts:
 
   sudo install -D -m644 $ACCOUNTS/dist/callers.toml /etc/bardo/accountd-callers.toml
-  sudo install -D -m644 $INFERENCE/dist/inferd-callers.toml /etc/bardo/inferd-callers.toml
 
 The agent daemons name their callers the same way, by the unit behind a connection, from
 /etc/bardo/<daemon>-callers.toml (the system's file alone can say which unit is the shell;
@@ -347,16 +316,10 @@ rows of ~/.config/bardo/actions/<daemon>-callers.toml are laid over it, but neve
 at startup, too:
 
   sudo install -D -m644 $ACTIONS/dist/actiond-callers.toml /etc/bardo/actiond-callers.toml
-  sudo install -D -m644 $ACTIONS/dist/companiond-callers.toml /etc/bardo/companiond-callers.toml
-  sudo install -D -m644 $ACTIONS/dist/readerd-callers.toml /etc/bardo/readerd-callers.toml
   sudo install -D -m644 $ACTIONS/dist/agent-acp-callers.toml /etc/bardo/agent-acp-callers.toml
-  sudo install -D -m644 $MEMORY/dbus/memoryd-callers.toml /etc/bardo/memoryd-callers.toml
 
 Then:  systemctl --user daemon-reload
-       systemctl --user restart bardo-accountd bardo-inferd
-
-To add an AI key (accountd holds them), with accountd stopped:
-       systemctl --user stop bardo-accountd; bardo-accountd add <provider> --allow <app>; systemctl --user start bardo-accountd
+       systemctl --user restart bardo-accountd
 EOF
 }
 
@@ -397,7 +360,7 @@ do_install() {
   [ "$DRY" = 1 ] || write_manifest
   [ "$DRY" = 1 ] || say "manifest: $MANIFEST"
   if [ "$SANDBOX_ON" = 0 ]; then say "note: this computer does not let user services have a private view of the files, so the private-view protections were left out; scripts/install.sh --help says how to turn them on"; fi
-  if under_home; then say "note: bardo-companiond and bardo-readerd see your home folder read-only instead of not at all, because $BIN is under \$HOME"; fi
+  if under_home; then say "note: the units see your home folder read-only instead of not at all, because $BIN is under \$HOME"; fi
   sudo_step
 }
 
@@ -429,8 +392,8 @@ do_uninstall() {
       esac
     done <<<"$rows"
   done
-  say "Then:  systemctl --user daemon-reload   (and stop what is running: systemctl --user stop bardo-actiond bardo-companiond bardo-readerd bardo-memoryd bardo-inferd bardo-accountd)"
-  say "Not removed: /etc/bardo/accountd-callers.toml, /etc/bardo/inferd-callers.toml and /etc/bardo/*-callers.toml (sudo rm them), your accounts and keys, and ~/.local/state/bardo."
+  say "Then:  systemctl --user daemon-reload   (and stop what is running: systemctl --user stop bardo-actiond bardo-accountd)"
+  say "Not removed: /etc/bardo/accountd-callers.toml, /etc/bardo/*-callers.toml (sudo rm them), your accounts and keys, and ~/.local/state/bardo."
 }
 
 if [ "$UNINSTALL" = 1 ]; then do_uninstall; else do_install; fi

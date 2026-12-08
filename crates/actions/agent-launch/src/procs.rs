@@ -1,10 +1,9 @@
 //! The process seam: starts one confined agent process and hands back its stdio, as a transport for
 //! the SDK's client role, and a handle.
 //!
-//! `BwrapProcs` is the real one (bubblewrap as a separate program, never linked); `fake::FakeProcs`
-//! records the run it was asked for and returns an in-memory pipe.
+//! `BwrapProcs` is the real one (bubblewrap as a separate program, never linked).
 
-use agent_acp_server::capped_lines;
+use crate::lines::capped_lines;
 use agent_client_protocol::{Agent, Client, ConnectTo, Error};
 use sandbox::BwrapSandbox;
 use sandbox_core::{AgentRun, LandlockLevel, StartError};
@@ -154,7 +153,7 @@ impl Drop for ChildProc {
 }
 
 /// The agent's stdio: its output, to be read as lines, and its input. As a transport for the SDK
-/// it reads and writes one message per line, and a line over `agent_acp_server::LINE_MAX` ends it.
+/// it reads and writes one message per line, and a line over the cap ends it.
 #[derive(Debug)]
 pub struct StdioWire {
     /// What the agent writes.

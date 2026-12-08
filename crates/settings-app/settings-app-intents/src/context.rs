@@ -1,10 +1,8 @@
-//! What Settings answers for the seams ds fills in other apps: it reports no particular place
-//! and declines a summon (the window has no prompt field).
+//! What Settings answers for the seams ds fills in other apps: it reports no particular place.
 
 use account_core::AppName;
 use action_core::{ContextSnapshot, Here, Selection, TextTarget, Visible, WindowPrivacy};
-use action_provider::{ContextSource, SummonTarget};
-use action_wire::{SummonAnswer, SummonOrigin, SummonSerial};
+use action_provider::ContextSource;
 use base_ids::Count;
 
 use crate::answer::own;
@@ -28,11 +26,5 @@ impl ContextSource for SettingsContext {
             text_target: TextTarget::None,
             privacy: WindowPrivacy::Normal,
         }
-    }
-}
-
-impl SummonTarget for SettingsContext {
-    fn summon(&self, _: SummonSerial, _: SummonOrigin) -> SummonAnswer {
-        SummonAnswer::Declined
     }
 }

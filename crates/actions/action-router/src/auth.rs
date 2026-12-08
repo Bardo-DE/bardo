@@ -3,10 +3,7 @@
 use action_vocab::CallerRole;
 use action_wire::Member;
 
-use CallerRole::{
-    AcpAgent, App, Cli, Companion, Compositor, ComputerUse, Control, Editor, Field, Launcher, Mcp,
-    Reader,
-};
+use CallerRole::{AcpAgent, App, Cli, Compositor, Control, Field, Launcher, Mcp};
 
 /// The roles that may call `member`.
 #[expect(
@@ -18,73 +15,16 @@ fn roles(member: Member) -> &'static [CallerRole] {
         Member::Manifests => &CallerRole::ALL,
         // The owning app only; the router checks the name equals the manifest's app.
         Member::IndexPush | Member::IndexReset => &[App],
-        Member::SearchQuery | Member::SearchCancel => &[Launcher, Companion, Cli, App],
-        // The person's surfaces, the planner, MCP, a terminal, and an app calling its own
-        // actions. The computer-use daemon asks through the gate, not through Perform; the reader acts on nothing.
-        Member::Perform => &[Launcher, Field, Companion, Mcp, Cli, App, AcpAgent],
-        Member::DryRun => &[Launcher, Field, Companion, Mcp, Cli, App],
-        Member::Preview | Member::Suggest => &[Launcher, Field, Companion, Mcp, App],
+        Member::SearchQuery | Member::SearchCancel => &[Launcher, Cli, App],
+        // The person's surfaces, MCP, a terminal, an app calling its own actions, and the host of
+        // an external agent.
+        Member::Perform => &[Launcher, Field, Mcp, Cli, App, AcpAgent],
+        Member::DryRun => &[Launcher, Field, Mcp, Cli, App],
+        Member::Preview | Member::Suggest => &[Launcher, Field, Mcp, App],
         // A terminal undoes only what a terminal did (`run_undo` checks the journal row).
         Member::Undo => &[Launcher, Field, Control, Cli, App],
         Member::UndoAll => &[Launcher, Field, Control, App],
-        Member::Context => &[Launcher, Companion, Cli],
-        // The computer-use daemon opens and closes the session of its own run (`opening.rs`
-        // refuses it any other kind), so the run is ruled in a session before its first step.
-        Member::SessionOpen => &[Launcher, Field, Editor, Companion, ComputerUse, AcpAgent],
-        // A terminal closes the watch session it opened and no other (`watched.rs` refuses it
-        // anything else).
-        Member::SessionClose => &[
-            Launcher,
-            Field,
-            Editor,
-            Companion,
-            ComputerUse,
-            Cli,
-            AcpAgent,
-        ],
-        // Only the person's own surfaces record a turn: a model cannot say what the person said.
-        // A terminal is one of them for `bardo-do ask` (the person at a keyboard, the same user),
-        // and its turns are recorded as `Caller::terminal()`, never as the launcher's.
-        Member::SessionTurn => &[Launcher, Field, Editor, Cli, AcpAgent],
-        // The host that recorded a turn says when it ended: exactly the roles of `Session.Turn`,
-        // `AcpAgent` included (it is the role the actions service's external-agent host runs as, and it
-        // records turns), never `Mcp`. Safe: it can only end the running-turn window; a restore
-        // still needs the person's confirmation on the sheet.
-        Member::SessionTurnEnded => &[Launcher, Field, Editor, Cli, AcpAgent],
-        // The mode of a conversation is the person's: the shell and the control centre switch it.
-        // No agent, run, outside program or terminal can, so the assistant never changes its own.
-        Member::SessionMode => &[Launcher, Control],
-        Member::SessionResolve => &[Reader],
-        // Text for the screen, never for a model.
-        Member::SessionDisplay | Member::SessionDisplayLabelled => &[Launcher, Field],
-        Member::SessionRead
-        | Member::SessionNote
-        | Member::SessionRecall
-        | Member::SessionNarrow
-        | Member::SessionHandles => &[Companion],
-        // The durable log, for the edges that list, load and fork sessions; the router lists only
-        // what the caller may bring back (a terminal: what a terminal opened).
-        Member::SessionStored => &[Launcher, Editor, Companion, Cli],
-        // A session's restore points and what restoring one would change: the person's own
-        // surfaces only, never an agent (Mcp, AcpAgent): it cannot read or restore its own.
-        Member::CheckpointList | Member::CheckpointPlan => {
-            &[Launcher, Field, Editor, Companion, Control, Cli]
-        }
-        // A terminal watching an agent it does not host: it opens a restore-point-only session
-        // and marks the agent's turns. Never `Mcp` or `AcpAgent`; the router lets only the
-        // opener use the session (`watched.rs`).
-        Member::CheckpointWatch | Member::CheckpointMark => &[Cli],
-        // The same terminal, naming the agent app it runs and the app's id for the conversation.
-        Member::CheckpointWatchAgent => &[Cli],
-        // The host of the agent apps moves a conversation to a terminal and back; the companion
-        // lists the terminals' conversations for the person to bring back.
-        Member::CheckpointHandover => &[AcpAgent],
-        Member::CheckpointWatched => &[Companion],
-        Member::SessionTaskPolicy | Member::SessionWiden => &[Launcher, Field, Companion],
-        // The person talks to a subagent through the launcher; agents and runs report.
-        Member::MessageSend => &[Launcher, Field, Companion, ComputerUse],
-        Member::MessageInbox => &[Launcher, Companion, ComputerUse],
-        Member::GateGrant | Member::GateCheck => &[ComputerUse],
+        Member::Context => &[Launcher, Cli],
         Member::ControlHalt | Member::ControlState => &[Compositor, Control],
         Member::ControlResume => &[Control],
         // A terminal reads only its own rows (`control_journal` cuts the list).
