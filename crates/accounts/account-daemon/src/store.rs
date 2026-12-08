@@ -1,4 +1,6 @@
-//! accountd's registry file (the accounts service PLAN §2.3): [`FileStore`] keeps `registry.json` in
+//! accountd's registry file.
+//!
+//! [`FileStore`] keeps `registry.json` in
 //! a directory the host chooses, saved atomically with the previous file kept as
 //! `registry.json.bak`, behind account-core's [`RegistryStore`](account_core::store::RegistryStore)
 //! seam. accountd resolves its directory once (the binary reads `$XDG_STATE_HOME/bardo/accounts`;

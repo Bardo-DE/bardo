@@ -156,7 +156,7 @@ pub fn manual_form(protocol: Protocol, domain: Option<&str>) -> Vec<FieldSpec> {
             // Empty: the password typed before is the credential.
             spec(FieldKind::Token, false, None),
         ]),
-        _ => fields.extend([
+        Protocol::Imap => fields.extend([
             spec(FieldKind::Server, true, guess("imap")),
             spec(
                 FieldKind::Security,
@@ -234,7 +234,7 @@ pub fn edit_form(auth: AuthKind, current: &Manual, name: Option<&str>) -> Vec<Fi
                     }
                     FieldKind::SessionUrl => match current {
                         Manual::Jmap(j) => Some(j.session.as_str().to_owned()),
-                        _ => None,
+                        Manual::Imap(_) => None,
                     },
                     FieldKind::Username => current.login().map(str::to_owned),
                     _ => None,
@@ -378,7 +378,6 @@ fn refit_in(fields: &[FieldSpec], answers: &[FieldAnswer], choices: &[&str]) -> 
                         .filter(|t| t.parse::<u16>().map_or(true, |p| !USUAL_PORTS.contains(&p)));
                     Some(own.unwrap_or(usual))
                 }
-                FieldKind::Server => kept(field.kind, base),
                 // A secret is never carried into the form that is shown again.
                 FieldKind::Token => None,
                 _ => kept(field.kind, base),

@@ -16,7 +16,6 @@
 //! kind open already, `InvalidArgs` for a bad `handle_token`, `AccessDenied` for a `Close` from
 //! anyone but the caller.
 
-use account_core::AppId;
 use account_dbus::Details;
 use account_dbus::accounts::sheet::{
     OPTION_HANDLE_TOKEN, SheetKind, is_handle_token, request_path_in, response_of,
@@ -25,7 +24,6 @@ use account_dbus::accounts::{RequestServed, RequestServer, ServiceRoot};
 use account_wire::AccountsReply;
 use account_wire::Refusal;
 use dbus_kit::Call;
-use std::collections::HashSet;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -39,60 +37,6 @@ use zbus::{Connection, ObjectServer};
 
 /// The slot the sheet's task puts its abort handle in, for `Close`.
 type AbortSlot = Arc<Mutex<Option<AbortHandle>>>;
-
-/// The sheets open now, by the app that asked and the kind of sheet: an app has one of each kind at
-/// a time, so it cannot stack sheets on the person.
-///
-/// Keyed by the app, not the connection, so a second connection of the same app is the same asker.
-#[derive(Debug, Clone, Default)]
-pub struct OpenSheets(Arc<Mutex<HashSet<(AppId, SheetKind)>>>);
-
-/// One open sheet, held by its task; dropping it (the sheet answered, was closed, or its caller
-/// left) frees the app to ask again.
-#[derive(Debug)]
-pub struct SheetClaim {
-    open: OpenSheets,
-    key: (AppId, SheetKind),
-}
-
-impl OpenSheets {
-    /// A claim on a `kind` sheet for `app`, or `LimitsExceeded` while it has one open.
-    ///
-    /// No `Refusal` says "you have one open already" (each is about the account or the person), so
-    /// the method answers the bus's own error and no sheet or Request object is made.
-    ///
-    /// # Errors
-    ///
-    /// Returns `LimitsExceeded` while `app` already has a `kind` sheet open.
-    pub fn claim(&self, app: &AppId, kind: SheetKind) -> Result<SheetClaim, fdo::Error> {
-        let key = (app.clone(), kind);
-        if self
-            .0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .insert(key.clone())
-        {
-            Ok(SheetClaim {
-                open: self.clone(),
-                key,
-            })
-        } else {
-            Err(fdo::Error::LimitsExceeded(
-                "this app already has a sheet of this kind open".to_owned(),
-            ))
-        }
-    }
-}
-
-impl Drop for SheetClaim {
-    fn drop(&mut self) {
-        self.open
-            .0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .remove(&self.key);
-    }
-}
 
 /// One sheet shown, as an object.
 #[derive(Debug)]
@@ -129,12 +73,11 @@ impl RequestServer for RequestObject {
 }
 
 /// The Request objects of one daemon on one connection: makes their paths under the daemon's
-/// [`ServiceRoot`], keeps an app to one sheet of a kind, and runs and answers each.
+/// [`ServiceRoot`], and runs and answers each.
 #[derive(Debug, Clone)]
 pub struct RequestObjects {
     connection: Connection,
     service: ServiceRoot,
-    open: OpenSheets,
     minted: Arc<AtomicU64>,
 }
 
@@ -145,18 +88,8 @@ impl RequestObjects {
         Self {
             connection,
             service,
-            open: OpenSheets::default(),
             minted: Arc::default(),
         }
-    }
-
-    /// A claim on a `kind` sheet for `app` ([`OpenSheets::claim`]).
-    ///
-    /// # Errors
-    ///
-    /// Returns `LimitsExceeded` while `app` already has a `kind` sheet open.
-    pub fn claim(&self, app: &AppId, kind: SheetKind) -> Result<SheetClaim, fdo::Error> {
-        self.open.claim(app, kind)
     }
 
     /// The path of the Request object for a sheet `sender` starts: its `handle_token` if the
@@ -318,38 +251,5 @@ async fn departed(mut owners: NameOwnerChangedStream) {
             }
             None => return,
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use account_core::{AppName, Isolation};
-
-    fn app(name: &str) -> AppId {
-        AppId {
-            name: AppName::parse(name).expect("app name"),
-            isolation: Isolation::Flatpak,
-        }
-    }
-
-    #[test]
-    fn an_app_has_one_open_sheet_of_each_kind_until_it_ends() {
-        let open = OpenSheets::default();
-        let mail = app("org.bardo.Mail");
-        let first = open.claim(&mail, SheetKind::AddAccount).expect("first");
-        let again = open
-            .claim(&mail, SheetKind::AddAccount)
-            .expect_err("a second while the first is open");
-        assert!(matches!(again, fdo::Error::LimitsExceeded(_)), "{again:?}");
-        // Another kind, or another app, is its own.
-        let _choose = open.claim(&mail, SheetKind::Choose).expect("another kind");
-        let _other = open
-            .claim(&app("org.bardo.Photos"), SheetKind::AddAccount)
-            .expect("another app");
-        drop(first);
-        let _next = open
-            .claim(&mail, SheetKind::AddAccount)
-            .expect("free once the first ended");
     }
 }

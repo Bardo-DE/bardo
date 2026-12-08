@@ -38,7 +38,7 @@ async fn claim_for<H: Http>(
     let declared = spec
         .sign_in_rows()
         .find(|row| row.capability.kind() == kind)
-        .map(|row| granted.narrow(&row.capability))
+        .map(|row| row.capability.clone())
         .ok_or(ProviderError::Unreadable)?;
     let row = Issuer::Google.data().probe(kind);
     if let Some(claim) =

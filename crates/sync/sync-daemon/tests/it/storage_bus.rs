@@ -128,6 +128,10 @@ fn grant(id: &str) -> Grant {
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "the whole rig in one place: fake servers, accounts, grants and the daemon"
+)]
 async fn rig() -> Rig {
     let graph = FakeGraph::start(BEARER).await.expect("graph");
     graph.set_limit(1_000_000);

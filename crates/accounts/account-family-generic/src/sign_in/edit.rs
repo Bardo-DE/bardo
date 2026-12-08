@@ -54,7 +54,7 @@ impl<L: Lookup> GenericFlow<L> {
         let password = typed_password(&answers);
         let token = match &typed {
             Manual::Jmap(server) => server.token.clone(),
-            _ => None,
+            Manual::Imap(_) => None,
         };
         let incoming = match (&token, &password, keep) {
             (Some(token), _, _) => Credential::Bearer(token.clone()),
