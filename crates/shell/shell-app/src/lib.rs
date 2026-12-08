@@ -6,8 +6,8 @@
 )]
 
 pub mod actions;
+pub mod assistant;
 pub mod cli;
-pub mod companion;
 pub mod corners;
 pub mod daemon;
 pub mod display_trial;
@@ -34,7 +34,6 @@ pub mod scroll;
 pub mod sheet_latch;
 pub mod spaces_bar;
 pub mod split_picker;
-pub mod voice;
 pub mod watchdog;
 pub mod window_menu;
 pub mod work_areas;

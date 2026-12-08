@@ -3,9 +3,9 @@
 //!
 //! The services that could touch the person's session stay passive until the first.
 
+pub mod assistant;
 pub mod calendar;
 pub mod clipboard;
-pub mod companion;
 pub mod displays;
 mod follow;
 pub mod idle;
@@ -14,7 +14,6 @@ pub mod night_shift;
 pub mod notifications;
 pub mod screenshots;
 pub mod search;
-pub mod voice;
 pub mod wallpaper;
 
 pub use follow::follow;

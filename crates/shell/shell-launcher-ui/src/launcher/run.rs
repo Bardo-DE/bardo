@@ -5,14 +5,14 @@
 
 use layer_shell_hooks::SurfaceHandle;
 use layer_shell_types::OutputId;
+use shell_launcher::AssistantAct;
+use shell_model::assistant::AssistantCommand;
 use shell_model::clipboard::ClipboardCommand;
-use shell_model::companion::CompanionCommand;
 use shell_model::launch::{LaunchCommand, OpenRequest};
 use shell_model::service::ServiceGoneError;
 use shell_ui_kit::services::Services;
 
 use crate::launcher::activate::LauncherEffect;
-use crate::launcher::companion::command_of;
 use shell_ui_kit::links::{ActionLink, Origin};
 
 /// Where an effect is carried out from: the panel's surface (a launch's token), its output
@@ -87,18 +87,17 @@ pub async fn run_effect(
             }
             Ok(())
         }
-        LauncherEffect::Ask(input) => services
-            .companion
-            .control
-            .send(CompanionCommand::Ask(input)),
         LauncherEffect::Intent(call) => services
-            .companion
+            .assistant
             .control
-            .send(CompanionCommand::Perform(call)),
-        LauncherEffect::Companion(act) => match command_of(act) {
-            Some(command) => services.companion.control.send(command),
-            None => Ok(()),
-        },
+            .send(AssistantCommand::Perform(call)),
+        LauncherEffect::Assistant(act) => services.assistant.control.send(match act {
+            AssistantAct::Send { prompt } => AssistantCommand::Prompt(prompt),
+            AssistantAct::Stop => AssistantCommand::Stop,
+            AssistantAct::Answer { request, option } => {
+                AssistantCommand::Answer { request, option }
+            }
+        }),
         LauncherEffect::ByRunner | LauncherEffect::Insert(_) | LauncherEffect::Nothing => Ok(()),
     }
 }

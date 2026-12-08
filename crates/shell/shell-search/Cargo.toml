@@ -11,8 +11,6 @@ publish.workspace = true
 [dependencies]
 base-words = { path = "../../base/base-words" }
 base-fs = { path = "../../base/base-fs" }
-companion-model = {path = "../../actions/companion-model"}
-permission-core = {path = "../../actions/permission-core"}
 action-manifest = {path = "../../actions/action-manifest"}
 action-vocab = {path = "../../actions/action-vocab"}
 anyview-core = {path = "../../anyview/crates/anyview-core"}
@@ -25,8 +23,6 @@ shell-services = {path = "../shell-services"}
 ui-core = {path = "../../ui/ui-core"}
 action-core = {path = "../../actions/action-core"}
 provenance = {path = "../../provenance/provenance"}
-companion-wire = {path = "../../actions/companion-wire"}
-memory-core = {path = "../../memory/memory-core"}
 settings-types = { path = "../../settings/settings-types" }
 emojis = { workspace = true }
 fend-core = { workspace = true }
@@ -40,10 +36,8 @@ zbus = {workspace = true, features = ["tokio"]}
 file-types = { path = "../../xdg/file-types" }
 
 [dev-dependencies]
-computer-use-action = {path = "../../models/computer-use-action"}
 shell-desktop-fs = {path = "../shell-desktop-fs"}
 base-testkit = {path = "../../base/base-testkit", features = ["tokio"]}
-computer-use-bus = {path = "../../computer-use/computer-use-bus"}
 serde_json = { workspace = true }
 
 [lints]

@@ -12,7 +12,6 @@
 //! | `org.bardo.AccountsSheet1` | accountd, inferd or syncd (roles `accounts`, `inference`, `sync`) |
 //! | `org.bardo.Confirm1` | actiond (role `router`) |
 //! | `org.bardo.Displays1.SetBrightness` (reading is open) | Settings (role `settings`, owner of `org.bardo.Settings`) |
-//! | `org.bardo.Voice1.Utterance.Ended` (a signal to the shell), and the ask before `Begin` | voiced (role `voice`, owner of `org.bardo.Voice1`) |
 //!
 //! and the caller must also be the owner of the well-known name of the service whose role it
 //! holds (`admit`): a sync service that is not the owner of `org.bardo.Sync1` is a stranger.

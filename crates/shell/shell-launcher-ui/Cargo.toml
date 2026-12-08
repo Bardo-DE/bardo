@@ -15,11 +15,7 @@ default = ["media"]
 media = ["anyview-peek/media"]
 
 [dependencies]
-companion-model = {path = "../../actions/companion-model"}
-permission-core = {path = "../../actions/permission-core"}
 action-vocab = {path = "../../actions/action-vocab"}
-memory-core = {path = "../../memory/memory-core"}
-companion-wire = {path = "../../actions/companion-wire"}
 anyview-core = {path = "../../anyview/crates/anyview-core"}
 anyview-fs = {path = "../../anyview/crates/anyview-fs"}
 anyview-image = {path = "../../anyview/crates/anyview-image"}
@@ -28,13 +24,10 @@ anyview-platform = {path = "../../anyview/crates/anyview-platform"}
 keymap = {path = "../../keymap/keymap"}
 dioxus = { workspace = true, features = ["macro", "html", "hooks", "signals"] }
 base-xdg = { path = "../../base/base-xdg" }
-action-core = {path = "../../actions/action-core"}
 ui-components = {path = "../../ui/ui-components"}
-ui-behaviour = {path = "../../ui/ui-behaviour"}
 jiff = { workspace = true }
 # The name of a file's thumbnail in the freedesktop cache is the MD5 of its address.
 md-5 = { workspace = true }
-provenance = {path = "../../provenance/provenance"}
 base-time = { path = "../../base/base-time" }
 base-clock = { path = "../../base/base-clock" }
 base-machine = { path = "../../base/base-machine" }

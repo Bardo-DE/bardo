@@ -14,7 +14,7 @@ use shell_ipc::error::IpcError;
 use shell_ipc::line::{MAX_LINE, decode, encode, read_message, write_message};
 use shell_ipc::request::Request;
 use shell_ipc::response::{Failure, FailureKind, Response};
-use shell_ipc::show::{CompanionRequest, LauncherRequest, Reveal, VoiceRequest};
+use shell_ipc::show::{AssistantRequest, LauncherRequest, Reveal};
 use shell_ipc::status::{
     ClipboardStatus, IntentsStatus, LinkStatus, NotificationsStatus, PolkitStatus, StatusReport,
     StatusRequest,
@@ -118,32 +118,16 @@ fn requests() -> Vec<(Request, &'static str)> {
             r#"{"kind":"launcher","v":{"kind":"close"}}"#,
         ),
         (
-            Request::Companion(CompanionRequest::Tap),
-            r#"{"kind":"companion","v":"tap"}"#,
+            Request::Assistant(AssistantRequest::Tap),
+            r#"{"kind":"assistant","v":"tap"}"#,
         ),
         (
-            Request::Companion(CompanionRequest::Summon),
-            r#"{"kind":"companion","v":"summon"}"#,
+            Request::Assistant(AssistantRequest::Summon),
+            r#"{"kind":"assistant","v":"summon"}"#,
         ),
         (
-            Request::Companion(CompanionRequest::Dismiss),
-            r#"{"kind":"companion","v":"dismiss"}"#,
-        ),
-        (
-            Request::Companion(CompanionRequest::StopAll),
-            r#"{"kind":"companion","v":"stop_all"}"#,
-        ),
-        (
-            Request::Voice(VoiceRequest::HoldStart),
-            r#"{"kind":"voice","v":"hold_start"}"#,
-        ),
-        (
-            Request::Voice(VoiceRequest::HoldEnd),
-            r#"{"kind":"voice","v":"hold_end"}"#,
-        ),
-        (
-            Request::Voice(VoiceRequest::HoldCancel),
-            r#"{"kind":"voice","v":"hold_cancel"}"#,
+            Request::Assistant(AssistantRequest::Dismiss),
+            r#"{"kind":"assistant","v":"dismiss"}"#,
         ),
         (
             Request::PowerMenu(Reveal::Open),

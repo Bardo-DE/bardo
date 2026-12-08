@@ -1,5 +1,5 @@
 //! The shell's own surfaces and the keyboard. The profile follows the focused toplevel, but bardo-shell's
-//! surfaces (the launcher, menus, the switcher, the companion, the lock) are layer surfaces and
+//! surfaces (the launcher, menus, the switcher, the assistant, the lock) are layer surfaces and
 //! popups the compositor never lists as toplevels: while one holds the keyboard the key remap daemon would keep
 //! the profile of the window underneath, usually `default`, which writes Command as Ctrl, and the
 //! shell resolves Command as Super. So while a surface of the shell holds the keyboard the

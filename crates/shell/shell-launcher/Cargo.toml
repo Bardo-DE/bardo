@@ -12,11 +12,9 @@ publish.workspace = true
 base-words = { path = "../../base/base-words" }
 action-vocab = {path = "../../actions/action-vocab"}
 nucleo-matcher = { workspace = true }
-ui-core = {path = "../../ui/ui-core"}
 settings-types = { path = "../../settings/settings-types" }
 keymap = {features = ["serde"], path = "../../keymap/keymap"}
 action-core = {path = "../../actions/action-core"}
-memory-core = {path = "../../memory/memory-core"}
 provenance = {path = "../../provenance/provenance"}
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }

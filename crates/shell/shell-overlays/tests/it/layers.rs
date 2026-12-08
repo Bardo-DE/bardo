@@ -7,7 +7,7 @@ use layer_shell_types::{
 };
 use shell_overlays::{
     AccountsSheet, CaptureSheet, ColorSampler, ConfirmSheet, DisplayTrialSheet, EmptyTrashSheet,
-    ForceQuit, PermissionSheet, PolkitPrompt, PowerMenu, SplitPicker, Switcher, VoiceConsentSheet,
+    ForceQuit, PermissionSheet, PolkitPrompt, PowerMenu, SplitPicker, Switcher,
 };
 use shell_settings::ShellFile;
 use shell_ui_kit::harness::fake::output_named;
@@ -46,15 +46,9 @@ fn the_sheets_are_keyboard_exclusive_full_output_overlays() {
             sheet,
             Region::Whole,
         ),
-        // The confirm, permission, consent and polkit sheets take the pointer on their panel only: a click beside it reaches the window.
+        // The confirm, permission and polkit sheets take the pointer on their panel only: a click beside it reaches the window.
         (layer_of::<ConfirmSheet>(), "confirm", sheet, sheet),
         (layer_of::<PermissionSheet>(), "permission", sheet, sheet),
-        (
-            layer_of::<VoiceConsentSheet>(),
-            "voice-consent",
-            sheet,
-            sheet,
-        ),
         (layer_of::<CaptureSheet>(), "capture", sheet, Region::Whole),
         (layer_of::<PolkitPrompt>(), "polkit", sheet, sheet),
         (layer_of::<PowerMenu>(), "power-menu", sheet, Region::Whole),

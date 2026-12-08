@@ -23,14 +23,10 @@ outputs-dbus = { path = "../../wayland/outputs-dbus" }
 compositor-dbus = { path = "../../compositor/compositor-dbus" }
 base-words = { path = "../../base/base-words" }
 base-fs = { path = "../../base/base-fs" }
-computer-use-action = {path = "../../models/computer-use-action"}
 action-wire = {path = "../../actions/action-wire"}
-companion-model = {path = "../../actions/companion-model"}
 permission-core = {path = "../../actions/permission-core"}
 action-manifest = {path = "../../actions/action-manifest"}
 action-vocab = {path = "../../actions/action-vocab"}
-tailscale-types = {path = "../../network/tailscale-types"}
-inference-tailnet = {path = "../../inference/inference-tailnet"}
 account-sheet = {path = "../../accounts/account-sheet"}
 account-wire = {path = "../../accounts/account-wire"}
 base-ids = { path = "../../base/base-ids" }
@@ -43,7 +39,6 @@ anyview-platform = {path = "../../anyview/crates/anyview-platform", features = [
 shell-model = {path = "../shell-model"}
 shell-desktop-fs = {path = "../shell-desktop-fs"}
 shell-launcher = {path = "../shell-launcher"}
-ui-core = {path = "../../ui/ui-core"}
 xdg-core = { path = "../../xdg/xdg-core" }
 xdg-fs = { path = "../../xdg/xdg-fs" }
 settings-store = { path = "../../settings/settings-store" }
@@ -54,21 +49,15 @@ action-core = {path = "../../actions/action-core"}
 action-dbus = {path = "../../actions/action-dbus"}
 action-client = {path = "../../actions/action-client", features = ["dbus"]}
 action-provider = {path = "../../actions/action-provider", features = ["dbus"]}
-companion-wire = {path = "../../actions/companion-wire"}
-speech-wire = {path = "../../speech/speech-wire"}
-speech-dbus = {path = "../../speech/speech-dbus"}
-computer-use-bus = {path = "../../computer-use/computer-use-bus"}
-computer-use-dbus = {path = "../../computer-use/computer-use-dbus"}
-memory-core = {path = "../../memory/memory-core"}
-memory-dbus = {path = "../../memory/memory-dbus"}
+agent-acp-dbus = { path = "../../actions/agent-acp-dbus" }
+# Only the schema types, to read the agent's updates; no connection or process code.
+agent-client-protocol = { workspace = true }
 provenance = {path = "../../provenance/provenance"}
 account-core = {path = "../../accounts/account-core"}
-inference-core = {path = "../../inference/inference-core"}
 desktop-protocols = {path = "../../wayland/desktop-protocols"}
 desktop-client = {path = "../../wayland/desktop-client", features = ["client"]}
 sync-bus = {path = "../../sync/sync-bus"}
 account-dbus = {path = "../../accounts/account-dbus"}
-inference-client = {path = "../../inference/inference-client", default-features = false, features = ["dbus"]}
 account-client = {path = "../../accounts/account-client"}
 account-client-dbus = {path = "../../accounts/account-client-dbus"}
 caller-identity-dbus = {default-features = false, features = ["tokio"], path = "../../identity/caller-identity-dbus"}
@@ -117,7 +106,6 @@ action-dbus = {path = "../../actions/action-dbus", features = ["fixture-callers"
 shell-testkit = {path = "../shell-testkit"}
 action-router = {path = "../../actions/action-router"}
 action-fake = {path = "../../actions/action-fake"}
-action-checkpoint = {path = "../../actions/action-checkpoint"}
 permission-policy = {path = "../../actions/permission-policy"}
 tracing = { workspace = true }
 # `start_paused` and `advance` for the tests of timers.

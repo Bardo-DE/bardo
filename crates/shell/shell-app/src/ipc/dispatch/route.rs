@@ -41,8 +41,7 @@ pub fn route(ctx: &mut HostCtx<ShellMsg>, reach: &Reach, request: Request) -> Re
         Request::NotificationCenter(reveal) => {
             panel::show(reach, Panel::NotificationCenter, reveal, None)
         }
-        Request::Companion(request) => crate::companion::dispatch(reach, request),
-        Request::Voice(request) => crate::voice::dispatch(reach, request),
+        Request::Assistant(request) => crate::assistant::dispatch(reach, request),
         Request::Status(request) => Response::Status(report(services, request)),
         Request::Display(request) => keys::press(reach, request),
         Request::ClearClipboard => sent(

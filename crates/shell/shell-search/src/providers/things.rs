@@ -2,7 +2,7 @@
 //!
 //! They are found through actiond's shadow index (`Intents1.Search`).
 //!
-//! The companion service holds the shell's seat at actiond, so a lookup is a
+//! The assistant service holds the shell's seat at actiond, so a lookup is a
 //! command to it and its answer a state it publishes: `query` sends the ask under the query's
 //! generation and waits for the answer to that generation, or for a newer ask to replace it.
 //!
@@ -18,7 +18,7 @@ use shell_launcher::{
     Activation, Choice, IconRef, Item, ItemId, Provider, ProviderKind, Query, ResultSink, Score,
     Subject,
 };
-use shell_model::companion::{Companion, CompanionCommand, LookupPhase, Opener};
+use shell_model::assistant::{Assistant, AssistantCommand, LookupPhase, Opener};
 use shell_model::service::Control;
 use tokio::sync::watch;
 
@@ -27,10 +27,10 @@ use super::lookup::block_on;
 /// Rows from the apps' indexes.
 #[derive(Debug, Clone)]
 pub struct ThingsProvider {
-    /// The companion service's state, where the answer lands.
-    pub companion: watch::Receiver<Companion>,
+    /// The assistant service's state, where the answer lands.
+    pub assistant: watch::Receiver<Assistant>,
     /// Where the ask goes.
-    pub control: Control<CompanionCommand>,
+    pub control: Control<AssistantCommand>,
 }
 
 impl Provider for ThingsProvider {
@@ -40,7 +40,7 @@ impl Provider for ThingsProvider {
 
     fn query(&self, query: &Query, sink: &mut dyn ResultSink) {
         let text = query.text.trim();
-        let ready = self.companion.borrow().reached;
+        let ready = self.assistant.borrow().reached;
         let hits = if text.is_empty() || !ready || query.is_cancelled() {
             Vec::new()
         } else {
@@ -64,7 +64,7 @@ impl Provider for ThingsProvider {
                     app: entity.id.app.clone(),
                     kind: entity.id.kind.clone(),
                 };
-                if !self.companion.borrow().openers.contains(&opener) {
+                if !self.assistant.borrow().openers.contains(&opener) {
                     return Activation::Nothing;
                 }
                 open_call(&entity.id).map_or(Activation::Nothing, |call| {
@@ -80,11 +80,11 @@ impl ThingsProvider {
     /// The hits of one ask, once the service has answered it: the indexed ones, and any an app
     /// sent late before a newer ask replaced this one.
     fn found(&self, text: &str, query: &Query) -> Vec<Hit> {
-        let mut state = self.companion.clone();
+        let mut state = self.assistant.clone();
         let generation = query.generation;
         if self
             .control
-            .send(CompanionCommand::Things {
+            .send(AssistantCommand::Things {
                 text: text.to_owned(),
                 generation,
             })
@@ -94,8 +94,8 @@ impl ThingsProvider {
         }
         block_on(async move {
             let answered = state
-                .wait_for(|companion| {
-                    let things = &companion.things;
+                .wait_for(|assistant| {
+                    let things = &assistant.things;
                     things.generation > generation
                         || (things.generation == generation
                             && matches!(things.phase, LookupPhase::Answered | LookupPhase::Failed))
@@ -152,7 +152,7 @@ fn open_call(thing: &provenance::EntityId) -> Option<CallRequest> {
 mod tests {
     use provenance::{AppName, EntityKey, EntityKind, Label, Labelled};
     use shell_launcher::{Cancel, Generation, VecSink};
-    use shell_model::companion::Lookup;
+    use shell_model::assistant::Lookup;
 
     use super::*;
 
@@ -181,18 +181,18 @@ mod tests {
         .collect()
     }
 
-    /// The companion service as the provider sees it: told a lookup, it answers with `found`
+    /// The assistant service as the provider sees it: told a lookup, it answers with `found`
     /// for the generation it was asked.
     fn service(found: Vec<Hit>) -> ThingsProvider {
-        let (state_tx, state_rx) = watch::channel(Companion {
+        let (state_tx, state_rx) = watch::channel(Assistant {
             reached: true,
             openers: mail_opens_threads(),
-            ..Companion::default()
+            ..Assistant::default()
         });
         let (control, mut commands) = Control::channel();
         tokio::spawn(async move {
             while let Some(command) = commands.recv().await {
-                if let CompanionCommand::Things { generation, .. } = command {
+                if let AssistantCommand::Things { generation, .. } = command {
                     state_tx.send_modify(|c| {
                         c.things = Lookup {
                             generation,
@@ -204,7 +204,7 @@ mod tests {
             }
         });
         ThingsProvider {
-            companion: state_rx,
+            assistant: state_rx,
             control,
         }
     }
@@ -242,13 +242,13 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn nothing_typed_asks_nothing() {
-        let (state_tx, state_rx) = watch::channel(Companion {
+        let (state_tx, state_rx) = watch::channel(Assistant {
             reached: true,
-            ..Companion::default()
+            ..Assistant::default()
         });
         let (control, mut commands) = Control::channel();
         let provider = ThingsProvider {
-            companion: state_rx,
+            assistant: state_rx,
             control,
         };
         assert!(rows(provider, "  ").await.is_empty());
@@ -275,13 +275,13 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn a_thing_whose_app_declares_no_open_action_has_no_enter_action() {
-        let (_state_tx, state_rx) = watch::channel(Companion {
+        let (_state_tx, state_rx) = watch::channel(Assistant {
             reached: true,
-            ..Companion::default()
+            ..Assistant::default()
         });
         let (control, _commands) = Control::channel();
         let provider = ThingsProvider {
-            companion: state_rx,
+            assistant: state_rx,
             control,
         };
         let row = row(&hit("a", "Lisbon receipts"), 0);
@@ -293,18 +293,18 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn a_newer_ask_replaces_the_one_a_provider_waits_on() {
-        let (state_tx, state_rx) = watch::channel(Companion {
+        let (state_tx, state_rx) = watch::channel(Assistant {
             reached: true,
-            ..Companion::default()
+            ..Assistant::default()
         });
         let (control, mut commands) = Control::channel();
         let provider = ThingsProvider {
-            companion: state_rx,
+            assistant: state_rx,
             control,
         };
         let waiting = tokio::spawn(rows(provider, "lis"));
         // The provider asked; then a newer keystroke's ask lands before any answer.
-        let CompanionCommand::Things { generation, .. } =
+        let AssistantCommand::Things { generation, .. } =
             commands.recv().await.unwrap_or_else(|| panic!("an ask"))
         else {
             panic!("a lookup");

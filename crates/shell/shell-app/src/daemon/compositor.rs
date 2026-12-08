@@ -14,8 +14,8 @@ use std::os::fd::OwnedFd;
 
 use layer_shell_host::{HostCtx, HostEvent, HostHandle, WaylandRoute};
 use layer_shell_types::SurfaceId;
+use shell_model::assistant::AssistantCommand;
 use shell_model::capture_pick::CaptureCommand;
-use shell_model::companion::CompanionCommand;
 use shell_model::desktop::target::{MinimiseTargets, OutputRects};
 use shell_model::desktop::{
     Corner as ProtocolCorner, DesktopCommand, DesktopView, KeyGesture, ScreenEdge, ShellNote,
@@ -258,7 +258,8 @@ pub fn apply(shell: &Shell, note: ShellNote) {
     match note {
         ShellNote::HotCorner(corner) => hot_corner(shell, corner),
         ShellNote::Gesture(gesture) => key_gesture(shell, gesture),
-        ShellNote::Killed => companion_stop(shell),
+        // The kill chord halts agents in the compositor; the shell has no runs of its own to pause.
+        ShellNote::Killed => {}
         ShellNote::Modifiers(mods) => {
             // The hot corners pick their binding by these.
             shell.held_mods.send_replace(mods);
@@ -332,29 +333,19 @@ fn hot_corner(shell: &Shell, corner: ProtocolCorner) {
     }
 }
 
-/// The double-tap is the companion's tap; the hold gestures belong to the hold overlay.
+/// The double-tap is the assistant's tap; the hold gestures belong to the hold overlay.
 fn key_gesture(shell: &Shell, gesture: KeyGesture) {
     match gesture {
         KeyGesture::Summon => {
-            let focus = crate::companion::focus_of(&shell.services, &shell.links.launcher);
-            let _companion_may_be_gone = shell
+            let focus = crate::assistant::focus_of(&shell.services, &shell.links.launcher);
+            let _assistant_may_be_gone = shell
                 .services
-                .companion
+                .assistant
                 .control
-                .send(CompanionCommand::Tap(focus));
+                .send(AssistantCommand::Tap(focus));
         }
         KeyGesture::HoldStart | KeyGesture::HoldEnd | KeyGesture::HoldCancel => hold_overlay(),
     }
-}
-
-/// The kill chord: every run the companion has going is paused (compositor-intents halts the
-/// agent runs themselves).
-fn companion_stop(shell: &Shell) {
-    let _companion_may_be_gone = shell
-        .services
-        .companion
-        .control
-        .send(CompanionCommand::StopAll);
 }
 
 /// The hold overlay (a key held for its cheat sheet) has no surface yet. Lane P3-SHELL.

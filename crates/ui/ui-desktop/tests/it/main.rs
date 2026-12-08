@@ -17,35 +17,35 @@ async fn an_owned_name_is_here_and_releasing_it_flips_to_absent() {
     assert!(Capability::ALL.iter().all(|&c| !before.here(c)));
 
     service
-        .request_name("org.bardo.Memory1")
+        .request_name("org.bardo.Accounts1")
         .await
         .expect("claims the name");
     let after = Desktop::probe_on(Some(&client), None).await;
     for capability in Capability::ALL {
-        assert_eq!(after.here(capability), capability == Capability::Memory);
+        assert_eq!(after.here(capability), capability == Capability::Accounts);
     }
 
     let mut watch = Desktop::watch_on(Some(&client), None).await;
-    assert!(watch.current().here(Capability::Memory));
+    assert!(watch.current().here(Capability::Accounts));
     service
-        .release_name("org.bardo.Memory1")
+        .release_name("org.bardo.Accounts1")
         .await
         .expect("releases the name");
     let gone = tokio::time::timeout(WAIT, watch.changed())
         .await
         .expect("a change arrives")
         .expect("the feed is live");
-    assert!(!gone.here(Capability::Memory));
+    assert!(!gone.here(Capability::Accounts));
 
     service
-        .request_name("org.bardo.Memory1")
+        .request_name("org.bardo.Accounts1")
         .await
         .expect("claims it again");
     let back = tokio::time::timeout(WAIT, watch.changed())
         .await
         .expect("a change arrives")
         .expect("the feed is live");
-    assert!(back.here(Capability::Memory));
+    assert!(back.here(Capability::Accounts));
 }
 
 #[tokio::test]
@@ -54,7 +54,7 @@ async fn an_activatable_name_is_here_before_anyone_owns_it() {
     let client = bus.connect().await;
     let desktop = Desktop::probe_on(Some(&client), None).await;
     assert!(desktop.here(Capability::Intents));
-    assert!(!desktop.here(Capability::Memory));
+    assert!(!desktop.here(Capability::Accounts));
 }
 
 #[tokio::test]

@@ -7,6 +7,7 @@ use shell_model::accounts::AccountsService;
 use shell_model::accounts::sheet::AccountsSheetService;
 use shell_model::app_menu::AppMenuService;
 use shell_model::apps::AppsService;
+use shell_model::assistant::AssistantService;
 use shell_model::auth::AuthService;
 use shell_model::badges::BadgesService;
 use shell_model::battery::BatteryService;
@@ -14,12 +15,10 @@ use shell_model::bluetooth::BluetoothService;
 use shell_model::capture_pick::CaptureService;
 use shell_model::clipboard::ClipboardService;
 use shell_model::clock::ClockService;
-use shell_model::companion::CompanionService;
 use shell_model::desktop::DesktopView;
 use shell_model::dirs::Dirs;
 use shell_model::displays::DisplaysService;
 use shell_model::events::EventsService;
-use shell_model::guest_asks::GuestAsksService;
 use shell_model::idle::IdleService;
 use shell_model::input_source::InputSourceService;
 use shell_model::intents::IntentsService;
@@ -40,7 +39,6 @@ use shell_model::serve::DisplaysBusService;
 use shell_model::session::{ActionReach, SessionService};
 use shell_model::sync_hold::SyncHoldService;
 use shell_model::tray::TrayService;
-use shell_model::voice::VoiceService;
 use shell_model::volume::VolumeService;
 use shell_model::wallpaper::WallpaperService;
 use shell_model::wifi::WifiService;
@@ -58,12 +56,9 @@ services! {
         /// the daemon's policy.
         notifications: NotificationsService;
         launch: LaunchService;
-        /// The companion: where a summon goes, its answers, the computer-use runs, the undo journal
-        /// and the launcher's two lookups; it speaks as the shell on the connection `intents` holds.
-        companion: CompanionService;
-        /// Hold-to-talk: where the hold stands, the words heard so far and the consent sheet; it
-        /// speaks to voiced as the shell, and asks the companion what it heard.
-        voice: VoiceService;
+        /// The assistant: where a summon goes, the conversation with the agent and the launcher's
+        /// lookup of things; it speaks as the shell on the connection `intents` holds.
+        assistant: AssistantService;
         volume: VolumeService => crate::harness::fake::volume();
         /// Inert until the daemon's first policy.
         displays: DisplaysService;
@@ -101,8 +96,6 @@ services! {
         accounts_sheet: AccountsSheetService;
         /// Datasets whose removal syncd holds back, and the notices that say so.
         sync_hold: SyncHoldService;
-        /// Computers of the person's asking to borrow this one's models, and the notices that ask.
-        guest_asks: GuestAsksService;
         /// The compositor's night light, asked for by the person (the control center's Night Shift); it
         /// reads and writes the compositor's settings file, and tells the compositor which monitors the
         /// displays service warms itself.

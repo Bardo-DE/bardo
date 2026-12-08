@@ -134,7 +134,7 @@ pub(crate) const SHEETS: [Sheet; 28] = [
     Sheet {
         name: "widget_frame",
         css: include_str!("widget/frame.css"),
-        after: "voice_orb",
+        after: "popover",
     },
     Sheet {
         name: "workspace_pills",

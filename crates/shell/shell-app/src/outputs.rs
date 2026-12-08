@@ -155,7 +155,7 @@ impl Outputs {
     }
 
     /// The output `policy` names. This is the one place that decides it, for the daemon's
-    /// spawns and for every opener of a panel (verbs, chords, the companion, the notifications).
+    /// spawns and for every opener of a panel (verbs, chords, the assistant, the notifications).
     ///
     /// A panel opens on the focused window's output (`focus`). The rule wants the pointer's
     /// output next, but the daemon does not know the pointer's output, so the fallback, and the

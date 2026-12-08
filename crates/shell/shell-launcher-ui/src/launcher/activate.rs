@@ -9,7 +9,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use shell_launcher::{
-    Activation, AppId, Choice, ClipKey, CompanionAct, DesktopAction, Generation, Item, Mime,
+    Activation, AppId, AssistantAct, Choice, ClipKey, DesktopAction, Generation, Item, Mime,
     OpenTarget, Provider, ProviderKind, SettingsTarget, Subject, ViewerOpen,
 };
 use std::path::PathBuf;
@@ -70,10 +70,8 @@ pub enum LauncherEffect {
     ForgetClipboard(ClipKey),
     /// Perform an app's action as the person picked it (a thing's `open`).
     Intent(Box<action_vocab::CallRequest>),
-    /// Something for the companion: the panel sends it with what it knows of this opening.
-    Companion(CompanionAct),
-    /// A prompt, with what this opening kept, ready to send.
-    Ask(shell_model::companion::AskInput),
+    /// Something for the assistant: a prompt, a stop or an answer to its question.
+    Assistant(AssistantAct),
     /// An action of the shell, which the daemon carries out for the launcher's output.
     Do(ShellAction),
     Nothing,
@@ -92,23 +90,10 @@ impl LauncherEffect {
     #[must_use]
     pub fn after(&self) -> AfterEffect {
         match self {
+            // The panel stays to show what came of an act for the assistant.
             LauncherEffect::Insert(_)
             | LauncherEffect::ForgetClipboard(_)
-            | LauncherEffect::Ask(_) => AfterEffect::StayOpen,
-            LauncherEffect::Companion(act) => match act {
-                // Promoting an answer opens its app; everything else is done from the panel,
-                // which stays to show what came of it.
-                CompanionAct::Promote { .. } => AfterEffect::Close,
-                CompanionAct::Ask { .. }
-                | CompanionAct::Card { .. }
-                | CompanionAct::Run { .. }
-                | CompanionAct::Undo { .. }
-                | CompanionAct::Memory { .. }
-                | CompanionAct::Helper { .. }
-                | CompanionAct::NewHelper
-                | CompanionAct::BringBack { .. }
-                | CompanionAct::Mode(_) => AfterEffect::StayOpen,
-            },
+            | LauncherEffect::Assistant(_) => AfterEffect::StayOpen,
             _ => AfterEffect::Close,
         }
     }
@@ -128,7 +113,7 @@ pub fn effect_of(activation: Activation) -> LauncherEffect {
         Activation::SetClipboard { entry } => LauncherEffect::SetClipboard(entry),
         Activation::ForgetClipboard { entry } => LauncherEffect::ForgetClipboard(entry),
         Activation::Intent(call) => LauncherEffect::Intent(call),
-        Activation::Companion(act) => LauncherEffect::Companion(act),
+        Activation::Assistant(act) => LauncherEffect::Assistant(act),
         Activation::Nothing => LauncherEffect::Nothing,
     }
 }
@@ -147,13 +132,7 @@ pub fn file_results(rows: &[&Item]) -> Vec<PathBuf> {
             | Subject::Emoji(_)
             | Subject::Web(_)
             | Subject::Entity(_)
-            | Subject::Answer(_)
-            | Subject::Helper(_)
-            | Subject::NewHelper
-            | Subject::Run(_)
-            | Subject::Activity(_)
-            | Subject::TerminalSession(_)
-            | Subject::Memory(_) => None,
+            | Subject::Said(_) => None,
         })
         .collect()
 }

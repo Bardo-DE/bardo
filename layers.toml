@@ -935,8 +935,6 @@ kind = "unclassified"
 [crate.ui-icon-tool]
 kind = "unclassified"
 lints = "baseline"
-[crate.ui-intents]
-kind = "unclassified"
 [crate.ui-lint]
 kind = "unclassified"
 [crate.ui-motion]
@@ -5252,8 +5250,8 @@ why = "a surface crate reaches no other surface, not the shell binary and no ser
 [[edges]]
 crate = "shell-launcher"
 features = "all"
-exactly = ["action-core", "action-vocab", "base-words", "keymap", "memory-core", "provenance",
-  "settings-types", "ui-core"]
+exactly = ["action-core", "action-vocab", "base-words", "keymap", "provenance",
+  "settings-types"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
@@ -5278,10 +5276,8 @@ why = "the crate's direct dependencies on workspace crates are exactly the ones 
 crate = "shell-model"
 features = "all"
 exactly = ["account-capability", "account-core", "account-sheet", "action-core", "action-manifest",
-  "action-vocab", "action-wire", "base-ids", "base-machine", "base-secret", "base-time", "base-url", "base-words",
-  "base-xdg", "companion-model", "companion-wire", "computer-use-action", "computer-use-bus",
-  "desktop-protocols", "inference-core", "key-remap-proto", "keymap", "memory-core",
-  "permission-core", "provenance", "shell-launcher", "speech-wire", "ui-core", "xdg-core", "xdg-fs"]
+  "action-vocab", "base-ids", "base-machine", "base-secret", "base-time", "base-url", "base-words",
+  "base-xdg", "desktop-protocols", "key-remap-proto", "keymap", "permission-core", "provenance", "shell-launcher", "ui-core", "xdg-core", "xdg-fs"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
@@ -5301,17 +5297,16 @@ why = "the crate's direct dependencies on workspace crates are exactly the ones 
 crate = "shell-services"
 features = "all"
 exactly = ["account-client", "account-client-dbus", "account-core", "account-dbus",
-  "account-sheet", "tailscale-types", "account-wire", "action-client", "action-core",
-  "action-dbus", "action-manifest", "action-provider", "action-vocab", "action-wire",
+  "account-sheet", "account-wire", "action-client", "action-core",
+  "action-dbus", "action-manifest", "action-provider", "agent-acp-dbus", "action-vocab", "action-wire",
   "anyview-core", "anyview-platform", "base-clock", "base-fs", "base-ids", "base-machine",
   "base-secret", "base-time", "base-words", "bluez-proxy", "caller-identity-dbus",
-  "caller-identity-dev", "caller-roles", "companion-model", "companion-wire", "compositor-dbus",
-  "computer-use-action", "computer-use-bus", "computer-use-dbus", "dbus-kit", "desktop-client",
-  "desktop-protocols", "http-core", "http-reqwest", "inference-client", "inference-core",
-  "inference-tailnet", "key-remap-proto", "memory-core", "memory-dbus", "networkmanager-proxy",
+  "caller-identity-dev", "caller-roles", "compositor-dbus",
+  "dbus-kit", "desktop-client",
+  "desktop-protocols", "http-core", "http-reqwest", "key-remap-proto", "networkmanager-proxy",
   "outputs-dbus", "peers-callers", "permission-core", "portal-dbus", "provenance",
   "settings-store", "settings-store-fs", "settings-types", "shell-dbus", "shell-desktop-fs",
-  "shell-launcher", "shell-model", "speech-dbus", "speech-wire", "sync-bus", "ui-core", "xdg-core", "xdg-fs"]
+  "shell-launcher", "shell-model", "sync-bus", "ui-core", "xdg-core", "xdg-fs"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
@@ -5326,11 +5321,8 @@ exactly = [
     "base-fs",
     "base-time",
     "base-words",
-    "companion-model",
-    "companion-wire",
     "file-types",
     "http-reqwest",
-    "memory-core",
     "permission-core",
     "provenance",
     "settings-types",
@@ -5355,8 +5347,6 @@ exactly = [
     "base-fs",
     "base-machine", "base-words",
     "base-xdg",
-    "companion-wire",
-    "computer-use-action",
     "key-remap-client",
     "keymap",
     "layer-shell-hooks",
@@ -5408,12 +5398,9 @@ exactly = [
     "anyview-platform",
     "base-machine", "base-time",
     "base-xdg",
-    "companion-model",
-    "companion-wire",
     "keymap",
     "layer-shell-hooks",
     "layer-shell-types",
-    "memory-core",
     "permission-core",
     "provenance",
     "shell-kit",
@@ -5935,15 +5922,6 @@ forbid = ["zbus", "notify", "tokio", "winit", "dioxus", "blitz", "blitz-dom", "b
 why = "input machines a compositor runs too: no bus, file watcher, runtime, window system, Dioxus or renderer"
 
 [[reach]]
-crate = "ui-intents"
-forbid = ["zbus", "notify", "tokio", "winit", "dioxus", "blitz", "blitz-dom", "blitz-paint",
-  "blitz-traits", "blitz-html", "blitz-net", "blitz-shell", "stylo_taffy", "dioxus-native",
-  "dioxus-native-dom", "anyrender", "anyrender_vello", "anyrender_vello_cpu",
-  "anyrender_vello_hybrid", "anyrender_skia", "anyrender_svg", "pdfrum-anyrender",
-  "pdfrum-edit", "wgpu", "wgpu_context"]
-why = "no bus, file watcher, runtime, window system, Dioxus or renderer"
-
-[[reach]]
 crate = "ui-style"
 forbid = ["dioxus", "zbus", "notify", "tokio", "winit", "blitz", "blitz-dom", "blitz-paint",
   "blitz-traits", "blitz-html", "blitz-net", "blitz-shell", "stylo_taffy", "dioxus-native",
@@ -6124,12 +6102,6 @@ exactly = ["base-words", "ui-style"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
-crate = "ui-intents"
-features = "all"
-exactly = ["base-words", "ui-core"]
-why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
-
-[[edges]]
 crate = "ui-behaviour"
 features = "all"
 exactly = ["base-machine"]
@@ -6138,7 +6110,7 @@ why = "the crate's direct dependencies on workspace crates are exactly the ones 
 [[edges]]
 crate = "ui-components"
 features = "all"
-exactly = ["appearance-settings", "base-ids", "base-machine", "base-spawn", "base-words", "keymap", "ui-core", "ui-intents", "ui-motion",
+exactly = ["appearance-settings", "base-ids", "base-machine", "base-spawn", "base-words", "keymap", "ui-core", "ui-motion",
   "ui-style"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 

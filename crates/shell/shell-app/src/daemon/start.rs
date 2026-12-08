@@ -11,6 +11,7 @@ use shell_model::accounts::AccountsService;
 use shell_model::accounts::sheet::AccountsSheetService;
 use shell_model::app_menu::AppMenuService;
 use shell_model::apps::AppsService;
+use shell_model::assistant::{AssistantService, SummonOut};
 use shell_model::auth::AuthService;
 use shell_model::badges::BadgesService;
 use shell_model::battery::BatteryService;
@@ -18,11 +19,9 @@ use shell_model::bluetooth::BluetoothService;
 use shell_model::capture_pick::CaptureService;
 use shell_model::clipboard::ClipboardService;
 use shell_model::clock::ClockService;
-use shell_model::companion::{CompanionService, SummonOut};
 use shell_model::desktop::{DesktopCommand, DesktopView};
 use shell_model::displays::DisplaysService;
 use shell_model::events::EventsService;
-use shell_model::guest_asks::GuestAsksService;
 use shell_model::idle::IdleService;
 use shell_model::input_source::InputSourceService;
 use shell_model::intents::IntentsService;
@@ -42,7 +41,6 @@ use shell_model::serve::DisplaysBusService;
 use shell_model::session::SessionService;
 use shell_model::sync_hold::SyncHoldService;
 use shell_model::tray::TrayService;
-use shell_model::voice::{VoiceConsent, VoiceService};
 use shell_model::volume::VolumeService;
 use shell_model::wallpaper::WallpaperService;
 use shell_model::wifi::WifiService;
@@ -54,14 +52,13 @@ use shell_services::accounts::sheet::AccountsSheetLinks;
 use shell_services::capture_pick::CaptureLinks;
 use shell_services::displays::bus::DisplaysBusLinks;
 use shell_services::env::Env;
-use shell_services::guest_asks::GuestAsksLinks;
 use shell_services::launch::LaunchLinks;
 use shell_services::seat::{SeatPublisher, SeatView, seat};
 use shell_services::service::spawn;
 use shell_services::sync_hold::SyncHoldLinks;
 use shell_services::{
-    AccountsLinks, Answers, AppMenuDeps, CompanionLinks, IdleLinks, IntentsLinks, KeyRemapLinks,
-    MenuLinks, SessionLinks, ShellCall, VoiceLinks, WindowsLinks,
+    AccountsLinks, Answers, AppMenuDeps, AssistantLinks, IdleLinks, IntentsLinks, KeyRemapLinks,
+    MenuLinks, SessionLinks, ShellCall, WindowsLinks,
 };
 use shell_ui_kit::app_menu::menu_name_of;
 use shell_ui_kit::dock_rects::DockRects;
@@ -75,11 +72,9 @@ pub struct Wiring {
     pub shell_calls: UnboundedSender<ShellCall>,
     /// Where a summon's launcher effects go.
     pub summons: UnboundedSender<SummonOut>,
-    /// Where the answer to the voice consent sheet goes.
-    pub consents: UnboundedSender<VoiceConsent>,
     /// Where the answer to a question the compositor asked goes.
     pub permission_answers: UnboundedSender<DesktopCommand>,
-    /// The connection the intents service claims `org.bardo.Shell` on, which the companion
+    /// The connection the intents service claims `org.bardo.Shell` on, which the assistant
     /// speaks on as the launcher.
     pub seat_publisher: SeatPublisher,
     pub seat_view: SeatView,
@@ -96,7 +91,6 @@ impl Wiring {
     pub fn new(
         shell_calls: UnboundedSender<ShellCall>,
         summons: UnboundedSender<SummonOut>,
-        consents: UnboundedSender<VoiceConsent>,
         permission_answers: UnboundedSender<DesktopCommand>,
     ) -> Wiring {
         let (seat_publisher, seat_view) = seat();
@@ -104,7 +98,6 @@ impl Wiring {
         Wiring {
             shell_calls,
             summons,
-            consents,
             permission_answers,
             seat_publisher,
             seat_view,
@@ -141,22 +134,12 @@ pub fn start(rt: &tokio::runtime::Handle, env: &Env, wiring: Wiring) -> Services
             notifications: notifications.control.clone(),
         },
     );
-    let companion = spawn::<CompanionService>(
+    let assistant = spawn::<AssistantService>(
         rt,
         env,
-        CompanionLinks {
+        AssistantLinks {
             seat: wiring.seat_view.clone(),
             summons: wiring.summons,
-            launch: launch.control.clone(),
-        },
-    );
-    let voice = spawn::<VoiceService>(
-        rt,
-        env,
-        VoiceLinks {
-            seat: wiring.seat_view.clone(),
-            companion: companion.control.clone(),
-            consents: wiring.consents,
         },
     );
     let volume = spawn::<VolumeService>(rt, env, ());
@@ -208,8 +191,8 @@ pub fn start(rt: &tokio::runtime::Handle, env: &Env, wiring: Wiring) -> Services
             apps: apps.state.clone(),
             windows: windows.state.clone(),
             clipboard: clipboard.state.clone(),
-            companion: companion.state.clone(),
-            companion_control: companion.control.clone(),
+            assistant: assistant.state.clone(),
+            assistant_control: assistant.control.clone(),
             session: session.state.clone(),
             wl: windows.control.clone(),
         }),
@@ -262,15 +245,6 @@ pub fn start(rt: &tokio::runtime::Handle, env: &Env, wiring: Wiring) -> Services
             launch: launch.control.clone(),
         },
     );
-    let guest_asks = spawn::<GuestAsksService>(
-        rt,
-        env,
-        GuestAsksLinks {
-            notifications: notifications.control.clone(),
-            notes: notifications.state.clone(),
-            answers: wiring.answers.clone(),
-        },
-    );
     let night_shift = spawn::<NightShiftService>(rt, env, displays.state.clone());
     let clock = spawn::<ClockService>(rt, env, ());
     let network = spawn::<NetworkService>(rt, env, ());
@@ -314,8 +288,7 @@ pub fn start(rt: &tokio::runtime::Handle, env: &Env, wiring: Wiring) -> Services
         apps,
         notifications,
         launch,
-        companion,
-        voice,
+        assistant,
         volume,
         displays,
         displays_bus,
@@ -333,7 +306,6 @@ pub fn start(rt: &tokio::runtime::Handle, env: &Env, wiring: Wiring) -> Services
         accounts,
         accounts_sheet,
         sync_hold,
-        guest_asks,
         night_shift,
         clock,
         network,

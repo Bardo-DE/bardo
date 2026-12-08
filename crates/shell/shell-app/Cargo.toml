@@ -52,13 +52,9 @@ shell-host-config = {path = "../shell-host-config"}
 [dev-dependencies]
 # `tests/it/lint.rs` gives the launcher panel a context.
 dioxus = { workspace = true, features = ["macro", "html", "hooks", "signals"] }
-base-testkit = {path = "../../base/base-testkit"}
 # `start_paused` for the lock-file watch's tests (src/door_guard.rs).
 tokio = {workspace = true, features = ["test-util"]}
 serde_json = { workspace = true }
-zbus = {workspace = true, features = ["tokio"]}
-speech-wire = {path = "../../speech/speech-wire"}
-dbus-kit = { path = "../../bus/dbus-kit" }
 ui-harness = {path = "../../ui/ui-harness"}
 # `tests/lint.rs` mounts every surface on the harness and lints its markup and stylesheet.
 shell-ui-kit = {path = "../shell-ui-kit", features = ["harness"]}
@@ -66,8 +62,6 @@ shell-ui-kit = {path = "../shell-ui-kit", features = ["harness"]}
 keyboard-types = {workspace = true}
 # A Space's id in the full-screen rows (edge_reveal.rs tests).
 account-core = {path = "../../accounts/account-core"}
-# The voice bench shared with shell-services' tests names who its stand-in voiced is.
-caller-identity-dbus = {default-features = false, features = ["fake", "tokio"], path = "../../identity/caller-identity-dbus"}
 
 [features]
 default = ["media"]

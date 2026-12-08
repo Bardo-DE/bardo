@@ -72,14 +72,10 @@ pub struct Feeds {
     pub capture_commands: mpsc::UnboundedReceiver<shell_model::capture_pick::CaptureCommand>,
     pub intents: watch::Sender<shell_model::intents::Intents>,
     pub intents_commands: mpsc::UnboundedReceiver<shell_model::intents::IntentsCommand>,
-    /// The companion's answers, runs and journal (none until a test feeds them), and what the
+    /// The assistant's conversation and lookups (none until a test feeds them), and what the
     /// launcher and the surfaces send it.
-    pub companion: watch::Sender<shell_model::companion::Companion>,
-    pub companion_commands: mpsc::UnboundedReceiver<shell_model::companion::CompanionCommand>,
-    /// Hold-to-talk: where the hold stands (idle until a test feeds it), and what the prompt and
-    /// the consent sheet send it.
-    pub voice: watch::Sender<shell_model::voice::Voice>,
-    pub voice_commands: mpsc::UnboundedReceiver<shell_model::voice::VoiceCommand>,
+    pub assistant: watch::Sender<shell_model::assistant::Assistant>,
+    pub assistant_commands: mpsc::UnboundedReceiver<shell_model::assistant::AssistantCommand>,
     /// The prepared wallpapers (none until a test feeds some).
     pub wallpaper: watch::Sender<Wallpapers>,
     /// Night Shift: unreachable until a test feeds it, and what the control center sends it.
@@ -125,8 +121,7 @@ pub fn services() -> (Services, Feeds) {
     let accounts_sheet = ios.accounts_sheet.take();
     let capture = ios.capture.take();
     let intents = ios.intents.take();
-    let companion = ios.companion.take();
-    let voice = ios.voice.take();
+    let assistant = ios.assistant.take();
     let night_shift = ios.night_shift.take();
     let wallpaper = ios.wallpaper.take();
     let apps = ios.apps.take();
@@ -182,10 +177,8 @@ pub fn services() -> (Services, Feeds) {
         capture_commands: capture.commands,
         intents: intents.state,
         intents_commands: intents.commands,
-        companion: companion.state,
-        companion_commands: companion.commands,
-        voice: voice.state,
-        voice_commands: voice.commands,
+        assistant: assistant.state,
+        assistant_commands: assistant.commands,
         night_shift: night_shift.state,
         night_shift_commands: night_shift.commands,
         wallpaper: wallpaper.state,

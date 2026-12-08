@@ -9,9 +9,9 @@ use serde::{Deserialize, Serialize};
 use settings_store::{FileName, Format, SettingsDoc};
 use settings_types::AppName;
 
+use crate::assistant::AssistantSettings;
 use crate::bar::BarSettings;
 use crate::calendar::CalendarSettings;
-use crate::companion::CompanionSettings;
 use crate::control_center::ControlCenterSettings;
 use crate::display::DisplaySettings;
 use crate::dock::DockSettings;
@@ -24,7 +24,6 @@ use crate::screenshot::ScreenshotSettings;
 use crate::scroll::ScrollSettings;
 use crate::scrollbar::ScrollbarSettings;
 use crate::session::SessionSettings;
-use crate::voice::VoiceSettings;
 use crate::wallpaper::WallpaperSettings;
 
 /// The directory name under `$XDG_CONFIG_HOME`.
@@ -51,10 +50,8 @@ pub struct ShellFile {
     pub idle: IdleSettings,
     /// How the keyboard is treated per app (the key remap daemon profiles).
     pub keyboard: KeyboardSettings,
-    /// The companion's summon and confirmation.
-    pub companion: CompanionSettings,
-    /// Hold-to-talk and its consent.
-    pub voice: VoiceSettings,
+    /// The assistant's summon and the agent chosen.
+    pub assistant: AssistantSettings,
     /// The desktop's picture.
     pub wallpaper: WallpaperSettings,
 }

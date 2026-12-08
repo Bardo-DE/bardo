@@ -1,5 +1,5 @@
 //! Which output shows the sheets: the questions that ask the person something (polkit, confirm,
-//! voice consent, accounts, capture, permission, the display trial). macOS asks on the screen
+//! accounts, capture, permission, the display trial). macOS asks on the screen
 //! the person is working on, so a sheet opens on the focused window's output, else the first
 //! output (the daemon does not know the pointer's).
 //!

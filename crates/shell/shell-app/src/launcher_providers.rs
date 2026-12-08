@@ -11,15 +11,14 @@ use shell_launcher_ui::launcher::LauncherProviders;
 use shell_model::results::LauncherPolicy;
 use shell_search::providers::files::IndexSource;
 use shell_search::providers::{
-    AppsProvider, CalculatorProvider, ClipboardProvider, CompanionProvider, EmojiProvider,
-    FilesProvider, MemoryProvider, RunsProvider, SettingsProvider, SystemProvider, ThingsProvider,
-    WebProvider, WindowsProvider,
+    AppsProvider, AssistantProvider, CalculatorProvider, ClipboardProvider, EmojiProvider,
+    FilesProvider, SettingsProvider, SystemProvider, ThingsProvider, WebProvider, WindowsProvider,
 };
 use shell_services::env::Buses;
 use shell_ui_kit::services::Services;
 use tokio::sync::watch;
 
-/// The real providers over `services`' receivers (the first five, then the four whose
+/// The real providers over `services`' receivers (the first five, then the ones whose
 /// `activate` reads the row alone: their policy here is the default, and they are never
 /// queried, so they reach no bus).
 #[must_use]
@@ -54,18 +53,11 @@ pub fn launcher_providers(services: &Services) -> LauncherProviders {
         }),
         Arc::new(WebProvider { policy }),
         Arc::new(ThingsProvider {
-            companion: services.companion.state.clone(),
-            control: services.companion.control.clone(),
+            assistant: services.assistant.state.clone(),
+            control: services.assistant.control.clone(),
         }),
-        Arc::new(CompanionProvider {
-            companion: services.companion.state.clone(),
-        }),
-        Arc::new(RunsProvider {
-            companion: services.companion.state.clone(),
-        }),
-        Arc::new(MemoryProvider {
-            companion: services.companion.state.clone(),
-            control: services.companion.control.clone(),
+        Arc::new(AssistantProvider {
+            assistant: services.assistant.state.clone(),
         }),
     ])
 }

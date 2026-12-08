@@ -383,60 +383,6 @@ A settled item is deleted, not marked closed.
   needs `../accounts`, `../models` and `../memory` (and `../actions`); `~/shell-wt/gate` needs the
   same links as its other siblings.
 
-## Standing facts: the companion
-
-- **Everything said to actiond and the companion goes out on the shell's own connection.** actiond
-  names a caller's role from the names its connection owns, so a turn (`Session.Turn`), a search,
-  an undo or a journal read from any other connection would not be the launcher's. The intents
-  service claims `org.bardo.Shell`, then publishes that connection on `shell_services::seat`; the
-  companion service follows it (and every follower it starts goes when the seat is given up).
-  Without the seat the machines still run (a summon opens the launcher) and a lookup answers
-  `Failed`.
-- **The two machines run inside the companion service**, on the UI kit's `Machine` (`Tap`, `Summon` in
-  `shell_model::companion`), stamped in milliseconds from the service's start and woken by one timer
-  for the earlier of their deadlines; at rest there is none. A tap or a summon first finds out
-  whether the focused app owns its bus name, in order, so two quick taps stay two taps. The
-  launcher effects a summon asks for leave on a channel to the daemon (`ShellMsg::Summon`), and the
-  panel closing is told back by a watcher of the launcher link.
-- **An answer is a card in the pane, and the pane follows the selected row.** In companion mode the
-  panel starts on the Companion filter (the Ask row, the answers, recent activity; Tab goes round
-  Companion, Runs, Memory and never to "every provider"); an answer or run row on the selection is
-  the pane without Space. Enter on an answer is its card's default button and on a row with none
-  leaves the panel as it is (`Mode(Companion)` is the no-op activation), so only Promote closes.
-  The card is drawn without its buttons: the pane lists the row's actions, with their keys.
-- **Lookups wait on state.** Things and Memory are asked by a command to the service, which
-  publishes the answer under the query's generation; the provider's `query` blocks on that
-  generation (or a newer one replacing it) and never sleeps. Late hits (`Intents1.Search.Hits`)
-  extend the same generation's list.
-- **A card press is `Answer.Act`, and what it comes to is the answer's plan.** `Act` answers at
-  once with the request's path; the answer then follows with `Updated`: the body becomes a plan with
-  one step per pressed card, the phase `NeedsYou(Confirm(id))` while the shell's own sheet is up
-  (the pane is `Pane::Confirming`, the row says "Needs your confirmation", the orb waits), then
-  `Done`, also when the step failed (the row says "A step failed"; the plan shows the refusal).
-  The card is busy (`Busy::Acting { card, step }`: no button on the row) from the press until its
-  step is neither pending nor running, or the task fails or stops; a press `Act` refuses
-  (`Busy::Refused`) is said and offers the button again. The button's `ActionRef` names its step.
-- **A handle in an answer is shown through `Intents1.Session.Display`.** The service asks once per
-  handle of an answer it asked for (it knows the session), keeps the text in `AnswerFacts::shown`
-  and the card and the row draw it; it is state for the screen only and nothing sends it to a
-  model. An answer the shell did not ask for has no session here, so its handles read as an
-  ellipsis; a task that has ended has closed its router session, and a handle asked for after
-  that stays an ellipsis too.
-- **A thing's Enter needs its app's `<kind>.open`.** The service reads `Intents1.Registry` (and
-  again on `ManifestChanged`) into `Companion::openers` (`openers_of`: each declared entity kind
-  whose app declares `action_core::open_name`); the things provider performs the open call as the
-  launcher with no session and no window, and a thing whose app declares none has no Enter action.
-- **A run is named by the computer-use daemon's `Id` property**, read when its object is added; each path is kept with
-  its id so `RunRemoved`, which comes after the object is gone, finds it.
-- **`companion.*` is a settings domain** (`shell_settings::CompanionSettings`, design/22 section
-  3.30): `double_tap_ms` and `app_wait_ms` (`Ms`, held to 150..=600 and 40..=500) and `in_field`
-  reach the service as `CompanionParams` (`CompanionBridge`), whose times are `shell_model::units::Ms`.
-- **The assistant has no default model, and only Settings changes the setting.** A turn that finds
-  none comes back as `RefusalWire::NoModel` (`{"kind":"no_model"}`, the actions service's `companion-wire`); the
-  card and the row say "Choose a model to use the assistant." with a "Choose Model…" button that
-  opens Settings' `assistant-model` page (`Activation::OpenSettings`); nothing opens Settings
-  without a press. The model is picked in the one-time OS setup (`bardo-settings --first-run`), not by the shell.
-
 ## Decisions in force (departures from the design docs)
 
 ### Settings
@@ -879,48 +825,6 @@ a source; `assumed` means not yet checked.
 - **The actions service should refuse or summarise an oversize recipient list before it asks.** The sheet shows
   eight rows and counts the rest, but the router is the place that knows what a list means.
 - **`confirm.arm_ms` is still a constant** (500 ms of stillness before the sheet takes an answer).
-
-## voice: what hold-to-talk waits on
-
-Open items of the voice client (`shell_services::voice`, `shell_model::voice`, `shell_overlays::voice_consent`):
-
-- **design/22 has no `voice` section.** `voice.hold_to_talk` ships and `voice.consent` is state
-  (`#[settings(skip)]`); `crates/shell-settings/tests/it/keys.rs` lists `voice.hold_to_talk` as
-  `UNCATALOGUED`. Ends when the UI kit's design/22 gains the rows and `SECTIONS` names them.
-- **The hold's edges come from a source that detects the hold itself** (`bardo-shell voice
-  hold-start|hold-end|hold-cancel`). The raw-edge machine (`HoldKey`: command down, up, other key,
-  pointer) is not built; it ends when the key remap daemon or the compositor sends raw edges.
-- **Cancel carries a cause** (the actions service a0c168a): Escape when the launcher is dismissed, OtherInput
-  for `bardo-shell voice hold-cancel`, Shell for the service's own cancel after a broken stream.
-  `FocusLost` is modelled but nothing sends it: the shell does not watch the focus leaving the prompt
-  while a hold is on. A cancel voiced refuses as `Malformed` leaves its microphone open, so the
-  service says "Voice stopped working."; so does a frame over `MAX_FRAME` (stream closed).
-  `Cancelled(TooLong)` shows "That took too long."; the other causes show nothing.
-- **Speech out is not wired.** The service subscribes to `Utterance.Ended` only; `Speech.Finished`
-  and `Voice1.Speak`/`Hush`/`Prepare` come with the answer being spoken.
-- **The companion's presence does not say Listening yet.** The prompt's placeholder shows the
-  words; the orb and glow follow when `presence_of` gains the voice phase.
-
-## answer-session: handles shown through the answer's own session
-
-- **The "…" answers.** the shell took an answer's router session from the one its own ask opened, so an
-  answer it did not ask (started from the CLI, another surface, an agent, or before the shell restarted) had
-  no session and its handles were never shown: the card kept "…" for good. A failed `Session.Display`
-  also left the handle unresolved and marked as asked. Test: `companion_session_bus.rs`.
-- **Now.** The service reads `Answer.Session` once per answer when its object appears, keeps it in
-  `AnswerFacts.session`, and shows handles through it. An object without the property (older actions service)
-  is shown through the session the ask opened, if the shell asked it, and the service logs that once.
-- **After Close** `Session.Display` is refused: the handle reads as its plain fallback, `#n`, and is
-  not asked again.
-
-## routing-footer: how an answer was reached
-
-- **Now.** The service reads `Answer.Routing` (JSON `Vec<RouteNote>`) when an answer's object appears and on every
-  `PropertiesChanged`, as `CompanionEvent::Routing`, kept in `AnswerFacts.routing`. The launcher's answer card shows
-  `companion_wire::footer_line` of it as one caption line (`.shell-route-line`, Bardo tokens only); no notes, no line.
-- **Older companiond.** An object without the property keeps `[]`: no footer, nothing logged.
-- **Declined.** A named model that cannot serve arrives as `RefusalWire::Failed(reason)`; the card shows that reason.
-- Test: `companion_routing_bus.rs`, `launcher_companion.rs`.
 
 ## Space removal: not a shell path
 
@@ -1752,26 +1656,6 @@ takes, so they do what `bardo-shell workspace next` and the like do; `quit` and 
 Nothing runs while the lock screen is up (`shell_lock.id`), and the words are within the protocol's bounds
 (16 words of 256 bytes) before they get here. Not run on a session: the tests are the pure table of
 `plan` (`daemon/mouse_gestures.rs`); the ask, the lock check and the spawn have no test.
-
-## helpers: the Helpers filter and a helper's card (2026-10-17)
-
-The companion's state holds the helpers (`Companion::helpers`, `shell_model::companion::HelpersModel`).
-The companion service reads `org.bardo.Companion1.Helpers` when the shell is seated and at each
-`Changed`, and the panel's companion mode has a Helpers stop in its Tab ring (Assistant, Helpers, Runs,
-Memory): a "New Helper…" row and one row per helper, a "Waiting for you" badge on the right of a helper that
-needs the person, and the helper's card in the preview pane. Not run on a session: the model, the provider,
-the bus calls (a private bus) and the panel (the harness) have tests; what the card looks like in the
-pane has none.
-
-- **Open: a helper's model is chosen in the assistant's picker.** The card's Choose… opens Settings at
-  the assistant's model page (`SettingsPage::AssistantModel`); the shell reads no model list and Settings has no
-  per-helper page, so nothing writes a model onto a helper's card yet. `HelpersMsg::ChooseModel` is the
-  message that will, once Settings answers with a choice. "Same as the assistant" is not offered for the same reason.
-- **Open: the card cannot be read back into apps and a limit.** `HelperCardView` carries what a helper
-  may use as plain lines only, so `reach_of_lines` parses the actions service's three wordings. Lines it does not know
-  make the card unsavable until the person ticks the apps again. The actions service should send the apps and the limit
-  as data.
-- **Open: a new helper's Space is `desktop`.** The form needs a Space; the card has no Space choice.
 
 ## workflow timing: `bardo-shell launch` and the `launch` timing line (2026-10-17)
 

@@ -20,7 +20,6 @@ toml = { workspace = true }
 
 [dev-dependencies]
 base-testkit = {path = "../../base/base-testkit"}
-provenance = {path = "../../provenance/provenance"}
 settings-store-fs = { path = "../../settings/settings-store-fs" }
 
 [lints]

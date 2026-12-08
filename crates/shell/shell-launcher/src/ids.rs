@@ -27,21 +27,15 @@ pub enum ProviderKind {
     Web,
     /// Things apps index (mail, contacts, events), found through actiond's shadow index.
     Things,
-    /// The companion: the Ask row, the live answer and recent activity.
-    Companion,
-    /// The helpers the person keeps, and the row that starts a new one.
-    Helpers,
-    /// The computer-use runs now and just ended.
-    Runs,
-    /// What the companion remembers: the memory timeline.
-    Memory,
+    /// The assistant: the row that sends the prompt, the agent's question and the conversation.
+    Assistant,
 }
 
 impl ProviderKind {
     /// Every provider, in Tab order. Files, Clipboard, Emoji and Web follow the first five, so a
     /// tie between rows of equal score still goes to the older kinds first
-    /// (`shell_model::results::step`); Things, Companion, Helpers, Runs and Memory come last.
-    pub const ALL: [ProviderKind; 14] = [
+    /// (`shell_model::results::step`); Things and Assistant come last.
+    pub const ALL: [ProviderKind; 11] = [
         ProviderKind::Apps,
         ProviderKind::Windows,
         ProviderKind::Calculator,
@@ -52,10 +46,7 @@ impl ProviderKind {
         ProviderKind::Emoji,
         ProviderKind::Web,
         ProviderKind::Things,
-        ProviderKind::Companion,
-        ProviderKind::Helpers,
-        ProviderKind::Runs,
-        ProviderKind::Memory,
+        ProviderKind::Assistant,
     ];
 
     /// The provider's word in `frecency.json` keys (`apps:org.mozilla.firefox`): the serde name,
@@ -73,10 +64,7 @@ impl ProviderKind {
             ProviderKind::Emoji => "emoji",
             ProviderKind::Web => "web",
             ProviderKind::Things => "things",
-            ProviderKind::Companion => "companion",
-            ProviderKind::Helpers => "helpers",
-            ProviderKind::Runs => "runs",
-            ProviderKind::Memory => "memory",
+            ProviderKind::Assistant => "assistant",
         }
     }
 
@@ -87,15 +75,9 @@ impl ProviderKind {
     #[must_use]
     pub fn counted(self) -> bool {
         match self {
-            // An answer, a helper, a run and a memory row name something that ends or is
-            // forgotten; choosing one is not a habit to rank by. What a person calculated is in
-            // the row's id, and it must not be kept in a file; a result is not a habit either.
-            ProviderKind::Clipboard
-            | ProviderKind::Companion
-            | ProviderKind::Helpers
-            | ProviderKind::Runs
-            | ProviderKind::Memory
-            | ProviderKind::Calculator => false,
+            // What a person calculated is in the row's id, and it must not be kept in a file; a
+            // result is not a habit either.
+            ProviderKind::Clipboard | ProviderKind::Calculator | ProviderKind::Assistant => false,
             ProviderKind::Apps
             | ProviderKind::Windows
             | ProviderKind::Settings
@@ -108,18 +90,15 @@ impl ProviderKind {
     }
 
     /// Whether the provider's rows are never Recent: System rows are Actions already, clipboard
-    /// use is never counted, an answer, a helper, a run and a memory row are not habits, and the
-    /// web row says nothing about what was searched.
+    /// use is never counted, a conversation is not a habit, and the web row says nothing about
+    /// what was searched.
     #[must_use]
     pub fn never_recent(self) -> bool {
         matches!(
             self,
             ProviderKind::System
                 | ProviderKind::Clipboard
-                | ProviderKind::Companion
-                | ProviderKind::Helpers
-                | ProviderKind::Runs
-                | ProviderKind::Memory
+                | ProviderKind::Assistant
                 | ProviderKind::Web
         )
     }

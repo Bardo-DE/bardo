@@ -1,4 +1,4 @@
-//! The overlay surfaces: the OSD, the power menu, the Force Quit Applications panel, the polkit prompt, the confirmation sheet, the permission sheet, the display trial, the Empty Trash question, the voice consent sheet, the app switcher, the idle
+//! The overlay surfaces: the OSD, the power menu, the Force Quit Applications panel, the polkit prompt, the confirmation sheet, the permission sheet, the display trial, the Empty Trash question, the app switcher, the idle
 //! dim, the hot corners, the wallpaper, the window menu, Mission Control's Spaces bar, the Split View picker, the colour picker's eyedropper and the lock screen. One directory per surface, each
 //! implementing `shell_ui_kit::surface::Surface` (the lock screen `LOCK`, a `LockSurface`).
 
@@ -21,7 +21,6 @@ pub mod spaces_bar;
 pub mod split_picker;
 pub mod switcher;
 pub mod user_picture;
-pub mod voice_consent;
 pub mod wallpaper;
 pub mod window_menu;
 
@@ -42,6 +41,5 @@ pub use power_menu::PowerMenu;
 pub use spaces_bar::SpacesBar;
 pub use split_picker::SplitPicker;
 pub use switcher::Switcher;
-pub use voice_consent::VoiceConsentSheet;
 pub use wallpaper::Wallpaper;
 pub use window_menu::WindowMenu;

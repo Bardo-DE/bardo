@@ -9,9 +9,8 @@
 
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
-use shell_launcher::{HelperAttention, Item, Subject, UnixTime};
+use shell_launcher::{Item, Subject, UnixTime};
 use shell_model::clock::{ClockHours, time_of_day};
-use shell_model::companion::WAITING_BADGE;
 use shell_model::notifications::UnixMs;
 
 use shell_ui_kit::notification_card::labels::{age, age_label};
@@ -32,16 +31,7 @@ pub enum RowKind {
 #[must_use]
 pub fn row_kind(item: &Item) -> RowKind {
     match item.subject {
-        Subject::None
-        | Subject::App(_)
-        | Subject::Entity(_)
-        | Subject::Answer(_)
-        | Subject::Helper(_)
-        | Subject::NewHelper
-        | Subject::Run(_)
-        | Subject::Activity(_)
-        | Subject::TerminalSession(_)
-        | Subject::Memory(_) => RowKind::Plain,
+        Subject::None | Subject::App(_) | Subject::Entity(_) | Subject::Said(_) => RowKind::Plain,
         Subject::File(_) => RowKind::File,
         Subject::Clip(_) => RowKind::Clip,
         Subject::Emoji(_) => RowKind::EmojiCell,
@@ -81,27 +71,13 @@ fn detail_in(item: &Item, now: UnixTime, zone: &TimeZone, hours: ClockHours) -> 
             age_label(age(ms(facts.copied), ms(now))),
         ),
         Subject::Web(facts) => (facts.engine.clone(), String::new()),
-        Subject::Helper(facts) => (item.subtitle.clone(), attention_trail(facts.attention)),
         Subject::None
         | Subject::App(_)
         | Subject::Emoji(_)
         | Subject::Entity(_)
-        | Subject::Answer(_)
-        | Subject::NewHelper
-        | Subject::Run(_)
-        | Subject::Activity(_)
-        | Subject::TerminalSession(_)
-        | Subject::Memory(_) => (item.subtitle.clone(), String::new()),
+        | Subject::Said(_) => (item.subtitle.clone(), String::new()),
     };
     RowDetail { detail, trail }
-}
-
-/// The badge a helper's row trails: it says so when the helper cannot go on without the person.
-fn attention_trail(attention: HelperAttention) -> String {
-    match attention {
-        HelperAttention::WaitingForYou => WAITING_BADGE.to_owned(),
-        HelperAttention::Calm => String::new(),
-    }
 }
 
 fn ms(at: UnixTime) -> UnixMs {

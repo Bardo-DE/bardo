@@ -184,7 +184,7 @@ module-cycle settings_store::doc,settings_store::lenient
 module-cycle settings_store_fs::store,settings_store_fs::watch
 module-cycle settings_types::schema::behaviour,settings_types::schema::corners
 module-cycle settings_types::schema::column,settings_types::schema::control,settings_types::schema::key
-module-cycle shell_app::actions,shell_app::companion,shell_app::corners,shell_app::daemon,shell_app::display_trial,shell_app::door_guard,shell_app::eyedropper,shell_app::idle_dim,shell_app::intents,shell_app::ipc,shell_app::launch,shell_app::lock,shell_app::name_guard,shell_app::outgoing,shell_app::permission_answers,shell_app::release,shell_app::sheet_latch,shell_app::spaces_bar,shell_app::split_picker,shell_app::voice
+module-cycle shell_app::actions,shell_app::assistant,shell_app::corners,shell_app::daemon,shell_app::display_trial,shell_app::door_guard,shell_app::eyedropper,shell_app::idle_dim,shell_app::intents,shell_app::ipc,shell_app::launch,shell_app::lock,shell_app::name_guard,shell_app::outgoing,shell_app::permission_answers,shell_app::release,shell_app::sheet_latch,shell_app::spaces_bar,shell_app::split_picker
 module-cycle shell_app::cli::command,shell_app::cli::desktop,shell_app::cli::launcher,shell_app::cli::notifications,shell_app::cli::request,shell_app::cli::session,shell_app::cli::verbs
 module-cycle shell_app::daemon::compositor,shell_app::daemon::events
 module-cycle shell_app::daemon::spawn,shell_app::daemon::surfaces
@@ -199,13 +199,9 @@ module-cycle shell_kit::emoji,shell_kit::user_picture
 module-cycle shell_kit::month_grid,shell_kit::widget
 module-cycle shell_kit::notifications::banner_row,shell_kit::notifications::banner_stack
 module-cycle shell_launcher::item,shell_launcher::keys,shell_launcher::rank
-module-cycle shell_launcher_ui::launcher::companion,shell_launcher_ui::launcher::events,shell_launcher_ui::launcher::keymap,shell_launcher_ui::launcher::pane_keys,shell_launcher_ui::launcher::run
-module-cycle shell_launcher_ui::launcher::companion::keys,shell_launcher_ui::launcher::companion::pane
 module-cycle shell_launcher_ui::launcher::hit,shell_launcher_ui::launcher::layer
 module-cycle shell_model::accounts::sheet::draft,shell_model::accounts::sheet::model
 module-cycle shell_model::capture_pick::color,shell_model::capture_pick::permission,shell_model::capture_pick::step
-module-cycle shell_model::companion::command,shell_model::companion::mode,shell_model::companion::model
-module-cycle shell_model::companion::helpers::automatic,shell_model::companion::helpers::model
 module-cycle shell_model::desktop::command,shell_model::desktop::target
 module-cycle shell_model::events::ics,shell_model::events::ics_line,shell_model::events::ics_value,shell_model::events::occur,shell_model::events::rule,shell_model::events::rule_expand
 module-cycle shell_model::launch::model,shell_model::launch::timing
@@ -221,20 +217,17 @@ module-cycle shell_overlays::permission_sheet::surface,shell_overlays::permissio
 module-cycle shell_overlays::polkit_prompt::surface,shell_overlays::polkit_prompt::view
 module-cycle shell_overlays::power_menu::io,shell_overlays::power_menu::surface,shell_overlays::power_menu::view
 module-cycle shell_overlays::switcher::surface,shell_overlays::switcher::view
-module-cycle shell_overlays::voice_consent::surface,shell_overlays::voice_consent::view
 module-cycle shell_search::providers::files::choice,shell_search::providers::files::tracker
 module-cycle shell_services::app_menu::agent::activate,shell_services::app_menu::agent::identity,shell_services::app_menu::agent::read
 module-cycle shell_services::auth,shell_services::env,shell_services::error,shell_services::polkit_agent,shell_services::restart,shell_services::service
 module-cycle shell_services::bluetooth::backend::pairing,shell_services::bluetooth::backend::run
 module-cycle shell_services::clipboard::backend::wire,shell_services::clipboard::backend::wire_state
-module-cycle shell_services::companion::backend::helpers,shell_services::companion::backend::proposals,shell_services::companion::backend::routines
 module-cycle shell_services::events::backend::provider,shell_services::events::backend::read
 module-cycle shell_services::idle::backend::wl,shell_services::idle::backend::wl_state
 module-cycle shell_services::notifications::backend::dbus,shell_services::notifications::backend::wire
 module-cycle shell_services::now_playing::backend::art,shell_services::now_playing::backend::run
 module-cycle shell_services::screenshots::backend::folder_watch,shell_services::screenshots::backend::live
 module-cycle shell_services::tray::backend::host,shell_services::tray::backend::items,shell_services::tray::backend::menu
-module-cycle shell_services::voice::backend::reader,shell_services::voice::backend::run,shell_services::voice::backend::signals
 module-cycle shell_ui_kit::harness,shell_ui_kit::hooks,shell_ui_kit::look,shell_ui_kit::root,shell_ui_kit::services,shell_ui_kit::surface
 module-cycle shell_ui_kit::widgets::calendar,shell_ui_kit::widgets::card,shell_ui_kit::widgets::up_next
 module-cycle shell_ui_kit::widgets::calendar::grid,shell_ui_kit::widgets::calendar::shown
@@ -250,7 +243,6 @@ module-cycle ui_blitz::pdf_thumb::cache,ui_blitz::pdf_thumb::raster,ui_blitz::pd
 module-cycle ui_blitz::sized_window,ui_blitz::window_sizer
 module-cycle ui_components::components::app::spaces::controller,ui_components::components::app::spaces::open_menu
 module-cycle ui_components::components::app::spaces::menu_link,ui_components::components::app::spaces::menu_pick
-module-cycle ui_components::components::companion::answer,ui_components::components::companion::draft,ui_components::components::companion::form,ui_components::components::companion::plan,ui_components::components::companion::proposed_event,ui_components::components::companion::replace
 module-cycle ui_components::components::content::level_glyph,ui_components::components::content::status
 module-cycle ui_components::components::fields::text_field_area,ui_components::components::fields::text_field_parts
 module-cycle ui_components::components::menus::menu::panel,ui_components::components::menus::menu::submenu
@@ -889,8 +881,6 @@ field-leak settings_store_fs::watch::LocatedWatch::state
 field-leak settings_store_fs::watch::Watch::state
 field-leak shell_launcher::query::Query::text
 field-leak shell_model::apps::index::AppIndex::apps
-field-leak shell_model::companion::helpers::draft::Draft::model
-field-leak shell_model::companion::helpers::draft::Draft::reach
 field-leak shell_model::dirs::Dirs::config
 field-leak shell_model::dirs::Dirs::data
 field-leak shell_model::dirs::Dirs::home
@@ -1241,7 +1231,6 @@ wide-directory crates/shell/shell-launcher-ui/src/launcher/
 wide-directory crates/shell/shell-launcher-ui/tests/it/
 wide-directory crates/shell/shell-launcher/src/
 wide-directory crates/shell/shell-model/src/
-wide-directory crates/shell/shell-model/src/companion/
 wide-directory crates/shell/shell-model/src/desktop/
 wide-directory crates/shell/shell-model/src/displays/
 wide-directory crates/shell/shell-model/src/notifications/
@@ -1265,8 +1254,6 @@ wide-directory crates/ui/ui-components/src/
 wide-directory crates/ui/ui-components/src/components/
 wide-directory crates/ui/ui-components/src/components/app/
 wide-directory crates/ui/ui-components/src/components/chrome/
-wide-directory crates/ui/ui-components/src/components/companion/
-wide-directory crates/ui/ui-components/src/components/companion/answer/
 wide-directory crates/ui/ui-components/src/components/content/
 wide-directory crates/ui/ui-components/src/components/controls/
 wide-directory crates/ui/ui-components/src/components/fields/

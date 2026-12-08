@@ -35,14 +35,8 @@ pub enum Section {
     System,
     /// Things apps index.
     Things,
-    /// The helpers the person keeps.
-    Helpers,
-    /// Computer-use runs.
-    Runs,
-    /// What the companion remembers.
-    Memory,
-    /// "Ask the companion …", just above the web fallback.
-    Companion,
+    /// The assistant's rows: what to send, its question and the conversation.
+    Assistant,
     /// "Search the web for …", always last.
     Web,
 }
@@ -64,10 +58,7 @@ impl Section {
             Section::Emoji => "Emoji",
             Section::System => "System",
             Section::Things => "Things",
-            Section::Helpers => "Helpers",
-            Section::Runs => "Runs",
-            Section::Memory => "Memory",
-            Section::Companion => "Assistant",
+            Section::Assistant => "Assistant",
             Section::Web => "Web",
         }
     }
@@ -111,11 +102,10 @@ impl SectionPlan {
     /// settings just under them and three, above documents as Spotlight puts System Settings
     /// above files (a page or setting named like the text beats a file that merely contains
     /// it), documents a little under them and five, windows three, the calculator its one answer,
-    /// system three, clipboard three, emoji a grid row of eight, things five, runs
-    /// three, helpers eight, memory five, the companion's rows three and the web fallback one
-    /// row. Top Hit comes from the primary providers only (apps, documents, windows, the
+    /// system three, clipboard three, emoji a grid row of eight, things five, the
+    /// assistant's conversation sixty and the web fallback one row. Top Hit comes from the primary providers only (apps, documents, windows, the
     /// calculator, settings), as Spotlight's does: the secondary ones (system commands,
-    /// clipboard, emoji, things, helpers, runs, memory, companion, web) have weight 0. Emoji
+    /// clipboard, emoji, things, assistant, web) have weight 0. Emoji
     /// rows also score on a scale of their own (the position bits that order the grid), which
     /// no weight could compare with an app's.
     #[must_use]
@@ -139,10 +129,7 @@ impl SectionPlan {
                 rule(K::Emoji, S::Emoji, 0, 8),
                 rule(K::System, S::System, 950, 3),
                 rule(K::Things, S::Things, 0, 5),
-                rule(K::Helpers, S::Helpers, 0, 8),
-                rule(K::Runs, S::Runs, 0, 3),
-                rule(K::Memory, S::Memory, 0, 5),
-                rule(K::Companion, S::Companion, 0, 3),
+                rule(K::Assistant, S::Assistant, 0, 60),
                 rule(K::Web, S::Web, 0, 1),
             ],
             order: vec![
@@ -155,10 +142,7 @@ impl SectionPlan {
                 S::Emoji,
                 S::System,
                 S::Things,
-                S::Helpers,
-                S::Runs,
-                S::Memory,
-                S::Companion,
+                S::Assistant,
                 S::Web,
             ],
             ceiling: Cap(20),

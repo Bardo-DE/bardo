@@ -30,7 +30,7 @@ use shell_notify_ui::{Banners, NotificationCenter, ScreenshotThumb};
 use shell_overlays::{
     AccountsSheet, CaptureSheet, ColorSampler, ConfirmSheet, DisplayTrialSheet, EmptyTrashSheet,
     ForceQuit, HotCorners, IdleDim, LOCK, Osd, PermissionSheet, PolkitPrompt, PowerMenu, SpacesBar,
-    SplitPicker, Switcher, VoiceConsentSheet, Wallpaper,
+    SplitPicker, Switcher, Wallpaper,
 };
 use shell_settings::ShellFile;
 use shell_ui_kit::harness::{LockHarness, SurfaceHarness, fake};
@@ -168,12 +168,6 @@ const SURFACES: &[SurfaceCase] = &[
         surface: <ConfirmSheet as Surface>::NAME,
         css: shell_overlays::confirm_sheet::CONFIRM_SHEET_CSS,
         states: confirm_sheet_states,
-    },
-    SurfaceCase {
-        name: "voice_consent",
-        surface: <VoiceConsentSheet as Surface>::NAME,
-        css: shell_overlays::voice_consent::VOICE_CONSENT_CSS,
-        states: voice_consent_states,
     },
     SurfaceCase {
         name: "accounts_sheet",
@@ -672,24 +666,6 @@ fn confirm_sheet_states() -> Vec<(&'static str, String)> {
         sheet.harness.advance(Duration::from_millis(700));
     }
     assert!(states[2].1.contains("shell-confirm"), "{}", states[2].1);
-    states
-}
-
-/// The consent sheet hidden, then asking.
-fn voice_consent_states() -> Vec<(&'static str, String)> {
-    use shell_model::voice::Voice;
-    let link = SheetLink::new();
-    link.set(SheetOutput::On(fake::output().id));
-    let mut sheet = SurfaceHarness::<VoiceConsentSheet>::setup(link, ()).start();
-    sheet.harness.advance(Duration::from_millis(40));
-    let mut states = vec![("hidden", sheet.harness.html())];
-    sheet.feeds.voice.send_replace(Voice {
-        sheet: true,
-        ..Voice::default()
-    });
-    sheet.harness.advance(Duration::from_millis(700));
-    states.push(("asking", sheet.harness.html()));
-    assert!(states[1].1.contains("shell-consent"), "{}", states[1].1);
     states
 }
 

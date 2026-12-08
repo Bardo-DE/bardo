@@ -14,7 +14,7 @@ use shell_notify_ui::{Banners, NotificationCenter, ScreenshotThumb};
 use shell_overlays::{
     AccountsSheet, CaptureSheet, ColorSampler, ConfirmSheet, DisplayTrialSheet, EmptyTrashSheet,
     ForceQuit, HotCorners, IdleDim, LOCK, Osd, PermissionSheet, PolkitPrompt, PowerMenu, SpacesBar,
-    SplitPicker, Switcher, VoiceConsentSheet, Wallpaper, WindowMenu,
+    SplitPicker, Switcher, Wallpaper, WindowMenu,
 };
 use shell_settings::ShellFile;
 use shell_ui_kit::links::Links;
@@ -66,7 +66,6 @@ fn kinds() -> Vec<Kind> {
         kind::<PowerMenu>(),
         kind::<PolkitPrompt>(),
         kind::<ConfirmSheet>(),
-        kind::<VoiceConsentSheet>(),
         kind::<AccountsSheet>(),
         kind::<CaptureSheet>(),
         kind::<PermissionSheet>(),

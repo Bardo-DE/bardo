@@ -19,7 +19,6 @@ const SECTIONS: &[(&str, &str)] = &[
     ("### 3.12 `notifications`", "### 3.13 `control_center`"),
     ("### 3.13 `control_center`", "### 3.14 `spaces`"),
     ("### 3.14 `spaces`", "### 3.26 `ai`"),
-    ("### 3.30 `companion`", "### 3.31 `viewer`"),
     ("### 3.33 `wallpaper`", "## 4. Rust shape"),
 ];
 
@@ -30,7 +29,7 @@ const FROM_APPEARANCE: &[&str] = &[];
 /// Keys bardo-shell ships that design/22 has no row for yet; the row is the UI kit's to add (FINDINGS: open
 /// items), and this list ends when it does. `bar.autohide` is the Mac's "Automatically hide and
 /// show the menu bar".
-const UNCATALOGUED: &[&str] = &["voice.hold_to_talk", "bar.autohide"];
+const UNCATALOGUED: &[&str] = &["assistant.summon", "bar.autohide"];
 
 fn doc_keys() -> Vec<String> {
     let doc = doc();

@@ -21,5 +21,4 @@ mod split_picker;
 mod styles;
 mod switcher;
 mod switcher_wlr;
-mod voice_consent;
 mod wallpaper;

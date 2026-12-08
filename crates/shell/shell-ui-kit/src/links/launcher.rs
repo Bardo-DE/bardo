@@ -84,7 +84,7 @@ impl LauncherLink {
         self.open_in(output, query, LauncherMode::Search);
     }
 
-    /// Open on `output` with `query`, in `mode` (the companion opens its prompt this way). Every
+    /// Open on `output` with `query`, in `mode` (the assistant opens its prompt this way). Every
     /// opening is a new one, even over an open panel.
     pub fn open_in(&self, output: OutputId, query: String, mode: LauncherMode) {
         self.panel.reopen(output, ask(query, mode));
@@ -185,11 +185,11 @@ mod tests {
     fn switching_the_mode_keeps_the_opening_and_its_serial() {
         let shown = Reveal::<LauncherOpening>::default()
             .reopen(ONE, ask("fi".to_owned(), LauncherMode::Search));
-        let switched_to = switched(&shown, LauncherMode::Companion);
+        let switched_to = switched(&shown, LauncherMode::Assistant);
         let (before, after) = (shown.opening().cloned(), switched_to.opening().cloned());
         assert_eq!(
             after.as_ref().map(|o| o.mode),
-            Some(LauncherMode::Companion)
+            Some(LauncherMode::Assistant)
         );
         assert_eq!(
             after.map(|o| (o.serial, o.query.clone(), o.output)),
@@ -197,7 +197,7 @@ mod tests {
             "only the mode changed"
         );
         let hidden = shown.hidden();
-        assert_eq!(switched(&hidden, LauncherMode::Companion), hidden);
+        assert_eq!(switched(&hidden, LauncherMode::Assistant), hidden);
     }
 
     #[test]

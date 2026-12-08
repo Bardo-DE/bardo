@@ -7,7 +7,7 @@ use clap::Parser;
 use shell_ipc::act::{DisplayRequest, LevelRequest, VolumeRequest};
 use shell_ipc::debug::{DebugRequest, KeyAction, KeySpec, Point, PointerButton, SurfaceName};
 use shell_ipc::request::Request;
-use shell_ipc::show::{CompanionRequest, LauncherRequest, Reveal, VoiceRequest};
+use shell_ipc::show::{AssistantRequest, LauncherRequest, Reveal};
 use shell_ipc::status::StatusRequest;
 use shell_launcher::actions::ActionId as ShellAction;
 use shell_launcher::settings_target::page;
@@ -186,32 +186,16 @@ fn every_command_line_sends_its_request() {
             doing(ShellAction::ScreenshotScreen),
         ),
         (
-            &["companion", "tap"],
-            Some(Request::Companion(CompanionRequest::Tap)),
+            &["assistant", "tap"],
+            Some(Request::Assistant(AssistantRequest::Tap)),
         ),
         (
-            &["companion", "summon"],
-            Some(Request::Companion(CompanionRequest::Summon)),
+            &["assistant", "summon"],
+            Some(Request::Assistant(AssistantRequest::Summon)),
         ),
         (
-            &["companion", "dismiss"],
-            Some(Request::Companion(CompanionRequest::Dismiss)),
-        ),
-        (
-            &["companion", "stop-all"],
-            Some(Request::Companion(CompanionRequest::StopAll)),
-        ),
-        (
-            &["voice", "hold-start"],
-            Some(Request::Voice(VoiceRequest::HoldStart)),
-        ),
-        (
-            &["voice", "hold-end"],
-            Some(Request::Voice(VoiceRequest::HoldEnd)),
-        ),
-        (
-            &["voice", "hold-cancel"],
-            Some(Request::Voice(VoiceRequest::HoldCancel)),
+            &["assistant", "dismiss"],
+            Some(Request::Assistant(AssistantRequest::Dismiss)),
         ),
         (&["power-menu", "open"], doing(ShellAction::PowerMenu)),
         (
@@ -364,14 +348,6 @@ fn every_command_line_sends_its_request() {
             debug(DebugRequest::LauncherRows),
         ),
         (&["debug", "idle-wake"], debug(DebugRequest::IdleWake)),
-        (
-            &["debug", "mode", "s-1", "manual"],
-            debug(DebugRequest::Mode {
-                session: shell_model::companion::SessionId::parse("s-1")
-                    .unwrap_or_else(|e| panic!("{e}")),
-                mode: shell_model::companion::Mode::Manual,
-            }),
-        ),
         (
             &["debug", "auth", "accept"],
             debug(DebugRequest::Auth(FakeVerdict::Accept)),

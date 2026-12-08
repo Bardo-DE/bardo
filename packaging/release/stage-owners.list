@@ -29,9 +29,6 @@ shell system/usr/lib/systemd/user/bardo-shell.service
 shell share/bardo/intents/org.bardo.Shell.toml
 shell share/bardo/settings/shell.settings.toml
 shell share/bardo/selectors/shell.toml
-shell share/bardo/skills/focused-app-menus/**
-shell share/bardo/skills/screenshots/**
-shell share/bardo/skills/windows-spaces/**
 shell share/bardo/shell/key-remap.toml
 shell system/etc/pam.d/bardo-shell
 shell system/etc/udev/rules.d/60-bardo-shell-ddc.rules

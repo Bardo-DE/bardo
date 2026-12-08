@@ -143,9 +143,6 @@ build_shell() {
   # (FINDINGS.md).
   put 755 "$(tdir)/bardo-shell" bin/bardo-shell
   put 644 "$d/dist/intents/org.bardo.Shell.toml" share/bardo/intents/org.bardo.Shell.toml
-  (cd "$d/dist/skills" && find . -type f | sort) | while IFS= read -r f; do
-    put 644 "$d/dist/skills/$f" "share/bardo/skills/${f#./}"
-  done
   local schema; schema=$(mktemp -d)
   "$(tdir)/bardo-shell" --write-schema "$schema" >/dev/null
   put 644 "$schema/shell.settings.toml" share/bardo/settings/shell.settings.toml

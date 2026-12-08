@@ -14,7 +14,7 @@ pub enum CornerEffect {
     Do(ActionId),
     /// App Exposé of the focused app (the desktop's compositor opens it).
     AppExpose,
-    /// Summon the companion, as its double-tap does.
+    /// Summon the assistant, as its double-tap does.
     Assistant,
     /// What the launcher's activation path carries out: a launch, an open, an app's action.
     Activate(Activation),

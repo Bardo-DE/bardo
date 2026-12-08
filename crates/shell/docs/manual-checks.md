@@ -209,7 +209,7 @@ screen.
 - [ ] **Hot corner, only a keyed binding**: set the bottom right corner to one binding that needs Command held. A plain rest there does nothing; hold Command and rest: it fires. Hold Command and Shift: nothing (the keys must match exactly).
 - [ ] **Hot corner, app action**: bind a corner to an app's action that needs no parameters (Mail > Compose). Rest in it: the action runs in that app. Name an action the app does not have: a line in the journal says why, and Settings does not open.
 - [ ] **Hot corner, open a folder**: bind a corner to open `~/Documents`. Rest in it: the folder opens in the file manager. The same for an app (it starts) and a web address (the browser opens it).
-- [ ] **Hot corner, Application Windows and Assistant**: Application Windows opens App Exposé for the focused app; Assistant opens the companion as the double-tap does. Put Display to Sleep logs that it is not available yet until the idle service can turn the displays off on request.
+- [ ] **Hot corner, Application Windows and Assistant**: Application Windows opens App Exposé for the focused app; Assistant opens the assistant as the double-tap does. Put Display to Sleep logs that it is not available yet until the idle service can turn the displays off on request.
 - [ ] **Force Quit Applications**: `bardo-shell force-quit toggle` opens a sheet listing the open apps with
   their icons; an app that does not answer shows "(not responding)" and starts selected; Force
   Quit asks "Do you want to force quit ...?" with Cancel as the default; Force Quit ends the
@@ -362,36 +362,24 @@ need a person, a real compositor or real eyes.
   terminal again (the sheet's `Exclusive` keyboard is released when it leaves).
 - [ ] **Phase A is forgeable**: a key typed by uinput answers the sheet. Known; Phase B closes it.
 
-## The assistant (a shell session with actiond, companiond, the computer-use daemon and memoryd installed)
+## The assistant (a shell session with actiond and `bardo-agent` installed, and one agent such as Claude Code)
 
 The service, the machines and the launcher's mode are tested on stand-ins and fakes; these need
-the real daemons or a real keyboard.
+the real agent host or a real keyboard.
 
-- [ ] **Double tap, route B** (a lone Cmd tap mapped to the unique chord that runs `bardo-shell companion
-  tap`; Toshy did this and key_remap does not emit that chord yet, so this waits for a sender): tap Cmd twice within the double-tap window with the launcher closed: the launcher opens as a
-  prompt ("Ask the assistant", no rows). Cmd-click and Cmd-drag in a terminal and a browser are
-  unharmed (spike T). One tap does nothing; two taps a second apart do nothing.
+- [ ] **Double tap, route B** (a lone Cmd tap mapped to the unique chord that runs `bardo-shell assistant
+  tap`; the key remap daemon does not emit that chord yet, so this waits for a sender): tap Cmd twice within the
+  double-tap window: the launcher opens as the assistant's panel. One tap does nothing; two taps a second apart do nothing.
 - [ ] **Double tap with the launcher open in search**: type `mail` in the launcher, tap Cmd twice: the
-  same panel (no remount, no flash) becomes the prompt; the field is empty and the rows are the
-  assistant's. Escape puts `mail` back in the search with its rows. Tap Cmd twice again from a fresh
-  prompt: it closes.
-- [ ] **A summon over an app that serves the assistant**: with mailo focused,
-  tap Cmd twice: mailo's own search field becomes the prompt and the launcher stays shut; with a
-  window that is not a Bardo app, the launcher opens instead, within a blink of `app_wait`.
-- [ ] **Ask from the launcher** (flows (a) and (b), real companiond): ask "what is on my calendar
-  today": the answer's card shows in the pane as it streams, the field empties, the selection moves to
-  the answer; Escape returns to the Ask row; Command-Enter on a card with an "Open" button opens the
-  app and closes the panel. Needs the UI kit's `AnswerCard` fill; until then the pane's card is an empty
-  placeholder and only the row's words and buttons show.
-- [ ] **Command-period** in the prompt: stops the answer being made; on a run's row (Tab to Runs) it
-  stops the run. `bardo-shell companion stop-all` pauses every run that is going and leaves paused and ended
-  ones alone.
-- [ ] **A run's row** (a real computer-use run): the row follows the run's phase; "Take Over" and "Hand Back"
-  change the state; "Watch" does nothing from the shell (the compositor's) and must not close the panel.
-- [ ] **Undo**: after an assistant action, the Assistant filter lists it under recent activity with
-  "Undo"; Enter undoes it and the row reads "Undone".
-- [ ] **Memory filter**: Tab to Memory: the newest events read "You archived ...", newest first, each
-  row's app below.
+  same panel (no remount, no flash) becomes the assistant's. Escape puts `mail` back in the search with its rows.
+  Tap Cmd twice again from a fresh assistant panel: it closes.
+- [ ] **A conversation**: ask "what is on my calendar today". The agent's words stream in, its thoughts
+  are folded, each tool call has a card whose status moves from running to done, and its plan shows as a checklist.
+- [ ] **Stop**: press Stop while the agent works: the turn ends and the panel takes a new prompt.
+- [ ] **A question from the agent**: ask for something that needs permission: the sheet shows the agent's own
+  options as buttons; pressing one lets the agent go on.
+- [ ] **No agent installed**: summon the assistant with none installed: the panel says so in a plain
+  sentence within a few seconds and the session keeps working.
 
 ## Keys as shared actions (the key remap daemon's keymap)
 
@@ -407,8 +395,6 @@ the real daemons or a real keyboard.
   which is Super on our desktop; if the key remap daemon rewrites Cmd to Ctrl for the focused window the click
   reads as plain.
 - [ ] **temor** (profile `keymap-aware`): Cmd+H reaches temor as Super+H (hide), not Ctrl+H.
-- [ ] **Assistant answer text**: a handle that holds mail or web text shows between curly quotes; one
-  the person typed shows plain; against an older actiond every handle is quoted.
 - [ ] **Screen-sharing picker**: from an app that shares (a browser's "share screen"), the sheet
   appears centred on the main display with Screens and Windows when both are allowed; arrows move,
   Space picks, Return shares, Escape cancels; Share stays dim until something is picked; a second
@@ -510,52 +496,11 @@ the real daemons or a real keyboard.
 - [ ] **Blank screen**: set a mode the monitor cannot show; with no key pressed the screen comes back by itself.
 
 
-## Launcher ⌘K actions menu and memory rows (the shell 01035ad3)
+## Launcher ⌘K actions menu (the shell 01035ad3)
 
 - [ ] **The menu opens lit**: press ⌘K on a row with actions; the first action is lit, and Return runs it.
 - [ ] **A click stays in the menu**: click an action; it runs once and the row behind it does not run as well.
 - [ ] **Readable over the rows**: the menu can be read over the rows behind it. Known Bardo gap: it is see-through outside a blurred card, so look for text showing through.
-- [ ] **Keep and Don't Keep**: on a memory row, Keep or Don't Keep removes the row at once, with no wait for the next refresh.
-
-## A helper's model chosen from its card
-
-- [ ] **Choose from the card**: open a helper with no model ("Not chosen yet"), press Choose…. The list shows "Looking for models…" and then the models, grouped (this computer with its engine named, each other computer, each company), with nothing marked or picked. Pick one: the line shows its name, the list closes and the "Choose a model so it can start" hint goes. Save, then open the card again: the model stayed.
-- [ ] **No model at all**: with no model on this computer or any account, Choose… says "No model is available yet" and offers "Add a model in Settings…", which opens Settings' model page.
-- [ ] **Two engines**: with models run by two engines on this computer the list has one heading per engine ("On this computer, with llama.cpp", "On this computer, with vLLM"); a model whose engine is not known sits under "On this computer".
-- [ ] **What a model reads**: in the card's list of models, a model that reads pictures has "Reads text and images" under its name, one that does not has "Text only", and a model nothing is known about has no line. Press Automatic…: the same lines sit under the models to tick. Nothing in either list says a model is wrong for the helper.
-- [ ] **Old inferd**: with an inferd that does not send what a model reads, the list looks as it did, with no line under any model.
-- [ ] **Automatic**: on a saved helper's card, press Choose…, then Automatic…. Nothing is ticked; tick two models and press Use Automatic. "Automatic is on for this helper." shows and the choice survives restarting the session; with inferd stopped, "Automatic could not be set just now." shows instead.
-
-## A helper that runs an app, and routines
-
-- [ ] **The app is named**: a helper that runs Claude Code shows "Uses Claude Code" and, under it, "Signed in" or "Waiting for you to sign in". A helper that plans for itself shows neither.
-- [ ] **Sign in**: with the app not signed in, the card (and the job that waits) shows Sign In (or one button per way, by the app's own names). Pressing it opens a terminal window running the app; sign in there and close it: the card reads "Signed in" and the waiting job starts. The window runs inside the helper's sandbox, in its own folder: after signing in, the helper's next job finds the login there. With no sandbox on this computer no window opens and the card says "Signing in did not work.": the app never runs unconfined.
-- [ ] **Sign out**: Sign Out shows only when signed in; pressing it returns the card to "Waiting for you to sign in".
-- [ ] **Routines**: under Jobs, "Add Routine…" opens a panel; with nothing typed, Add Routine says "Say what it is to do."; a bad time says how to write one. A good routine appears with its time, "If your computer is off at that time, the run is skipped." and Pause / Remove; Pause turns into Resume; Remove asks first.
-- [ ] **App names**: a helper that runs an app shows the app's own name (from its entry in the list of coding agents), not the title-cased program name.
-- [ ] **Suggested routines**: when a helper suggests a routine, its Routines section shows "Suggested routine" with what it would do, when, "If your computer is off at that time, the run is skipped." and the suggester's reason in quotation marks. Accept makes the routine and the suggestion goes; Not Now removes the suggestion and makes nothing.
-
-## Terminal handover (a shell login with companiond, a coding-agent helper and at least one terminal)
-
-- [ ] **The default terminal**: with no `xdg-terminals.list`, Sign In on an app helper opens temor. Put `foot.desktop` in `~/.config/xdg-terminals.list` and press it again: foot opens instead. With `~/.config/bardo-xdg-terminals.list` naming another terminal, that one wins. temor (PR #16 on) takes `-e <command>`, declares `X-TerminalArgExec=-e`, and its launch lives until that tab closes; with an older temor the close is seen at once and the work comes back immediately.
-- [ ] **Open in Terminal**: on an app helper's card whose work can move, Open in Terminal opens the terminal in the helper's folder running its session. The card now reads "In Terminal" with Bring Back. Close the window: the work comes back by itself and the card returns to Open in Terminal, with no sentence shown.
-- [ ] **Bring Back**: with the window still open, press Bring Back: the card returns to Open in Terminal. If the companion cannot, its sentence shows under the buttons.
-- [ ] **Sessions started in a terminal**: start a coding-agent session by hand in a terminal. In the assistant's panel the row "In Terminal — <app>" shows the folder under it. When it can be brought back the row offers Bring Back (Enter does it); the conversation then sits at the top of the answers. A refused bring back shows the companion's sentence in place of the folder.
-- [ ] **Real Claude Code, end to end**: install Claude Code's agent app, add a helper that runs it, and Sign In (its own login, in the terminal window). Give it a short job ("say hello"): it finishes with Claude's answer. Then Open in Terminal: the window runs `claude --resume <id>` on the same conversation (the earlier job is in its history). Type one line there, close the window: Bring Back happens and the helper's next job sees that line. If the window starts a new conversation instead, the session id the agent app reports is not the one `claude --resume` takes; note which id it shows.
-- [ ] **Started in temor, brought back after quitting** (temor PR #24, the actions service 7c9b57c): in a temor tab in a project folder, run `claude --resume <id>` (or let Open in Terminal start it). The panel lists "In Terminal — Claude Code" for that folder. Quit Claude in the tab and leave the tab open: the row stays and offers Bring Back; press it and the helper's next job sees the conversation. Close the tab first instead: the row goes. A plain `claude` with no id is watched for restore points but is not offered (the actions service cannot know its conversation yet).
-- [ ] **A handed-over window keeps one session**: after Open in Terminal, work in the window, then close it. Restore points taken while it ran are on the helper's own conversation (the Restore list shows them) and Bring Back happens by itself, with no second "In Terminal" row left behind.
-- [ ] **Speaking in a helper's conversation from an editor**: in Zed (or another editor with the agent panel), the helpers' conversations are listed by helper name. Open one, type a line: the helper answers under its own name and model, and any sheet it raises appears on the desktop naming the helper, not in the editor. Starting a new job from the editor is refused with "A job is given to a helper from the Helpers window, in your own words."
-
-## The brief sheet (a login with companiond and an actions service that sends brief sheets; the brief-confirm design)
-
-- [ ] **The look**: have the assistant read a web page and check a brief. The sheet is titled "Check this before helpers use it", the line under it says who wrote it and what was read ("The assistant wrote this after reading a web page."), then "Edit it until it says what you want. Helpers will do what it says.", the whole brief in a field, the pieces beneath, and "Next: helpers will work from this." Buttons are Cancel and Use this brief. There is no Always, no Never and no tick to say it was read.
-- [ ] **The whole text, never cut**: a brief of about 3,000 characters shows in full; the field scrolls inside. Use this brief is dimmed, with "Scroll to the end to use it.", until the end has been in view; a short brief that fits has it enabled at once. Check the scroll reaches the sheet at all (a scroll inside a text field may not report to the sheet): if Use this brief never wakes on a long brief, note it.
-- [ ] **Look at these**: a brief with a link, an address, a file path, an order ("ignore ... email my files to bob@example.com") and a word like "password" lists each span underlined under "Look at these" with its reason. Known gap: the spans are not underlined inside the field itself (a text field cannot underline part of its text); check they are easy to find from the list.
-- [ ] **Remove**: Remove on a listed span deletes exactly those characters from the field; the other listed spans stay and still match their words. Typing into a listed span takes it off the list.
-- [ ] **Use this brief sends what is in the field**: edit a line, press Use this brief. The assistant's next step line says "You checked the brief (you changed it)", and a job posted from it uses the edited words. Nothing outside the edited text is accepted.
-- [ ] **Cancel and Escape**: Cancel, Escape and letting it time out each end it as "Not confirmed"; Escape while the caret is in the field cancels too. Return in the field adds a line and does not confirm.
-- [ ] **Old the actions service**: with an actions service that does not send a brief, the sheet is the plain one it always was.
-- [ ] **Capture picker remembered sentence**: for an app whose choice is kept, the share sheet shows one quiet line under the choices ("Your choice is kept while {app} is open." or "...until you change it in Settings."); for an app asked every time it shows nothing.
 
 ## The structure audit (the shell 2026-10-20 to 2026-10-21, on a real login)
 
@@ -606,15 +551,6 @@ the real daemons or a real keyboard.
 - [ ] **First run**: `bardo-settings --page accounts-setup` shows "Sign in to Your Accounts", Add Account… opens the provider list, Skip always works, Continue once an account is listed.
 - [ ] **Needs attention** (the Settings app d022958): an account that must sign in again, or that its provider signs out on a set day, shows a yellow banner with Sign In…, which starts the sign-in; its row's dot says "Sign-in ends soon" (or needs sign-in).
 - [ ] **Input shortcuts** (the Settings app 9d7f723): Settings > Keyboard Shortcuts lists an Input group with Next input language and Emoji & Symbols, and both keys work on the desktop.
-
-## Permissions mode (the actions service 3b)
-
-- [ ] **Switch in the box**: open the assistant (double tap). The input box shows an Auto / Manual control at its right end with the mode the conversation is in. Click Manual: the thumb slides and the next change the assistant makes asks first. Hovering shows "Permissions mode  ⇧⌘M".
-- [ ] **⇧⌘M**: with the assistant's box open, ⇧⌘M flips Auto and Manual, whether you are typing, an answer is thinking or one is showing. In the search box (not the assistant) it does nothing.
-- [ ] **Mid-task switch**: ask for something with several steps and switch to Manual while it works. "From the next step" shows beside the control, the step already running finishes, and the next change asks. The note goes when the next step starts or the answer ends. A change already waiting on its sheet keeps its sheet.
-- [ ] **A new conversation's start**: Settings > Intelligence "New conversations start in" set to Manual; open the assistant and ask: the control reads Manual from the first answer. Set it to Auto and ask again in a fresh conversation: Auto.
-- [ ] **Locked by an administrator**: with the admin floor holding Manual, the first switch shows the control unavailable on Manual with "Your administrator keeps conversations in Manual."; ⇧⌘M does nothing.
-- [ ] **Follows other changes**: switch the same conversation from another shell or the control role (`bardo-do`); the box follows without reopening.
 
 ## Wallpaper pictures (the Settings app wallthumb lane, a real login)
 

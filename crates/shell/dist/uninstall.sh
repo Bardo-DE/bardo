@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Remove what dist/install.sh put in place: the binary, the PAM service, the intents manifest, the
-# skills and the settings schema. Files an older install put in place (the session script, the
+# Remove what dist/install.sh put in place: the binary, the PAM service, the intents manifest and the
+# settings schema. Files an older install put in place (the session script, the
 # login-screen entry, the user target and the seed directory) are removed too. Plasma, Toshy, the key remap daemon's
 # system files and your own config are not touched. Run as yourself; the root step asks once (root
 # is $SUDO, else sudo, doas or pkexec; with none the commands are printed for you to run).
@@ -61,12 +61,6 @@ if [ "${FLAG_forget_seeds:-0}" = 1 ]; then
     note "kept (you changed it): $BARDO_KEY_REMAP_LAYER_DEST"
   fi
 fi
-while IFS= read -r file; do
-  if [ -e "$DESTDIR$SKILLS_DEST/$file" ]; then as_root rm -f "$DESTDIR$SKILLS_DEST/$file"; else note "already gone: $DESTDIR$SKILLS_DEST/$file"; fi
-done < <(skills)
-for id in $(cd "$DIST/skills" && ls); do
-  [ ! -d "$DESTDIR$SKILLS_DEST/$id" ] || as_root rmdir --ignore-fail-on-non-empty "$DESTDIR$SKILLS_DEST/$id"
-done
 if [ -d "$DESTDIR$LEGACY_SEED_DIR" ]; then as_root rm -rf "$DESTDIR$LEGACY_SEED_DIR"; else note "already gone: $DESTDIR$LEGACY_SEED_DIR"; fi
 
 step "3/3 the user manager"

@@ -109,8 +109,8 @@ screen's session list the whole time. Nothing below changes Plasma's files.
 8. **Mouse settings.** Plasma's per-mouse settings are not copied. The compositor's settings
    (`~/.config/bardo/compositor/settings.toml`, `[pointer] natural_scroll`) hold the mouse options, and natural
    scroll is on by default. Change it there if you want the other direction.
-9. Do not install `dist/bardo-shell.service` yourself (the desktop repo's installer puts it under `/etc/systemd/user`, root-held, and the session starts it; a copy under `~/.config` is not trusted) and do not enable `bardo-voiced.service` (see "The agent stack" in
-   section 3). `dist/udev` and `dist/modules-load.d` (external monitor brightness) are installed by
+9. Do not install `dist/bardo-shell.service` yourself (the desktop repo's installer puts it under `/etc/systemd/user`, root-held, and the session starts it; a copy under `~/.config` is not trusted).
+   `dist/udev` and `dist/modules-load.d` (external monitor brightness) are installed by
    `dist/install.sh` itself, and only when no ddcutil udev rule exists on the machine.
 10. Log out of Plasma.
 
@@ -165,20 +165,10 @@ Then, in this order, tick them in `docs/manual-checks.md`:
 
 Write the results next to the boxes in `docs/manual-checks.md`, and the surprises in a note for the shell session.
 
-### The agent stack (none of it blocks the session)
-
-- Do not install or enable `bardo-voiced.service`: its binary is still a skeleton that exits 2.
-- Summon the assistant once with no model installed (`bardo-shell companion summon`): it must
-  end with a plain failure within a few seconds, and the session keeps working.
-- `journalctl --user -u memoryd -b`: no crash loop. With the keyring locked or absent, memoryd reports the
-  Space locked and actiond counts audit records as lost; that is expected.
-- `journalctl --user -u computer_use_daemon -b`: idle, no error loop; `computer_use.enabled` stays off.
-- Any hang or loop: save the journal lines for the agent session.
-
 ## 4. Known gaps (decided, not bugs)
 
 - No Toshy: the Mac layout is the key remap daemon's. Without the key remap daemon running, Cmd is Cmd. A lone Cmd tap has no sender yet (the assistant's
-  Cmd double-tap); use `bardo-shell companion summon`.
+  Cmd double-tap); use `bardo-shell assistant summon`.
 - `bardo-shell workspace next` and `prev` stop at the first and last workspace (no wrap).
 - Option+Cmd+Esc (Force Quit Applications) does nothing until the compositor runs `bardo-shell force-quit toggle`
   for its Force Quit chord (today the chord is swallowed by a command that does nothing). Run

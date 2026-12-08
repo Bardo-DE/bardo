@@ -1,5 +1,5 @@
 //! The confirmation sheet (design/32 section 8, phase A): what actiond asks the person before it
-//! lets the terminal, the companion or an outside agent do something that asks.
+//! lets the terminal or an outside agent do something that asks.
 //!
 //! One Overlay per output, kept warm and hidden like the polkit prompt, shown on the sheets' output
 //! (the focused window's, latched while a question is up) while the intents service's queue holds a
@@ -18,15 +18,10 @@
 //! question that appeared because of an "ask first" entry says so in a line with Undo
 //! ([`held`]), and is offered no "Always allow".
 //!
-//! The sheet that checks a brief ([`brief_view`]) swaps the facts and the allow choices for an
-//! editable field, the flagged spans with a Remove each, and "Use this brief" (disabled until the
-//! whole text has been in view) beside Cancel; Escape cancels, and no Always or Never is offered.
-//!
 //! This is phase A: a layer surface on a stock compositor, so it is not unforgeable and its
 //! receipt says `SheetFallback`, never `HardwareSeat`. Phase B places the same surface on the
 //! compositor's trusted surface.
 
-mod brief_view;
 mod gate;
 mod held;
 mod io;

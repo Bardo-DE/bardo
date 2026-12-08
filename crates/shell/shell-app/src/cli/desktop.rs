@@ -1,6 +1,6 @@
 //! The desktop's command line: `bardo-shell dock`. The verbs
 //! that are a wire enum's words (`bardo-shell power-menu`, `bardo-shell force-quit`, `bardo-shell screenshot`,
-//! `bardo-shell companion`, `bardo-shell voice`) take the enum itself, parsed by `word::word`.
+//! `bardo-shell assistant`) take the enum itself, parsed by `word::word`.
 
 use clap::Subcommand;
 use shell_ipc::request::Request;

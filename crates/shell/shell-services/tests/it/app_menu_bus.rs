@@ -1086,7 +1086,6 @@ mod routed {
         writer: ScriptedWriter,
         reader: ScriptedReader,
         log: NoLog,
-        checkpoints: action_checkpoint::MemoryStore,
     }
 
     impl Seams for Fakes {
@@ -1100,7 +1099,6 @@ mod routed {
         type Writer = ScriptedWriter;
         type Reading = ScriptedReader;
         type Log = NoLog;
-        type Checkpoints = action_checkpoint::MemoryStore;
         fn link(&self) -> &Link {
             &self.link
         }
@@ -1130,9 +1128,6 @@ mod routed {
         }
         fn log(&self) -> &NoLog {
             &self.log
-        }
-        fn checkpoints(&self) -> &action_checkpoint::MemoryStore {
-            &self.checkpoints
         }
     }
 
@@ -1200,7 +1195,6 @@ mod routed {
         let yes = ConfirmAnswer::Allowed {
             scope: ConsentScope::Once,
             receipt,
-            written: None,
         };
         let seams = Fakes {
             link: Link {
@@ -1216,7 +1210,6 @@ mod routed {
             writer: ScriptedWriter::failing(),
             reader: ScriptedReader::default(),
             log: NoLog,
-            checkpoints: action_checkpoint::MemoryStore::default(),
         };
         for (owner, n) in [
             (shell_app(), 0),

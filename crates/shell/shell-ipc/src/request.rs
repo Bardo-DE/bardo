@@ -8,7 +8,7 @@ use shell_model::key_remap::KeyRemapAsk;
 
 use crate::act::DisplayRequest;
 use crate::debug::DebugRequest;
-use crate::show::{CompanionRequest, LauncherRequest, Reveal, VoiceRequest};
+use crate::show::{AssistantRequest, LauncherRequest, Reveal};
 use crate::status::StatusRequest;
 
 /// One request. A connection carries exactly one, then its [`crate::Response`].
@@ -35,10 +35,8 @@ pub enum Request {
     ForceQuit(Reveal),
     /// The notification center (`bardo-shell notifications {open,close}`).
     NotificationCenter(Reveal),
-    /// The companion's summon (`bardo-shell companion {tap,summon,dismiss,stop-all}`).
-    Companion(CompanionRequest),
-    /// Hold-to-talk (`bardo-shell voice {hold-start,hold-end,hold-cancel}`).
-    Voice(VoiceRequest),
+    /// The assistant's summon (`bardo-shell assistant {tap,summon,dismiss}`).
+    Assistant(AssistantRequest),
     /// Read a state: answered with `Response::Status`.
     Status(StatusRequest),
     /// The brightness and volume keys (`bardo-shell display {brightness,volume} ...`), bound to

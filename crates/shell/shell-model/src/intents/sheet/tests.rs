@@ -116,9 +116,9 @@ fn each_choice_is_the_answer_it_names_with_a_receipt_of_the_sheet() {
     #[rustfmt::skip]
     let cases = [
         (OnceOnly,           SheetChoice::AllowOnce,
-            ConfirmAnswer::Allowed { scope: GrantScope::Once, receipt: receipt("c-1"), written: None }),
+            ConfirmAnswer::Allowed { scope: GrantScope::Once, receipt: receipt("c-1") }),
         (OnceOrAlways,       SheetChoice::AllowAlways,
-            ConfirmAnswer::Allowed { scope: GrantScope::Always, receipt: receipt("c-1"), written: None }),
+            ConfirmAnswer::Allowed { scope: GrantScope::Always, receipt: receipt("c-1") }),
         (OnceOrFromTerminal, SheetChoice::AllowFromTerminal,
             ConfirmAnswer::AllowedFromTerminal { receipt: receipt("c-1") }),
         (OnceOrFromTerminal, SheetChoice::Deny,
@@ -185,7 +185,6 @@ fn an_asker_that_left_leaves_nothing_to_answer() {
 mod view_tests {
     use action_core::{ArgLine, ConfirmDetail, ConfirmOffer, Gesture, Shown, TaintNote};
     use action_vocab::{EntityRef, LabelText};
-    use companion_model::helper::HelperName;
     use provenance::{Effect, Label, Labelled, Source};
 
     use super::super::words::{app_words, asker_words, why_words};
@@ -232,14 +231,6 @@ mod view_tests {
         assert_eq!(view.waiting, 1);
         assert_eq!(view.offer, ConfirmOffer::OnceOrFromTerminal);
         assert_eq!(view.gesture, Gesture::Press);
-    }
-
-    #[test]
-    fn a_helper_asks_by_the_name_the_person_gave_it() {
-        let name = HelperName::parse("Inbox").unwrap_or_else(|e| panic!("{e}"));
-        let asked = request("c-1", ConfirmOffer::OnceOnly, 120).for_helper(Some(name));
-        let view = sheet_view(&sheets(asked)).unwrap_or_else(|| panic!("a view"));
-        assert_eq!(view.byline, "Inbox wants to do this in Mail.");
     }
 
     #[test]
@@ -322,7 +313,6 @@ mod view_tests {
         );
         let name = app("org.bardo.Mail");
         assert_eq!(app_words(&name), "Mail");
-        assert_eq!(app_words(&app("org.bardo.Companion")), "Assistant");
         assert!(!why_words(&permission_core::AskReason::Mass(base_ids::Count(3))).is_empty());
         let said = |why: &str| permission_core::AskReason::Said {
             rule: permission_core::PolicyId("ask-after-untrusted".to_owned()),

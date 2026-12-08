@@ -1,7 +1,7 @@
 # bardo-shell, the shell, as a systemd user service.
 #
 # Installed root-held under /usr/lib/systemd/user (or /usr/local/lib/systemd/user, /etc/systemd/user),
-# never under ~/.config: the account service and the companion's daemons treat the main process of
+# never under ~/.config: the account service and the actions service treat the main process of
 # this unit as the shell, and they trust the unit only when its file, and every drop-in of it, sit
 # in those root-held places, so a copy in the person's own folder is not trusted. The desktop
 # repo's installer (install/install.sh) puts it there.
