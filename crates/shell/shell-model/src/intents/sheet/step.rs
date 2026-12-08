@@ -3,7 +3,7 @@
 use action_core::{ConfirmAnswer, ConfirmEnd, ConfirmId, ConfirmRequest, GrantScope};
 use action_vocab::Seconds;
 use permission_core::StandingGrantId;
-use provenance::{Confidentiality, ConfirmReceipt, InputProof, UnixSeconds};
+use provenance::{ConfirmReceipt, InputProof, UnixSeconds};
 
 use super::model::{Pending, Reply, SHEET_QUEUE_MAX, Serial, SheetChoice, Sheets, permits};
 
@@ -121,7 +121,6 @@ fn receipt_of(request: &ConfirmRequest, at: UnixSeconds) -> ConfirmReceipt {
         id: request.id.clone(),
         input: InputProof::SheetFallback,
         at,
-        covers: Confidentiality::Secret,
     }
 }
 

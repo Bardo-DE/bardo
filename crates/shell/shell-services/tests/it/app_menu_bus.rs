@@ -1161,7 +1161,6 @@ mod routed {
             id: provenance::ConfirmId::parse("c-1").unwrap_or_else(|e| panic!("{e}")),
             input: provenance::InputProof::HardwareSeat,
             at: UnixSeconds(1),
-            covers: provenance::Confidentiality::Secret,
         };
         let yes = ConfirmAnswer::Allowed {
             scope: ConsentScope::Once,

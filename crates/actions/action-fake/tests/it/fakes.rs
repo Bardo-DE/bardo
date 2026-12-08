@@ -198,7 +198,6 @@ async fn the_scripted_confirmer_pops_in_order_and_records_requests() {
         id: ConfirmId::parse(n).expect("id"),
         input: provenance::InputProof::SheetFallback,
         at: UnixSeconds(1),
-        covers: provenance::Confidentiality::Secret,
     };
     let confirmer = ScriptedConfirmer::answering(vec![
         ConfirmAnswer::Allowed {

@@ -114,7 +114,6 @@ async fn a_terminal_undoes_only_what_a_terminal_did() {
         &router,
         &cli(),
         IntentsRequest::ControlJournal(JournalFilter {
-            run: None,
             limit: base_ids::Count(10),
         }),
     )
@@ -129,7 +128,6 @@ async fn a_terminal_undoes_only_what_a_terminal_did() {
         &router,
         &control(),
         IntentsRequest::ControlJournal(JournalFilter {
-            run: None,
             limit: base_ids::Count(10),
         }),
     )

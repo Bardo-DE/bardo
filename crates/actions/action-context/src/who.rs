@@ -33,9 +33,7 @@ impl Who {
             Actor::User { via: app } | Actor::App { app } | Actor::ThirdParty { app, .. } => {
                 GrantCaller::App(app.clone())
             }
-            Actor::Cli | Actor::Companion { .. } | Actor::System { .. } | Actor::Unknown => {
-                GrantCaller::Cli
-            }
+            Actor::Cli | Actor::System { .. } | Actor::Unknown => GrantCaller::Cli,
         }
     }
 }

@@ -80,9 +80,6 @@ impl SpawnError {
 /// The step of making a sandbox that failed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum SandboxStepError {
-    /// The network mode is not one the launcher can make.
-    #[error("the network mode is not supported here")]
-    NetworkMode,
     /// The network plan for the sandbox could not be made.
     #[error("the network plan was refused")]
     NetworkPlan,

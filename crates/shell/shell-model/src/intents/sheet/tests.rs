@@ -1,6 +1,6 @@
 use action_core::{ConfirmAnswer, ConfirmEnd, ConfirmOffer, GrantScope};
 use action_vocab::Seconds;
-use provenance::{Confidentiality, InputProof, UnixSeconds};
+use provenance::{InputProof, UnixSeconds};
 
 use super::{Reply, Serial, SheetChoice, SheetEffect, SheetEvent, Sheets, permits, step};
 use crate::intents::tests::{id, request};
@@ -111,7 +111,6 @@ fn each_choice_is_the_answer_it_names_with_a_receipt_of_the_sheet() {
         id: id(text),
         input: InputProof::SheetFallback,
         at: AT,
-        covers: Confidentiality::Secret,
     };
     #[rustfmt::skip]
     let cases = [

@@ -4,7 +4,6 @@
 use action_core::{CallRefusal, UndoFault};
 use action_vocab::IntentsVocab;
 use base_ids::Count;
-use provenance::RunId;
 use serde::{Deserialize, Serialize};
 
 /// A body with the vocabulary it is written in.
@@ -19,8 +18,6 @@ pub struct Envelope<T> {
 /// What to list of the undo journal.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct JournalFilter {
-    /// Only this run.
-    pub run: Option<RunId>,
     /// At most this many, newest first.
     pub limit: Count,
 }

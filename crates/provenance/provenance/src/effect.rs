@@ -1,5 +1,4 @@
-//! What an action can do to the world: the four effects of the companion's rule 9, and the
-//! fifth, running a command.
+//! What an action can do to the world: read, write, send, destroy, or run a command.
 
 use crate::slug::slug_enum;
 use serde::{Deserialize, Serialize};
@@ -19,9 +18,8 @@ slug_enum! {
         Outbound = "outbound",
         /// Removes something for good.
         Destructive = "destructive",
-        /// Runs a command (a sandboxed shell): what it does is whatever the sandbox allows, which
-        /// can be any of the above. Added after the first four; a record written before it never
-        /// holds it.
+        /// Runs a command (an agent's terminal): what it does is whatever the sandbox allows,
+        /// which can be any of the above.
         Execute = "execute",
     }
 }

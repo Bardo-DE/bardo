@@ -100,7 +100,6 @@ async fn an_unnamed_connection_is_the_cli_only_in_a_terminal_scope() {
         // A journal is the cli's to read (its own rows) and a plain app's to be refused.
         let journal = nameless
             .call(IntentsRequest::ControlJournal(JournalFilter {
-                run: None,
                 limit: base_ids::Count(5),
             }))
             .await

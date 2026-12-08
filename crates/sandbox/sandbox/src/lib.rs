@@ -9,8 +9,7 @@
 //!   or per-process limits), resolved at startup by really applying them once.
 //! - `namespaces_refused`, `refusal_at`: why a refused user namespace is refused.
 //! - `inherited_fds`: the descriptors that would leak into a sandbox.
-//! - `forward` and `cli`: the two ends of the endpoint-only network mode, and the forwarder's
-//!   `main`.
+//! - `forward` and `cli`: the forwarder of the allow-list network mode, and its `main`.
 //! - `egress`: the filtering proxy of the allow-list mode. Its host names and policy are in
 //!   `sandbox-core`.
 //!

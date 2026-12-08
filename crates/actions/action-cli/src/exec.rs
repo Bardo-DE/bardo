@@ -114,10 +114,7 @@ async fn undo_id<T: Transport>(
     token: &action_vocab::UndoToken,
 ) -> Option<UndoId> {
     let rows = intents
-        .journal(JournalFilter {
-            run: None,
-            limit: Count(10),
-        })
+        .journal(JournalFilter { limit: Count(10) })
         .await
         .ok()?;
     rows.iter().find(|e| &e.token == token).map(|e| e.id)
@@ -220,10 +217,7 @@ pub async fn undo<T: Transport>(
     let id = match which {
         UndoWhich::Entry(n) => UndoId(n),
         UndoWhich::Last => intents
-            .journal(JournalFilter {
-                run: None,
-                limit: Count(50),
-            })
+            .journal(JournalFilter { limit: Count(50) })
             .await
             .map_err(|e| of_client(&e))?
             .iter()

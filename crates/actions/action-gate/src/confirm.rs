@@ -13,7 +13,7 @@ use action_manifest::{AgentReach, ArgSink};
 use action_vocab::{CallerRole, Seconds, Value};
 use base_ids::Count;
 use permission_core::{AlwaysOffer, AskReason, Limited};
-use provenance::{Actor, Effect, Integrity, Label, Source};
+use provenance::{Actor, Effect, Integrity, Label};
 
 /// Whether the sheet may offer the standing grant for `p`.
 ///
@@ -48,17 +48,12 @@ fn words(value: &Value) -> String {
 }
 
 fn shown(text: String, label: &Label) -> Shown {
-    match label.integrity {
-        Integrity::Trusted => Shown::Plain(text),
-        Integrity::Untrusted => Shown::Quoted {
+    match (label.integrity, label.sources.iter().next()) {
+        (Integrity::Untrusted, Some(from)) => Shown::Quoted {
             text,
-            from: label
-                .sources
-                .iter()
-                .next()
-                .cloned()
-                .unwrap_or(Source::Model(provenance::ModelRole::Planner)),
+            from: from.clone(),
         },
+        (Integrity::Trusted | Integrity::Untrusted, _) => Shown::Plain(text),
     }
 }
 

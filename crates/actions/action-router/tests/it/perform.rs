@@ -211,7 +211,6 @@ async fn an_always_from_the_person_is_remembered() {
         id: provenance::ConfirmId::parse("c-9").expect("id"),
         input: provenance::InputProof::HardwareSeat,
         at: provenance::UnixSeconds(1),
-        covers: provenance::Confidentiality::Secret,
     };
     router.seams.confirmer =
         action_fake::ScriptedConfirmer::answering(vec![ConfirmAnswer::Allowed {
@@ -326,7 +325,6 @@ async fn an_undoable_act_is_journalled_under_its_actor_and_can_be_undone() {
         &router,
         &launcher(),
         IntentsRequest::ControlJournal(JournalFilter {
-            run: None,
             limit: base_ids::Count(10),
         }),
     )
@@ -349,7 +347,6 @@ async fn an_undoable_act_is_journalled_under_its_actor_and_can_be_undone() {
         &router,
         &launcher(),
         IntentsRequest::ControlJournal(JournalFilter {
-            run: None,
             limit: base_ids::Count(10),
         }),
     )

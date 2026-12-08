@@ -24,40 +24,10 @@ fn space(id: &str) -> SpaceId {
     SpaceId::parse(id).expect("space id")
 }
 
-fn run() -> RunId {
-    RunId::parse("r-7").expect("run id")
-}
-
 fn every_actor() -> Vec<Actor> {
-    let session = SessionId::parse("s-1").expect("session id");
     vec![
         Actor::User {
             via: app("org.bardo.Shell"),
-        },
-        Actor::Companion {
-            session: session.clone(),
-            role: AgentRole::Planner,
-        },
-        Actor::Companion {
-            session: session.clone(),
-            role: AgentRole::Reader,
-        },
-        Actor::Companion {
-            session,
-            role: AgentRole::ComputerUse { run: run() },
-        },
-        Actor::Companion {
-            session: SessionId::parse("s-2").expect("session id"),
-            role: AgentRole::Worker {
-                task: TaskId::parse("t-4").expect("task id"),
-            },
-        },
-        Actor::Companion {
-            session: SessionId::parse("s-3").expect("session id"),
-            role: AgentRole::Helper {
-                helper: HelperId::parse("h-1").expect("helper id"),
-                task: TaskId::parse("t-5").expect("task id"),
-            },
         },
         Actor::Mcp {
             client: ClientName::parse("Claude Desktop").expect("client"),
@@ -86,39 +56,8 @@ fn actors_round_trip_and_pin_their_json() {
     for a in &every_actor() {
         round_trip(a);
     }
-    let computer_use = Actor::Companion {
-        session: SessionId::parse("s-1").expect("id"),
-        role: AgentRole::ComputerUse { run: run() },
-    };
-    assert_eq!(
-        round_trip(&computer_use),
-        r#"{"kind":"companion","v":{"session":"s-1","role":{"kind":"computer_use","v":{"run":"r-7"}}}}"#
-    );
     assert_eq!(round_trip(&Actor::Unknown), r#"{"kind":"unknown"}"#);
     assert_eq!(round_trip(&Actor::Cli), r#"{"kind":"cli"}"#);
-    let worker = Actor::Companion {
-        session: SessionId::parse("s-2").expect("id"),
-        role: AgentRole::Worker {
-            task: TaskId::parse("t-4").expect("id"),
-        },
-    };
-    assert_eq!(
-        round_trip(&worker),
-        r#"{"kind":"companion","v":{"session":"s-2","role":{"kind":"worker","v":{"task":"t-4"}}}}"#
-    );
-    assert_eq!(worker.kind(), ActorKind::Companion);
-    let helper = Actor::Companion {
-        session: SessionId::parse("s-3").expect("id"),
-        role: AgentRole::Helper {
-            helper: HelperId::parse("h-1").expect("id"),
-            task: TaskId::parse("t-5").expect("id"),
-        },
-    };
-    assert_eq!(
-        round_trip(&helper),
-        r#"{"kind":"companion","v":{"session":"s-3","role":{"kind":"helper","v":{"helper":"h-1","task":"t-5"}}}}"#
-    );
-    assert_eq!(helper.kind(), ActorKind::Companion);
 }
 
 #[test]
@@ -157,8 +96,6 @@ fn execute_ranks_at_least_as_high_as_outbound_and_destructive() {
 #[test]
 fn records_written_before_execute_and_acp_still_read() {
     const OLD_ACP: &str = r#"{"kind":"mcp","v":{"client":"acp:claude-code"}}"#;
-    const OLD_KINDS: &str =
-        r#"["user","companion","computer_use","mcp","cli","app","third_party","system","unknown"]"#;
 
     const EFFECTS: &str = r#"["read","undoable_write","outbound","destructive"]"#;
     let effects: Vec<Effect> = serde_json::from_str(EFFECTS).expect("old effects read");
@@ -174,8 +111,6 @@ fn records_written_before_execute_and_acp_still_read() {
     let old: Actor = serde_json::from_str(OLD_ACP).expect("old agent actor reads");
     assert_eq!(old.kind(), ActorKind::Mcp);
     assert_eq!(round_trip(&old), OLD_ACP);
-    let kinds: Vec<ActorKind> = serde_json::from_str(OLD_KINDS).expect("old kinds read");
-    assert_eq!(kinds.len(), 9);
 }
 
 /// An ACP actor as the build before `label` wrote it reads with no label and writes back the same.
@@ -230,7 +165,6 @@ fn label() -> Label {
             Source::Screen {
                 app: app("org.bardo.Mail"),
             },
-            Source::Model(ModelRole::Reader),
             Source::Mcp(ClientName::parse("cli").expect("client")),
             Source::App(app("org.bardo.Calendar")),
             Source::User,
@@ -261,16 +195,6 @@ fn labels_round_trip_and_pin_their_json() {
         round_trip(&source);
     }
     assert_eq!(round_trip(&Source::Cli), r#"{"kind":"cli"}"#);
-    for role in [
-        ModelRole::Planner,
-        ModelRole::Reader,
-        ModelRole::Reviewer,
-        ModelRole::PolicyWriter,
-        ModelRole::ComputerUse,
-        ModelRole::Consolidator,
-    ] {
-        round_trip(&role);
-    }
     let pinned = Label {
         integrity: Integrity::Trusted,
         confidentiality: Confidentiality::Public,
@@ -297,23 +221,10 @@ fn debug_never_shows_content() {
     let secret = "the lawyer's address is 12 Elm St";
     let labelled = Labelled::new(secret.to_owned(), label());
     assert!(!format!("{labelled:?}").contains("Elm"));
-    let quarantined = Quarantined::new(labelled);
-    let shown = format!("{quarantined:?}");
-    assert!(!shown.contains("Elm"), "{shown}");
-    assert!(shown.contains(&secret.len().to_string()), "{shown}");
-    assert!(shown.contains("Mail"), "sources are shown: {shown}");
 }
 
 #[test]
-fn quarantined_opens_only_with_the_reader_key() {
-    let quarantined = Quarantined::new(Labelled::new("x".to_owned(), label()));
-    assert_eq!(quarantined.label(), &label());
-    let opened = quarantined.open(&ReaderKey::for_reader_host());
-    assert_eq!(opened.value, "x");
-}
-
-#[test]
-fn entities_and_witnesses_round_trip() {
+fn entities_and_receipts_round_trip() {
     let entity = EntityId {
         app: app("org.bardo.Mail"),
         kind: EntityKind::parse("mail.thread").expect("kind"),
@@ -324,18 +235,13 @@ fn entities_and_witnesses_round_trip() {
         r#"{"app":"org.bardo.Mail","kind":"mail.thread","key":"INBOX/42"}"#
     );
     round_trip(&ActionName::parse("mail.thread.archive").expect("action"));
-    for input in [
-        InputProof::HardwareSeat,
-        InputProof::SheetFallback,
-        InputProof::ShellCaller,
-    ] {
+    for input in [InputProof::HardwareSeat, InputProof::SheetFallback] {
         let receipt = ConfirmReceipt {
             id: ConfirmId::parse("c-1").expect("confirm id"),
             input,
             at: UnixSeconds(1_790_000_000),
-            covers: Confidentiality::Private([SpaceId::parse("home").expect("space")].into()),
         };
-        round_trip(&Witness::UserConfirmed(receipt));
+        round_trip(&receipt);
     }
 }
 
@@ -350,31 +256,4 @@ fn malformed_ids_do_not_deserialize() {
 fn space_vocabulary_is_re_exported_from_accounts_service_core() {
     let scope = SpaceScope::Only(space("work"));
     assert_eq!(round_trip(&scope), r#"{"kind":"only","v":"work"}"#);
-}
-
-#[test]
-fn trace_attribute_names_are_unique_and_namespaced() {
-    use provenance::trace::attr;
-    let mut seen = std::collections::BTreeSet::new();
-    for key in attr::ALL {
-        assert!(seen.insert(*key), "{key} is listed twice");
-        assert!(key.starts_with("bardo."), "{key}");
-    }
-}
-
-#[test]
-fn trace_attributes_carry_no_content_names() {
-    for key in provenance::trace::attr::ALL {
-        for forbidden in [
-            "prompt",
-            "message",
-            "argument",
-            "result",
-            "title",
-            "text",
-            "recipient",
-        ] {
-            assert!(!key.contains(forbidden), "{key}");
-        }
-    }
 }

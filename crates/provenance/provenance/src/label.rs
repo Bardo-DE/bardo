@@ -1,8 +1,5 @@
-//! The label lattice (FIDES): integrity falls and confidentiality rises as data from more
-//! sources is combined, and only a witness can reverse that.
-//!
-//! Frozen as types and signatures; the behaviour (`join`, the constructors, `zip`) and the
-//! type-level walls (`Quarantined`, `ReaderKey`) are built.
+//! The labels that follow data: integrity falls and confidentiality rises as data from more
+//! sources is combined.
 
 use crate::ids::ClientName;
 use account_core::{AppName, DataClass, SpaceId};
@@ -10,12 +7,12 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::fmt;
 
-/// Whether the content may steer the companion. Ordered `Untrusted < Trusted`; a join takes
+/// Whether the content may steer an agent. Ordered `Untrusted < Trusted`; a join takes
 /// the minimum.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Integrity {
-    /// Written by someone else (mail, web, files, the screen) or by a model reading them.
+    /// Written by someone else (mail, web, files, the screen).
     Untrusted,
     /// Typed or chosen by the person, or authored by an app as metadata.
     Trusted,
@@ -34,7 +31,7 @@ pub enum Confidentiality {
     Secret,
 }
 
-/// Where a value came from: what the confirmation sheet and the reviewer are told.
+/// Where a value came from: what the confirmation sheet is told.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "v", rename_all = "snake_case")]
 pub enum Source {
@@ -61,37 +58,16 @@ pub enum Source {
     Contacts,
     /// Notes content.
     Notes,
-    /// Text a model produced.
-    Model(ModelRole),
     /// An external MCP client's arguments.
     Mcp(ClientName),
     /// Arguments typed or piped into the `bardo-do` command line.
     Cli,
 }
 
-/// Which model role produced a text.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ModelRole {
-    /// The planner.
-    Planner,
-    /// The quarantined reader.
-    Reader,
-    /// The action reviewer.
-    Reviewer,
-    /// The policy writer.
-    PolicyWriter,
-    /// The computer-use model.
-    #[serde(rename = "computer_use")]
-    ComputerUse,
-    /// Nightly memory consolidation.
-    Consolidator,
-}
-
 /// What is known about a value's trust, audience, data class and origin.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Label {
-    /// Whether it may steer the companion.
+    /// Whether it may steer an agent.
     pub integrity: Integrity,
     /// Who may see it.
     pub confidentiality: Confidentiality,
@@ -158,15 +134,6 @@ impl<T> Labelled<T> {
             label: self.label,
         }
     }
-
-    /// Pairs two values; the label is the join of both.
-    pub fn zip<U>(self, other: Labelled<U>) -> Labelled<(T, U)> {
-        let label = self.label.join(&other.label);
-        Labelled {
-            value: (self.value, other.value),
-            label,
-        }
-    }
 }
 
 // The value is the person's data: Debug shows the label and never the value.
@@ -179,87 +146,13 @@ impl<T> fmt::Debug for Labelled<T> {
     }
 }
 
-/// How large a value is, for logs that must not show it.
-pub trait Measured {
-    /// Its size in bytes or elements.
-    fn measure(&self) -> usize;
-}
-
-impl Measured for String {
-    fn measure(&self) -> usize {
-        self.len()
-    }
-}
-
-impl<T> Measured for Vec<T> {
-    fn measure(&self) -> usize {
-        self.len()
-    }
-}
-
-/// Untrusted content no planner may read. Type-level only: the real wall is the process
-/// boundary around the reader.
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Quarantined<T>(Labelled<T>);
-
-impl<T> Quarantined<T> {
-    /// Locks `value` away from planners.
-    pub fn new(value: Labelled<T>) -> Self {
-        Self(value)
-    }
-
-    /// Its label, which is always readable.
-    pub fn label(&self) -> &Label {
-        &self.0.label
-    }
-
-    /// The content, for the reader host that minted the key.
-    pub fn open(self, _key: &ReaderKey) -> Labelled<T> {
-        self.0
-    }
-}
-
-// Length and sources only, never the content.
-impl<T: Measured> fmt::Debug for Quarantined<T> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Quarantined")
-            .field("len", &self.0.value.measure())
-            .field("sources", &self.0.label.sources)
-            .finish()
-    }
-}
-
-/// The right to open a [`Quarantined`] value. Only readerd's host creates one, in the reader
-/// process; the planner's crates never call [`ReaderKey::for_reader_host`].
-#[derive(Debug)]
-pub struct ReaderKey(());
-
-impl ReaderKey {
-    /// The key, for the reader host's startup. Calling it anywhere else is a review finding.
-    #[must_use]
-    pub fn for_reader_host() -> Self {
-        Self(())
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::consent::{ConfirmId, ConfirmReceipt, InputProof, Witness, declassify, endorse};
-    use base_time::UnixSeconds;
     use proptest::prelude::*;
 
     fn space(id: &str) -> SpaceId {
         SpaceId::parse(id).expect("space id")
-    }
-
-    fn witness() -> Witness {
-        Witness::UserConfirmed(ConfirmReceipt {
-            id: ConfirmId::parse("c-1").expect("id"),
-            input: InputProof::HardwareSeat,
-            at: UnixSeconds(1),
-            covers: Confidentiality::Public,
-        })
     }
 
     #[test]
@@ -295,35 +188,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn zip_pairs_values_under_the_joined_label() {
-        let pair = Labelled::new(1, Label::trusted_user()).zip(Labelled::new(
-            "x",
-            Label::untrusted(Source::Web, DataClass::Public, space("work")),
-        ));
-        assert_eq!(pair.value, (1, "x"));
-        assert_eq!(pair.label.integrity, Integrity::Untrusted);
-        assert_eq!(
-            pair.label.sources,
-            BTreeSet::from([Source::User, Source::Web])
-        );
-    }
-
-    #[test]
-    fn witnesses_raise_and_lower() {
-        let mail = Labelled::new(
-            (),
-            Label::untrusted(Source::Mail, DataClass::Mail, space("work")),
-        );
-        let endorsed = endorse(mail, &witness());
-        assert_eq!(endorsed.label.integrity, Integrity::Trusted);
-        assert!(endorsed.label.sources.contains(&Source::User));
-        assert!(endorsed.label.sources.contains(&Source::Mail));
-        let opened = declassify(endorsed, Confidentiality::Public, &witness()).expect("covered");
-        assert_eq!(opened.label.confidentiality, Confidentiality::Public);
-        assert_eq!(opened.label.integrity, Integrity::Trusted);
-    }
-
     fn arb_space() -> impl Strategy<Value = SpaceId> {
         prop_oneof![Just("desktop"), Just("work"), Just("home"), Just("lab")].prop_map(space)
     }
@@ -335,7 +199,6 @@ mod tests {
             Just(Source::Web),
             Just(Source::Clipboard),
             Just(Source::App(AppName::parse("org.bardo.Mail").expect("app"))),
-            Just(Source::Model(ModelRole::Reader)),
         ]
     }
 

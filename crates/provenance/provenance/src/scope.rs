@@ -1,5 +1,4 @@
-//! How the `desktop` scope meets a Space: the join rule for confidentiality and where data may
-//! flow.
+//! How the `desktop` scope meets a Space: the join rule for confidentiality.
 //!
 //! The reserved `desktop` Space holds only facts the person stated themselves (preferences,
 //! names, style; QUESTIONS Q9). It is a sub-scope of every Space: reading a `desktop` fact into
@@ -38,18 +37,6 @@ impl Confidentiality {
             (Confidentiality::Private(a), Confidentiality::Private(b)) => {
                 Confidentiality::Private(normalise(a.union(b).cloned().collect()))
             }
-        }
-    }
-
-    /// Whether data this confidential may go into `space`: `Public` anywhere; `Private` where
-    /// every named Space is `space` or `desktop`; `Secret` nowhere.
-    #[must_use]
-    pub fn flow_to(&self, space: &SpaceId) -> bool {
-        let desktop = SpaceId::desktop();
-        match self {
-            Confidentiality::Public => true,
-            Confidentiality::Private(spaces) => spaces.iter().all(|s| s == space || s == &desktop),
-            Confidentiality::Secret => false,
         }
     }
 }

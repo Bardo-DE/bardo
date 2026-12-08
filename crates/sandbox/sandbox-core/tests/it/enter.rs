@@ -175,7 +175,6 @@ fn the_exec_stage_starts_the_agent_and_its_plan_names_what_bubblewrap_mounts() {
     let modes = [
         (AgentNet::None, NetRule::NoTcp),
         (AgentNet::Host, NetRule::Unfiltered),
-        (AgentNet::Endpoint(bind.clone()), NetRule::ConnectTo(40123)),
         (AgentNet::Allowlist(bind), NetRule::ConnectTo(40123)),
     ];
     for (net, want_net) in modes {

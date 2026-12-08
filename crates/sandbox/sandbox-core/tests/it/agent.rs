@@ -79,13 +79,16 @@ fn host_mode_shares_the_network_and_binds_back_only_the_resolver_files() {
 }
 
 #[test]
-fn endpoint_only_starts_the_forwarder_first_and_binds_one_socket() {
+fn allowlist_starts_the_forwarder_first_and_binds_one_socket() {
     let bind = EndpointBind::new(
         abs("/opt/bardo/bardo-sandbox-forward"),
         abs("/run/user/1000/bardo/sandbox/ep.sock"),
         40123,
     );
-    let args = agent_bwrap_args(&run(AgentNet::Endpoint(bind), Vec::new()), &Profile::bare());
+    let args = agent_bwrap_args(
+        &run(AgentNet::Allowlist(bind), Vec::new()),
+        &Profile::bare(),
+    );
     assert!(!args.iter().any(|a| a == "--share-net"));
     assert!(has(
         &args,
@@ -146,12 +149,11 @@ fn extra_binds_come_after_the_emptied_directories_and_keep_their_access() {
 #[test]
 fn a_mode_and_its_endpoint_must_agree() {
     let bind = EndpointBind::new(abs("/opt/f"), abs("/run/s"), 1);
-    for mode in [NetworkMode::EndpointOnly, NetworkMode::Allowlist] {
-        assert!(AgentNet::of(mode, None).is_err(), "{mode:?} needs a bind");
-        let plan = AgentNet::of(mode, Some(bind.clone())).expect("plan");
-        assert_eq!(plan.mode(), mode);
-        assert_eq!(plan.port(), Some(1));
-    }
+    let mode = NetworkMode::Allowlist;
+    assert!(AgentNet::of(mode, None).is_err(), "{mode:?} needs a bind");
+    let plan = AgentNet::of(mode, Some(bind.clone())).expect("plan");
+    assert_eq!(plan.mode(), mode);
+    assert_eq!(plan.port(), Some(1));
     for mode in [NetworkMode::None, NetworkMode::Host] {
         assert!(
             AgentNet::of(mode, Some(bind.clone())).is_err(),
@@ -162,19 +164,14 @@ fn a_mode_and_its_endpoint_must_agree() {
     assert_eq!(NetworkMode::default(), NetworkMode::None);
 }
 
-/// The allow-list mode is the endpoint-only wiring (same forwarder, same socket, own namespace)
-/// plus the proxy variables, which replace anything the caller gave under those names; no other
-/// mode adds any.
+/// The allow-list mode wires the forwarder and its socket into a namespace of its own and sets the
+/// proxy variables, which replace anything the caller gave under those names; no other mode adds
+/// any.
 #[test]
 fn the_allow_list_mode_wires_the_forwarder_and_sets_the_proxy_variables() {
     let bind = EndpointBind::new(abs("/opt/f"), abs("/run/s"), 3128);
-    let only = run(AgentNet::Endpoint(bind.clone()), Vec::new());
     let list = run(AgentNet::Allowlist(bind.clone()), Vec::new());
     let profile = Profile::bare();
-    assert_eq!(
-        agent_bwrap_args(&only, &profile),
-        agent_bwrap_args(&list, &profile)
-    );
     assert!(
         !agent_bwrap_args(&list, &profile)
             .iter()

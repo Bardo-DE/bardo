@@ -9,8 +9,8 @@
 //! - `Limits`, `LimitPolicy`, `Hardening`: what a caller chooses about resource limits and the
 //!   syscall filter. Limits are checked once, when they are made or read.
 //! - `bwrap_args`, `agent_bwrap_args`, `Profile`: the bubblewrap command lines, as plain words.
-//! - `NetworkMode`, `AgentNet`, `EndpointBind`: the four network modes of an agent process, and
-//!   the forwarder's place in the endpoint-only one.
+//! - `NetworkMode`, `AgentNet`, `EndpointBind`: the three network modes of an agent process, and
+//!   the forwarder's place in the allow-list one.
 //! - `egress`: the allow-list mode's host names, patterns and policy verdicts.
 //! - `EnterPlan`, `LandlockLevel`: the words the Landlock exec stage is given and the report line it
 //!   writes.

@@ -13,7 +13,6 @@ use crate::untrusted::for_display;
 pub fn asker_words(actor: &Actor) -> &'static str {
     match actor {
         Actor::Cli => "The terminal",
-        Actor::Companion { .. } => "The assistant",
         Actor::Mcp { .. } => "An outside assistant",
         Actor::Acp { .. } => "An assistant",
         Actor::User { .. } => "You",
@@ -75,7 +74,6 @@ pub fn source_words(source: &Source) -> &'static str {
         Source::Calendar => "the calendar",
         Source::Contacts => "your contacts",
         Source::Notes => "your notes",
-        Source::Model(_) => "a model",
         Source::Mcp(_) => "an outside assistant",
         Source::Cli => "the terminal",
     }

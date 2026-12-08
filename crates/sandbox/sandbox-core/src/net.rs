@@ -1,13 +1,10 @@
-//! The network a sandboxed agent process gets. Four modes, and the mode is a choice made per
+//! The network a sandboxed agent process gets. Three modes, and the mode is a choice made per
 //! program by the caller, never a fallback.
 //!
 //! - `None`: a new network namespace with only a loopback. Nothing outside is reachable.
-//! - `EndpointOnly`: the same namespace, plus a forwarder inside it on `127.0.0.1:<port>` that
-//!   hands every connection to one unix socket bind-mounted from outside; outside, the caller bridges
-//!   that socket to one loopback address (a per-session model endpoint). The agent
-//!   sees an http base URL on its own loopback and nothing else.
-//! - `Allowlist`: the same namespace and forwarder, but outside the socket is served by a
-//!   filtering proxy (`egress`) instead of the plain bridge. The agent gets `HTTPS_PROXY` and
+//! - `Allowlist`: the same namespace, plus a forwarder inside it on `127.0.0.1:<port>` that
+//!   hands every connection to one unix socket bind-mounted from outside, where a filtering
+//!   proxy (`egress`) listens. The agent gets `HTTPS_PROXY` and
 //!   `HTTP_PROXY` pointing at the forwarder, and the namespace stops anything that ignores them.
 //!   The proxy lets `CONNECT host:port` and plain `http://` requests through to the hosts a
 //!   typed policy names (deny wins over allow; exact hosts and `*.domain` wildcards; ports 443
@@ -21,9 +18,9 @@
 //!   whatever it holds (its own login, a key) anywhere. It also shares the network namespace
 //!   itself, which means every loopback service of the host, and the abstract unix sockets (they
 //!   live in the network namespace, not the file system): an abstract X11 or D-Bus socket
-//!   is reachable even though `/tmp` and `/run` are empty. The filtered ways out are
-//!   `EndpointOnly` (one forwarded endpoint) and `Allowlist` (named hosts); `Host` should be
-//!   chosen per program by the person, never as a default.
+//!   is reachable even though `/tmp` and `/run` are empty. The filtered way out is
+//!   `Allowlist` (named hosts); `Host` should be chosen per program by the person, never as a
+//!   default.
 
 use crate::sandbox::{EnvVar, Network};
 use base_path::AbsPath;
@@ -60,8 +57,6 @@ pub enum NetworkMode {
     /// No network.
     #[default]
     None,
-    /// Only the model endpoint the caller opens for the session.
-    EndpointOnly,
     /// Only the hosts an egress policy allows, through a filtering proxy.
     Allowlist,
     /// The host's network.
@@ -73,9 +68,9 @@ pub enum NetworkMode {
 pub struct EndpointBind {
     /// The forwarder program on the host (read-only inside).
     pub forwarder: AbsPath,
-    /// The unix socket on the host that the caller's bridge listens on (bound inside).
+    /// The unix socket on the host that the caller's filtering proxy listens on (bound inside).
     pub socket: AbsPath,
-    /// The loopback port the agent connects to inside (the endpoint's own port).
+    /// The loopback port the agent connects to inside (the proxy's own port).
     pub port: u16,
 }
 
@@ -96,9 +91,7 @@ impl EndpointBind {
 pub enum AgentNet {
     /// Loopback only.
     None,
-    /// The forwarder and its socket.
-    Endpoint(EndpointBind),
-    /// The same forwarder and socket, served outside by the filtering proxy.
+    /// The forwarder and its socket, served outside by the filtering proxy.
     Allowlist(EndpointBind),
     /// The host's network.
     Host,
@@ -106,23 +99,20 @@ pub enum AgentNet {
 
 /// Why a mode could not be made into a plan.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-#[error(
-    "the endpoint-only and allow-list modes need a forwarder bind, and the other modes take none"
-)]
+#[error("the allow-list mode needs a forwarder bind, and the other modes take none")]
 pub struct NetFault;
 
 impl AgentNet {
-    /// The plan for `mode`, given the endpoint when there is one. A mismatch is a fault, never a
+    /// The plan for `mode`, given the forwarder bind when there is one. A mismatch is a fault, never a
     /// silent downgrade or upgrade.
     ///
     /// # Errors
-    /// Returns `NetFault` when `mode` and `endpoint` do not match: the endpoint-only and allow-list
-    /// modes need an endpoint, the others take none.
+    /// Returns `NetFault` when `mode` and `endpoint` do not match: the allow-list mode needs a
+    /// bind, the others take none.
     pub fn of(mode: NetworkMode, endpoint: Option<EndpointBind>) -> Result<Self, NetFault> {
         match (mode, endpoint) {
             (NetworkMode::None, None) => Ok(AgentNet::None),
             (NetworkMode::Host, None) => Ok(AgentNet::Host),
-            (NetworkMode::EndpointOnly, Some(bind)) => Ok(AgentNet::Endpoint(bind)),
             (NetworkMode::Allowlist, Some(bind)) => Ok(AgentNet::Allowlist(bind)),
             _ => Err(NetFault),
         }
@@ -133,17 +123,16 @@ impl AgentNet {
     pub fn mode(&self) -> NetworkMode {
         match self {
             AgentNet::None => NetworkMode::None,
-            AgentNet::Endpoint(_) => NetworkMode::EndpointOnly,
             AgentNet::Allowlist(_) => NetworkMode::Allowlist,
             AgentNet::Host => NetworkMode::Host,
         }
     }
 
-    /// The forwarder bind, for the two modes that have one.
+    /// The forwarder bind, for the mode that has one.
     #[must_use]
     pub fn bind(&self) -> Option<&EndpointBind> {
         match self {
-            AgentNet::Endpoint(bind) | AgentNet::Allowlist(bind) => Some(bind),
+            AgentNet::Allowlist(bind) => Some(bind),
             AgentNet::None | AgentNet::Host => None,
         }
     }
@@ -159,7 +148,7 @@ impl AgentNet {
     pub(crate) fn network(&self) -> Network {
         match self {
             AgentNet::Host => Network::Host,
-            AgentNet::None | AgentNet::Endpoint(_) | AgentNet::Allowlist(_) => Network::Off,
+            AgentNet::None | AgentNet::Allowlist(_) => Network::Off,
         }
     }
 

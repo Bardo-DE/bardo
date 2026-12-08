@@ -215,7 +215,6 @@ impl<A: Accounts + 'static, P: Procs> AgentSpawn<A, P> {
         release: &mut Release<A, P::Proc>,
     ) -> Result<AgentNet, SpawnError> {
         match entry.network {
-            NetworkMode::EndpointOnly => Err(SpawnError::Sandbox(SandboxStepError::NetworkMode)),
             NetworkMode::Allowlist => self.allowlist_net(entry, session, release),
             NetworkMode::None | NetworkMode::Host => AgentNet::of(entry.network, None)
                 .map_err(SpawnError::at(SandboxStepError::NetworkPlan)),

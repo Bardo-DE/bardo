@@ -16,7 +16,6 @@ fn receipt() -> ConfirmReceipt {
         id: ConfirmId::parse("c-1").expect("id"),
         input: InputProof::SheetFallback,
         at: UnixSeconds(0),
-        covers: provenance::Confidentiality::Secret,
     }
 }
 

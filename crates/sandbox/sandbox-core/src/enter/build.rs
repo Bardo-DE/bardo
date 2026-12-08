@@ -39,7 +39,7 @@ pub(crate) fn plan_for(run: &AgentRun, profile: &Profile) -> EnterPlan {
     let net = match &run.net {
         AgentNet::None => NetRule::NoTcp,
         AgentNet::Host => NetRule::Unfiltered,
-        AgentNet::Endpoint(bind) | AgentNet::Allowlist(bind) => NetRule::ConnectTo(bind.port),
+        AgentNet::Allowlist(bind) => NetRule::ConnectTo(bind.port),
     };
     EnterPlan::new(read, write, fixed(&[DEV]), net)
 }
