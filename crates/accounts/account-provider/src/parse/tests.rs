@@ -279,14 +279,6 @@ fn unknown_words_are_syntax_errors() {
             ),
         ),
         (
-            "an unknown protocol",
-            file(
-                r#"kind = "agent_login""#,
-                r#"kind = "fixed""#,
-                &[&AGENT_ROW.replace("anthropic_messages", "smoke_signals")],
-            ),
-        ),
-        (
             "bad id",
             file(r#"kind = "password""#, r#"kind = "fixed""#, &[STORAGE_ROW])
                 .replace(r#"id = "example""#, r#"id = "Ex ample""#),

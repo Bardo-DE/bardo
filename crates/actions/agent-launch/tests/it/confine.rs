@@ -18,10 +18,10 @@ fn the_summary_for_every_network_and_level() {
     const BOTH: &str = "Files and network limited";
     let rows = [
         // No report (no exec stage, or silent), and a stage that found nothing to use.
-        (None, [NOT, NOT, NOT, NOT]),
-        (Some(LandlockLevel::None), [NOT, NOT, NOT, NOT]),
-        (Some(LandlockLevel::FilesOnly), [FILES, FILES, FILES, FILES]),
-        (Some(LandlockLevel::Full), [BOTH, BOTH, BOTH, FILES]),
+        (None, [NOT, NOT, NOT]),
+        (Some(LandlockLevel::None), [NOT, NOT, NOT]),
+        (Some(LandlockLevel::FilesOnly), [FILES, FILES, FILES]),
+        (Some(LandlockLevel::Full), [BOTH, BOTH, FILES]),
     ];
     for (level, want) in rows {
         for (mode, want) in MODES.into_iter().zip(want) {
@@ -35,7 +35,6 @@ fn the_summary_for_every_network_and_level() {
 fn the_network_line_for_every_network() {
     let want = [
         "Cannot reach the network",
-        "Can reach only its model",
         "Can reach only: api.example.com, *.example.org",
         "Can reach the whole network",
     ];

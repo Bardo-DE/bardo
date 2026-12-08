@@ -37,7 +37,7 @@ fn google() -> ProviderSet {
 label = "Google"
 mark = "google"
 [auth]
-kind = "local_runtime"
+kind = "none"
 [discovery]
 kind = "fixed"
 [matching]

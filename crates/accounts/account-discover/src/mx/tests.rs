@@ -11,7 +11,7 @@ fn spec(id: &str, domains: &[&str], suffixes: &[&str]) -> ProviderSpec {
 label = "{id}"
 mark = "{id}"
 [auth]
-kind = "local_runtime"
+kind = "none"
 [discovery]
 kind = "fixed"
 [matching]

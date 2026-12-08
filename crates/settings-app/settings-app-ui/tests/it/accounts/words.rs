@@ -22,7 +22,7 @@ fn the_account_type_is_drawn_with_the_providers_mark() {
     let fake = Accountd::new(
         Verdict::Allow,
         vec![
-            Held::new("local-ai", "Ollama", "ok", &["llm"]).of_provider("ollama", "Ollama"),
+            Held::new("ai-key", "Anthropic", "ok", &["llm"]).of_provider("anthropic", "Anthropic"),
             Held::new("mail", "Fastmail", "ok", &["mail"]).of_provider("fastmail", "Fastmail"),
         ],
     );
@@ -45,9 +45,9 @@ fn the_account_type_is_drawn_with_the_providers_mark() {
             .unwrap_or_default()
             .contains("Fastmail")
     );
-    click(&mut harness, "#account-local-ai");
+    click(&mut harness, "#account-ai-key");
     settle_on_threads(&mut harness, "the account", |h| {
-        h.attr(".accounts-detail", "data-account").as_deref() == Some("local-ai")
+        h.attr(".accounts-detail", "data-account").as_deref() == Some("ai-key")
     });
     assert_eq!(
         harness.count(".accounts-detail .ds-provider[data-kind=\"face\"]"),

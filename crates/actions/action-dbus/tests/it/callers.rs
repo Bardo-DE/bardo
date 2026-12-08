@@ -23,6 +23,7 @@ role = "sheet_host"
 app = "org.bardo.Settings"
 unit = "org.bardo.Settings.service"
 role = "settings"
+exe = ["/usr/bin/bardo-settings"]
 
 # A scope never carries a fixed role: this row is the shell's name as a plain app.
 [[caller]]
