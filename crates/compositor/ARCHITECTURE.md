@@ -624,7 +624,7 @@ Everything else drives the real `State` through `compositor_testkit::Fixture`: t
 the virtual clock as a calloop event source (A1). `pump` runs until a round moves nothing;
 `advance` stops at every timer and vblank on the way, so how an advance is chopped never shows;
 transcripts carry virtual time only; no test sleeps. Protocol tests live in
-`crates/compositor-testkit/tests/it/protocol/<p>.rs`, one per module; the scenes in
+`crates/compositor-testkit/tests/it/protocol/<p>.rs`, one per module where the compositor adds policy or works around smithay (`QUIRKS.md` names those tests); protocols that are a plain smithay delegate have no test of their own, the wlcs suite (`dev/wlcs`) covers them; the scenes in
 `crates/compositor-testkit/tests/it/scene/` (`mod.rs`, `desk.rs`, `build.rs`). No test compares output with a stored copy.
 
 Everything runs inside the jail (`~/desktop/harness/jail.sh`): built outside, archived with

@@ -19,7 +19,6 @@ pub mod ime;
 pub mod manage;
 pub mod misc;
 pub mod seat;
-pub mod selection;
 pub mod surface;
 
 pub use conn::{BaseData, ClientError, ClientProtocolError, ClientState, SyncDone, TestClient};
