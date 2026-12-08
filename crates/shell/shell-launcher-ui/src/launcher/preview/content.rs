@@ -7,20 +7,12 @@ use std::path::Path;
 use std::sync::Arc;
 
 use anyview_peek::{AnyPeeked, Card};
-use companion_wire::{AnswerBody, footer_line};
 use dioxus::prelude::*;
 use shell_launcher::{ClipKind, Mime, Preview};
-use shell_model::companion::CompanionService;
-use shell_model::companion::{Companion, RunFacts, memory_line, run_state_of, waiting_line};
-use shell_ui_kit::companion::{ViewCx, answer_view, without_actions};
-use shell_ui_kit::hooks::use_service;
-use ui_components::components::companion::answer::view::AnswerCard;
 use ui_components::components::content::image_source::ImageSize;
 use ui_components::components::lists::preview::content::PaneContent;
 use ui_components::prelude::*;
 
-use crate::launcher::helpers::HelperCardPane;
-use crate::launcher::preview::answer_text::answer_text;
 use crate::launcher::preview::load::{Peeking, PreviewFault, use_clip_png, use_peek};
 
 /// How far what a preview names has loaded.
@@ -50,14 +42,8 @@ pub(super) fn use_content(preview: &Preview, icon: Option<IconSource>) -> (PaneC
     };
     let peeking = use_peek(file);
     let clip_png = use_clip_png(clip);
-    let companion = use_service::<CompanionService>();
     let load = load_of(peeking.as_ref());
-    let content = content_of(
-        preview,
-        icon,
-        Loads { peeking, clip_png },
-        &companion.read(),
-    );
+    let content = content_of(preview, icon, Loads { peeking, clip_png });
     (content, load)
 }
 
@@ -76,12 +62,7 @@ struct Loads {
     clip_png: Option<Vec<u8>>,
 }
 
-fn content_of(
-    preview: &Preview,
-    icon: Option<IconSource>,
-    loads: Loads,
-    companion: &Companion,
-) -> PaneContent {
+fn content_of(preview: &Preview, icon: Option<IconSource>, loads: Loads) -> PaneContent {
     match preview {
         Preview::None => facts(Icon::Search, "No preview", Vec::new()),
         Preview::File(file) => match loads.peeking {
@@ -127,144 +108,9 @@ fn content_of(
             host: web.engine.clone(),
             url: web.url.clone(),
         },
-        Preview::Answer(task) => answer_card(task, companion),
-        Preview::Helper(helper) => helper_card(Some(helper), companion),
-        Preview::NewHelper => helper_card(None, companion),
-        Preview::Run(run) => run_facts(run, companion),
-        Preview::Memory(item) => memory_facts(item, companion),
         // An app's own account of a thing: its preview is read on demand, and says nothing
         // until it has.
         Preview::Intent(_) => facts(Icon::Info, "No preview", Vec::new()),
-    }
-}
-
-/// An answer's card in the pane's slot: its body and footer (the pane lists the row's actions).
-fn answer_card(task: &provenance::TaskId, companion: &Companion) -> PaneContent {
-    let Some(answer) = companion.answers.get(task) else {
-        return facts(
-            Icon::Sparkles,
-            "Assistant",
-            vec![("Answer", "Gone".to_owned())],
-        );
-    };
-    let zone = jiff::tz::TimeZone::system();
-    let display = |handle: action_vocab::Handle| answer.shown.get(&handle).cloned();
-    let cx = ViewCx {
-        zone: &zone,
-        display: &display,
-    };
-    // A text answer is drawn here, its marks read as emphasis; the UI kit's card draws every other kind.
-    let (body, card) = match &answer.wire.body {
-        AnswerBody::Text { .. } => (Some(answer_text(answer)), None),
-        _ => (
-            None,
-            Some(without_actions(answer_view(
-                &answer.wire,
-                &answer.prompt,
-                &cx,
-            ))),
-        ),
-    };
-    // How the answer was reached, in the words the companion's wire crate prints; no stage, no line.
-    let route = footer_line(&answer.routing);
-    PaneContent::Slot {
-        label: answer.prompt.clone(),
-        element: rsx! {
-            if let Some(view) = card {
-                AnswerCard { view, on_action: move |_| {} }
-            }
-            if let Some(body) = body {
-                {body}
-            }
-            if !route.is_empty() {
-                p { class: "shell-route-line", "{route}" }
-            }
-        },
-    }
-}
-
-/// A helper's card in the pane's slot, or the blank card of one not made yet.
-fn helper_card(helper: Option<&provenance::HelperId>, companion: &Companion) -> PaneContent {
-    let label = helper
-        .and_then(|id| companion.helpers.line(id))
-        .map_or_else(
-            || "New Helper".to_owned(),
-            |line| line.name.as_str().to_owned(),
-        );
-    let helper = helper.cloned();
-    PaneContent::Slot {
-        label,
-        element: rsx! {
-            HelperCardPane { helper }
-        },
-    }
-}
-
-/// A run's facts: what it was asked, where it stands and what it last thought.
-fn run_facts(run: &provenance::RunId, companion: &Companion) -> PaneContent {
-    let Some(RunFacts {
-        goal,
-        window,
-        step,
-        state,
-        outcome,
-        thought,
-        ..
-    }) = companion.runs.get(run)
-    else {
-        return facts(Icon::Play, "Run", vec![("Run", "Gone".to_owned())]);
-    };
-    facts(
-        Icon::Play,
-        goal,
-        vec![
-            ("State", run_state_of(*state, *outcome).label().to_owned()),
-            ("Step", step.to_string()),
-            ("Window", window.clone().unwrap_or_default()),
-            ("Thought", thought.clone().unwrap_or_default()),
-        ],
-    )
-}
-
-/// A memory row's facts: who did what, and in which app.
-fn memory_facts(item: &memory_core::MemoryItem, companion: &Companion) -> PaneContent {
-    if let memory_core::MemoryItem::Fact(id) = item {
-        return waiting_facts(id, companion);
-    }
-    let entry = companion.memory.found.iter().find(
-        |entry| matches!(item, memory_core::MemoryItem::Event(event) if *event == entry.event),
-    );
-    match entry {
-        Some(entry) => {
-            let (title, app) = memory_line(entry, &companion.programs);
-            facts(
-                Icon::Clock,
-                &title,
-                vec![
-                    ("App", app),
-                    ("Facts from it", entry.derived_facts.0.to_string()),
-                ],
-            )
-        }
-        None => facts(Icon::Clock, "Memory", vec![("Row", "Gone".to_owned())]),
-    }
-}
-
-/// What an assistant asked to remember: the words, and who asked. Keep and Don't Keep are the
-/// row's actions.
-fn waiting_facts(id: &memory_core::FactId, companion: &Companion) -> PaneContent {
-    match companion
-        .waiting
-        .found
-        .iter()
-        .find(|view| view.fact.id == *id)
-    {
-        Some(view) => {
-            let (text, asked) = waiting_line(view, &companion.programs, &companion.helpers);
-            let who = asked.trim_end_matches(" asked to remember").to_owned();
-            facts(Icon::Clock, &text, vec![("Asked by", who)])
-        }
-        None => facts(Icon::Clock, "Memory", vec![("Row", "Gone".to_owned())]),
     }
 }
 

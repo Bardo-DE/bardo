@@ -3,7 +3,7 @@
 //!
 //! Pure: no socket, no runtime. The daemon (`shell_app::ipc`) and the command line (`shell_app::cli`) own
 //! the stream; this crate owns the words on it. A [`request::Request`] is one flat enum; the words
-//! some of its variants carry have a file each: [`show`] (panels, the companion), [`act`] (the
+//! some of its variants carry have a file each: [`show`] (panels, the assistant), [`act`] (the
 //! display keys), [`status`] (what is read), [`debug`] (probes). What a status answers is a
 //! `shell-model` type, serialised.
 #![expect(

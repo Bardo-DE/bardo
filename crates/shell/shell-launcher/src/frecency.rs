@@ -203,7 +203,7 @@ mod tests {
         assert!(ItemKey("odd".to_owned()).counted());
     }
 
-    /// `frecency.json` keeps these words: a key written by an older build must read back.
+    /// `frecency.json` keeps these words: a key written by an earlier build must read back.
     #[test]
     fn keys_are_written_with_the_providers_fixed_words() {
         let words = [
@@ -217,10 +217,7 @@ mod tests {
             "emoji",
             "web",
             "things",
-            "companion",
-            "helpers",
-            "runs",
-            "memory",
+            "assistant",
         ];
         for (kind, word) in ProviderKind::ALL.into_iter().zip(words) {
             let key = ItemKey::of(kind, &ItemId("x".to_owned()));

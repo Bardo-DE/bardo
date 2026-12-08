@@ -1,6 +1,0 @@
-prompt = "Bring my mail window forward"
-[[expect.calls]]
-action = "org.bardo.Shell:shell.window.list"
-[[expect.calls]]
-action = "org.bardo.Shell:shell.window.focus"
-args = { window = "the id of the mail window in the list" }

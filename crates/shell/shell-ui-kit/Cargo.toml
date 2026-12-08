@@ -11,11 +11,6 @@ publish.workspace = true
 [dependencies]
 base-words = { path = "../../base/base-words" }
 base-fs = { path = "../../base/base-fs" }
-computer-use-action = {path = "../../models/computer-use-action"}
-permission-core = {path = "../../actions/permission-core"}
-action-manifest = {path = "../../actions/action-manifest"}
-action-vocab = {path = "../../actions/action-vocab"}
-account-capability = {path = "../../accounts/account-capability"}
 shell-model = {path = "../shell-model"}
 shell-desktop-fs = {path = "../shell-desktop-fs"}
 dioxus = { workspace = true, features = ["macro", "html", "hooks", "signals"] }
@@ -32,12 +27,8 @@ appearance-settings = { path = "../../settings/appearance-settings" }
 ui-harness = {path = "../../ui/ui-harness", optional = true}
 shell-settings = {path = "../shell-settings"}
 shell-launcher = {path = "../shell-launcher"}
-# The companion's wire and the types it names, converted to the UI kit's view types in `companion`.
-companion-wire = {path = "../../actions/companion-wire"}
-action-core = {path = "../../actions/action-core"}
 ui-core = {path = "../../ui/ui-core"}
 account-core = {path = "../../accounts/account-core"}
-provenance = {path = "../../provenance/provenance"}
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros", "process", "io-util"]}
 # App icons in the icon style (`app_icons`): decode and encode rasters, rasterise theme SVGs
 # (resvg is the renderer usvg/tiny-skia already in the tree belong to; MIT OR Apache-2.0),

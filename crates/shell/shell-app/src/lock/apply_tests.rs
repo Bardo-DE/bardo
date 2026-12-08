@@ -108,7 +108,6 @@ fn started(rt: &tokio::runtime::Runtime, scratch: &Scratch) -> shell_ui_kit::ser
             tokio::sync::mpsc::unbounded_channel().0,
             tokio::sync::mpsc::unbounded_channel().0,
             tokio::sync::mpsc::unbounded_channel().0,
-            tokio::sync::mpsc::unbounded_channel().0,
         ),
     )
 }

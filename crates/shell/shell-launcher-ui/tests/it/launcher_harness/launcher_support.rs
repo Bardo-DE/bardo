@@ -5,8 +5,6 @@
 //! that say what a fixed set of rows does.
 
 pub use shell_ui_kit::harness::fake;
-#[path = "launcher_support/companion.rs"]
-pub mod companion;
 #[path = "launcher_support/m9.rs"]
 pub mod m9;
 #[path = "launcher_support/runner.rs"]
@@ -213,7 +211,7 @@ pub fn services_with_runner() -> (Services, LauncherFeeds, Runner) {
         wl: services.windows.control.clone(),
         launch: services.launch.control.clone(),
         providers: providers(),
-        companion: services.companion.state.clone(),
+        assistant: services.assistant.state.clone(),
         generation: 0,
         rows: Vec::new(),
     };
@@ -280,20 +278,12 @@ impl Provider for FakeProvider {
                 target: page(&item.id.0),
             },
             (ProviderKind::System, _) => Activation::Do(shell_launcher::actions::ActionId::Lock),
-            // The companion's kinds: the real providers say what their rows do (`tests/launcher_companion.rs`).
-            (ProviderKind::Companion, choice) => shell_search::providers::CompanionProvider {
-                companion: watch::channel(shell_model::companion::Companion::default()).1,
+            // The assistant's kind: the real provider says what its rows do.
+            (ProviderKind::Assistant, choice) => shell_search::providers::AssistantProvider {
+                assistant: watch::channel(shell_model::assistant::Assistant::default()).1,
             }
             .activate(item, choice),
-            (ProviderKind::Helpers, choice) => shell_search::providers::HelpersProvider {
-                companion: watch::channel(shell_model::companion::Companion::default()).1,
-            }
-            .activate(item, choice),
-            (ProviderKind::Runs, choice) => shell_search::providers::RunsProvider {
-                companion: watch::channel(shell_model::companion::Companion::default()).1,
-            }
-            .activate(item, choice),
-            (ProviderKind::Things | ProviderKind::Memory, _) => Activation::Nothing,
+            (ProviderKind::Things, _) => Activation::Nothing,
             // The preview kinds: their rows are `m9.rs`'s.
             (
                 ProviderKind::Files

@@ -114,10 +114,7 @@ fn face(kind: ProviderKind) -> Face {
         ProviderKind::Emoji => ("Emoji", Icon::Smile),
         ProviderKind::Web => ("Web", Icon::Globe),
         ProviderKind::Things => ("Thing", Icon::Inbox),
-        ProviderKind::Companion => ("Assistant", Icon::Sparkles),
-        ProviderKind::Helpers => ("Helper", Icon::Group),
-        ProviderKind::Runs => ("Run", Icon::Play),
-        ProviderKind::Memory => ("Memory", Icon::Clock),
+        ProviderKind::Assistant => ("Assistant", Icon::Sparkles),
     };
     Face { note, glyph }
 }

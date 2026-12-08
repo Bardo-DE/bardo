@@ -10,8 +10,8 @@
 # Nothing here reaches the person's session bus, logind, polkit, ~/.config or a real keyboard.
 # One private bus is the daemon's session AND system bus (start_compositor refuses anything else);
 # actiond, bardo-do and bardo-shell all run in a scratch HOME and scratch XDG directories, with an
-# XDG_DATA_DIRS that names nothing, so the only manifests are the two the script copies in
-# (`dist/intents/org.bardo.Shell.toml`, and the actions service's `org.bardo.Memory.toml` for a hidden action).
+# XDG_DATA_DIRS that names nothing, so the only manifest is the one the script copies in
+# (`dist/intents/org.bardo.Shell.toml`).
 # The person's answers are `bardo-shell debug key SURFACE KEY`: layer-shell-host's Inject::Key, which enters
 # the sheet where an xkb key does, whether or not the compositor gave it the keyboard.
 #
@@ -29,9 +29,7 @@
 #   6. `bardo-shell intents revoke` takes the grant away: the next call asks again.
 #   7. A destructive action (`shell screenshot`) asks for a HOLD: a tap of Space on the hold
 #      button answers nothing, Space held for 1.5 s allows it: exit 0.
-#   8. Three refused calls in a row (a hidden action, exit 3) pause the terminal: the next call
-#      exits 7; `bardo-shell intents resume` lets it go on.
-#   9. With actiond gone, `bardo-do` exits 6, no sheet is left on screen, and bardo-shell is still alive.
+#   8. With actiond gone, `bardo-do` exits 6, no sheet is left on screen, and bardo-shell is still alive.
 #
 # Exit 0 when every step passed, 1 on a failure, 2 when a step could not run.
 #
@@ -316,31 +314,6 @@ step_a_destructive_action_asks_for_a_hold() {
 }
 
 # 8.
-step_the_breaker_pauses_and_resume_lets_go() {
-  fresh || return 1
-  local log="$OUT_DIR/8-breaker.log" code
-  : >"$log"
-  # Denials count toward the breaker too: start from a fresh one.
-  bardo-shell intents resume >>"$log" 2>&1 || return 1
-  sleep 0.5
-  for key in f1 f2 f3; do
-    bardo_do memory forget "memory.fact:$key" >>"$log" 2>&1
-    code=$?
-    [ "$code" = 3 ] || { echo "a hidden action exited $code, not 3" | tee -a "$log" >&2; return 1; }
-  done
-  bardo_do shell launcher.open >>"$log" 2>&1
-  code=$?
-  echo "after three refusals the next call exits $code" | tee -a "$log" >&2
-  [ "$code" = 7 ] || return 1
-  bardo-shell intents resume >>"$log" 2>&1 || return 1
-  sleep 0.5
-  bardo_do shell launcher.open >>"$log" 2>&1
-  code=$?
-  echo "after Resume the next call exits $code" | tee -a "$log" >&2
-  [ "$code" = 0 ]
-}
-
-# 9.
 step_actiond_gone() {
   local log="$OUT_DIR/9-gone.log" code
   bardo_do_bg orphan shell dock.pin --app e2e-orphan.desktop
@@ -384,7 +357,6 @@ build_actions || exit 1
 start_compositor --default kwin || exit 1
 IN_ENV_EXTRA=(XDG_DATA_DIRS="$DATA/none" XDG_CONFIG_DIRS="$CONFIG/none")
 cp "$BARDO_SHELL_REPO/dist/intents/org.bardo.Shell.toml" "$DATA/bardo/intents/"
-cp "$BARDO_ACTIONS_DIR/manifests/org.bardo.Memory.toml" "$DATA/bardo/intents/"
 backdrop_seed "$CONFIG" || exit 1
 : >"$CONFIG/shell/settings.toml"
 status=0
@@ -399,7 +371,7 @@ if start_actiond && launch_daemon --proc-root "$PROC_ROOT"; then
   await_field link serving 10 || status=1
   run_steps step_manifest_listed step_a_read_asks_nobody step_a_write_asks_and_allow_pins \
     step_escape_denies step_allow_from_the_terminal step_revoke_asks_again \
-    step_a_destructive_action_asks_for_a_hold step_the_breaker_pauses_and_resume_lets_go \
+    step_a_destructive_action_asks_for_a_hold \
     step_actiond_gone
   [ "$status" = 0 ] && status=$STATUS
 else

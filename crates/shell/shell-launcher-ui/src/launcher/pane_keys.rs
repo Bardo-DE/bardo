@@ -31,7 +31,7 @@ impl PanelCtx {
         if self.launcher_key_of(&key.event) == Some(LauncherKey::Actions) {
             return false;
         }
-        if self.companion_claim(&pressed, modifiers, action.as_ref()) {
+        if self.assistant_claim(&pressed, modifiers, action.as_ref()) {
             return true;
         }
         if let Some(action) = action {

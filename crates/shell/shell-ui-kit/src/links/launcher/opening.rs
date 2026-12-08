@@ -12,7 +12,7 @@ use crate::links::Opening;
 pub struct LauncherAsk {
     /// The query the field starts with (`bardo-shell launcher open --query`).
     pub query: String,
-    /// What the panel is for: finding things, or talking to the companion. A change of it in
+    /// What the panel is for: finding things, or talking to the assistant. A change of it in
     /// place (the same serial) keeps the rows, the selection and the query.
     pub mode: LauncherMode,
     /// Which providers the panel starts on: every one, or one alone (the emoji grid).

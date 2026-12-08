@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
 use crate::actions::ActionId;
-use crate::companion::CompanionAct;
+use crate::assistant::AssistantAct;
 use crate::ids::{AppId, ClipKey};
 use crate::query::Generation;
 use crate::settings_target::SettingsTarget;
@@ -44,9 +44,8 @@ pub enum Activation {
     /// Perform an action of an app through actiond (a thing's primary action, from the things
     /// provider).
     Intent(Box<action_vocab::CallRequest>),
-    /// Something for the companion: ask, press a card's button, steer a run, undo, settle a
-    /// memory, switch the panel's mode.
-    Companion(CompanionAct),
+    /// Something for the assistant: send the prompt, stop the agent, answer its question.
+    Assistant(AssistantAct),
     /// Nothing to do (a header row, a stale result).
     Nothing,
 }
@@ -234,10 +233,6 @@ mod tests {
                     origin: action_vocab::Origin::Launcher,
                 })),
                 r#"{"kind":"intent","v":{"action":{"app":"org.bardo.Mail","name":"mail.message.open"},"target":{"kind":"nothing"},"args":{},"origin":"launcher"}}"#,
-            ),
-            (
-                Activation::Companion(crate::CompanionAct::Mode(crate::LauncherMode::Search)),
-                r#"{"kind":"companion","v":{"kind":"mode","v":"search"}}"#,
             ),
             (Activation::Nothing, r#"{"kind":"nothing"}"#),
         ];

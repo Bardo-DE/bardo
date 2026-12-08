@@ -5,7 +5,7 @@
 //! `bardo-shell debug corner`); [`spawn_hits`] follows it, picks the corner's binding for exactly the
 //! modifier keys held now ([`keys::pick`]) and turns it into a [`CornerEffect`]: an action of the
 //! shell, handed to the interpreter (`crate::actions`) with the corner's output as its origin; an
-//! activation the launcher's own path carries out (launch, open, an app's action); the companion
+//! activation the launcher's own path carries out (launch, open, an app's action); the assistant
 //! or App Exposé; or a custom command run as a child process. A held-keys set with no binding does
 //! nothing.
 
@@ -19,7 +19,7 @@ use layer_shell_host::HostHandle;
 use layer_shell_types::OutputId;
 use shell_launcher::activation::Activation;
 use shell_model::actions::Ask;
-use shell_model::companion::CompanionCommand;
+use shell_model::assistant::AssistantCommand;
 use shell_model::desktop::{HeldMods, open_app_expose};
 use shell_model::launch::{LaunchCommand, LaunchRequest, OpenRequest};
 use shell_model::service::ServiceGoneError;
@@ -110,11 +110,11 @@ fn act(effect: CornerEffect, output: OutputId, doing: &Doing) {
             let _gone_is_dropped = host.send(ShellMsg::Command(open_app_expose()));
         }
         CornerEffect::Assistant => {
-            let focus = crate::companion::focus_of(services, &links.launcher);
+            let focus = crate::assistant::focus_of(services, &links.launcher);
             if let Err(error) = services
-                .companion
+                .assistant
                 .control
-                .send(CompanionCommand::Tap(focus))
+                .send(AssistantCommand::Tap(focus))
             {
                 eprintln!("bardo-shell: hot corner: the assistant: {error}");
             }
@@ -136,7 +136,7 @@ fn act(effect: CornerEffect, output: OutputId, doing: &Doing) {
 }
 
 /// Carry out what a corner opens or asks of an app: a launch and an open go to the launch
-/// service and an app's action to actiond through the companion service, as the launcher's own
+/// service and an app's action to actiond through the assistant service, as the launcher's own
 /// rows do. A corner has no surface of its own, so no activation token goes with them.
 fn activate(activation: Activation, services: &Services) -> Result<(), ServiceGoneError> {
     match activation {
@@ -153,9 +153,9 @@ fn activate(activation: Activation, services: &Services) -> Result<(), ServiceGo
                 }))
         }
         Activation::Intent(call) => services
-            .companion
+            .assistant
             .control
-            .send(CompanionCommand::Perform(call)),
+            .send(AssistantCommand::Perform(call)),
         other => {
             eprintln!("bardo-shell: hot corner: nothing carries out {other:?}");
             Ok(())

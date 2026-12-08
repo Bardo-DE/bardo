@@ -1,12 +1,12 @@
 //! Where the sheets open.
 //!
-//! The questions that ask the person something (polkit, confirm, voice consent, accounts, capture,
+//! The questions that ask the person something (polkit, confirm, accounts, capture,
 //! permission, the display trial) open on the focused window's output, else the first output (the
 //! daemon does not know the pointer's), like a panel (`Outputs::open_on`). They must not follow the
 //! focus afterwards: a sheet takes clicks on its card only, so a click beside it changes the focus,
 //! and the question would jump outputs.
 //!
-//! One latch on the host thread decides it for all seven. [`spawn_follower`] nudges the host
+//! One latch on the host thread decides it for all six. [`spawn_follower`] nudges the host
 //! (`ShellMsg::Sheets`) whenever a source of questions changes; [`SheetLatch::next`] takes the
 //! focused output when the first question of a burst appears, holds it while any question is up
 //! and lets go when none is; [`SheetLatch::output`] turns it into the output the surfaces
@@ -54,11 +54,6 @@ impl Asking {
     #[must_use]
     pub fn now(services: &Services, links: &Links) -> Asking {
         let capture = services.capture.state.borrow();
-        let consent = if services.voice.state.borrow().sheet {
-            Asking::Something
-        } else {
-            Asking::Nothing
-        };
         let intents = Asking::of(sheet_view(&services.intents.state.borrow().sheets).is_some());
         let polkit = Asking::of(services.polkit_agent.state.borrow().current.is_some());
         let accounts = Asking::of(services.accounts_sheet.state.borrow().current().is_some());
@@ -67,7 +62,6 @@ impl Asking {
             .or(polkit)
             .or(Asking::of(capture.asking.is_some()))
             .or(Asking::of(capture.permission.is_some()))
-            .or(consent)
             .or(accounts)
             .or(trial)
     }
@@ -127,7 +121,6 @@ pub fn spawn_follower(
     nudge(rt, services.intents.state.clone(), host);
     nudge(rt, services.polkit_agent.state.clone(), host);
     nudge(rt, services.capture.state.clone(), host);
-    nudge(rt, services.voice.state.clone(), host);
     nudge(rt, services.accounts_sheet.state.clone(), host);
     nudge(rt, links.display_trial.subscribe(), host);
 }

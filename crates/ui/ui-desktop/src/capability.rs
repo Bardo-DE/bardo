@@ -28,14 +28,10 @@ const fn session(name: &'static str) -> Service {
 /// One extra the desktop adds to an app's portable core.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Capability {
-    /// actiond: the registry of what apps can do (`bardo do`, the companion's actions).
+    /// actiond: the registry of what apps can do (`bardo do`, an outside agent's actions).
     Intents,
     /// accountd: the session's one account store and consent sheet.
     Accounts,
-    /// memoryd: one memory for every app.
-    Memory,
-    /// companiond: the one companion across all apps.
-    Companion,
     /// The desktop broadcasts its appearance (accent, Space tint) beyond the portal.
     Appearance,
     /// Compositor materials: blur behind a surface.
@@ -54,11 +50,9 @@ pub enum Capability {
 
 impl Capability {
     /// Every capability, in declaration order.
-    pub const ALL: [Capability; 10] = [
+    pub const ALL: [Capability; 8] = [
         Capability::Intents,
         Capability::Accounts,
-        Capability::Memory,
-        Capability::Companion,
         Capability::Appearance,
         Capability::Materials,
         Capability::Peek,
@@ -76,15 +70,11 @@ impl Capability {
     )]
     pub const fn service(self) -> Option<Service> {
         match self {
-            // design/33-AGENT.md section 5 (actiond, the actions repo).
+            // actiond, the actions repo.
             Capability::Intents => Some(session("org.bardo.Intents1")),
             // accountd, the accounts repo (accounts/crates/accountd/src/lib.rs:2); also named by
             // ui-settings' live client docs.
             Capability::Accounts => Some(session("org.bardo.Accounts1")),
-            // memoryd, design/33-AGENT.md section 5 (the memory repo).
-            Capability::Memory => Some(session("org.bardo.Memory1")),
-            // companiond, design/33-AGENT.md section 5 (the actions repo).
-            Capability::Companion => Some(session("org.bardo.Companion1")),
             // bardo-shell's `work_areas` service (bardo-shell/crates/shell-services/src/work_areas).
             Capability::Outputs => Some(session("org.bardo.Outputs1")),
             Capability::Helpers => Some(Service {

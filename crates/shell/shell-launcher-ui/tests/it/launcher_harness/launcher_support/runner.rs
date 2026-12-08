@@ -7,12 +7,12 @@ use std::sync::{Arc, Mutex};
 
 use shell_launcher::{Cancel, Generation, Item, Provider, ProviderKind, Query, Scope, VecSink};
 use shell_launcher_ui::launcher::LauncherProviders;
-use shell_model::companion::Companion;
+use shell_model::assistant::Assistant;
 use shell_model::launch::LaunchCommand;
 use shell_model::results::{Results, SearchCommand};
 use shell_model::service::Control;
 use shell_model::windows::WlCommand;
-use shell_search::providers::{CompanionProvider, HelpersProvider, RunsProvider};
+use shell_search::providers::AssistantProvider;
 use tokio::sync::{mpsc, watch};
 
 use super::{carry, placed, search};
@@ -24,28 +24,20 @@ pub(super) struct Answer {
     pub(super) wl: Control<WlCommand>,
     pub(super) launch: Control<LaunchCommand>,
     pub(super) providers: LauncherProviders,
-    /// The fake companion service's state, which the companion's providers read.
-    pub(super) companion: watch::Receiver<Companion>,
+    /// The fake assistant service's state, which the assistant's provider reads.
+    pub(super) assistant: watch::Receiver<Assistant>,
     pub(super) generation: u64,
     pub(super) rows: Vec<Item>,
 }
 
 impl Answer {
-    /// What the real provider of `kind` lists for `text` asked alone.
-    fn companion_rows(&self, kind: ProviderKind, text: &str) -> Vec<Item> {
-        let provider: Box<dyn Provider> = match kind {
-            ProviderKind::Runs => Box::new(RunsProvider {
-                companion: self.companion.clone(),
-            }),
-            ProviderKind::Helpers => Box::new(HelpersProvider {
-                companion: self.companion.clone(),
-            }),
-            _ => Box::new(CompanionProvider {
-                companion: self.companion.clone(),
-            }),
+    /// What the real assistant provider lists for `text` asked alone.
+    fn assistant_rows(&self, text: &str) -> Vec<Item> {
+        let provider = AssistantProvider {
+            assistant: self.assistant.clone(),
         };
         let query = Query {
-            scope: Scope::Only(kind),
+            scope: Scope::Only(ProviderKind::Assistant),
             ..Query::begin(text, &Cancel::new())
         };
         let mut sink = VecSink::default();
@@ -63,12 +55,8 @@ impl Answer {
                     _ => None,
                 };
                 self.rows = match only {
-                    // The companion's rows are the real providers', over the fake service's state.
-                    Some(
-                        kind @ (ProviderKind::Companion
-                        | ProviderKind::Helpers
-                        | ProviderKind::Runs),
-                    ) => self.companion_rows(kind, text),
+                    // The assistant's rows are the real provider's, over the fake service's state.
+                    Some(ProviderKind::Assistant) => self.assistant_rows(text),
                     _ => search(text),
                 };
                 let placement = placed(&self.rows, text, only);

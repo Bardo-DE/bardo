@@ -6,10 +6,9 @@
 use dioxus::prelude::*;
 use layer_shell_hooks::SurfaceHandle;
 use layer_shell_types::OutputId;
-use shell_launcher::{Choice, CompanionAct, ItemKey, LauncherMode};
+use shell_launcher::{Choice, ItemKey, LauncherMode};
 use shell_model::results::{Results, SearchCommand};
 use shell_ui_kit::services::Services;
-use ui_behaviour::Dir;
 use ui_components::components::menus::palette::palette_motion::PaletteHandle;
 use ui_components::components::menus::palette::palette_motion::use_palette_handle;
 use ui_components::focus::request::{FocusRequest, use_focus_request};
@@ -18,7 +17,6 @@ use ui_components::prelude::*;
 use crate::launcher::activate::{
     AfterEffect, LauncherEffect, LauncherProviders, effect_of, file_results, with_results,
 };
-use crate::launcher::companion::{ask_input, companion_filter};
 use crate::launcher::entries::RowRef;
 use crate::launcher::follow::{use_follow_visibility, use_shown};
 use crate::launcher::groups::fresh;
@@ -33,7 +31,7 @@ use crate::launcher::preview::keys::{PreviewKey, PreviewState};
 use crate::launcher::run::{EffectFrom, run_effect};
 use crate::launcher::session::Session;
 use crate::launcher::view::{Expanded, View, toggled, view};
-use shell_ui_kit::hooks::{use_link, use_service, use_service_part, use_services};
+use shell_ui_kit::hooks::{use_link, use_service, use_services};
 use shell_ui_kit::links::ActionLink;
 use shell_ui_kit::links::{LauncherLink, LauncherOpening, OpenSerial, Reveal};
 
@@ -73,8 +71,6 @@ pub(crate) struct PanelCtx {
     /// The UI kit's palette handle: a Show More / Show Less run here, not through the
     /// palette's own Enter or click, still plays the group's rise or heal.
     pub(crate) palette: PaletteHandle,
-    /// The answer the selection is to move to once the rows have it (after an ask).
-    pub(crate) wanted: Signal<Option<provenance::TaskId>>,
     /// The window's keymap: a key is resolved to its shared action here, never by modifier.
     pub(crate) keys: Keys,
 }
@@ -106,38 +102,18 @@ pub(crate) fn use_panel(output: OutputId, results: ReadSignal<Results>) -> Panel
         picking: use_hook(|| CopyValue::new(Picking::No)),
         left: use_signal(|| 0),
         palette: use_palette_handle(),
-        wanted: use_signal(|| None),
         keys,
     };
     use_hook(|| register_own_actions(keys));
     use_openings(ctx.clone());
-    // The companion's rows come from its own state, which the search does not watch: ask again
-    // whenever an answer, a run or the journal moves, in companion mode.
-    let companion = use_service::<shell_model::companion::CompanionService>();
+    // The assistant's rows come from its own state, which the search does not watch: ask again
+    // whenever the conversation moves, in assistant mode.
+    let assistant = use_service::<shell_model::assistant::AssistantService>();
     use_effect({
         let ctx = ctx.clone();
         move || {
-            let _ = companion.read();
-            ctx.companion_refresh();
-        }
-    });
-    // The Memory filter is not asked again on every change of that state (asking moves it): only
-    // when an answer to a waiting memory comes back, so the answered row leaves at once.
-    let answered =
-        use_service_part::<shell_model::companion::CompanionService, _>(|c| c.memory_answers);
-    use_effect({
-        let ctx = ctx.clone();
-        move || {
-            let _ = answered.read();
-            ctx.memory_refresh();
-        }
-    });
-    // A new answer's row arrives with the search that follows the ask: select it then.
-    use_effect({
-        let ctx = ctx.clone();
-        move || {
-            let _ = results.read();
-            ctx.apply_wanted();
+            let _ = assistant.read();
+            ctx.assistant_refresh();
         }
     });
     ctx
@@ -217,6 +193,9 @@ impl PanelCtx {
         picking.set(Picking::No);
         let filter = crate::launcher::session::filter_for(opening.mode, opening.scope);
         self.search(&opening.query, filter);
+        if opening.mode == LauncherMode::Assistant {
+            self.assistant_send(shell_model::assistant::AssistantCommand::Open);
+        }
         if let Some(surface) = self.surface.clone() {
             let requested = opening.requested;
             spawn(async move {
@@ -317,14 +296,9 @@ impl PanelCtx {
                     LauncherKey::ShiftTab => previous_filter,
                     _ => next_filter,
                 };
-                let filter = if self.in_companion_mode() {
-                    // There is no "every provider" in a prompt: Tab goes round the companion's
-                    // own rows, the runs and the memory.
-                    let dir = match key {
-                        LauncherKey::ShiftTab => Dir::Previous,
-                        _ => Dir::Next,
-                    };
-                    companion_filter(was, dir)
+                // There is no "every provider" in a prompt: Tab leaves the filter alone.
+                let filter = if self.in_assistant_mode() {
+                    was
                 } else {
                     next_in_ring(was, &ring, next)
                 };
@@ -477,25 +451,6 @@ impl PanelCtx {
             choice: choice.clone(),
         });
         let effect = effect_of(self.providers.activation(&item, &choice));
-        let effect = match effect {
-            // The prompt goes with what this opening kept: the window it was summoned over.
-            LauncherEffect::Companion(CompanionAct::Ask { prompt }) => {
-                let companion = self.services.companion.state.borrow();
-                let toplevels = self.services.windows.state.borrow().toplevels.clone();
-                let apps = self.services.apps.state.borrow();
-                // bardo-shell has no Space store yet, so no workspace has a Space of its own and every
-                // ask is made on the desktop (FINDINGS: the Space store).
-                let space = provenance::SpaceId::desktop();
-                LauncherEffect::Ask(ask_input(
-                    prompt,
-                    &companion.summon,
-                    &toplevels,
-                    &apps,
-                    space,
-                ))
-            }
-            other => other,
-        };
         let effect = match self.current_pane() {
             Some(pane) => {
                 let shown = self.view_of(&session, &pane.expanded);
@@ -525,17 +480,18 @@ impl PanelCtx {
             _ => None,
         };
         let ctx = self.clone();
-        let asked = matches!(effect, LauncherEffect::Ask(_));
-        let front = self.services.companion.state.borrow().front.clone();
+        let sent = matches!(
+            effect,
+            LauncherEffect::Assistant(shell_launcher::AssistantAct::Send { .. })
+        );
         spawn(async move {
             let after = effect.after();
             if let Err(error) = run_effect(effect, &from, &services).await {
                 eprintln!("bardo-shell: launcher: {error}");
             }
-            if asked {
-                // The prompt is sent: the field empties and the selection follows the answer.
+            if sent {
+                // The prompt is sent: the field empties.
                 ctx.typed(String::new());
-                ctx.after_ask(front).await;
             }
             if after == AfterEffect::Close {
                 link.close();
@@ -551,14 +507,6 @@ impl PanelCtx {
     /// so a pick that follows in the same handler keeps the panel mapped for its token. An
     /// Escape the preview pane takes never reaches the palette (`claim`).
     pub fn dismissed(&self) {
-        // Escape ends what voice was hearing too: the words are discarded, never sent.
-        let _ = self
-            .services
-            .voice
-            .control
-            .send(shell_model::voice::VoiceCommand::Cancel(
-                shell_model::voice::CancelCause::Escape,
-            ));
         let (picking, link) = (self.picking, self.link.clone());
         spawn(async move {
             if !picking.peek().holds_close(std::time::Instant::now()) {

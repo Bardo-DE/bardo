@@ -27,8 +27,8 @@ use effect::Outlets;
 use history::{History, Persist};
 use shell_launcher::Provider;
 use shell_model::apps::AppIndex;
+use shell_model::assistant::{Assistant, AssistantCommand};
 use shell_model::clipboard::Clipboard;
-use shell_model::companion::{Companion, CompanionCommand};
 use shell_model::results::LauncherPolicy;
 use shell_model::seed::Store;
 use shell_model::session::Session;
@@ -76,9 +76,9 @@ pub struct ResultsLinks {
     pub apps: watch::Receiver<AppIndex>,
     pub windows: watch::Receiver<WindowModel>,
     pub clipboard: watch::Receiver<Clipboard>,
-    /// The companion's state, which its three providers read, and where its two lookups go.
-    pub companion: watch::Receiver<Companion>,
-    pub companion_control: Control<CompanionCommand>,
+    /// The assistant's state, which the things provider reads, and where its two lookups go.
+    pub assistant: watch::Receiver<Assistant>,
+    pub assistant_control: Control<AssistantCommand>,
     /// What logind offers, which the system rows list (the session service's state).
     pub session: watch::Receiver<Session>,
     pub wl: Control<WlCommand>,

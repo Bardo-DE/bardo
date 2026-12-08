@@ -6,7 +6,6 @@ use std::path::PathBuf;
 use shell_ipc::response::Response;
 use shell_launcher::AppId;
 use shell_model::auth::FakeVerdict;
-use shell_model::companion::{Mode, SessionId};
 use shell_model::hot_corners::Corner;
 use shell_model::notifications::{NotificationsCommand, Posting};
 use shell_model::osd::OsdKind;
@@ -121,17 +120,4 @@ pub fn idle_wake(reach: &Reach) -> Response {
 #[cfg(not(feature = "debug"))]
 pub fn idle_wake(_reach: &Reach) -> Response {
     unsupported("built without the debug feature (a made-up wake could open the lock)")
-}
-
-/// Switch a conversation's mode as the shell does, through the companion service.
-pub fn mode(reach: &Reach, session: SessionId, mode: Mode) -> Response {
-    use shell_model::companion::CompanionCommand;
-    sent(
-        reach
-            .services
-            .companion
-            .control
-            .send(CompanionCommand::SessionMode { session, mode }),
-        "companion",
-    )
 }

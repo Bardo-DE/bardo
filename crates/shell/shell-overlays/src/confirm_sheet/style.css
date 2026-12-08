@@ -14,13 +14,3 @@
 .shell-confirm-hold{ display:flex; }
 .shell-confirm-waiting{ font-size:var(--fs-small); color:var(--ink-faint); text-align:right; }
 
-/* The brief sheet (brief_view.rs): the editable text, the flagged spans, the pieces. */
-.shell-brief-hint,.shell-brief-next{ font-size:var(--fs-small); color:var(--ink-soft); }
-.shell-brief-field{ display:flex; flex-direction:column; }
-.shell-brief-note{ font-size:var(--fs-small); color:var(--ink-soft); }
-.shell-brief-heading{ font-size:var(--fs-small); font-weight:600; color:var(--ink-soft); }
-.shell-brief-flags,.shell-brief-pieces{ display:flex; flex-direction:column; gap:var(--s-4); }
-.shell-brief-flag{ display:flex; align-items:center; justify-content:space-between; gap:var(--s-8); }
-.shell-brief-flag-what{ display:flex; flex-direction:column; gap:var(--s-2); min-width:0; }
-.shell-brief-flag-why{ font-size:var(--fs-small); color:var(--ink-soft); }
-.shell-brief-piece{ font-size:var(--fs-body); color:var(--ink); }

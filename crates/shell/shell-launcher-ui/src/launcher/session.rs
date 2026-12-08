@@ -7,11 +7,11 @@ use crate::launcher::keys::{Filter, LauncherState};
 use shell_ui_kit::links::{LauncherOpening, OpenSerial};
 
 /// The filter a panel starts in: the scope asked for when searching (every provider, or one
-/// alone), the companion's own rows to talk.
+/// alone), the assistant's own rows to talk.
 #[must_use]
 pub fn filter_for(mode: LauncherMode, scope: Scope) -> Filter {
     match (mode, scope) {
-        (LauncherMode::Companion, _) => Filter::Only(ProviderKind::Companion),
+        (LauncherMode::Assistant, _) => Filter::Only(ProviderKind::Assistant),
         (LauncherMode::Search, Scope::Only(kind)) => Filter::Only(kind),
         (LauncherMode::Search, Scope::All) => Filter::All,
     }
@@ -26,7 +26,7 @@ pub struct Session {
     pub since: Generation,
     pub keys: LauncherState,
     /// The search text that was in the field when the panel became a prompt: the field empties
-    /// (it is a chip of the prompt), and leaving companion mode puts it back.
+    /// (it is a chip of the prompt), and leaving assistant mode puts it back.
     pub kept: Option<String>,
 }
 
@@ -95,17 +95,17 @@ mod tests {
     }
 
     #[test]
-    fn a_companion_opening_starts_on_the_companions_rows() {
+    fn an_assistant_opening_starts_on_the_assistants_rows() {
         let base = opening(1, "");
-        let companion = LauncherOpening {
+        let assistant = LauncherOpening {
             payload: LauncherAsk {
-                mode: LauncherMode::Companion,
+                mode: LauncherMode::Assistant,
                 ..base.payload.clone()
             },
             ..base
         };
-        let session = Session::opened(&companion, Generation(0));
-        assert_eq!(session.keys.filter, Filter::Only(ProviderKind::Companion));
+        let session = Session::opened(&assistant, Generation(0));
+        assert_eq!(session.keys.filter, Filter::Only(ProviderKind::Assistant));
         assert_eq!(
             Session::opened(&opening(1, ""), Generation(0)).keys.filter,
             Filter::All

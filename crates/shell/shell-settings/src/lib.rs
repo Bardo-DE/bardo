@@ -1,7 +1,7 @@
 //! `$XDG_CONFIG_HOME/shell/settings.toml`: the shell's settings domains (design/22-SETTINGS.md
 //! §3.4-3.8 and §3.11-3.14: bar, dock, launcher, scroll, scrollbar, menus, sound,
 //! notifications, control center, spaces; `display`, `power_menu` and `session`; and
-//! `calendar`, `screenshot` and `hot_corners`; §3.24-3.25: `idle` and `keyboard`; §3.30: `companion`; `voice` and `wallpaper`, which design/22 does not list yet), and their schema (§9,
+//! `calendar`, `screenshot` and `hot_corners`; §3.24-3.25: `idle` and `keyboard`; §3.30: `assistant`; `wallpaper`, which design/22 does not list yet), and their schema (§9,
 //! `#[derive(SettingsSchema)]` with `file = "shell/settings.toml"`), all fields of a [`ShellFile`].
 //!
 //! Pure data: no I/O, no runtime, no dioxus. `ShellFile` is a `settings_store::SettingsDoc`, and
@@ -11,9 +11,9 @@
     reason = "lints baseline: this crate documents its public items when its domain is refactored (plan phases 3-7)"
 )]
 
+pub mod assistant;
 pub mod bar;
 pub mod calendar;
-pub mod companion;
 pub mod control_center;
 pub mod display;
 pub mod dock;
@@ -28,15 +28,13 @@ pub mod screenshot;
 pub mod scroll;
 pub mod scrollbar;
 pub mod session;
-pub mod voice;
 pub mod wallpaper;
 
+pub use assistant::{
+    AssistantSettings, CONFIRM_ARM, SummonKey, confirm_arm, params as assistant_params,
+};
 pub use bar::{BarSettings, MenuBarHiding};
 pub use calendar::{CalendarSettings, FirstWeekday};
-pub use companion::{
-    CONFIRM_ARM, CompanionSettings, InField, NotifyWhen, SummonKey, confirm_arm,
-    params as companion_params,
-};
 pub use control_center::{ControlCenterModule, ControlCenterSettings};
 pub use display::DisplaySettings;
 pub use dock::DockSettings;
@@ -54,7 +52,6 @@ pub use screenshot::ScreenshotSettings;
 pub use scroll::{NaturalScroll, ScrollSettings, ScrollbarVisibility};
 pub use scrollbar::{ScrollbarSettings, TrackClick};
 pub use session::SessionSettings;
-pub use voice::{HoldToTalk, VoiceConsent, VoiceSettings, params as voice_params};
 pub use wallpaper::WallpaperSettings;
 
 pub use shell_model::displays::NightWarmthMode;

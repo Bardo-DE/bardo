@@ -305,7 +305,6 @@ members = [
     "crates/ui/ui-gallery",
     "crates/ui/ui-harness",
     "crates/ui/ui-helpers",
-    "crates/ui/ui-intents",
     "crates/ui/ui-lint",
     "crates/ui/ui-motion",
     "crates/ui/ui-settings",

@@ -201,7 +201,7 @@ impl ContextSource for ShellContext {
     }
 }
 
-/// The shell has no prompt field to summon the companion into.
+/// The shell has no prompt field to summon an assistant into.
 pub(super) struct NoSummon;
 
 impl SummonTarget for NoSummon {

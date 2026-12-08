@@ -109,7 +109,6 @@ fn run_probe(ctx: &mut HostCtx<ShellMsg>, reach: &Reach, request: DebugRequest) 
         DebugRequest::Polkit(request) => fakes::polkit(reach, request),
         DebugRequest::Switcher { apps } => fakes::switcher(reach, apps),
         DebugRequest::IdleWake => fakes::idle_wake(reach),
-        DebugRequest::Mode { session, mode } => fakes::mode(reach, session, mode),
         DebugRequest::LauncherRows => launcher::rows(&reach.links.launcher),
     }
 }

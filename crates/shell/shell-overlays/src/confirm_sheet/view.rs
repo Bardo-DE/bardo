@@ -23,10 +23,9 @@ use ui_components::machine::MachineRef;
 use ui_components::prelude::*;
 
 use super::CONFIRM_SHEET_CSS;
-use super::brief_view::{brief_body, use_brief};
 use super::gate::{AnswerGate, GateIn};
 use super::held::held_line;
-use super::io::{use_brief_answer, use_gate, use_undo};
+use super::io::{use_gate, use_undo};
 use super::surface::PANEL_ID;
 use shell_ui_kit::hooks::{use_service_part, use_sheet_output};
 use shell_ui_kit::root::SurfaceRoot;
@@ -53,8 +52,6 @@ pub(super) fn confirm_sheet(output: OutputInfo) -> Element {
 fn SheetCard(view: SheetView, shown: bool, stage: Signal<SheetStage<SheetView>>) -> Element {
     let gate = use_gate(view.id.clone());
     let undo = use_undo();
-    let brief = use_brief(&view);
-    let send_brief = use_brief_answer(view.id.clone());
     let state = gate.state();
     let mut focus_target = use_signal(|| None::<std::rc::Rc<MountedData>>);
     let mut landed = use_signal(|| false);
@@ -92,7 +89,7 @@ fn SheetCard(view: SheetView, shown: bool, stage: Signal<SheetStage<SheetView>>)
             shown: Some(shown),
             on_hidden: move |()| settle(stage),
             attach: Attach::Centre,
-            width: width_of(&view),
+            width: SheetWidth::Narrow,
             common: Common {
                 id: Some(PANEL_ID.to_owned()),
                 ..Common::default()
@@ -116,48 +113,36 @@ fn SheetCard(view: SheetView, shown: bool, stage: Signal<SheetStage<SheetView>>)
                 "data-arm": if input == Availability::Enabled { "armed" } else { "arming" },
                 div { class: "shell-confirm-title", "{title}" }
                 div { class: "shell-confirm-byline", "{byline}" }
-                if let Some(editable) = view.brief.clone() {
-                    {brief_body(brief, &editable, gate, input, send_brief)}
-                } else {
-                    if !facts.is_empty() {
-                        FactList { facts }
+                if !facts.is_empty() {
+                    FactList { facts }
+                }
+                div { class: "shell-confirm-notes",
+                    for (place , note) in view.notes.iter().enumerate() {
+                        div { key: "{place}", class: "shell-confirm-note", "{note}" }
                     }
-                    div { class: "shell-confirm-notes",
-                        for (place , note) in view.notes.iter().enumerate() {
-                            div { key: "{place}", class: "shell-confirm-note", "{note}" }
-                        }
+                }
+                {held_line(&view, undo, input)}
+                {offered(&view, gate, input)}
+                div { class: "shell-confirm-footer",
+                    {never(&view, gate, input)}
+                    Button {
+                        label: "Don't Allow",
+                        answers: Answers::Escape,
+                        availability: input,
+                        onclick: move |_| gate.send(GateIn::Press(SheetChoice::Deny)),
+                        common: Common {
+                            id: Some(DENY_ID.to_owned()),
+                            mounted: landing(Landing::Deny),
+                            ..Common::default()
+                        },
                     }
-                    {held_line(&view, undo, input)}
-                    {offered(&view, gate, input)}
-                    div { class: "shell-confirm-footer",
-                        {never(&view, gate, input)}
-                        Button {
-                            label: "Don't Allow",
-                            answers: Answers::Escape,
-                            availability: input,
-                            onclick: move |_| gate.send(GateIn::Press(SheetChoice::Deny)),
-                            common: Common {
-                                id: Some(DENY_ID.to_owned()),
-                                mounted: landing(Landing::Deny),
-                                ..Common::default()
-                            },
-                        }
-                        {allow(&view, gate, input, holding, landing(Landing::Allow))}
-                    }
+                    {allow(&view, gate, input, holding, landing(Landing::Allow))}
                 }
                 if view.waiting > 0 {
                     div { class: "shell-confirm-waiting", {waiting_words(view.waiting)} }
                 }
             }
         }
-    }
-}
-
-/// A brief needs room to be read; every other question is a narrow card.
-fn width_of(view: &SheetView) -> SheetWidth {
-    match view.brief {
-        Some(_) => SheetWidth::Regular,
-        None => SheetWidth::Narrow,
     }
 }
 

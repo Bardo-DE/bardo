@@ -51,10 +51,6 @@ pub enum OwnAction {
     ShowActions,
     /// Move the keyboard into the preview pane.
     FocusPane,
-    /// Send the companion's question or answer on.
-    Promote,
-    /// Switch Permissions Mode: flip the conversation between Auto and Manual.
-    SwitchMode,
 }
 
 impl OwnAction {
@@ -76,8 +72,6 @@ impl OwnAction {
             OwnAction::CopyPath => "Primary+Alt+C",
             OwnAction::ShowActions => "Primary+K",
             OwnAction::FocusPane => "Primary+Right",
-            OwnAction::Promote => "Primary+Enter",
-            OwnAction::SwitchMode => "Primary+Shift+M",
         };
         text.parse().ok()
     }

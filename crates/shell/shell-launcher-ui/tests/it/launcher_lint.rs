@@ -1,6 +1,6 @@
 //! Coherence rules 1 and 2 for the launcher's panel over results (the empty panel and the
 //! catcher are rows of `crates/shell/shell-app/tests/lint.rs`): the real `Launcher` (open over results, with
-//! its preview pane, in companion mode with an answer card) through the markup lint, rendered by
+//! its preview pane, in assistant mode with a conversation) through the markup lint, rendered by
 //! the harness (its palette embedded, measured and focused as live) and by an SSR pass. All of it
 //! runs under `Profile::Details` (design/26-DETAILS.md): `Strict` plus timing only by the
 //! grammar's tokens and no `infinite` loop.
@@ -70,10 +70,22 @@ fn full_css() -> String {
     format!("{}\n{}", shell_kit::stylesheet(), LAUNCHER_CSS)
 }
 
-/// The panel over results, with the report's preview pane up, and in companion mode: named
+/// The panel over results, with the report's preview pane up, and in assistant mode: named
 /// documents, each drawn by the harness.
+/// An assistant whose conversation has one prompt and a reply under way.
+fn conversation() -> shell_model::assistant::Assistant {
+    use shell_model::assistant::{Assistant, Change, Conversation};
+    Assistant {
+        reached: true,
+        conversation: Conversation::opening("claude".to_owned())
+            .ready()
+            .prompted("Tidy the desktop".to_owned())
+            .changed(Change::Said("Working on it.".to_owned())),
+        ..Assistant::default()
+    }
+}
+
 fn panel_states() -> Vec<(&'static str, String)> {
-    use launcher_harness::launcher_support::companion::{companion, draft, fresh};
     // The report's look is held (until `_held` drops), so the pane is the pending one however fast
     // the page would raster.
     let (look, _held) = launcher_harness::launcher_support::m9::gated(
@@ -86,21 +98,20 @@ fn panel_states() -> Vec<(&'static str, String)> {
         .advance(std::time::Duration::from_millis(60));
     let pane = previewing.harness.html();
     assert!(pane.contains("ds-preview"), "the pane is up");
-    let answering = launcher_harness::open_in("", shell_launcher::LauncherMode::Companion, |bar| {
-        bar.companion
-            .send_replace(companion(vec![draft()], fresh()));
+    let talking = launcher_harness::open_in("", shell_launcher::LauncherMode::Assistant, |bar| {
+        bar.assistant.send_replace(conversation());
     })
     .harness
     .html();
     assert!(
-        answering.contains("ds-answer-card"),
-        "the card is up: {answering}"
+        talking.contains("Tidy the desktop"),
+        "the conversation is up: {talking}"
     );
     vec![
         ("results", panel_html()),
         ("results over SSR", panel_ssr()),
         ("preview pane", pane),
-        ("companion answer card", answering),
+        ("assistant conversation", talking),
     ]
 }
 

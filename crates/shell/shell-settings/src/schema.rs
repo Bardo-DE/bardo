@@ -3,9 +3,9 @@
 
 use settings_types::schema::{AppId, FilePath, KeyPath, Page, Schema, SettingsSchema};
 
+use crate::assistant::AssistantSettings;
 use crate::bar::BarSettings;
 use crate::calendar::CalendarSettings;
-use crate::companion::CompanionSettings;
 use crate::control_center::ControlCenterSettings;
 use crate::display::DisplaySettings;
 use crate::dock::DockSettings;
@@ -18,7 +18,6 @@ use crate::screenshot::ScreenshotSettings;
 use crate::scroll::ScrollSettings;
 use crate::scrollbar::ScrollbarSettings;
 use crate::session::SessionSettings;
-use crate::voice::VoiceSettings;
 use crate::wallpaper::WallpaperSettings;
 
 /// The keys whose struct sits on another page but which design/22 §5 puts on Power: the lock grace
@@ -60,8 +59,7 @@ pub fn schemas() -> Vec<Schema> {
         HotCornerSettings::schema(),
         IdleSettings::schema(),
         KeyboardSettings::schema(),
-        CompanionSettings::schema(),
-        VoiceSettings::schema(),
+        AssistantSettings::schema(),
         WallpaperSettings::schema(),
     ]
 }

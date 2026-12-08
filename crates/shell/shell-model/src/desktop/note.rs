@@ -21,7 +21,7 @@ pub enum ShellNote {
     /// truth for chords; this is the pointer-over-shell view, for hot corners and the Option
     /// variants of the dock and bar).
     Modifiers(HeldMods),
-    /// A key gesture the desktop recognised (the companion's summon, the hold overlay).
+    /// A key gesture the desktop recognised (the assistant's summon).
     Gesture(KeyGesture),
     /// The app switcher.
     Switcher(SwitcherNote),

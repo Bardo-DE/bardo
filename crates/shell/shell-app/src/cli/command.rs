@@ -4,7 +4,7 @@
 use base_words::Word;
 use clap::Subcommand;
 use shell_ipc::act::{DisplayRequest, SwitcherRequest, WorkspaceRequest};
-use shell_ipc::show::{CompanionRequest, Reveal, VoiceRequest};
+use shell_ipc::show::{AssistantRequest, Reveal};
 use shell_model::screenshots::ShotKind;
 
 use super::action::DoArgs;
@@ -146,21 +146,13 @@ pub enum Command {
     FocusLatest,
     /// Bring forward the next window of the front app (Command and the backtick key on a Mac).
     NextWindow,
-    /// The assistant: summon it, put it away, or pause what it is doing.
-    Companion {
+    /// The assistant: summon it or put it away.
+    Assistant {
         /// `tap` is one tap of the double-tap key (the second within the double-tap window
         /// summons); `summon` summons now (a double tap already detected); `dismiss` puts the
-        /// assistant away; `stop-all` pauses every run in the focused Space.
-        #[arg(value_parser = word::<CompanionRequest>())]
-        action: CompanionRequest,
-    },
-    /// Hold-to-talk: the edges of the hold, for a key source that detects it itself.
-    Voice {
-        /// `hold-start`: the hold began, open the assistant and listen; `hold-end`: the key was let
-        /// go, finish and send what was said; `hold-cancel`: another input spoiled the hold,
-        /// discard what was said.
-        #[arg(value_parser = word::<VoiceRequest>())]
-        action: VoiceRequest,
+        /// assistant away.
+        #[arg(value_parser = word::<AssistantRequest>())]
+        action: AssistantRequest,
     },
     /// Your own stylesheet, `style.css`.
     Style {

@@ -11,11 +11,10 @@ use shell_ui_kit::settings::SettingsFeed;
 use tokio::runtime::Handle as Runtime;
 
 use crate::policy::{
-    calendar::CalendarBridge, clipboard::ClipboardBridge, companion::CompanionBridge,
+    assistant::AssistantBridge, calendar::CalendarBridge, clipboard::ClipboardBridge,
     displays::DisplaysBridge, follow, idle::IdleBridge, keyboard::KeyboardBridge,
     night_shift::NightShiftBridge, notifications::NotificationsBridge,
-    screenshots::ScreenshotsBridge, search::SearchBridge, voice::VoiceBridge,
-    wallpaper::WallpaperBridge,
+    screenshots::ScreenshotsBridge, search::SearchBridge, wallpaper::WallpaperBridge,
 };
 
 /// Tell each service that is passive until told what it should do: bardo-shell's own lock and polkit
@@ -81,13 +80,12 @@ pub(crate) fn follow_settings(
         NightShiftBridge,
         services.night_shift.control.clone(),
     );
-    // The companion's double tap and summon follow `companion.*`.
-    follow(rt, settings(), VoiceBridge, services.voice.control.clone());
+    // The assistant's agent follows `assistant.*`.
     follow(
         rt,
         settings(),
-        CompanionBridge,
-        services.companion.control.clone(),
+        AssistantBridge,
+        services.assistant.control.clone(),
     );
     // The key remap daemon's per-app profiles follow `keyboard.overrides`.
     follow(
@@ -135,16 +133,10 @@ mod tests {
         let scratch = Scratch::new("services-spawn");
         let (calls, _shell_calls) = tokio::sync::mpsc::unbounded_channel();
         let (summons, _launcher_effects) = tokio::sync::mpsc::unbounded_channel();
-        let (consents, _written) = tokio::sync::mpsc::unbounded_channel();
         let services = start(
             rt.handle(),
             &Env::isolated(scratch.path()),
-            Wiring::new(
-                calls,
-                summons,
-                consents,
-                tokio::sync::mpsc::unbounded_channel().0,
-            ),
+            Wiring::new(calls, summons, tokio::sync::mpsc::unbounded_channel().0),
         );
 
         assert_eq!(

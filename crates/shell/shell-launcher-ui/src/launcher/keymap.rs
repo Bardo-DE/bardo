@@ -8,7 +8,6 @@ use dioxus::prelude::{Key, Modifiers, NamedKey};
 use keymap::{Action, StandardAction};
 use shell_launcher::OwnAction;
 
-use crate::launcher::companion::CompanionKey;
 use crate::launcher::keys::LauncherKey;
 
 /// `key` with `modifiers` held, when the panel handles it; `action` is what the keymap made of
@@ -34,32 +33,33 @@ pub fn launcher_key(
     }
 }
 
-/// `key` with `modifiers` held, when it is one companion mode reads before the palette does.
-///
-/// Escape, and the actions that send on (`shell.promote`, ⌘↵), cancel (Cancel, ⌘.) and switch the
-/// permissions mode (`shell.switch-mode`, ⇧⌘M).
+/// A key assistant mode reads before the palette does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum AssistantKey {
+    /// Escape: the summon decides whether it closes the panel or restores the search.
+    Escape,
+    /// Command-period: stop what the agent is doing.
+    Stop,
+}
+
+/// `key` with `modifiers` held, when it is one assistant mode reads before the palette does:
+/// Escape, and the standard action Cancel (⌘.), which stops the agent.
 #[must_use]
-pub fn companion_key(
+pub fn assistant_key(
     key: &Key,
     modifiers: Modifiers,
     action: Option<&Action>,
-) -> Option<CompanionKey> {
+) -> Option<AssistantKey> {
     match (key, action) {
-        (Key::Named(NamedKey::Escape), _) if modifiers.is_empty() => Some(CompanionKey::Escape),
-        (_, Some(Action::Standard(StandardAction::Cancel))) => Some(CompanionKey::CommandPeriod),
-        (_, Some(action)) if OwnAction::of(action) == Some(OwnAction::Promote) => {
-            Some(CompanionKey::CommandEnter)
-        }
-        (_, Some(action)) if OwnAction::of(action) == Some(OwnAction::SwitchMode) => {
-            Some(CompanionKey::SwitchMode)
-        }
+        (Key::Named(NamedKey::Escape), _) if modifiers.is_empty() => Some(AssistantKey::Escape),
+        (_, Some(Action::Standard(StandardAction::Cancel))) => Some(AssistantKey::Stop),
         _ => None,
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{companion_key, launcher_key};
+    use super::{assistant_key, launcher_key};
     use crate::launcher::keys::LauncherKey;
     use dioxus::prelude::{Key, Modifiers, NamedKey};
     use keymap::{Action, StandardAction};
@@ -136,37 +136,23 @@ mod tests {
     }
 
     #[test]
-    fn companion_keys_are_escape_and_the_three_actions() {
-        use crate::launcher::companion::CompanionKey as K;
-        type CompanionCase = (Key, Modifiers, Option<Action>, Option<K>);
+    fn assistant_keys_are_escape_and_cancel() {
+        use super::AssistantKey as K;
+        type Case = (Key, Modifiers, Option<Action>, Option<K>);
         let k = |s: &str| Key::Character(s.to_owned());
         let none = Modifiers::empty();
-        let promote = own(OwnAction::Promote);
-        let switch_mode = own(OwnAction::SwitchMode);
         let cancel = Some(Action::Standard(StandardAction::Cancel));
-        let cases: Vec<CompanionCase> = vec![
+        let cases: Vec<Case> = vec![
             (Key::Named(NamedKey::Escape), none, None, Some(K::Escape)),
             (Key::Named(NamedKey::Escape), Modifiers::SHIFT, None, None),
             (Key::Named(NamedKey::Enter), none, None, None),
-            (
-                Key::Named(NamedKey::Enter),
-                Modifiers::META,
-                promote,
-                Some(K::CommandEnter),
-            ),
-            (k("."), Modifiers::META, cancel, Some(K::CommandPeriod)),
-            (
-                k("m"),
-                Modifiers::META | Modifiers::SHIFT,
-                switch_mode,
-                Some(K::SwitchMode),
-            ),
+            (k("."), Modifiers::META, cancel, Some(K::Stop)),
             (k("."), none, None, None),
             (k(","), Modifiers::META, None, None),
         ];
         for (key, modifiers, action, want) in cases {
             assert_eq!(
-                companion_key(&key, modifiers, action.as_ref()),
+                assistant_key(&key, modifiers, action.as_ref()),
                 want,
                 "{key:?} {modifiers:?}"
             );

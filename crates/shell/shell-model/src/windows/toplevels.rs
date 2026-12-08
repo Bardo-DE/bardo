@@ -21,7 +21,7 @@ impl Toplevels {
     }
 
     /// The window that has focus: the first that is active. `None` while nothing is
-    /// focused; callers that act on focus (keys, profiles, the companion) use this.
+    /// focused; callers that act on focus (keys, profiles, the assistant) use this.
     #[must_use]
     pub fn active(&self) -> Option<&Toplevel> {
         self.windows.iter().find(|w| w.active)

@@ -10,9 +10,6 @@ publish.workspace = true
 
 [dependencies]
 base-words = { path = "../../base/base-words" }
-computer-use-action = {path = "../../models/computer-use-action"}
-action-wire = {path = "../../actions/action-wire"}
-companion-model = {path = "../../actions/companion-model"}
 permission-core = {path = "../../actions/permission-core"}
 action-manifest = {path = "../../actions/action-manifest"}
 action-vocab = {path = "../../actions/action-vocab"}
@@ -31,13 +28,8 @@ xdg-core = { path = "../../xdg/xdg-core" }
 xdg-fs = { path = "../../xdg/xdg-fs" }
 key-remap-proto = {path = "../../input/key-remap-proto"}
 action-core = {path = "../../actions/action-core"}
-companion-wire = {path = "../../actions/companion-wire"}
-speech-wire = {path = "../../speech/speech-wire"}
-computer-use-bus = {path = "../../computer-use/computer-use-bus"}
-memory-core = {path = "../../memory/memory-core"}
 provenance = {path = "../../provenance/provenance"}
 account-core = {path = "../../accounts/account-core"}
-inference-core = {path = "../../inference/inference-core"}
 desktop-protocols = {path = "../../wayland/desktop-protocols"}
 jiff = { workspace = true }
 serde = { workspace = true, features = ["derive"] }

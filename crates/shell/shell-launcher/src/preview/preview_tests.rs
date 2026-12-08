@@ -5,8 +5,8 @@ use crate::ids::{AppId, ClipKey, ItemId, ProviderKind};
 use crate::item::{IconRef, Item};
 use crate::rank::Score;
 use crate::subject::{
-    CharCount, ClipFacts, ClipKind, EmojiFacts, Excerpt, FileFacts, HelperAttention, HelperFacts,
-    Mime, SkinTone, Subject, WebFacts,
+    CharCount, ClipFacts, ClipKind, EmojiFacts, Excerpt, FileFacts, Mime, SkinTone, Subject,
+    WebFacts,
 };
 use crate::time::UnixTime;
 
@@ -52,9 +52,6 @@ fn a_preview_kind_is_its_variant() {
     reason = "a table of subjects and the pane each one shows"
 )]
 fn every_subject_has_its_preview() {
-    let task = provenance::TaskId::parse("t-1").unwrap_or_else(|e| panic!("{e}"));
-    let run = provenance::RunId::parse("r-1").unwrap_or_else(|e| panic!("{e}"));
-    let memory = memory_core::MemoryItem::Fact(memory_core::FactId::mint(1, [3; 10]));
     let clip = ClipFacts {
         key: ClipKey(3),
         kind: ClipKind::Text {
@@ -158,63 +155,6 @@ fn every_subject_has_its_preview() {
                 Subject::Web(web.clone()),
             ),
             Preview::Web(web),
-        ),
-        (
-            row(
-                ProviderKind::Companion,
-                "Forward the receipts",
-                "",
-                Subject::Answer(task.clone()),
-            ),
-            Preview::Answer(task),
-        ),
-        (
-            row(
-                ProviderKind::Helpers,
-                "Research",
-                "",
-                Subject::Helper(HelperFacts {
-                    id: provenance::HelperId::parse("h-1").unwrap_or_else(|e| panic!("{e}")),
-                    attention: HelperAttention::WaitingForYou,
-                }),
-            ),
-            Preview::Helper(provenance::HelperId::parse("h-1").unwrap_or_else(|e| panic!("{e}"))),
-        ),
-        (
-            row(
-                ProviderKind::Helpers,
-                "New Helper\u{2026}",
-                "",
-                Subject::NewHelper,
-            ),
-            Preview::NewHelper,
-        ),
-        (
-            row(
-                ProviderKind::Runs,
-                "Book a table",
-                "",
-                Subject::Run(run.clone()),
-            ),
-            Preview::Run(run),
-        ),
-        (
-            row(
-                ProviderKind::Memory,
-                "Sam prefers mornings",
-                "",
-                Subject::Memory(memory.clone()),
-            ),
-            Preview::Memory(memory),
-        ),
-        (
-            row(
-                ProviderKind::Companion,
-                "Archived 3 threads",
-                "",
-                Subject::Activity(action_vocab::UndoId(4)),
-            ),
-            Preview::None,
         ),
     ];
     for (item, want) in cases {

@@ -584,7 +584,7 @@ main() {
   else
     note "(The page's window was not seen in the timing lines; carrying on.)"
   fi
-  in_env "$SHELL" companion summon >/dev/null 2>&1 || note "(The launcher did not open; open it yourself.)"
+  in_env "$SHELL" assistant summon >/dev/null 2>&1 || note "(The launcher did not open; open it yourself.)"
   shot page-and-launcher
   say "Your turn"
   note "The product page is open in the window, on this computer only: $PAGE_URL"

@@ -5,8 +5,6 @@
 //! say and this crate names no format. What a clipboard image is, the pane loads from the
 //! clipboard service.
 
-use memory_core::MemoryItem;
-use provenance::{HelperId, RunId, TaskId};
 use serde::{Deserialize, Serialize};
 
 use crate::ids::AppId;
@@ -38,16 +36,6 @@ pub enum Preview {
     Web(WebFacts),
     /// What an app says a thing looks like (`Intents1.Run.Preview`), once it has answered.
     Intent(Box<action_core::Preview>),
-    /// The companion's answer to a prompt: a card read live from the companion by its task.
-    Answer(TaskId),
-    /// A helper's card: read live from the companion by the helper's id.
-    Helper(HelperId),
-    /// The card of a helper not made yet.
-    NewHelper,
-    /// A computer-use run: its row read live from the computer-use daemon.
-    Run(RunId),
-    /// A memory row: its sources and what derives from it, read live from memoryd.
-    Memory(MemoryItem),
 }
 
 /// The kind of a preview, for a report or a test: its variant's name.
@@ -62,11 +50,6 @@ pub enum PreviewKind {
     Emoji,
     Web,
     Intent,
-    Answer,
-    Helper,
-    NewHelper,
-    Run,
-    Memory,
 }
 
 impl Preview {
@@ -82,11 +65,6 @@ impl Preview {
             Preview::Emoji(_) => PreviewKind::Emoji,
             Preview::Web(_) => PreviewKind::Web,
             Preview::Intent(_) => PreviewKind::Intent,
-            Preview::Answer(_) => PreviewKind::Answer,
-            Preview::Helper(_) => PreviewKind::Helper,
-            Preview::NewHelper => PreviewKind::NewHelper,
-            Preview::Run(_) => PreviewKind::Run,
-            Preview::Memory(_) => PreviewKind::Memory,
         }
     }
 }
@@ -114,8 +92,7 @@ impl ExcerptLimit {
 /// a `File` is `File`, whatever its type; a `Clip` is `Clipboard`; an `Emoji` is `Emoji`; a `Web`
 /// is `Web`; `Subject::None` is `None`. An `Entity` has nothing to show until its app answers
 /// `Run.Preview`, so it is `None` here (the pane asks, and shows `Intent` when it has the
-/// answer); an `Answer`, a `Run` and a `Memory` row are previewed live by their key; an
-/// `Activity` row and a terminal session row have no pane.
+/// answer); a `Said` row is `Text`, the conversation's words in full.
 #[must_use]
 pub fn preview_for(item: &Item) -> Preview {
     match &item.subject {
@@ -128,14 +105,10 @@ pub fn preview_for(item: &Item) -> Preview {
         Subject::Clip(facts) => Preview::Clipboard(facts.clone()),
         Subject::Emoji(facts) => Preview::Emoji(facts.clone()),
         Subject::Web(facts) => Preview::Web(facts.clone()),
-        Subject::None | Subject::Entity(_) | Subject::Activity(_) | Subject::TerminalSession(_) => {
-            Preview::None
-        }
-        Subject::Answer(task) => Preview::Answer(task.clone()),
-        Subject::Helper(facts) => Preview::Helper(facts.id.clone()),
-        Subject::NewHelper => Preview::NewHelper,
-        Subject::Run(run) => Preview::Run(run.clone()),
-        Subject::Memory(item) => Preview::Memory(item.clone()),
+        Subject::Said(text) => Preview::Text {
+            excerpt: text.clone(),
+        },
+        Subject::None | Subject::Entity(_) => Preview::None,
     }
 }
 

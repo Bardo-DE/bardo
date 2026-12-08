@@ -107,7 +107,7 @@ pub fn open_looking(query: &str, look: Option<Arc<dyn Look>>) -> Open {
 }
 
 /// The launcher opened in `mode` with `query` in the field, after `seed` has set the fake
-/// services' state (the companion's answers, say) so the first rows already draw it.
+/// services' state (the assistant's conversation, say) so the first rows already draw it.
 pub fn open_in(query: &str, mode: LauncherMode, seed: impl FnOnce(&mut fake::Feeds)) -> Open {
     open_with(query, mode, None, seed)
 }

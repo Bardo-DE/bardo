@@ -10,7 +10,6 @@ use shell_ipc::request::Request;
 
 use shell_launcher::AppId;
 use shell_model::auth::FakeVerdict;
-use shell_model::companion::{Mode, SessionId};
 use shell_model::hot_corners::Corner;
 use shell_model::osd::OsdKind;
 use shell_model::units::Percent;
@@ -106,17 +105,6 @@ pub enum DebugAction {
     /// Wake idle as real input would (a debug daemon only; inside the lock grace it opens the
     /// lock).
     IdleWake,
-    /// Switch the conversation SESSION to MODE (`auto` or `manual`) as the shell does, for a run
-    /// the companion's box does not hold (one asked through `bardo-do`). The router's
-    /// `ModeChanged` signal says it took; a refusal is in the daemon's log.
-    Mode {
-        /// The conversation's id, as `SessionOpened` names it.
-        #[arg(value_parser = session_id)]
-        session: SessionId,
-        /// `auto` or `manual`.
-        #[arg(value_parser = mode_word)]
-        mode: Mode,
-    },
 }
 
 /// The request `bardo-shell debug ACTION` sends.
@@ -192,23 +180,7 @@ pub fn debug_request(action: &DebugAction) -> Request {
         },
         DebugAction::LauncherRows => DebugRequest::LauncherRows,
         DebugAction::IdleWake => DebugRequest::IdleWake,
-        DebugAction::Mode { session, mode } => DebugRequest::Mode {
-            session: session.clone(),
-            mode: *mode,
-        },
     })
-}
-
-fn session_id(text: &str) -> Result<SessionId, String> {
-    SessionId::parse(text).map_err(|error| error.to_string())
-}
-
-fn mode_word(text: &str) -> Result<Mode, String> {
-    match text {
-        "auto" => Ok(Mode::Auto),
-        "manual" => Ok(Mode::Manual),
-        _ => Err("auto or manual".to_owned()),
-    }
 }
 
 fn surface_name(surface: &str) -> SurfaceName {

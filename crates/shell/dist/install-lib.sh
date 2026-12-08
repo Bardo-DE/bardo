@@ -36,9 +36,6 @@ set_dests() {
   # What the shell can be asked to do (`org.bardo.Shell`): actiond reads every manifest under
   # $XDG_DATA_DIRS/bardo/intents/, and /usr/local/share is in the default XDG_DATA_DIRS.
   INTENTS_DEST="$PREFIX/share/bardo/intents/org.bardo.Shell.toml"
-  # The skills bardo-shell teaches the companion (dist/skills/<id>/): the actions service's loader reads every directory
-  # under $XDG_DATA_DIRS/bardo/skills/.
-  SKILLS_DEST="$PREFIX/share/bardo/skills"
   # bardo-shell's settings schema (every domain's keys, app `bardo-shell`): Settings (bardo-settings) reads every schema
   # under $XDG_DATA_DIRS/bardo/settings/. The binary writes it (`bardo-shell --write-schema <dir>`).
   SCHEMA_DEST="$PREFIX/share/bardo/settings/shell.settings.toml"
@@ -126,8 +123,6 @@ put() {
   INSTALLED+=("$dest")
 }
 
-# skills: the skill files' paths relative to dist/skills, one per line (evals are not installed).
-skills() { (cd "$DIST/skills" && find . -type f -not -path '*/evals/*' | sed 's|^\./||' | sort); }
 
 # check_lock: the build uses --locked, so the tree's Cargo.lock must already fit its manifests. Say so and stop when it does not.
 check_lock() {

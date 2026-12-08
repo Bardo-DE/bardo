@@ -43,9 +43,9 @@ pub enum ShellMsg {
     Dim(shell_model::idle::DimShown),
     /// A source of questions changed; the sheets' latch looks again (`crate::sheet_latch`).
     Sheets,
-    /// Open, switch or close the launcher for a summon (`crate::companion::spawn_follower`
+    /// Open, switch or close the launcher for a summon (`crate::assistant::spawn_follower`
     /// sends it).
-    Summon(shell_model::companion::SummonOut),
+    Summon(shell_model::assistant::SummonOut),
     /// One note of the desktop's own compositor's shell protocol (`compositor::ShellSeat`'s
     /// forwarder sends it).
     Note(shell_model::desktop::ShellNote),

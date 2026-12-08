@@ -1,4 +1,4 @@
-//! Waiting for the companion service's answer to a lookup from a provider's synchronous `query`.
+//! Waiting for the assistant service's answer to a lookup from a provider's synchronous `query`.
 //! The runner calls every provider on the blocking pool, where `Handle::block_on` is the way
 //! back into async code; with no runtime (a plain test) a current-thread runtime is made for the
 //! one wait.

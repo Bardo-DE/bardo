@@ -29,7 +29,6 @@ use crate::launcher::layer::{
     CARD_ID, CARD_INSET, CARD_RADIUS, MENU_ID, PANEL_HEIGHT, PANEL_ROOM_WIDTH, PANEL_WIDTH,
     SHADOW_SIDE, layer,
 };
-use crate::launcher::mode_switch::ModeSwitch;
 use crate::launcher::pane_session::PaneSession;
 use crate::launcher::preview::keys::Pane;
 use crate::launcher::preview::{LauncherPane, PREVIEW_WIDTH_PX};
@@ -41,14 +40,10 @@ use crate::launcher::tokens::LauncherTokens;
 use crate::launcher::view::View;
 use shell_model::clipboard::ClipboardService;
 use shell_model::clock::ClockHours;
-use shell_model::companion::CompanionService;
-use shell_model::companion::{ModeView, mode_view};
 use shell_model::results::ResultsService;
-use shell_model::voice::VoiceService;
-use shell_model::voice::listening_line;
 use shell_ui_kit::app_icons::{IconContext, IconLook, icon_look, use_icon_resolver};
 use shell_ui_kit::hooks::{
-    use_appearance, use_follow_place, use_hours, use_service, use_service_part, use_surface_tokens,
+    use_appearance, use_follow_place, use_hours, use_service, use_surface_tokens,
 };
 use shell_ui_kit::links::LauncherLink;
 use shell_ui_kit::look::use_active_look;
@@ -91,10 +86,6 @@ pub(crate) struct Shown {
     pub pane: PaneSession,
     pub view: View,
     pub mode: LauncherMode,
-    /// What voice says on the prompt while the key is held, or after a hold that failed.
-    pub voice_line: Option<String>,
-    /// The mode of the conversation the prompt types into (drawn in companion mode).
-    pub permissions: ModeView,
 }
 
 impl Shown {
@@ -103,21 +94,18 @@ impl Shown {
         self.view.row(self.session.keys.selected)
     }
 
-    /// What the pane shows: nothing while hidden. In companion mode an answer's card or a run's
-    /// facts is the pane whenever its row is selected (it is the card in the preview pane,
-    /// not a pane to open).
+    /// What the pane shows: nothing while hidden. In assistant mode the whole of what a row of
+    /// the conversation says is the pane whenever the row is selected (it is the words in the
+    /// preview pane, not a pane to open).
     pub fn preview(&self) -> Option<Preview> {
         let selected = self.selected();
-        let companions = match (self.mode, &selected) {
-            (LauncherMode::Companion, Some(item)) => Some(preview_for(item)).filter(|p| {
-                matches!(
-                    p,
-                    Preview::Answer(_) | Preview::Helper(_) | Preview::NewHelper | Preview::Run(_)
-                )
-            }),
+        let said = match (self.mode, &selected) {
+            (LauncherMode::Assistant, Some(item)) => {
+                Some(preview_for(item)).filter(|p| matches!(p, Preview::Text { .. }))
+            }
             _ => None,
         };
-        companions.or_else(|| match self.pane.preview.pane {
+        said.or_else(|| match self.pane.preview.pane {
             Pane::Hidden => None,
             Pane::Shown => Some(selected.as_ref().map_or(Preview::None, preview_for)),
         })
@@ -141,10 +129,6 @@ pub(crate) fn launcher(output: OutputInfo) -> Element {
     };
     let history = use_service::<ClipboardService>();
     let results = use_service::<ResultsService>();
-    let voice_line =
-        use_service_part::<VoiceService, _>(|voice| listening_line(&voice.phase, voice.notice));
-    let permissions =
-        use_service_part::<CompanionService, _>(|companion| mode_view(&companion.mode));
     let resolved = use_surface_tokens::<LauncherTokens>();
     let panel = use_panel(output.id, results);
     let root = panel.clone();
@@ -157,8 +141,6 @@ pub(crate) fn launcher(output: OutputInfo) -> Element {
             session,
             pane,
             mode: opening.mode,
-            voice_line: voice_line.read().clone(),
-            permissions: *permissions.read(),
         }
     });
     let contacts = use_contacts();
@@ -345,7 +327,6 @@ fn palette(
     let (input, pick, close) = (panel.clone(), panel.clone(), panel.clone());
     let (select, key, claim) = (panel.clone(), panel.clone(), panel.clone());
     let (action_pick, action_close) = (panel.clone(), panel.clone());
-    let switch = panel.clone();
     let mut row = panel.row;
     let selected = selected_item.as_ref().map(RowRef::of);
     let hung = (row)();
@@ -367,14 +348,11 @@ fn palette(
             key: "{session.serial.0}",
             label: match shown.mode {
                 LauncherMode::Search => "Search",
-                LauncherMode::Companion => "Ask",
+                LauncherMode::Assistant => "Ask",
             },
             placeholder: match shown.mode {
                 LauncherMode::Search => "Search apps, files, windows and settings".to_owned(),
-                LauncherMode::Companion => shown
-                    .voice_line
-                    .clone()
-                    .unwrap_or_else(|| "Ask the assistant".to_owned()),
+                LauncherMode::Assistant => "Ask the assistant".to_owned(),
             },
             query: session.query.clone(),
             tokens: Vec::new(),
@@ -395,12 +373,6 @@ fn palette(
             handle: Some(panel.palette),
             aside: pane,
             aside_width: PREVIEW_WIDTH,
-        }
-        if shown.mode == LauncherMode::Companion {
-            ModeSwitch {
-                view: shown.permissions,
-                onswitch: move |mode| switch.mode_switched(mode),
-            }
         }
         div {
             class: "shell-launcher-foot",

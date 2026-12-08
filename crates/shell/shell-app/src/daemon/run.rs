@@ -60,12 +60,11 @@ pub fn run(args: &crate::run_args::RunArgs) -> ExitCode {
     let env = args.env();
     let (shell_calls, shell_actions) = tokio::sync::mpsc::unbounded_channel();
     let (summons_tx, summons) = tokio::sync::mpsc::unbounded_channel();
-    let (consents_tx, consents) = tokio::sync::mpsc::unbounded_channel();
     let (answers_tx, answers) = tokio::sync::mpsc::unbounded_channel();
     let services = start(
         runtime.handle(),
         &env,
-        Wiring::new(shell_calls, summons_tx, consents_tx, answers_tx),
+        Wiring::new(shell_calls, summons_tx, answers_tx),
     );
     let store = settings::store(&env.dirs.config);
     let first = settings::load(&store);
@@ -90,7 +89,6 @@ pub fn run(args: &crate::run_args::RunArgs) -> ExitCode {
     };
     let links = build_links(&runtime, &settings_feed, &store, &services.desktop);
     services::follow_settings(runtime.handle(), &settings_feed, &links, &services, &env);
-    crate::voice::spawn_consent_writer(runtime.handle(), consents, store.clone(), settings.clone());
 
     // The desktop's own compositor hands the shell a connection; any other session is reached
     // through the environment.
@@ -167,12 +165,12 @@ pub fn run(args: &crate::run_args::RunArgs) -> ExitCode {
     styles.spawn_watches(&runtime, &host_handle);
     settings::spawn_turn_on_follower(&runtime, &settings_feed.turn_on, host_handle.clone());
     crate::intents::spawn_follower(runtime.handle(), host_handle.clone(), shell_actions);
-    crate::companion::spawn_follower(
+    crate::assistant::spawn_follower(
         runtime.handle(),
         host_handle,
         summons,
         &links.launcher,
-        services.companion.control.clone(),
+        services.assistant.control.clone(),
     );
     let locker = services.locker.state.clone();
     let mut shell = Shell {

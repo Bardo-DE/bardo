@@ -1,9 +1,9 @@
 //! The connection the shell holds at actiond.
 //!
 //! actiond names a caller's role from the well-known
-//! names its connection owns, so everything bardo-shell says to actiond and the companion as the
+//! names its connection owns, so everything bardo-shell says to actiond as the
 //! launcher (a turn, a search, an undo) must go out on the connection that owns `org.bardo.Shell`.
-//! The intents service claims the names and publishes that connection here; the companion
+//! The intents service claims the names and publishes that connection here; the assistant
 //! service follows it.
 
 use tokio::sync::watch;

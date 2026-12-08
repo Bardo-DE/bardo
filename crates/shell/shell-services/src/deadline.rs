@@ -32,10 +32,6 @@ pub const MENU_CALL: Duration = Duration::from_secs(4);
 /// a player answers from its own memory, so a hung one is given up on while the others are served.
 pub const PLAYER_CALL: Duration = Duration::from_secs(3);
 
-/// A request to the companion service (an ask, a card answer): the assistant may think, but the
-/// shell does not wait on the connection for it.
-pub const COMPANION_CALL: Duration = Duration::from_secs(10);
-
 /// Await `work` for at most `limit`; `what` names it in the error.
 ///
 /// # Errors
