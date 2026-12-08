@@ -1,11 +1,10 @@
 //! `org.bardo.Identities1` at `/org/bardo/Identities1`: the identities signed in on this machine
 //! (the registry's accounts of a sign-in kind: OAuth, a password, an app password), on accountd's
-//! connection. Local runtimes, Tailscale, AI keys and agent logins are not identities, and
+//! connection. Tailscale, API keys and agent logins are not identities, and
 //! `registry.json` is read as it is.
 //!
 //! - Any identified app (and the accounts service daemons) may `List`, `Offer` and `RegisterUse`. `Uses`
-//!   only the Settings and sheet-host roles (the Settings app and the shell). The agent, computer
-//!   use, the agent launcher, the terminal and the compositor are `AccessDenied`, and so is a role
+//!   only the Settings and sheet-host roles (the Settings app and the shell). The agent, the agent launcher, the terminal and the compositor are `AccessDenied`, and so is a role
 //!   The accounts service does not know yet (the `_` arm fails closed), and a sender accountd does not know.
 //! - `Offer` shows the identity picker through the sheet host (the sheet `Choose` draws, with
 //!   `AskPurpose::ContinueAs`) and waits for the person: the answer is the identity's id, address
@@ -100,7 +99,7 @@ fn unsaved(why: UnsavedError) -> RefusedError {
 
 impl<H: Host, C: Callers> IdentitiesObject<H, C> {
     /// The caller, which must be an app the person uses, Settings, the shell or an accounts daemon.
-    /// The agent, computer use, the agent launcher, the terminal and the compositor are refused,
+    /// The agent, the agent launcher, the terminal and the compositor are refused,
     /// and so is a role the accounts service does not know yet.
     async fn user(&self, header: &Header<'_>) -> Result<account_callers::Caller, RefusedError> {
         let caller = self.0.identify(header, Standing::Any).await?;

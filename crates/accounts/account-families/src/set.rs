@@ -4,13 +4,12 @@
 //! over in order, a later directory's file replacing an earlier one's of the same
 //! id (the user's over the system's); a file that does not parse is skipped and named, never
 //! fatal. The person's own file may not change where a shipped provider signs in or which
-//! servers it reaches ([`Layer::Person`]). A provider whose sign-in no built family serves (a
-//! local runtime, which inferd hosts) is kept out of the served set. Google is served with or
-//! without a client id registered: without one, adding it says it needs one.
+//! servers it reaches ([`Layer::Person`]). A provider whose sign-in no built family serves is kept
+//! out of the served set. Google is served with or without a client id registered: without one,
+//! adding it says it needs one.
 //!
-//! This is what accountd (the identity families), inferd (the AI and agent families) and syncd
-//! (the identity families it signs in for itself) each use to build their own
-//! [`DynProvider`]s: a daemon loads every file, keeps the [`ProviderGroup`]s it holds
+//! This is what accountd (the identity, key and agent families) and syncd (the identity families
+//! it signs in for itself) each use to build their own [`DynProvider`]s: a daemon loads every file, keeps the [`ProviderGroup`]s it holds
 //! (through [`ProviderNames`]) and serves those. The module is built with the `set` feature,
 //! which turns on every family it can map.
 
@@ -21,7 +20,7 @@ pub use provider_names::ProviderNames;
 
 use crate::dispatch::DynProvider;
 use crate::{agent_login, api_key, tailnet};
-use account_core::{AuthKind, EndpointUrl};
+use account_core::EndpointUrl;
 use account_discover::{Dns, DnsError, HickoryDns, MxRecord, SrvRecord};
 use account_family_generic::SharedDns;
 use account_family_oauth::ClientFiles;
@@ -293,9 +292,8 @@ pub(crate) type Built = Result<Box<dyn DynProvider>, Box<ProviderSpec>>;
 /// OAuth families) is the family's own, and hands the spec back otherwise.
 type Build = fn(ProviderSpec, &FamilyIo) -> Built;
 
-/// Every family, one line each; the first that accepts a spec serves it. `OAuthMintsKey`
-/// (`OpenRouter`'s browser sign-in) has no family, so a file asking for it lands in `unserved`
-/// with its logged reason.
+/// Every family, one line each; the first that accepts a spec serves it. A file whose sign-in no
+/// family is built for lands in `unserved` with its logged reason.
 static FAMILIES: &[Build] = &[
     build::nextcloud,
     build::generic,
@@ -338,19 +336,6 @@ pub fn served(
         }
     }
     (families, unserved)
-}
-
-/// The local runtimes among the providers no family serves.
-///
-/// They are `ollama`, `llama-cpp` and `lm-studio`: they sign in through nothing, and inferd hosts
-/// them (`with_local_runtimes`), so the service keeps them in its catalogue.
-#[must_use]
-pub fn local_runtimes(unserved: &[ProviderSpec]) -> Vec<ProviderSpec> {
-    unserved
-        .iter()
-        .filter(|spec| spec.auth.kind == AuthKind::LocalRuntime)
-        .cloned()
-        .collect()
 }
 
 #[cfg(test)]
@@ -420,7 +405,7 @@ mod tests {
         let (families, unserved) = served(loaded.specs, &io);
         let ids: Vec<String> = unserved.iter().map(|s| s.id.to_string()).collect();
         assert!(!families.is_empty());
-        // Google has its family; the local runtimes are hosted by inferd.
+        // Google has its family.
         assert!(!ids.contains(&"google".to_owned()), "{ids:?}");
         assert!(
             families
@@ -429,14 +414,6 @@ mod tests {
             "google is served"
         );
         assert!(!ids.contains(&"nextcloud".to_owned()), "{ids:?}");
-        let local: Vec<String> = local_runtimes(&unserved)
-            .iter()
-            .map(|s| s.id.to_string())
-            .collect();
-        for runtime in ["ollama", "llama-cpp", "lm-studio"] {
-            assert!(local.contains(&runtime.to_owned()), "{local:?}");
-        }
-        assert!(!local.contains(&"google".to_owned()), "{local:?}");
     }
 
     #[test]
@@ -485,17 +462,14 @@ mod tests {
         );
     }
 
-    /// A provider file in the person's own folder that asks for `OpenRouter`'s browser sign-in
-    /// (`oauth_mints_key`), a family that does not exist, under a new id.
+    /// A provider file in the person's own folder that asks for an access-key pair, a sign-in no
+    /// family is built for, under a new id.
     #[test]
     fn a_persons_file_asking_for_an_unbuilt_family_is_not_served_and_names_why() {
-        let text = shipped_text("openrouter.toml")
-            .replace("id = \"openrouter\"", "id = \"my-router\"")
-            .replace(
-                "kind = \"api_key\"",
-                "kind = \"oauth_mints_key\"\nissuer = \"openrouter\"",
-            );
-        assert!(text.contains("oauth_mints_key"), "{text}");
+        let text = shipped_text("anthropic.toml")
+            .replace("id = \"anthropic\"", "id = \"my-router\"")
+            .replace("kind = \"api_key\"", "kind = \"key_pair\"");
+        assert!(text.contains("key_pair"), "{text}");
         let loaded = load_specs(vec![dir(Layer::Person, vec![file("my-router.toml", text)])]);
         assert!(loaded.skipped.is_empty(), "{:?}", loaded.skipped);
         assert_eq!(loaded.specs.len(), 1);
@@ -504,10 +478,6 @@ mod tests {
         assert!(families.is_empty(), "not served");
         let ids: Vec<String> = unserved.iter().map(|s| s.id.to_string()).collect();
         assert_eq!(ids, ["my-router"]);
-        assert!(
-            local_runtimes(&unserved).is_empty(),
-            "and not a local runtime"
-        );
     }
 
     /// The generic family finds a password file's servers by its discovery (an address, a

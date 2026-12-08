@@ -39,11 +39,6 @@ pub enum FieldKind {
     OutgoingSecurity,
     /// A JMAP session URL (`https://...`).
     SessionUrl,
-    /// The web address of an AI server the person names (`https://llm.example.test/v1`): the
-    /// base address of a server that speaks the `OpenAI` chat protocol. The UI words it "Server
-    /// address". What it may be is `endpoint::server_address` (https for any host, plain http
-    /// only for this computer or one of the person's own computers).
-    ServerUrl,
     /// The name shown in From on the mail an account sends (`Ada Lovelace`). Optional; empty
     /// means none, and the address alone is shown. Asked only when an app edits an account's
     /// servers and names the one it keeps (`EditServers::with_name`); never on the add form.

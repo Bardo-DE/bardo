@@ -6,24 +6,17 @@
 //! - `identities offer [<provider>]`: "Continue as": the person picks in a sheet
 //!   (`{"result":"picked","identity":..,"address":..}`, or `refused` / `none`).
 //! - `identities register-use <identity>`: says this app signed in with it.
-//! - `ai-keys request [--class C] [--usage U]`: asks accountd for a permit to use the person's AI
-//!   keys (`{"result":"granted","permit":..}` or `refused`); adding a key is `add-account`.
 //! - `launcher request-key <program> [--class C] [--session S]`: as the agent launcher, asks which
 //!   key the agent may use (`{"result":"granted","permit":..,"account":..}`).
 //! - `launcher issue <permit> <program>`: as the agent launcher, asks for a process credential on a
 //!   memfd (`{"result":"issued","id":..}`; the key is never printed).
-//! - `open <need> [--class C] [--tier T] [--usage U] [--prompt TEXT]`: opens an AI session
-//!   (`{"result":"opened"}`) and, with a prompt, runs one chat turn, one `{"event":..}` line
-//!   per event.
 //! - `add-account [<provider>]`: opens accountd's add-account sheet (the provider's form when
 //!   named) and waits for the answer: `{"result":"added","account":..}`, or
 //!   `{"result":"refused","refusal":"Cancelled"|"Unavailable"|..}` and exit 1.
 //! - `reauthenticate <account>`: the same for signing an account in again.
 //! - `write-identity --pid N`: only writes the identity fixture for process N (it is kept).
 //!
-//! `<need>` is `mail`, `storage`, `calendar`, `contacts`, `notes`, `llm` or a JSON `Need`;
-//! `C` and `U` and `T` are the wire words (`files`, `photos`, `mail`, `public`, ...;
-//! `interactive`, `background`; `fast`, `balanced`, `best`). Exit status 0 when the command
+//! `C` is a wire word (`files`, `photos`, `mail`, `public`, ...). Exit status 0 when the command
 //! did what it was asked, 1 otherwise.
 //!
 //! Identity: see `account_rig::fixture`. Test tooling, never installed.

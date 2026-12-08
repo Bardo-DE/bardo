@@ -1,13 +1,13 @@
 use super::*;
 use crate::need::AgentNeed;
-use crate::need::{ComputerUseNeed, LlmNeed, MailNeed, PhotosNeed, StorageNeed};
+use crate::need::{LlmNeed, MailNeed, PhotosNeed, StorageNeed};
+use account_capability::LlmWire;
 use account_capability::{
     Access, Albums, CapabilityKind, Delta, LibraryRead, LlmFeature, PhotosCap, StorageScope,
 };
-use account_capability::{AgentCap, AgentProgram, AgentProtocol, EnvName};
-use account_capability::{ComputerUseBatching, ComputerUseCap, ComputerUseEnv, LlmWire};
+use account_capability::{AgentCap, AgentProgram, EnvName};
 use account_capability::{HashKind, LabelModel, LlmCap, MailCap, MailTransport, StorageCap};
-use base_ids::{Px, Tokens};
+use base_ids::Tokens;
 
 /// A storage capability with the given access, change feed and reach.
 fn storage(access: Access, delta: Delta, scope: StorageScope) -> Capability {
@@ -43,20 +43,16 @@ fn llm(features: &[LlmFeature], context: u32) -> Capability {
     })
 }
 
-fn agent(program: &str, base_url_env: Option<&str>, protocols: &[AgentProtocol]) -> Offer {
+fn agent(program: &str) -> Offer {
     present(Capability::Agent(Box::new(AgentCap {
         program: AgentProgram::parse(program).expect("program"),
         key_env: Some(EnvName::parse("SOME_API_KEY").expect("env")),
-        base_url_env: base_url_env.map(|name| EnvName::parse(name).expect("env")),
-        protocols: protocols.iter().copied().collect(),
     })))
 }
 
-fn agent_need(program: &str, protocols: &[AgentProtocol], base_url: bool) -> Need {
+fn agent_need(program: &str) -> Need {
     Need::Agent(AgentNeed {
         program: AgentProgram::parse(program).expect("program"),
-        protocols: protocols.iter().copied().collect(),
-        base_url,
     })
 }
 
@@ -71,22 +67,6 @@ fn storage_need(access: Access, delta: Delta, scope: StorageScope) -> Need {
 
 fn present(capability: Capability) -> Offer {
     Offer::Present(capability)
-}
-
-fn computer_use(environments: &[ComputerUseEnv]) -> Offer {
-    present(Capability::ComputerUse(ComputerUseCap {
-        environments: environments.iter().copied().collect(),
-        batching: ComputerUseBatching::Many,
-        zoom: false,
-        max_image: Px(1568),
-        wire: LlmWire::ChatCompletions,
-    }))
-}
-
-fn computer_use_need(environments: &[ComputerUseEnv]) -> Need {
-    Need::ComputerUse(ComputerUseNeed {
-        environments: environments.iter().copied().collect(),
-    })
 }
 
 fn google_photos() -> Offer {
@@ -243,60 +223,20 @@ fn cases() -> Vec<(&'static str, Need, Offer, Match)> {
         ),
         (
             "the agent asked for fits the agent offered",
-            agent_need("claude-code", &[], false),
-            agent("claude-code", None, &[AgentProtocol::AnthropicMessages]),
+            agent_need("claude-code"),
+            agent("claude-code"),
             Match::Fits,
         ),
         (
             "another agent program is not the one asked for",
-            agent_need("codex", &[], false),
-            agent("claude-code", Some("ANTHROPIC_BASE_URL"), &[]),
+            agent_need("codex"),
+            agent("claude-code"),
             Match::Short(Shortfall::Program),
         ),
         (
-            "an agent that speaks only Messages falls short of an OpenAI-compatible need",
-            agent_need("claude-code", &[AgentProtocol::OpenAiCompatible], false),
-            agent("claude-code", None, &[AgentProtocol::AnthropicMessages]),
-            Match::Short(Shortfall::Protocols),
-        ),
-        (
-            "an agent with no base-url variable falls short of a routed need",
-            agent_need("gemini-cli", &[], true),
-            agent("gemini-cli", None, &[AgentProtocol::OpenAiCompatible]),
-            Match::Short(Shortfall::BaseUrl),
-        ),
-        (
-            "an agent with a base-url variable fits a routed need",
-            agent_need("codex", &[AgentProtocol::OpenAiCompatible], true),
-            agent(
-                "codex",
-                Some("OPENAI_BASE_URL"),
-                &[AgentProtocol::OpenAiCompatible],
-            ),
-            Match::Fits,
-        ),
-        (
             "an llm offer is another kind for an agent need",
-            agent_need("codex", &[], false),
+            agent_need("codex"),
             present(llm(&[LlmFeature::Chat], 8_000)),
-            Match::OtherKind,
-        ),
-        (
-            "computer use on the desktop fits a desktop model",
-            computer_use_need(&[ComputerUseEnv::Desktop]),
-            computer_use(&[ComputerUseEnv::Desktop, ComputerUseEnv::Browser]),
-            Match::Fits,
-        ),
-        (
-            "computer use on a phone falls short on environments",
-            computer_use_need(&[ComputerUseEnv::Desktop, ComputerUseEnv::Mobile]),
-            computer_use(&[ComputerUseEnv::Desktop]),
-            Match::Short(Shortfall::Environments),
-        ),
-        (
-            "a computer-use need is not met by a chat model",
-            computer_use_need(&[ComputerUseEnv::Desktop]),
-            present(llm(&[LlmFeature::Vision], 8_000)),
             Match::OtherKind,
         ),
     ]

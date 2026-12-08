@@ -9,10 +9,8 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AuthKind {
-    /// A remote endpoint that needs no credential (a vLLM on the local network).
+    /// A remote endpoint that needs no credential.
     None,
-    /// A runtime on this computer found by a probe (Ollama, llama.cpp, `ComfyUI`).
-    LocalRuntime,
     /// The account password (generic IMAP/DAV servers).
     Password,
     /// A provider-issued app password (iCloud, Fastmail).
@@ -28,12 +26,6 @@ pub enum AuthKind {
     /// OAuth 2.0 with PKCE and a loopback redirect (Google, Microsoft, Dropbox).
     #[serde(rename = "oauth_pkce")]
     OAuthPkce,
-    /// OAuth PKCE that mints a user-owned API key (`OpenRouter`, R10).
-    #[serde(rename = "oauth_mints_key")]
-    OAuthMintsKey,
-    /// OAuth that spends a subscription plan's allowance (`ChatGPT` sign-in, R9; an option).
-    #[serde(rename = "oauth_plan")]
-    OAuthPlan,
     /// A cloud identity (Entra, Vertex ADC, an AWS profile).
     CloudIdentity,
     /// An agent program that signs itself in to its own plan (Claude Code, Gemini CLI, Codex):
@@ -61,7 +53,7 @@ pub enum SignInWay {
     Agent,
     /// Outside the accounts service: a cloud identity a command-line tool holds.
     Outside,
-    /// Not at all: no credential (a probed runtime, an open endpoint).
+    /// Not at all: no credential (an open endpoint).
     Nothing,
 }
 
@@ -71,8 +63,7 @@ pub enum SignInWay {
 pub struct AuthFacts {
     /// How a person signs an account of this kind in again.
     pub way: SignInWay,
-    /// The identity kind such an account is, or `None` when it is not an identity (a local
-    /// runtime, a key, an agent's own login, Tailscale).
+    /// The identity kind such an account is, or `None` when it is not an identity (a key, an agent's own login, Tailscale).
     pub identity: Option<IdentityKind>,
     /// The secret such an account presents to its provider, or `None` for kinds with none (an
     /// agent that signs itself in holds its login itself, and so does Tailscale).
@@ -80,8 +71,6 @@ pub struct AuthFacts {
     /// The state a new account of this kind starts in: working, except an agent that signs itself
     /// in, which waits for the agent to say it is (`Launcher.ReportAgentLogin`).
     pub first_state: AccountState,
-    /// Whether such an account is a runtime on this computer found by a probe.
-    pub probed: bool,
 }
 
 impl AuthKind {
@@ -93,7 +82,6 @@ impl AuthKind {
             identity: None,
             secret: None,
             first_state: AccountState::Ok,
-            probed: false,
         };
         let password = AuthFacts {
             way: SignInWay::Password,
@@ -106,10 +94,6 @@ impl AuthKind {
         };
         match self {
             AuthKind::None => base,
-            AuthKind::LocalRuntime => AuthFacts {
-                probed: true,
-                ..base
-            },
             AuthKind::Password | AuthKind::AppPassword => AuthFacts {
                 identity: Some(IdentityKind::Password),
                 ..password
@@ -131,14 +115,6 @@ impl AuthKind {
             },
             AuthKind::OAuthPkce => AuthFacts {
                 identity: Some(IdentityKind::OAuth),
-                secret: Some(SecretPurpose::OAuthRefresh),
-                ..browser
-            },
-            AuthKind::OAuthMintsKey => AuthFacts {
-                secret: Some(SecretPurpose::ApiKey),
-                ..browser
-            },
-            AuthKind::OAuthPlan => AuthFacts {
                 secret: Some(SecretPurpose::OAuthRefresh),
                 ..browser
             },
@@ -172,7 +148,6 @@ mod tests {
         // kind, way, identity, secret, first state
         let table = [
             (A::None, W::Nothing, None, None, ok),
-            (A::LocalRuntime, W::Nothing, None, None, ok),
             (
                 A::Password,
                 W::Password,
@@ -211,20 +186,6 @@ mod tests {
                 ok,
             ),
             (
-                A::OAuthMintsKey,
-                W::Browser,
-                None,
-                Some(SecretPurpose::ApiKey),
-                ok,
-            ),
-            (
-                A::OAuthPlan,
-                W::Browser,
-                None,
-                Some(SecretPurpose::OAuthRefresh),
-                ok,
-            ),
-            (
                 A::CloudIdentity,
                 W::Outside,
                 None,
@@ -246,7 +207,6 @@ mod tests {
             assert_eq!(facts.identity, identity, "{kind:?}");
             assert_eq!(facts.secret, secret, "{kind:?}");
             assert_eq!(facts.first_state, first_state, "{kind:?}");
-            assert_eq!(facts.probed, kind == A::LocalRuntime, "{kind:?}");
         }
     }
 }

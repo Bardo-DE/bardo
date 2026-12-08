@@ -39,7 +39,6 @@ fn bearer_of(kind: TokenKind, value: &SecretText) -> Option<SecretText> {
         TokenKind::Xoauth2 => {
             account_core::token::xoauth2_bearer(value.expose()).map(SecretText::new)
         }
-        TokenKind::ApiKeyHandle => None,
     }
 }
 
@@ -224,7 +223,6 @@ mod tests {
             (TokenKind::Bearer, &plain, Some("tok-3")),
             (TokenKind::Xoauth2, &raw, Some("tok-1")),
             (TokenKind::Xoauth2, &plain, None),
-            (TokenKind::ApiKeyHandle, &plain, None),
         ];
         for (kind, value, expected) in cases {
             assert_eq!(

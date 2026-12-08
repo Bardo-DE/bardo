@@ -1,5 +1,5 @@
-//! A hand-written accountd for the client's key and launcher tests: `org.bardo.Accounts1.Keys` and
-//! `org.bardo.Accounts1.Launcher` on accountd's name, with Request objects under
+//! A hand-written accountd for the client's launcher tests: `org.bardo.Accounts1.Launcher` on
+//! accountd's name, with Request objects under
 //! `/org/bardo/Accounts1/request`. How its sheets end is a `Sheets` the test sets, so the
 //! client's paths all run: an answer that beats the method's reply, a forged one from a
 //! connection that does not own the name, a sheet nobody answers, a refusal. It records what it
@@ -36,8 +36,6 @@ pub enum Sheets {
 /// What the fake was asked, shared with the test.
 #[derive(Debug, Default)]
 pub struct Seen {
-    /// `(class, usage, parent_window)` of each `RequestKey`.
-    pub key_requests: Vec<(String, String, String)>,
     /// How many Request objects were closed by their caller.
     pub closed: usize,
     /// The programs registered, and the connection that registered them.
@@ -126,18 +124,9 @@ impl FakeAccountd {
         read(&self.shared.seen.lock().expect("lock"))
     }
 
-    /// Serves Keys and Launcher on `connection` under accountd's name and path.
+    /// Serves the Launcher on `connection` under accountd's name and path.
     pub async fn serve(&self, connection: &Connection) {
         let server = connection.object_server();
-        server
-            .at(
-                account_wire::names::ACCOUNTS_PATH,
-                Keys {
-                    shared: Arc::clone(&self.shared),
-                },
-            )
-            .await
-            .expect("serve Keys");
         server
             .at(
                 account_wire::names::ACCOUNTS_PATH,
@@ -277,39 +266,6 @@ fn choose_reply(sheets: &Sheets) -> Option<AccountsReply> {
         Sheets::Permit(permit) => Some(AccountsReply::Chosen(candidate(permit))),
         Sheets::Refuse(refusal) => Some(AccountsReply::Refused(*refusal)),
         Sheets::Hang => None,
-    }
-}
-
-struct Keys {
-    shared: Arc<Shared>,
-}
-
-#[zbus::interface(name = "org.bardo.Accounts1.Keys")]
-impl Keys {
-    async fn request_key(
-        &self,
-        #[zbus(header)] header: Header<'_>,
-        #[zbus(connection)] connection: &Connection,
-        class: String,
-        usage: String,
-        parent_window: String,
-        options: Details,
-    ) -> zbus::fdo::Result<OwnedObjectPath> {
-        self.shared
-            .seen
-            .lock()
-            .expect("lock")
-            .key_requests
-            .push((class, usage, parent_window));
-        sheet(
-            &self.shared,
-            &header,
-            connection,
-            &options,
-            SheetKind::Choose,
-            choose_reply,
-        )
-        .await
     }
 }
 

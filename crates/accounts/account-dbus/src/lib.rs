@@ -1,9 +1,8 @@
-//! The accounts service's D-Bus API (design/31 §4.4): the buses of accountd (identities, Spaces, Tailnet, the AI
-//! keys and the agent launcher), portal-shaped (a method that shows UI returns a Request object
+//! The accounts service's D-Bus API (design/31 §4.4): the buses of accountd (identities, Spaces, Tailnet
+//! and the agent launcher), portal-shaped (a method that shows UI returns a Request object
 //! whose `Response` signal carries the answer). No bus carries a token or a grant: the app that
-//! wants an identity asks `Identities1`, the one that wants an AI key asks accountd's `Keys` for
-//! a permit, and the key itself goes only to inferd, which sends it to the AI company (accountd's
-//! `Broker`), on a sealed descriptor. The interfaces of the sync service's syncd (`Sync1`, `Storage1`, the
+//! wants an identity asks `Identities1`, and the key of an agent goes only to the launcher, which
+//! hands it to the agent's process on a sealed descriptor. The interfaces of the sync service's syncd (`Sync1`, `Storage1`, the
 //! Photos Picker) are in the sync repo, written under the same `#[bus_interface]`.
 //!
 //! Each interface is written once, as the trait its callers use, under `#[bus_interface]`
@@ -18,7 +17,7 @@
 //! path root and error prefix a call is under.
 //!
 //! The interfaces are [`accounts`], accountd's (`Manager`, `Account`, `Request`, `AccountsSheet`,
-//! `Identities`, `Spaces`, `Tailnet`, `Keys`, `Launcher`, `Broker`), a module with their bus
+//! `Identities`, `Spaces`, `Tailnet`, `Launcher`), a module with their bus
 //! names, keys and row codecs. What every daemon's interfaces share is at the root: [`Details`],
 //! the failure of a bus call. The portal
 //! shape of a sheet's answer is [`accounts::sheet`]. Who is calling is `account-callers`.

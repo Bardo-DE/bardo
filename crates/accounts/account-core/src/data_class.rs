@@ -2,8 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// The class of data a request touches or sends. Consent and the AI broker's floors are per
-/// class.
+/// The class of data a request touches or sends. Consent is per class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DataClass {
@@ -27,10 +26,7 @@ pub enum DataClass {
     Clipboard,
     /// What is on screen.
     Screen,
-    /// The person's own voice audio (dictation, hold-to-talk). Its floor is this computer.
-    Voice,
-    /// What the person typed or said to the companion: their prompts, the words of a request,
-    /// and what a reviewer or a planner quotes of them. Distinct from `Notes` (the notes app's
+    /// What the person typed or said to an agent: their prompts, the words of a request. Distinct from `Notes` (the notes app's
     /// data) because a prompt is the person's own words, not a document they keep. Its floor
     /// is this computer.
     Prompt,

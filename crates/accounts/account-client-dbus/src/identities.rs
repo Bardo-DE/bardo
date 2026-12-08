@@ -66,8 +66,8 @@ fn removed(signal: IdentityRemoved) -> Result<IdentityId, MalformedError> {
 }
 
 impl Identities {
-    /// The identities signed in on this machine, in accountd's order. Local runtimes, Tailscale,
-    /// AI keys and agent logins are not among them. A row that cannot be read fails the list.
+    /// The identities signed in on this machine, in accountd's order. Tailscale, API
+    /// keys and agent logins are not among them. A row that cannot be read fails the list.
     ///
     /// # Errors
     ///

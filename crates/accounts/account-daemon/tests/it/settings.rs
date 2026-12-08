@@ -1,7 +1,7 @@
 //! `org.bardo.SettingsModule1` on accountd: only the Settings role, the rows of PLAN §2.5 (the
 //! identities and Tailscale, the apps using each identity, the client ids), and what each `Set`
 //! does to the registry. The service switches, grant rows and sync switches are gone with the
-//! grants: inferd's and syncd's modules list those.
+//! grants: syncd's module lists those.
 
 use crate::common;
 
@@ -21,8 +21,8 @@ async fn only_the_settings_role_may_read_or_set_anything() {
     let rig = Rig::start().await;
     for who in [
         caller("org.example.App", CallerRole::App),
-        caller("org.bardo.Companion", CallerRole::Agent),
-        caller("org.bardo.Inference", CallerRole::AccountDaemon),
+        caller("org.bardo.Intents", CallerRole::Agent),
+        caller("org.bardo.Sync", CallerRole::AccountDaemon),
     ] {
         let client = settings_as(&rig, who).await;
         assert!(matches!(

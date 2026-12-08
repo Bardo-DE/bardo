@@ -106,15 +106,11 @@ async fn any_identified_app_lists_and_creates_and_a_stranger_is_denied() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn an_assistant_computer_use_or_a_launcher_never_makes_a_space() {
+async fn an_agent_or_a_launcher_never_makes_a_space() {
     let rig = start(Options::default()).await;
     // A launcher may only report an agent's state, so it is refused a list as well.
-    for role in [
-        CallerRole::Agent,
-        CallerRole::ComputerUse,
-        CallerRole::AgentLauncher,
-    ] {
-        let them = spaces(&rig.client_as(caller("org.bardo.Companion", role)).await).await;
+    for role in [CallerRole::Agent, CallerRole::AgentLauncher] {
+        let them = spaces(&rig.client_as(caller("org.bardo.Intents", role)).await).await;
         let refused = them
             .create("Theirs", "")
             .await
@@ -123,7 +119,7 @@ async fn an_assistant_computer_use_or_a_launcher_never_makes_a_space() {
         assert_eq!(error_name(&refused), ACCESS_DENIED, "{role:?}");
     }
     let assistant = spaces(
-        &rig.client_as(caller("org.bardo.Companion", CallerRole::Agent))
+        &rig.client_as(caller("org.bardo.Intents", CallerRole::Agent))
             .await,
     )
     .await;
@@ -151,7 +147,7 @@ async fn only_settings_and_the_shell_rename_restyle_and_remove() {
         assert_eq!(error_name(&error), ACCESS_DENIED);
     }
     let agent = spaces(
-        &rig.client_as(caller("org.bardo.Companion", CallerRole::Agent))
+        &rig.client_as(caller("org.bardo.Intents", CallerRole::Agent))
             .await,
     )
     .await;

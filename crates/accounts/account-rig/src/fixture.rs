@@ -1,16 +1,16 @@
 //! The identity of the rig's client, as the daemons read it.
 //!
-//! accountd, syncd and inferd name the process behind a bus connection from `<proc root>/<pid>`
+//! accountd and syncd name the process behind a bus connection from `<proc root>/<pid>`
 //! (the bus gives the pid): its `cgroup`, and for a Flatpak app its sandbox's metadata,
 //! `root/.flatpak-info` (a Flatpak scope's name alone proves nothing). A service unit's role goes
 //! only to the unit's main process, which a fixture tree states in `<proc root>/units/<unit>`
 //! (the decimal pid) where the real daemons ask the systemd manager. A build with the
-//! `test-proc-root` feature reads `<proc root>` from `BARDO_ACCOUNTD_PROC_ROOT`, `BARDO_SYNCD_PROC_ROOT` or
-//! `BARDO_INFERD_PROC_ROOT` instead of `/proc`, and a release build ignores the variable. A scenario
+//! `test-proc-root` feature reads `<proc root>` from `BARDO_ACCOUNTD_PROC_ROOT` or
+//! `BARDO_SYNCD_PROC_ROOT` instead of `/proc`, and a release build ignores the variable. A scenario
 //! therefore:
 //!
 //! 1. makes a directory, `proc`, and starts each daemon (a `test-proc-root` build) with
-//!    `BARDO_ACCOUNTD_PROC_ROOT=<dir>/proc` (and the other two);
+//!    `BARDO_ACCOUNTD_PROC_ROOT=<dir>/proc` (and the other);
 //! 2. runs `account-rig-client --app-id org.example.App --proc-root <dir>/proc <command>`, which
 //!    writes `<dir>/proc/<its pid>/cgroup` and `root/.flatpak-info` naming it a Flatpak app
 //!    `org.example.App` before it connects and removes them when it ends; or, for an app that is

@@ -9,7 +9,7 @@
 //! `account-family-nextcloud` (over `account-nextcloud-proto`); what they are written with is
 //! `account-family-kit`. Here are the small families (an API key, a coding agent that signs
 //! itself in, Tailscale) and, with the `set` feature (every family a daemon maps), `set`: which
-//! provider files a daemon serves and the family of each, shared by accountd, inferd and syncd.
+//! provider files a daemon serves and the family of each, shared by accountd and syncd.
 
 #[cfg(feature = "agent_login")]
 mod agent_login;

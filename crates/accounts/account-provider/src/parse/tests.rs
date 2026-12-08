@@ -1,5 +1,5 @@
 use super::*;
-use crate::spec::{Discovery, Port};
+use crate::spec::Discovery;
 use account_capability::{Access, Ask, Delta, StorageScope};
 
 const HEAD: &str = r#"
@@ -39,13 +39,7 @@ const AGENT_ROW: &str = r#"
 [[capability]]
 family = "acp_agent"
 kind = "agent"
-v = { program = "claude-code", key_env = "ANTHROPIC_API_KEY", base_url_env = "ANTHROPIC_BASE_URL", protocols = ["anthropic_messages"] }
-"#;
-
-const AI: &str = r#"
-[ai]
-locality = { kind = "cloud", v = { region = "eu-west-1" } }
-billing = { kind = "metered" }
+v = { program = "claude-code", key_env = "ANTHROPIC_API_KEY" }
 "#;
 
 fn file(auth: &str, discovery: &str, rest: &[&str]) -> String {
@@ -80,7 +74,7 @@ fn a_language_model_row_speaks_its_family_and_may_not_say_otherwise() {
         let text = file(
             r#"kind = "api_key""#,
             r#"kind = "model_list""#,
-            &[AI, &row(wire)],
+            &[&row(wire)],
         );
         parse_provider(&text)
     };
@@ -121,33 +115,6 @@ fn a_storage_provider_parses_to_its_typed_rows() {
 }
 
 #[test]
-fn probe_ports_carry_their_ports() {
-    let text = file(
-        r#"kind = "local_runtime""#,
-        "kind = \"probe_ports\"\nv = { ports = [11434, 8080] }",
-        &[AI, LLM_ROW],
-    );
-    let spec = parse_provider(&text).expect("parses");
-    assert_eq!(
-        spec.discovery,
-        Discovery::ProbePorts {
-            ports: vec![Port(11434), Port(8080)]
-        }
-    );
-}
-
-#[test]
-fn supervised_discovery_is_a_plain_kind() {
-    let text = file(
-        r#"kind = "local_runtime""#,
-        r#"kind = "supervised""#,
-        &[AI, LLM_ROW],
-    );
-    let spec = parse_provider(&text).expect("parses");
-    assert_eq!(spec.discovery, Discovery::Supervised);
-}
-
-#[test]
 #[expect(
     clippy::too_many_lines,
     reason = "one scenario (or table of cases) read top to bottom; splitting it would scatter what a reader checks together"
@@ -167,12 +134,8 @@ issuer = "microsoft""#;
             Ok(()),
         ),
         (
-            "an ai provider with its [ai] table",
-            file(
-                r#"kind = "api_key""#,
-                r#"kind = "model_list""#,
-                &[AI, LLM_ROW],
-            ),
+            "an ai provider",
+            file(r#"kind = "api_key""#, r#"kind = "model_list""#, &[LLM_ROW]),
             Ok(()),
         ),
         (
@@ -206,11 +169,6 @@ issuer = "microsoft""#;
             Ok(()),
         ),
         (
-            "an llm row without [ai]",
-            file(r#"kind = "api_key""#, r#"kind = "model_list""#, &[LLM_ROW]),
-            Err(ProviderFileError::AiSpecMismatch(id())),
-        ),
-        (
             "an agent that signs itself in",
             file(r#"kind = "agent_login""#, r#"kind = "fixed""#, &[AGENT_ROW]),
             Ok(()),
@@ -220,7 +178,7 @@ issuer = "microsoft""#;
             file(
                 r#"kind = "api_key""#,
                 r#"kind = "model_list""#,
-                &[AI, LLM_ROW, AGENT_ROW],
+                &[LLM_ROW, AGENT_ROW],
             ),
             Ok(()),
         ),
@@ -256,18 +214,9 @@ issuer = "microsoft""#;
             file(
                 r#"kind = "api_key""#,
                 r#"kind = "model_list""#,
-                &[AI, LLM_ROW, AGENT_ROW, AGENT_ROW],
+                &[LLM_ROW, AGENT_ROW, AGENT_ROW],
             ),
             Err(ProviderFileError::AgentRows(id())),
-        ),
-        (
-            "[ai] on a storage provider",
-            file(
-                r#"kind = "password""#,
-                r#"kind = "fixed""#,
-                &[AI, STORAGE_ROW],
-            ),
-            Err(ProviderFileError::AiSpecMismatch(id())),
         ),
     ];
     for (name, text, expected) in cases {
@@ -277,11 +226,10 @@ issuer = "microsoft""#;
 
 #[test]
 fn an_agent_row_parses_to_its_typed_fields() {
-    use account_capability::{AgentProgram, AgentProtocol};
+    use account_capability::AgentProgram;
     let text = file(r#"kind = "agent_login""#, r#"kind = "fixed""#, &[AGENT_ROW]);
     let spec = parse_provider(&text).expect("parses");
     assert_eq!(spec.auth.kind, AuthKind::AgentLogin);
-    assert!(spec.ai.is_none());
     let Capability::Agent(agent) = &spec.capabilities[0].capability else {
         panic!("not an agent: {:?}", spec.capabilities[0].capability);
     };
@@ -297,14 +245,6 @@ fn an_agent_row_parses_to_its_typed_fields() {
             .map(account_capability::EnvName::as_str),
         Some("ANTHROPIC_API_KEY")
     );
-    assert_eq!(
-        agent
-            .base_url_env
-            .as_ref()
-            .map(account_capability::EnvName::as_str),
-        Some("ANTHROPIC_BASE_URL")
-    );
-    assert_eq!(agent.protocols, [AgentProtocol::AnthropicMessages].into());
 }
 
 #[test]
@@ -453,16 +393,7 @@ fn a_group_word_in_the_file_gives_the_spec_and_the_row_that_group() {
 fn a_file_without_a_group_gets_one_from_its_sign_in_and_its_services() {
     use account_sheet::ProviderGroup;
     let agent_login = file(r#"kind = "agent_login""#, r#"kind = "fixed""#, &[AGENT_ROW]);
-    let key_ai = file(
-        r#"kind = "api_key""#,
-        r#"kind = "model_list""#,
-        &[AI, LLM_ROW],
-    );
-    let runtime = file(
-        r#"kind = "local_runtime""#,
-        r#"kind = "supervised""#,
-        &[AI, LLM_ROW],
-    );
+    let key_ai = file(r#"kind = "api_key""#, r#"kind = "model_list""#, &[LLM_ROW]);
     let mail_or_files = file(r#"kind = "password""#, r#"kind = "fixed""#, &[STORAGE_ROW]);
     let table = [
         (
@@ -473,11 +404,6 @@ fn a_file_without_a_group_gets_one_from_its_sign_in_and_its_services() {
         (
             "an AI service with a key",
             key_ai,
-            ProviderGroup::Intelligence,
-        ),
-        (
-            "a runtime on this computer",
-            runtime,
             ProviderGroup::Intelligence,
         ),
         (

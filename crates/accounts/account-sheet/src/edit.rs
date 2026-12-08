@@ -40,12 +40,10 @@ pub fn servers_editable(auth: AuthKind) -> bool {
 pub fn servers_fixed(auth: AuthKind) -> Option<ServersFixed> {
     match auth {
         AuthKind::Password | AuthKind::AppPassword => None,
-        AuthKind::OAuthPkce
-        | AuthKind::OAuthMintsKey
-        | AuthKind::OAuthPlan
-        | AuthKind::LoginFlowV2
-        | AuthKind::CloudIdentity => Some(ServersFixed::ProviderSignIn),
-        // None, a runtime or a bridge on this computer, a key pair, an API key, an agent, a
+        AuthKind::OAuthPkce | AuthKind::LoginFlowV2 | AuthKind::CloudIdentity => {
+            Some(ServersFixed::ProviderSignIn)
+        }
+        // None, a bridge on this computer, a key pair, an API key, an agent, a
         // program that signs itself in; and a way a newer the accounts service adds, which is not typed until
         // this says so.
         _ => Some(ServersFixed::NotTyped),

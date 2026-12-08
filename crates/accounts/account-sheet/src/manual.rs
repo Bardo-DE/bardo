@@ -19,13 +19,11 @@
 
 use super::fields::{Entry, FieldAnswer, FieldKind, FieldSpec, FieldValue, first_missing};
 use super::view::{FieldProblem, ProblemKind};
+use account_core::EndpointUrl;
 use account_core::{AuthKind, Direction, SecretText, Tls};
-use account_core::{EndpointUrl, server_address, server_address_shape};
 use base_ids::word::{from_word, word};
 use base_url::UrlScheme;
 use serde::{Deserialize, Serialize};
-use std::net::IpAddr;
-use tailscale_types::{Machine, MachineOwner};
 
 /// How a mail server speaks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -593,34 +591,8 @@ fn parse_in(answers: &[FieldAnswer], choices: &[&str]) -> Result<Manual, FieldPr
 /// That is the first required field left empty, then,
 /// for the server form, the first answer that cannot be right. A host keeps Continue off while
 /// this is `Some`, and marks the field; the sheet's machine checks the same before it sends.
-///
-/// A form that asks for an AI server's address (`FieldKind::ServerUrl`) is checked for the
-/// address's shape only (a web address); whether plain `http` is for one of the person's own
-/// computers needs their list of computers, which this does not read: see [`form_problem_among`].
 #[must_use]
 pub fn form_problem(fields: &[FieldSpec], answers: &[FieldAnswer]) -> Option<FieldProblem> {
-    problem_of(fields, answers, None)
-}
-
-/// [`form_problem`] with the person's computers on their tailnet known.
-///
-/// So an AI server's
-/// address is checked by the whole rule (`server_address`): `https`, or `http` for this computer
-/// or one of `own`. The sheet's machine asks this when the person sends the form.
-#[must_use]
-pub fn form_problem_among(
-    fields: &[FieldSpec],
-    answers: &[FieldAnswer],
-    own: &[Machine],
-) -> Option<FieldProblem> {
-    problem_of(fields, answers, Some(own))
-}
-
-fn problem_of(
-    fields: &[FieldSpec],
-    answers: &[FieldAnswer],
-    own: Option<&[Machine]>,
-) -> Option<FieldProblem> {
     if let Some(field) = first_missing(fields, answers) {
         return Some(missing(field));
     }
@@ -629,47 +601,11 @@ fn problem_of(
     {
         return Some(problem);
     }
-    if let Some(problem) = server_problem(fields, answers, own) {
-        return Some(problem);
-    }
     if is_manual(fields) {
         parse_manual(answers).err()
     } else {
         None
     }
-}
-
-/// The problem with an AI server's address, when the form asks for one.
-fn server_problem(
-    fields: &[FieldSpec],
-    answers: &[FieldAnswer],
-    own: Option<&[Machine]>,
-) -> Option<FieldProblem> {
-    if !fields.iter().any(|f| f.kind == FieldKind::ServerUrl) {
-        return None;
-    }
-    let typed = text(answers, FieldKind::ServerUrl)?;
-    let fine = match own {
-        Some(own) => server_address(&typed, |host| is_one_of_mine(own, host)).is_ok(),
-        None => server_address_shape(&typed).is_ok(),
-    };
-    (!fine).then(|| invalid(FieldKind::ServerUrl))
-}
-
-/// Whether `host` (a name or an address as written in a URL) is one of the person's own
-/// computers among `machines`: a machine whose owner is [`MachineOwner::Mine`], matched by its
-/// name, its network name or one of its addresses, in any letter case. Another person's computer
-/// and a tagged server are not.
-fn is_one_of_mine(machines: &[Machine], host: &str) -> bool {
-    let address: Option<IpAddr> = host.parse().ok();
-    machines
-        .iter()
-        .filter(|machine| machine.owner == MachineOwner::Mine)
-        .any(|machine| {
-            host.eq_ignore_ascii_case(&machine.name)
-                || host.eq_ignore_ascii_case(&machine.dns)
-                || address.is_some_and(|ip| machine.addresses.contains(&ip))
-        })
 }
 
 #[cfg(test)]

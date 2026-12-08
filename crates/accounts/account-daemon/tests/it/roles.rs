@@ -60,17 +60,17 @@ async fn each_role_is_refused_what_is_not_its_own() {
     // `None` is an unknown sender.
     let rows = [
         (
-            Some(("org.bardo.Companion", CallerRole::Agent)),
+            Some(("org.bardo.Intents", CallerRole::Agent)),
             Call::Add,
             denied.as_str(),
         ),
         (
-            Some(("org.bardo.Companion", CallerRole::Agent)),
+            Some(("org.bardo.Intents", CallerRole::Agent)),
             Call::Reauthenticate,
             denied.as_str(),
         ),
         (
-            Some(("org.bardo.Actions", CallerRole::AgentLauncher)),
+            Some(("org.bardo.Intents", CallerRole::AgentLauncher)),
             Call::Add,
             ACCESS_DENIED,
         ),
@@ -88,7 +88,7 @@ async fn each_role_is_refused_what_is_not_its_own() {
             denied.as_str(),
         ),
         (
-            Some(("org.bardo.Companion", CallerRole::Agent)),
+            Some(("org.bardo.Intents", CallerRole::Agent)),
             Call::NeedingReauth,
             denied.as_str(),
         ),

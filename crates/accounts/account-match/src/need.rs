@@ -7,9 +7,7 @@ mod ai;
 mod data;
 
 pub use agent::AgentNeed;
-pub use ai::{
-    ComputerUseNeed, DimsNeed, EmbedNeed, ImageGenNeed, LlmNeed, RerankNeed, SpeechNeed, llm_need,
-};
+pub use ai::{LlmNeed, llm_need};
 pub use data::{
     IdentityNeed, KeyValueNeed, MailNeed, NotesNeed, PhotosNeed, PimNeed, PushNeed, StorageNeed,
 };
@@ -18,7 +16,7 @@ use account_capability::{CapabilityKind, Service, StorageScope, service};
 use serde::{Deserialize, Serialize};
 
 macro_rules! define_needs {
-    ($($(#[$doc:meta])* $variant:ident($cap:ty, $need:ty, $name:literal $(, $ai:ident)?),)*) => {
+    ($($(#[$doc:meta])* $variant:ident($cap:ty, $need:ty, $name:literal),)*) => {
         /// A capability query: "an account that can do at least this".
         #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
         #[serde(tag = "kind", content = "v", rename_all = "snake_case")]

@@ -1,5 +1,5 @@
 //! Serving accountd's objects: [`serve`] puts `Manager`, the `Account` objects, `Spaces1`,
-//! `Identities1`, `Tailnet1`, `Grants1`, the AI keys' `Keys`, `Launcher` and `Broker` and the settings module
+//! `Identities1`, `Tailnet1`, `Grants1`, `Launcher` and the settings module
 //! on a connection over a [`Host`], and takes the name. What the objects share is `state`; this module is the one that names them all.
 
 use crate::account::publish_accounts;
@@ -7,9 +7,7 @@ use crate::callers::Callers;
 use crate::host::Host;
 use crate::manager::Manager;
 use crate::state::Core;
-use account_dbus::accounts::{
-    BrokerServed, GrantsServed, IdentitiesServed, KeysServed, LauncherServed,
-};
+use account_dbus::accounts::{GrantsServed, IdentitiesServed, LauncherServed};
 use account_dbus::accounts::{ManagerServed, SpacesServed, TailnetServed};
 use account_families::set::ProviderNames;
 use account_sheets::{AppNames, RequestObjects};
@@ -176,19 +174,7 @@ async fn register_objects<H: Host, C: Callers>(
     server
         .at(
             ACCOUNTS_PATH,
-            KeysServed(crate::keys::KeysObject::new(Arc::clone(core))),
-        )
-        .await?;
-    server
-        .at(
-            ACCOUNTS_PATH,
             LauncherServed(crate::launcher::LauncherObject::new(Arc::clone(core))),
-        )
-        .await?;
-    server
-        .at(
-            ACCOUNTS_PATH,
-            BrokerServed(crate::broker::BrokerObject::new(Arc::clone(core))),
         )
         .await?;
     server

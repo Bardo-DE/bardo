@@ -319,7 +319,7 @@ const AT_TWELVE: &str = r#"{
 }"#;
 
 /// 13 split the registry by who uses a credential: the same document shape, kept by accountd
-/// (identities) or by inferd and syncd (their own), so a file reads as it was.
+/// (identities) or by syncd (its own), so a file reads as it was.
 const AT_THIRTEEN: &str = r#"{
   "vocab": 13,
   "accounts": [

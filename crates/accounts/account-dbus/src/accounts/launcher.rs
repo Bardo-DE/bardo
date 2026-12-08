@@ -12,7 +12,7 @@
 //! The launcher also owns launcher sessions: `BeginSession` and `EndSession` name the span a
 //! "This session only" permit lasts, and `RequestAgentKey` opens the consent sheet for an agent
 //! program's key, offering that scope when the request names an open session of the caller. For an
-//! agent that cannot be pointed at inferd, `IssueProcessCredential` hands the process one key, on a
+//! agent that takes its key from the environment, `IssueProcessCredential` hands the process one key, on a
 //! sealed memfd, under a permit; `ProcessCredentialRevoked` tells the launcher
 //! that accountd ended it.
 //!

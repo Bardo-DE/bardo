@@ -59,10 +59,6 @@ pub enum Family {
     Messages,
     /// Gemini generateContent.
     GenerateContent,
-    /// Ollama's own API.
-    OllamaNative,
-    /// A `ComfyUI` workflow registry.
-    ComfyWorkflow,
     /// An external coding agent that speaks ACP and signs in by itself, or runs on an API key
     /// an account holds.
     AcpAgent,
@@ -71,7 +67,7 @@ pub enum Family {
 /// The family's stable word (its serde form) is what provider files, audiences and the bus use.
 impl Family {
     /// The protocol an authenticated relay speaks for this family, or `None` for a family the
-    /// relay does not carry (the AI wires go through inferd, the vendor APIs take bearer tokens).
+    /// relay does not carry (the AI wires are the agent's own, the vendor APIs take bearer tokens).
     #[must_use]
     pub fn relay_protocol(self) -> Option<EndpointProtocol> {
         match self {
@@ -98,8 +94,6 @@ impl Family {
             | Family::Responses
             | Family::Messages
             | Family::GenerateContent
-            | Family::OllamaNative
-            | Family::ComfyWorkflow
             | Family::AcpAgent => None,
         }
     }

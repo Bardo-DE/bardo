@@ -1,7 +1,7 @@
 //! `org.bardo.Accounts1.Manager` at `/org/bardo/Accounts1`: adding an identity through the sheet
 //! and the signals about the identities signed in. accountd keeps identities and nothing
 //! grant-keyed, so there is no finding, choosing or granting here: an app that wants an identity
-//! asks `Identities1.Offer`, and one that wants an AI key asks inferd's `Keys`.
+//! asks `Identities1.Offer`.
 
 use crate::Details;
 use dbus_kit::bus_interface;

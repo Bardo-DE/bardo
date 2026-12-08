@@ -14,9 +14,6 @@ pub enum ProviderFileError {
     /// No capability rows.
     #[error("provider {0}: declares no capability")]
     NoCapabilities(ProviderId),
-    /// AI capability rows without an `[ai]` table, or an `[ai]` table without them.
-    #[error("provider {0}: [ai] does not match its capabilities")]
-    AiSpecMismatch(ProviderId),
     /// A language-model row whose `wire` is a different request format from its `family`'s.
     #[error("provider {0}: a language-model row's wire is not its family's")]
     WireFamily(ProviderId),

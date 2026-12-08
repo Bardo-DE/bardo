@@ -11,7 +11,7 @@ use account_core::{Account, Audience, AuthKind, Credential, IssuedToken};
 /// What an account presents when it talks to its provider.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Presented {
-    /// Nothing: a local runtime, or an endpoint that needs no credential.
+    /// Nothing: an endpoint that needs no credential.
     Anonymous,
     /// The account's stored credential.
     Credential(Credential),

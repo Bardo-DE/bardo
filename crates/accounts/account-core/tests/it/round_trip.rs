@@ -9,9 +9,8 @@ use account_core::consent::{
 use account_core::*;
 use account_match::Need;
 use account_match::{
-    AgentNeed, ComputerUseNeed, DimsNeed, EmbedNeed, IdentityNeed, ImageGenNeed, KeyValueNeed,
-    LlmNeed, MailNeed, NotesNeed, PhotosNeed, PimNeed, PushNeed, RerankNeed, SpeechNeed,
-    StorageNeed,
+    AgentNeed, IdentityNeed, KeyValueNeed, LlmNeed, MailNeed, NotesNeed, PhotosNeed, PimNeed,
+    PushNeed, StorageNeed,
 };
 use base_ids::word::word as word_of;
 use base_ids::*;
@@ -95,34 +94,6 @@ fn every_capability() -> Vec<Capability> {
             max_output: Tokens(8_192),
             wire: LlmWire::Messages,
         }),
-        Capability::Embeddings(EmbedCap {
-            dims: Dims(768),
-            modalities: [Modality::Text].into(),
-            max_input: Tokens(8_192),
-            max_batch: Count(32),
-            prompts: Box::new(EmbedPrompts {
-                query: "search_query: ".to_owned(),
-                document: "search_document: ".to_owned(),
-            }),
-        }),
-        Capability::Speech(SpeechCap {
-            modes: [SpeechMode::Stt, SpeechMode::Tts].into(),
-            languages: LanguageSet::Listed([LanguageTag::parse("zh-Hant-TW").expect("tag")].into()),
-        }),
-        Capability::ImageGen(ImageGenCap {
-            modes: [ImageMode::TextToImage].into(),
-            max_side: Px(1024),
-        }),
-        Capability::Rerank(RerankCap {
-            max_docs: Count(100),
-        }),
-        Capability::ComputerUse(ComputerUseCap {
-            environments: [ComputerUseEnv::Desktop, ComputerUseEnv::Browser].into(),
-            batching: ComputerUseBatching::Many,
-            zoom: true,
-            max_image: Px(1568),
-            wire: LlmWire::ChatCompletions,
-        }),
         Capability::KeyValue(KeyValueCap {
             delta: Delta::Poll,
             max_item: Bytes(65_536),
@@ -134,8 +105,6 @@ fn every_capability() -> Vec<Capability> {
         Capability::Agent(Box::new(AgentCap {
             program: AgentProgram::parse("acp-agent").expect("program"),
             key_env: None,
-            base_url_env: None,
-            protocols: [AgentProtocol::OpenAiCompatible].into(),
         })),
     ]
 }
@@ -144,8 +113,6 @@ fn claude_code() -> AgentCap {
     AgentCap {
         program: AgentProgram::parse("claude-code").expect("program"),
         key_env: Some(EnvName::parse("ANTHROPIC_API_KEY").expect("env")),
-        base_url_env: Some(EnvName::parse("ANTHROPIC_BASE_URL").expect("env")),
-        protocols: [AgentProtocol::AnthropicMessages].into(),
     }
 }
 
@@ -172,20 +139,10 @@ fn every_need() -> Vec<Need> {
             Delta::None,
         )),
         Need::Llm(LlmNeed::new([LlmFeature::Vision].into(), Tokens(32_000))),
-        Need::Embeddings(EmbedNeed::new(
-            DimsNeed::Exactly(Dims(768)),
-            [Modality::Image].into(),
-        )),
-        Need::Speech(SpeechNeed::new([SpeechMode::Realtime].into())),
-        Need::ImageGen(ImageGenNeed::new([ImageMode::Inpaint].into(), Px(512))),
-        Need::Rerank(RerankNeed::new(Count(10))),
-        Need::ComputerUse(ComputerUseNeed::new([ComputerUseEnv::Desktop].into())),
         Need::KeyValue(KeyValueNeed::new(Delta::Poll, Bytes(1024))),
         Need::Push(PushNeed::new()),
         Need::Agent(AgentNeed::new(
             AgentProgram::parse("claude-code").expect("program"),
-            [AgentProtocol::AnthropicMessages].into(),
-            true,
         )),
     ]
 }
@@ -386,21 +343,11 @@ fn stored_forms_keep_their_slugs() {
             r#""login_flow_v2""#,
         ),
         (
-            "capability kind",
-            json(&CapabilityKind::ImageGen),
-            r#""image_gen""#,
-        ),
-        (
             "purpose",
             json(&SecretPurpose::OAuthRefresh),
             r#"{"kind":"oauth_refresh"}"#,
         ),
         ("delta", json(&Delta::Poll), r#""poll""#),
-        (
-            "locality",
-            json(&Locality::OnDevice),
-            r#"{"kind":"on_device"}"#,
-        ),
         (
             "need",
             json(&every_need()[6]),
@@ -464,14 +411,9 @@ fn agent_values_keep_their_slugs_and_hold_no_secret() {
         ("kind", json(&CapabilityKind::Agent), r#""agent""#),
         ("family", json(&Family::AcpAgent), r#""acp_agent""#),
         (
-            "protocol",
-            json(&AgentProtocol::OpenAiCompatible),
-            r#""openai_compatible""#,
-        ),
-        (
             "capability",
             json(&Capability::Agent(Box::new(claude_code()))),
-            r#"{"kind":"agent","v":{"program":"claude-code","key_env":"ANTHROPIC_API_KEY","base_url_env":"ANTHROPIC_BASE_URL","protocols":["anthropic_messages"]}}"#,
+            r#"{"kind":"agent","v":{"program":"claude-code","key_env":"ANTHROPIC_API_KEY"}}"#,
         ),
         (
             "subject",
@@ -484,7 +426,6 @@ fn agent_values_keep_their_slugs_and_hold_no_secret() {
     for (name, got, want) in cases {
         assert_eq!(got, want, "{name}");
     }
-    assert!(!CapabilityKind::Agent.is_ai());
     for bad in ["", "Claude", "1x", "a b", "claude_code", &"a".repeat(49)] {
         assert!(AgentProgram::parse(bad).is_err(), "{bad:?}");
     }
@@ -497,20 +438,7 @@ fn agent_values_keep_their_slugs_and_hold_no_secret() {
 }
 
 #[test]
-fn computer_use_slugs_are_stable() {
-    let json = serde_json::to_string(&CapabilityKind::ComputerUse).expect("json");
-    assert_eq!(json, "\"computer_use\"");
-    assert!(CapabilityKind::ComputerUse.is_ai());
-    let env = serde_json::to_string(&ComputerUseEnv::Browser).expect("json");
-    assert_eq!(env, "\"browser\"");
-}
-
-#[test]
-fn the_voice_and_prompt_data_classes_have_their_slugs() {
-    assert_eq!(
-        serde_json::to_string(&DataClass::Voice).expect("json"),
-        "\"voice\""
-    );
+fn the_prompt_data_class_has_its_slug() {
     assert_eq!(
         serde_json::to_string(&DataClass::Prompt).expect("json"),
         "\"prompt\""
@@ -535,26 +463,6 @@ fn the_tasks_data_class_has_its_slug_and_old_slugs_still_read() {
 }
 
 #[test]
-fn an_embedding_capability_keeps_its_prompts_with_the_model() {
-    let cap = EmbedCap {
-        dims: Dims(768),
-        modalities: [Modality::Text].into(),
-        max_input: Tokens(8_192),
-        max_batch: Count(32),
-        prompts: Box::new(EmbedPrompts {
-            query: "search_query: ".to_owned(),
-            document: String::new(),
-        }),
-    };
-    let json = serde_json::to_string(&cap).expect("serialise");
-    assert_eq!(
-        json,
-        r#"{"dims":768,"modalities":["text"],"max_input":8192,"max_batch":32,"prompts":{"query":"search_query: ","document":""}}"#
-    );
-    assert_eq!(serde_json::from_str::<EmbedCap>(&json).expect("read"), cap);
-}
-
-#[test]
 fn a_candidate_carries_the_endpoints_of_its_kind() {
     let json = json(&candidate());
     assert!(
@@ -567,8 +475,6 @@ fn a_candidate_carries_the_endpoints_of_its_kind() {
 fn every_auth_kind_has_one_way_to_sign_in_again_and_its_slug_is_its_serde_form() {
     let table = [
         (AuthKind::OAuthPkce, SignInWay::Browser),
-        (AuthKind::OAuthMintsKey, SignInWay::Browser),
-        (AuthKind::OAuthPlan, SignInWay::Browser),
         (AuthKind::LoginFlowV2, SignInWay::Browser),
         (AuthKind::Password, SignInWay::Password),
         (AuthKind::AppPassword, SignInWay::Password),
@@ -579,7 +485,6 @@ fn every_auth_kind_has_one_way_to_sign_in_again_and_its_slug_is_its_serde_form()
         (AuthKind::CloudIdentity, SignInWay::Outside),
         (AuthKind::OwnProgram, SignInWay::Outside),
         (AuthKind::None, SignInWay::Nothing),
-        (AuthKind::LocalRuntime, SignInWay::Nothing),
     ];
     for (kind, way) in table {
         assert_eq!(kind.facts().way, way, "{kind:?}");

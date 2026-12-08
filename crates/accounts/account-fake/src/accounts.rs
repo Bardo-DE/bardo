@@ -91,13 +91,8 @@ pub fn mail_account() -> Account {
     account("fake-mail", "ada@mail.invalid", &mail_provider(), endpoints)
 }
 
-/// `fake-llm`: a local chat model, which has no endpoint.
+/// `fake-llm`: a chat model, which has no endpoint.
 #[must_use]
 pub fn llm_account() -> Account {
-    account(
-        "fake-llm",
-        "Fake Runtime on this computer",
-        &llm_provider(),
-        Vec::new(),
-    )
+    account("fake-llm", "Fake Key", &llm_provider(), Vec::new())
 }

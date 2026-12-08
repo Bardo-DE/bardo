@@ -6,7 +6,7 @@
 //! bus or reaches the app.
 //!
 //! Who may call: an app, and the accounts service daemons. The shell, Settings, the agent, the agent
-//! launcher, the AI broker, the terminal and the compositor are `AccessDenied`, as is a role
+//! launcher, the terminal and the compositor are `AccessDenied`, as is a role
 //! The accounts service does not know yet and a sender accountd does not know. Whose grants are read, asked for,
 //! revoked and used is the caller's own app, judged by its connection.
 //!

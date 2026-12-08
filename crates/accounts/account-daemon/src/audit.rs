@@ -1,5 +1,5 @@
 //! accountd's audit file (design/31 §4.5): `audit.jsonl`, one [`AuditEntry`] per line,
-//! append-only, in the shape of inferd's (`crates/inferd/src/audit.rs`). An entry holds ids,
+//! append-only. An entry holds ids,
 //! kinds and endpoints, never a value, so the file cannot leak a secret.
 
 use account_service_core::audit::AuditEntry;

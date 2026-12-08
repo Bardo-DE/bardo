@@ -10,8 +10,8 @@ use crate::gate::Gate;
 use crate::registry::Registry;
 use account_core::store::{NoStore, RegistryStore};
 use account_core::{AccountId, ProviderId};
-use account_core::{AccountState, AppId, AuthKind};
-use account_provider::{Provider, ProviderSet, ProviderSpec};
+use account_core::{AccountState, AppId};
+use account_provider::{Provider, ProviderSet};
 use account_secrets::Secrets;
 use account_sheet::host::Sheets;
 use account_wire::Refusal;
@@ -253,19 +253,6 @@ impl<E: Ports> Ctx<E> {
     /// Each account's turn at its issuer.
     pub fn flights(&self) -> &Flights {
         &self.flights
-    }
-
-    /// Adds the local runtimes (`AuthKind::LocalRuntime`) among `specs` to the catalogue; any
-    /// other spec is ignored (a provider needs its family).
-    pub fn add_local_runtimes(&mut self, specs: Vec<ProviderSpec>) {
-        let mut all = self.catalog.specs().to_vec();
-        let known = |all: &[ProviderSpec], id: &ProviderId| all.iter().any(|s| s.id == *id);
-        for spec in specs {
-            if spec.auth.kind == AuthKind::LocalRuntime && !known(&all, &spec.id) {
-                all.push(spec);
-            }
-        }
-        self.catalog = ProviderSet::layered(all, Vec::new());
     }
 
     /// Tells `told` of every change once it is saved (see [`Committed`]).

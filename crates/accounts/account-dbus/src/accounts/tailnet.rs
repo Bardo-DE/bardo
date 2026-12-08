@@ -4,8 +4,7 @@
 //!
 //! Who may call: the shell (`CallerRole::SheetHost`), Settings (`CallerRole::Settings`), the
 //! terminal (`CallerRole::Terminal`, temor, by its unit as the systemd manager says its main
-//! process is) and the AI broker (`CallerRole::AccountDaemon`, inferd, which looks for the
-//! computers that lend their models). Anyone else, and a sender accountd does not know, is
+//! process is). Anyone else, and a sender accountd does not know, is
 //! `AccessDenied`.
 
 use crate::Details;

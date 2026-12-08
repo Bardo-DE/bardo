@@ -1,7 +1,7 @@
 //! The identities signed in on this machine: the registry's accounts of a sign-in kind (OAuth,
 //! a password, an app password), as an app sees them when it offers "Continue as". An identity
-//! is never a token or a secret: it is an id, an address, a provider and a kind. Local runtimes,
-//! Tailscale, AI keys and agent logins are accounts but not identities.
+//! is never a token or a secret: it is an id, an address, a provider and a kind. Tailscale, API keys
+//! and agent logins are accounts but not identities.
 
 use crate::account::Account;
 use crate::{AccountId, ProviderId};

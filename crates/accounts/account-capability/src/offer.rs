@@ -1,6 +1,5 @@
 //! What an account says it can do, and how that is known (design/31 §2.4).
 
-use crate::ModelId;
 use crate::{Capability, CapabilityKind};
 use serde::{Deserialize, Serialize};
 
@@ -46,14 +45,12 @@ pub enum AbsentReason {
     NotOnServer,
 }
 
-/// What an offer is about: the account as a whole, or one model it serves.
+/// What an offer is about: the account as a whole, or one agent program it can run.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "v", rename_all = "snake_case")]
 pub enum Subject {
     /// The account (every data kind).
     Account,
-    /// One model of an AI account.
-    Model(ModelId),
     /// One agent program an account can run (`AgentCap::program`), so an account that may run
     /// several keeps one claim for each.
     Agent(crate::AgentProgram),

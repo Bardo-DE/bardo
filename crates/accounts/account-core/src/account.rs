@@ -29,7 +29,7 @@ pub struct Account {
     pub endpoints: Vec<ServiceEndpoint>,
 }
 
-/// The name an account is shown by (`ada@example.org`, "Ollama on this computer").
+/// The name an account is shown by (`ada@example.org`, "Anthropic").
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct AccountLabel(pub String);
@@ -42,7 +42,7 @@ pub enum AccountState {
     Ok,
     /// The credential was refused; the user must sign in again (a revoked app password, C4).
     NeedsReauth,
-    /// Not reachable (a stopped local runtime, no network). Never deleted for this.
+    /// Not reachable (no network). Never deleted for this.
     Offline,
     /// Working, with a restriction the UI explains.
     Limited,

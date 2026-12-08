@@ -722,7 +722,6 @@ async fn who_may_read_the_computers() {
     for role in [
         CallerRole::App,
         CallerRole::Agent,
-        CallerRole::ComputerUse,
         CallerRole::AgentLauncher,
     ] {
         let denied = world.machines_as(role).await.expect_err("refused");
@@ -740,26 +739,19 @@ async fn who_may_read_the_computers() {
         common::ACCESS_DENIED,
         "step 2: a stranger"
     );
-    // Step 3, the AI broker: inferd (`AiBroker`) gets the same list as the shell, to find
-    // the computers that lend its models.
-    let rows = world
-        .machines_as(CallerRole::AiBroker)
-        .await
-        .expect("step 3: the broker reads the computers");
-    assert_eq!(rows.len(), 4, "step 3: the broker's list");
-    // Step 4, the terminal reads the computers and is refused everything else.
+    // Step 3, the terminal reads the computers and is refused everything else.
     let terminal = world.client("org.bardo.Temor", CallerRole::Terminal).await;
     assert_eq!(
-        read(&terminal).await.expect("step 4: machines").len(),
+        read(&terminal).await.expect("step 3: machines").len(),
         4,
-        "step 4: the terminal's list"
+        "step 3: the terminal's list"
     );
     let spaces = SpacesProxy::new(&terminal).await.expect("proxy");
     let denied = spaces.list().await.expect_err("refused");
     assert_eq!(
         error_name(&denied),
         common::ACCESS_DENIED,
-        "step 4: the terminal may read nothing else"
+        "step 3: the terminal may read nothing else"
     );
 }
 

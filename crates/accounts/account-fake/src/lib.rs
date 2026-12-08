@@ -1,7 +1,7 @@
 //! Test-only fakes (a dev crate): providers declared by real provider files,
-//! three accounts (Storage, Mail, a local Llm), scripted sheets, a fixed clock, an in-memory
+//! three accounts (Storage, Mail, an API-key Llm), scripted sheets, a fixed clock, an in-memory
 //! registry store and audit log, the `FakeServer` seam the network fakes implement, and a
-//! ready-made service over them. The fake model and session are `inference_core::testing`. Nothing
+//! ready-made service over them. Nothing
 //! here touches a network or the user's system.
 
 mod accounts;

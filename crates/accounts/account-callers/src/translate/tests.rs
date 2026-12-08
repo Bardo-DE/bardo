@@ -29,19 +29,19 @@ fn images_of(table: &Table, name: &str) -> Option<Vec<String>> {
 #[test]
 fn a_daemon_unit_without_a_program_is_taken_to_be_installed_as_a_daemon() {
     let table = table_of(vec![row(
-        "org.bardo.Inference",
-        Some("bardo-inferd.service"),
+        "org.bardo.Sync",
+        Some("bardo-syncd.service"),
         CallerRole::AccountDaemon,
         &[],
     )]);
     let found = table
-        .row_for_unit(&unit("bardo-inferd.service"))
+        .row_for_unit(&unit("bardo-syncd.service"))
         .expect("a row");
-    assert_eq!(found.app.as_str(), "org.bardo.Inference");
+    assert_eq!(found.app.as_str(), "org.bardo.Sync");
     assert_eq!(found.role.as_str(), "account_daemon");
     assert_eq!(
-        images_of(&table, "bardo-inferd.service"),
-        Some(installed(Install::Libexec, "bardo-inferd"))
+        images_of(&table, "bardo-syncd.service"),
+        Some(installed(Install::Libexec, "bardo-syncd"))
     );
 }
 
@@ -104,24 +104,24 @@ fn a_row_caller_identity_could_not_judge_is_left_out_and_the_others_stand() {
 fn the_first_row_for_a_unit_wins() {
     let table = table_of(vec![
         row(
-            "org.bardo.ComputerUse",
-            Some("bardo-computer-use.service"),
-            CallerRole::ComputerUse,
+            "org.bardo.Agent",
+            Some("bardo-agent.service"),
+            CallerRole::AgentLauncher,
             &[],
         ),
         row(
             "org.example.Mine",
-            Some("bardo-computer-use.service"),
+            Some("bardo-agent.service"),
             CallerRole::App,
             &[],
         ),
     ]);
     let found = table
-        .row_for_unit(&unit("bardo-computer-use.service"))
+        .row_for_unit(&unit("bardo-agent.service"))
         .expect("a row");
     assert_eq!(
         (found.app.as_str(), found.role.as_str()),
-        ("org.bardo.ComputerUse", "computer_use")
+        ("org.bardo.Agent", "agent_launcher")
     );
 }
 

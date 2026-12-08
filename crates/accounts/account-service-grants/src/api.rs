@@ -2,10 +2,8 @@
 
 use crate::Grants;
 use account_core::consent::{Availability, Grant, Usage};
-use account_core::{
-    Account, AccountId, AppId, Candidate, DataClass, EndpointUrl, GrantId, LlmVerdict, ProviderId,
-};
-use account_core::{RelayPlan, SecretText, SessionToken};
+use account_core::{Account, AccountId, AppId, Candidate, DataClass, EndpointUrl, GrantId};
+use account_core::{RelayPlan, SessionToken};
 use account_match::Need;
 use account_service_core::Ports;
 use account_wire::{AccountsReply, ParentWindow, Refusal};
@@ -69,8 +67,7 @@ pub trait GrantsApi {
 
     /// Spends `caller`'s grant when it is a `Once` one: the first use of any kind (a relay
     /// opened, a key read by the host that holds the secret) drops it, so a second use asks
-    /// again. A host that reads a key itself, as inferd does, calls this once the read has
-    /// succeeded.
+    /// again. A host that reads a key itself calls this once the read has succeeded.
     fn spend_once(
         &self,
         caller: &AppId,
@@ -84,29 +81,6 @@ pub trait GrantsApi {
         &self,
         session: Option<&SessionToken>,
     ) -> impl Future<Output = Vec<GrantId>> + Send;
-
-    /// What each account that serves language models says for `app`, for data of `class` used as
-    /// `usage` says. `provider_label` gives what a person reads for a provider.
-    fn llm_verdicts(
-        &self,
-        app: &AppId,
-        class: DataClass,
-        usage: Usage,
-        provider_label: &dyn Fn(&ProviderId) -> Option<String>,
-    ) -> Vec<LlmVerdict>;
-
-    /// The key behind an allow grant of kind `Llm`. The grant must exist and be an allow, the
-    /// account must be usable (its switch for language models on, no sign-in due), and the key
-    /// is read through the accounts domain. `KeyResolved` is audited, never the key, and an
-    /// allow-once grant is spent only after the read succeeded.
-    ///
-    /// # Errors
-    /// `UnknownGrant`, `AudienceNotGranted` for a grant of another kind, `Denied`,
-    /// `NeedsReauth` and `Unavailable`.
-    fn release_key(
-        &self,
-        grant: &GrantId,
-    ) -> impl Future<Output = Result<SecretText, Refusal>> + Send;
 
     /// The permit `app` already holds for `need`, the one given most recently, so a repeat
     /// request is answered with no sheet.
@@ -206,23 +180,6 @@ impl<E: Ports> GrantsApi for Grants<'_, E> {
         session: Option<&SessionToken>,
     ) -> impl Future<Output = Vec<GrantId>> + Send {
         Grants::end_session_grants(self, session)
-    }
-
-    fn llm_verdicts(
-        &self,
-        app: &AppId,
-        class: DataClass,
-        usage: Usage,
-        provider_label: &dyn Fn(&ProviderId) -> Option<String>,
-    ) -> Vec<LlmVerdict> {
-        self.llm_verdicts_of(app, class, usage, provider_label)
-    }
-
-    fn release_key(
-        &self,
-        grant: &GrantId,
-    ) -> impl Future<Output = Result<SecretText, Refusal>> + Send {
-        Grants::release_key(self, grant)
     }
 
     fn existing_permit(

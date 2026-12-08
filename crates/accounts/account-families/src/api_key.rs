@@ -1,18 +1,14 @@
-//! The `ApiKey` family (lane AI2a): an AI company whose key the person pastes (Anthropic, Google
-//! Gemini, Moonshot, `OpenAI`; any file with `kind = "api_key"` and an Llm row). Sign-in asks for the key in a hidden
+//! The `ApiKey` family: an AI company whose key the person pastes (Anthropic, Google Gemini,
+//! `OpenAI`; any file with `kind = "api_key"` and an Llm row). Sign-in asks for the key in a hidden
 //! field, lists the provider's models with it as the check, and files the key as the account's
-//! one secret. The key never leaves accountd: a session mints no token, and `Peer.ResolveKey`
-//! gives it to an accounts daemon on a sealed memfd.
+//! one secret. The key never leaves accountd: a session mints no token, and the agent launcher
+//! gives it to the process it spawns on a sealed memfd.
 //!
 //! Revoking is the person's: the family has no key-delete call, so the company's keys page is named.
-//!
-//! A file that names no server (`openai-compatible`) is a server of the person's own: the sign-in
-//! asks for its address and an optional key, the address is kept with the account, and a later
-//! check (`discover`) asks that server.
 
 mod sign_in;
 
-use crate::key::{asks_server, check, check_server, key_of, own_server};
+use crate::key::{check, key_of};
 use account_capability::Claim;
 use account_core::AccountId;
 use account_core::{Account, EndpointUrl};
@@ -31,9 +27,7 @@ pub use sign_in::ApiKeyFlow;
 const KEY_PAGES: &[(&str, &str)] = &[
     ("anthropic", "https://console.anthropic.com/settings/keys"),
     ("google-ai", "https://aistudio.google.com/apikey"),
-    ("moonshot", "https://platform.moonshot.ai/console/api-keys"),
     ("openai", "https://platform.openai.com/api-keys"),
-    ("openrouter", "https://openrouter.ai/settings/keys"),
 ];
 
 /// The `ApiKey` family's provider, over the HTTP seam `H` (hyper's client in a daemon).
@@ -87,16 +81,11 @@ impl<H: Http + 'static> Provider for ApiKeyProvider<H> {
 
     async fn discover(
         &self,
-        account: &Account,
+        _account: &Account,
         presented: &Presented,
     ) -> Result<Vec<Claim>, ProviderError> {
         let key = key_of(presented)?;
-        if asks_server(&self.spec) {
-            let server = own_server(&account.endpoints).ok_or(ProviderError::Unreadable)?;
-            check_server(&*self.http, &server.url, key).await?;
-        } else {
-            check(&*self.http, &self.spec, key).await?;
-        }
+        check(&*self.http, &self.spec, key).await?;
         Ok(crate::key::claims(&self.spec))
     }
 

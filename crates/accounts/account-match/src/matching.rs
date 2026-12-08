@@ -31,7 +31,7 @@ pub fn matches(need: &Need, offer: &Offer) -> Match {
 }
 
 macro_rules! define_fit {
-    ($($(#[$doc:meta])* $variant:ident($cap:ty, $need:ty, $name:literal $(, $ai:ident)?),)*) => {
+    ($($(#[$doc:meta])* $variant:ident($cap:ty, $need:ty, $name:literal),)*) => {
         /// `need` against `capability`: the check of the need's own kind, or `OtherKind`.
         fn fit(need: &Need, capability: &Capability) -> Match {
             match (need, capability) {

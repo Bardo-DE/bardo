@@ -4,17 +4,14 @@
 //! returns), the sheet host's side (`AccountsSheet`), the identities signed in on this machine
 //! (`Identities`), the desktop-wide Spaces (`Spaces`), the person's computers on their Tailscale
 //! network (`Tailnet`), who may use which account and the relays a grant opens (`Grants`), and the
-//! AI keys accountd keeps (`Keys` for an app's permit, `Launcher` for the agent launcher, `Broker`
-//! for the daemon that sends a key to an AI company), with the bus names, object paths and row
-//! keys that go with them; and the portal shape of a sheet's answer ([`sheet`], [`Sheet`]), which
+//! agent launcher's keys and logins (`Launcher`), with the bus names, object paths and row keys
+//! that go with them; and the portal shape of a sheet's answer ([`sheet`], [`Sheet`]), which
 //! the services that show a sheet share ([`ServiceRoot`]).
 
 mod account;
-mod broker;
 mod candidate;
 mod grants;
 mod identities;
-mod keys;
 mod launcher;
 mod launcher_fault;
 mod machines;
@@ -33,11 +30,6 @@ use dbus_kit::Document;
 use dbus_kit::Unserved;
 
 pub use account::{AccountProxy, AccountServed, AccountServer};
-pub use broker::{
-    BrokerProxy, BrokerServed, BrokerServer, Changed as BrokerChanged,
-    ChangedStream as BrokerChangedStream, RowArg, ai_account_from_dbus, ai_account_to_dbus,
-    own_server_from_dbus, own_server_to_dbus, verdict_from_dbus, verdict_to_dbus,
-};
 pub use candidate::{CandidateArg, candidate_from_dbus, candidate_to_dbus};
 pub use grants::{ACCOUNT_OPTION, GrantsProxy, GrantsServed, GrantsServer, from_text, to_text};
 pub use identities::{
@@ -45,7 +37,6 @@ pub use identities::{
     IdentitiesProxy, IdentitiesServed, IdentitiesServer, IdentityRemoved, IdentityRemovedStream,
     identity_from_dbus, identity_to_dbus,
 };
-pub use keys::{KeysProxy, KeysServed, KeysServer};
 pub use launcher::{
     AgentLoginRequested, AgentLoginRequestedStream, AgentLogoutRequested,
     AgentLogoutRequestedStream, LauncherProxy, LauncherServed, LauncherServer,
@@ -91,11 +82,6 @@ pub const ACCOUNTS: Document = Document {
         RequestServed::<Unserved>::introspect,
     ],
 };
-/// `org.bardo.Accounts1.Keys`, on accountd's bus name.
-pub const KEYS: Document = Document {
-    file_name: "org.bardo.Accounts1.Keys.xml",
-    interfaces: &[KeysServed::<Unserved>::introspect],
-};
 /// `org.bardo.Grants1`, on accountd's bus name.
 pub const GRANTS: Document = Document {
     file_name: "org.bardo.Grants1.xml",
@@ -105,11 +91,6 @@ pub const GRANTS: Document = Document {
 pub const LAUNCHER: Document = Document {
     file_name: "org.bardo.Accounts1.Launcher.xml",
     interfaces: &[LauncherServed::<Unserved>::introspect],
-};
-/// `org.bardo.Accounts1.Broker`, on accountd's bus name.
-pub const BROKER: Document = Document {
-    file_name: "org.bardo.Accounts1.Broker.xml",
-    interfaces: &[BrokerServed::<Unserved>::introspect],
 };
 /// `org.bardo.AccountsSheet1`, the sheet host's.
 pub const ACCOUNTS_SHEET: Document = Document {

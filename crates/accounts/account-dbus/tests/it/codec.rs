@@ -2,8 +2,8 @@
 //! label and a vardict.
 
 use account_capability::{
-    Access, AgentCap, AgentProgram, AgentProtocol, Capability, CapabilityKind, Delta, HashKind,
-    LlmCap, LlmFeature, LlmWire, ModelId, StorageCap, StorageScope, Subject,
+    Access, AgentCap, AgentProgram, Capability, CapabilityKind, Delta, HashKind, LlmCap,
+    LlmFeature, LlmWire, StorageCap, StorageScope, Subject,
 };
 use account_core::{AccountId, GrantId};
 use account_core::{
@@ -49,10 +49,10 @@ fn candidates() -> Vec<Candidate> {
             endpoint(Family::Imap, "imap://imap.example.org:143", Tls::StartTls),
         ]),
         Candidate::new(
-            AccountId::parse("local-ollama").expect("id"),
-            account_core::AccountLabel("Ollama on this computer".into()),
-            "ollama".parse_provider(),
-            Subject::Model(ModelId::parse("llama3.2").expect("model")),
+            AccountId::parse("anthropic-ada").expect("id"),
+            account_core::AccountLabel("Anthropic".into()),
+            "anthropic".parse_provider(),
+            Subject::Account,
             llm,
             Restriction::none()
                 .with_verification(Verification::Unverified {
@@ -80,8 +80,6 @@ fn an_agent_candidate_with_no_variable_to_set_round_trips() {
         Capability::Agent(Box::new(AgentCap {
             program: AgentProgram::parse("gemini-cli").expect("program"),
             key_env: Some(account_capability::EnvName::parse("GEMINI_API_KEY").expect("env")),
-            base_url_env: None,
-            protocols: [AgentProtocol::GenerateContent].into(),
         })),
         Restriction::none(),
         GrantId::parse("g3").expect("grant"),

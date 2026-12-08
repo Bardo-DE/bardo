@@ -1,16 +1,15 @@
 //! The rows an account has in a daemon's settings module (PLAN §2.5), once. accountd lists
-//! the Internet accounts and inferd the AI accounts and assistants; each account has a label,
-//! a place, a state, a way it signs in, a provider and a group (read-outs) and the actions
+//! the Internet accounts, the API-key accounts and the assistants; each account has a label,
+//! a state, a way it signs in, a provider and a group (read-outs) and the actions
 //! "Sign in again" and "Remove account"; an identity has the expiry of a sign-in that expires and
-//! the apps using it; an AI account or an assistant has a switch for each service, a permit row
+//! the apps using it; a key account or an assistant has a switch for each service, a permit row
 //! group for each permit and, for an assistant, a way to sign out.
 //!
 //! A row is an [`AccountRow`]: the part of its path after `accounts.<id>.`, the [`KeySpec`]s that
 //! list it (none, when the account has no such row), the value a read answers and what a write
 //! does. A row whose path carries an id or an index (`used_by.<n>`, `service.<kind>`,
 //! `grant.<grant>`) answers every path under its name, so a new row is one impl and one line of
-//! [`ROWS`]. The daemon hosts the module and carries out the actions through [`Acts`]; only the
-//! spend rows, which read inferd's ledger, are served beside these by inferd.
+//! [`ROWS`]. The daemon hosts the module and carries out the actions through [`Acts`].
 //!
 //! Every key is under `accounts.`, so it is never agent-settable (`ui-settings` refuses a schema
 //! that says otherwise).
@@ -25,8 +24,8 @@ mod rows;
 pub use ai_rows::{APP, GRANT_SERVICE, GrantRow, REVOKE, SCOPE, SINCE};
 pub use helpers::{action, labelled, off, readout, spec};
 pub use rows::{
-    EXPIRES, GROUP, LABEL, PERMITS, PLACE, PROVIDER, REAUTH, REMOVE, ROWS, SERVICE, SIGN_IN,
-    SIGN_OUT, STATE, USED_BY, place_slug,
+    EXPIRES, GROUP, LABEL, PERMITS, PROVIDER, REAUTH, REMOVE, ROWS, SERVICE, SIGN_IN, SIGN_OUT,
+    STATE, USED_BY,
 };
 
 use account_capability::CapabilityKind;

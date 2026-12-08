@@ -4,15 +4,13 @@
 //! connection; `account-client`'s own API names none.
 //!
 //! What accountd serves over the bus is the sheets that add an account and sign one in again, the
-//! shell's view of the accounts, the identities, the Spaces, the person's computers, the AI keys
-//! (`Keys`, `Launcher`, `Broker`) and the grants (`Grants1`: finding, asking for and revoking a
+//! shell's view of the accounts, the identities, the Spaces, the person's computers, the agent
+//! launcher's keys (`Launcher`) and the grants (`Grants1`: finding, asking for and revoking a
 //! grant, and a stream to one of the account's servers that accountd has signed in, arriving as a
 //! descriptor). No token and no password crosses the bus: [`Bus`] implements `GrantsLink`, and the
 //! relay is accountd's.
 
 mod accounts;
-mod ai_accounts;
-mod ai_keys;
 mod credential;
 mod failure;
 mod grants;
@@ -23,8 +21,6 @@ mod tailnet;
 
 use account_client::{AccountClient, LinkError};
 pub use account_wire::AskKind;
-pub use ai_accounts::AiAccounts;
-pub use ai_keys::AiKeys;
 pub use credential::{ChildKey, ChildKeyError, Delivery, Inherit, ProcessCredential, Revoked};
 pub use identities::Identities;
 pub use launcher::{Launcher, LauncherError, LauncherRequest};

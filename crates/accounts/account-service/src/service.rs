@@ -7,15 +7,13 @@ use account_core::consent::{Availability, Grant, Usage};
 use account_core::store::{NoStore, RegistryStore};
 use account_core::{AccountId, GrantId, ProviderId};
 use account_core::{
-    AccountState, AppId, Candidate, DataClass, EndpointUrl, LlmVerdict, OwnServerRow, RelayPlan,
-    SecretText, SessionToken,
+    AccountState, AppId, Candidate, DataClass, EndpointUrl, RelayPlan, SecretText, SessionToken,
 };
 use account_match::Need;
-use account_provider::{Provider, ProviderSpec, RevokeOutcome};
+use account_provider::{Provider, RevokeOutcome};
 use account_secrets::{Secrets, SecretsError};
 use account_service_accounts::{
-    Accounts, AccountsApi, AccountsState, AgentFault, AllowFor, Launchers, LocalFault, OwnMachines,
-    Roster, SignInAs,
+    Accounts, AccountsApi, AccountsState, AgentFault, AllowFor, Launchers, Roster, SignInAs,
 };
 use account_service_core::audit::{AuditEvent, AuditSink, NoAudit, ProxyOutcome};
 use account_service_core::registry::Registry;
@@ -106,28 +104,12 @@ where
         }
     }
 
-    /// Tells the service where the person's computers on their tailnet are listed, so that an
-    /// AI server's address in an add sheet may be plain `http` to one of them. Set once; a
-    /// service that is never told accepts plain `http` for this computer only.
-    pub fn set_own_machines(&self, machines: OwnMachines) {
-        self.accounts.set_own_machines(machines);
-    }
-
     /// Tells the service which agent programs have a launcher, so that adding an agent account
     /// with none ends in `SignInFault::NoLauncher` before anything is stored. Set once; a
     /// service that is never told (no launcher bus: an app hosting the accounts service in process) adds
     /// agent accounts as it always did.
     pub fn set_launcher_roster(&self, roster: Roster) {
         self.accounts.set_launcher_roster(roster);
-    }
-
-    /// The same service knowing the local runtimes (`AuthKind::LocalRuntime`) among `specs`:
-    /// they have no family to sign in through, but `Peer.ReportLocal` makes their accounts and
-    /// the catalogue lists them. Any other spec is ignored (a provider needs its family).
-    #[must_use]
-    pub fn with_local_runtimes(mut self, specs: Vec<ProviderSpec>) -> Self {
-        self.ctx.add_local_runtimes(specs);
-        self
     }
 
     fn accounts(&self) -> Accounts<'_, Parts<P, S, U, K, R, A>> {
@@ -239,7 +221,7 @@ where
     }
 
     /// The API key filed for `account`: the in-process read for a host that runs the agent
-    /// launcher (inferd). It never crosses a process. A key that is missing or unreadable (or
+    /// launcher. It never crosses a process. A key that is missing or unreadable (or
     /// filed as another kind of credential) means signing in again (`NeedsReauth`); a store that
     /// is locked or unreachable is `Unavailable`.
     ///
@@ -249,42 +231,6 @@ where
     /// kind of credential, and [`Refusal::Unavailable`] when the store is locked or unreachable.
     pub async fn api_key(&self, account: &AccountId) -> Result<SecretText, Refusal> {
         self.accounts().api_key(account).await
-    }
-
-    /// The accounts that are servers of the person's own, with their chat addresses.
-    pub fn own_servers(&self) -> Vec<OwnServerRow> {
-        self.accounts().own_servers()
-    }
-
-    /// The key of the own server `account`, which needs no permit.
-    ///
-    /// # Errors
-    ///
-    /// Returns a [`Refusal`] when the account is not an own server or its key cannot be read.
-    pub async fn own_server_key(&self, account: &AccountId) -> Result<SecretText, Refusal> {
-        self.accounts().own_server_key(account).await
-    }
-
-    /// What each account that serves language models says for `app`.
-    pub fn llm_verdicts(
-        &self,
-        app: &AppId,
-        class: DataClass,
-        usage: Usage,
-        provider_label: &dyn Fn(&ProviderId) -> Option<String>,
-    ) -> Vec<LlmVerdict> {
-        self.grants_domain()
-            .llm_verdicts(app, class, usage, provider_label)
-    }
-
-    /// The key behind an allow grant of kind `Llm`, read once; an allow-once grant is spent.
-    ///
-    /// # Errors
-    ///
-    /// Returns a [`Refusal`] when the grant is unknown, is not of kind `Llm`, or its key cannot be
-    /// read.
-    pub async fn release_key(&self, grant: &GrantId) -> Result<SecretText, Refusal> {
-        self.grants_domain().release_key(grant).await
     }
 
     /// The permit `app` already holds for `need`, the newest.
@@ -415,26 +361,6 @@ where
             .await
     }
 
-    /// Takes what a probe found: the account of `provider` (its id is the provider's, one per
-    /// runtime) is made if it is not there, holds `models` as its claims, and is in `state`.
-    ///
-    /// An `offline` report with no models keeps the models the account had, so a stopped runtime
-    /// still lists what it ran and comes back as it was. An `ok` report replaces them.
-    ///
-    /// # Errors
-    ///
-    /// Returns a [`LocalFault`] when the provider is unknown or not a local runtime, the state is
-    /// not `ok` or `offline`, a claim is not one a runtime may make, or the registry cannot be
-    /// saved.
-    pub async fn report_local(
-        &self,
-        provider: &ProviderId,
-        models: Vec<Claim>,
-        state: AccountState,
-    ) -> Result<AccountId, LocalFault> {
-        self.accounts().report_local(provider, models, state).await
-    }
-
     /// Removes an account (PLAN §2.9): asks its provider to stop honouring the credential, best
     /// effort, then wipes its secrets, grants, toggles and row, and audits `Removed`. The
     /// provider's answer never stops the wipe. It answers what the provider said, or `None` when
@@ -546,7 +472,7 @@ where
 
     /// Spends `caller`'s grant when it is a `Once` one: the first use of any kind (a relay
     /// opened, a key read by the host that holds the secret) drops it, so a second use asks
-    /// again. A host that reads a key itself, as inferd does, calls this once the read has
+    /// again. A host that reads a key itself calls this once the read has
     /// succeeded. `UnknownGrant` when the grant is no longer held: the answer is decided on the
     /// registry as it is now, so of two uses of a `Once` grant racing, one is refused.
     ///

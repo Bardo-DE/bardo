@@ -1,17 +1,17 @@
 //! The service as the bus objects use it: one request in, one reply out, for a caller already
 //! identified. [`AccountService`] is the implementation.
 
-use account_capability::{CapabilityKind, Claim};
+use account_capability::CapabilityKind;
 use account_core::consent::{Availability, Grant, Usage};
 use account_core::store::RegistryStore;
-use account_core::{AccountId, EndpointUrl, GrantId, LlmVerdict, OwnServerRow, ProviderId};
+use account_core::{AccountId, EndpointUrl, GrantId, ProviderId};
 use account_core::{AccountState, AppId, Candidate, DataClass, SessionToken};
 use account_core::{RelayPlan, SecretText};
 use account_match::Need;
 use account_provider::{Provider, RevokeOutcome};
 use account_secrets::{Secrets, SecretsError};
 use account_service::AccountService;
-use account_service_accounts::{AgentFault, Launchers, LocalFault, Roster};
+use account_service_accounts::{AgentFault, Launchers, Roster};
 use account_service_core::Committed;
 use account_service_core::audit::AuditSink;
 use account_service_core::registry::Registry;
@@ -181,32 +181,8 @@ pub trait Host: Send + Sync + 'static {
         usage: Usage,
     ) -> Option<Candidate>;
 
-    /// What each account that serves language models says for `app`.
-    fn llm_verdicts(
-        &self,
-        app: &AppId,
-        class: DataClass,
-        usage: Usage,
-        provider_label: &dyn Fn(&ProviderId) -> Option<String>,
-    ) -> Vec<LlmVerdict>;
-
-    /// The key behind an allow permit of the language-model kind, read once.
-    fn release_key(
-        &self,
-        grant: &GrantId,
-    ) -> impl Future<Output = Result<SecretText, Refusal>> + Send;
-
     /// The API key filed for `account`.
     fn api_key(
-        &self,
-        account: &AccountId,
-    ) -> impl Future<Output = Result<SecretText, Refusal>> + Send;
-
-    /// The accounts that are servers of the person's own.
-    fn own_servers(&self) -> Vec<OwnServerRow>;
-
-    /// The key of the own server `account`.
-    fn own_server_key(
         &self,
         account: &AccountId,
     ) -> impl Future<Output = Result<SecretText, Refusal>> + Send;
@@ -234,14 +210,6 @@ pub trait Host: Send + Sync + 'static {
         window: ParentWindow,
         launchers: &L,
     ) -> impl Future<Output = AccountsReply> + Send;
-
-    /// Takes a local runtime's report: the account of `provider`, its models, its state.
-    fn report_local(
-        &self,
-        provider: &ProviderId,
-        models: Vec<Claim>,
-        state: AccountState,
-    ) -> impl Future<Output = Result<AccountId, LocalFault>> + Send;
 
     /// Tells the host which agent programs have a launcher, so that adding an agent account
     /// with none ends in `NoLauncher`.
@@ -423,39 +391,11 @@ where
         AccountService::existing_permit(self, app, need, class, usage)
     }
 
-    fn llm_verdicts(
-        &self,
-        app: &AppId,
-        class: DataClass,
-        usage: Usage,
-        provider_label: &dyn Fn(&ProviderId) -> Option<String>,
-    ) -> Vec<LlmVerdict> {
-        AccountService::llm_verdicts(self, app, class, usage, provider_label)
-    }
-
-    fn release_key(
-        &self,
-        grant: &GrantId,
-    ) -> impl Future<Output = Result<SecretText, Refusal>> + Send {
-        AccountService::release_key(self, grant)
-    }
-
     fn api_key(
         &self,
         account: &AccountId,
     ) -> impl Future<Output = Result<SecretText, Refusal>> + Send {
         AccountService::api_key(self, account)
-    }
-
-    fn own_servers(&self) -> Vec<OwnServerRow> {
-        AccountService::own_servers(self)
-    }
-
-    fn own_server_key(
-        &self,
-        account: &AccountId,
-    ) -> impl Future<Output = Result<SecretText, Refusal>> + Send {
-        AccountService::own_server_key(self, account)
     }
 
     fn end_session_grants(
@@ -481,15 +421,6 @@ where
         launchers: &L,
     ) -> impl Future<Output = AccountsReply> + Send {
         AccountService::login_agent_any(self, caller, account, window, launchers)
-    }
-
-    fn report_local(
-        &self,
-        provider: &ProviderId,
-        models: Vec<Claim>,
-        state: AccountState,
-    ) -> impl Future<Output = Result<AccountId, LocalFault>> + Send {
-        AccountService::report_local(self, provider, models, state)
     }
 
     fn use_launcher_roster(&self, roster: Roster) {

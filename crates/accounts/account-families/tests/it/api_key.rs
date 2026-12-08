@@ -35,19 +35,9 @@ const COMPANIES: &[(&str, Auth, &str)] = &[
         "https://aistudio.google.com/apikey",
     ),
     (
-        "moonshot",
-        Auth::Bearer,
-        "https://platform.moonshot.ai/console/api-keys",
-    ),
-    (
         "openai",
         Auth::Bearer,
         "https://platform.openai.com/api-keys",
-    ),
-    (
-        "openrouter",
-        Auth::BearerKey,
-        "https://openrouter.ai/settings/keys",
     ),
 ];
 
@@ -129,7 +119,7 @@ fn assert_presented(call: &Call, auth: Auth, key: &str) {
     let want = match auth {
         Auth::XApiKey => (Some(key), Some("2023-06-01"), None, None),
         Auth::XGoogApiKey => (None, None, Some(key), None),
-        Auth::Bearer | Auth::BearerKey => (None, None, None, Some(bearer.as_str())),
+        Auth::Bearer => (None, None, None, Some(bearer.as_str())),
     };
     let got = (
         call.x_api_key.as_deref(),
@@ -142,12 +132,7 @@ fn assert_presented(call: &Call, auth: Auth, key: &str) {
         !call.target.contains(key),
         "the key is not in the url: {call:?}"
     );
-    let leaf = if auth == Auth::BearerKey {
-        "/key"
-    } else {
-        "/models"
-    };
-    assert!(call.target.ends_with(leaf), "{call:?}");
+    assert!(call.target.ends_with("/models"), "{call:?}");
 }
 
 #[tokio::test]
@@ -351,8 +336,6 @@ async fn a_key_account_holds_a_claim_for_each_agent_program_its_file_names() {
         ("anthropic", &["claude-code"]),
         ("google-ai", &["gemini-cli"]),
         ("openai", &["codex"]),
-        ("moonshot", &[]),
-        ("openrouter", &[]),
     ];
     for (id, auth, _) in COMPANIES {
         let (fake, provider) = company(id, *auth).await;
@@ -386,133 +369,4 @@ async fn a_key_account_holds_a_claim_for_each_agent_program_its_file_names() {
             assert_eq!(claim.subject, Subject::Agent(agent.program.clone()));
         }
     }
-}
-
-#[tokio::test]
-#[expect(
-    clippy::too_many_lines,
-    reason = "one long scenario read top to bottom; splitting it would hide the order of its steps"
-)]
-async fn a_server_of_the_persons_own_is_asked_for_its_address_and_an_optional_key() {
-    use account_core::{Family, Tls};
-    use account_sheet::{FieldProblem, ProblemKind, form_problem_among};
-    let fake = FakeLlmApi::start(Auth::Bearer).await.expect("fake server");
-    fake.seed_key(PASTED);
-    let server = fake.api_url();
-    let provider =
-        ApiKeyProvider::with_http(shipped::ai("openai-compatible"), ReqwestHttp::default());
-    let address = |text: &str| FieldAnswer {
-        kind: FieldKind::ServerUrl,
-        value: FieldValue::Plain(text.to_owned()),
-    };
-    let key = |text: &str| FieldAnswer {
-        kind: FieldKind::ApiKey,
-        value: FieldValue::Secret(SecretText::new(text)),
-    };
-
-    let mut signin = provider.sign_in(start(SignInMode::Add)).expect("sign-in");
-    let SignInStep::AskFields(fields) = signin.next(SignInInput::Start).await else {
-        panic!("a form");
-    };
-    let asked: Vec<_> = fields
-        .iter()
-        .map(|f| (f.kind, f.entry, f.required))
-        .collect();
-    assert_eq!(
-        asked,
-        [
-            (FieldKind::ServerUrl, Entry::Plain, true),
-            (FieldKind::ApiKey, Entry::Secret, false),
-        ]
-    );
-    // A bad address is a problem on the address field, found before anything is sent.
-    for bad in [
-        "llm.example.test",
-        "ftp://llm.example.test",
-        "http://llm.example.test/v1",
-    ] {
-        assert_eq!(
-            form_problem_among(&fields, &[address(bad)], &[]),
-            Some(FieldProblem {
-                field: FieldKind::ServerUrl,
-                problem: ProblemKind::Invalid,
-            }),
-            "{bad}"
-        );
-    }
-    assert_eq!(form_problem_among(&fields, &[address(&server)], &[]), None);
-
-    // The server answers its models list to the key, and the account keeps the address.
-    let review = signin
-        .next(SignInInput::Fields(vec![address(&server), key(PASTED)]))
-        .await;
-    let SignInStep::Review {
-        endpoints, label, ..
-    } = &review
-    else {
-        panic!("a review: {review:?}");
-    };
-    assert_eq!(endpoints.len(), 1);
-    assert_eq!(endpoints[0].family, Family::ChatCompletions);
-    assert_eq!(endpoints[0].url.as_str(), server);
-    assert_eq!(endpoints[0].tls, Tls::Plain);
-    assert!(label.0.starts_with("127.0.0.1:"), "{label:?}");
-    let signed = signed_of(signin.next(SignInInput::Confirm(Vec::new())).await);
-    assert_eq!(key_of(&signed), PASTED);
-    assert_eq!(signed.endpoints, *endpoints);
-    let own = |c: &&account_capability::Claim| c.subject == account_capability::Subject::Account;
-    assert_eq!(signed.claims.iter().filter(own).count(), 1);
-    let calls = fake.calls();
-    assert_eq!(calls.len(), 1, "{calls:?}");
-    assert_presented(&calls[0], Auth::Bearer, PASTED);
-
-    // No key is no header, and a server that wants one says so.
-    let mut signin = provider.sign_in(start(SignInMode::Add)).expect("sign-in");
-    signin.next(SignInInput::Start).await;
-    assert_eq!(
-        signin
-            .next(SignInInput::Fields(vec![address(&server)]))
-            .await,
-        SignInStep::Failed(SignInFault::Refused)
-    );
-    assert_eq!(fake.calls()[1].authorization, None);
-
-    // Without an address there is nothing to ask.
-    let mut signin = provider.sign_in(start(SignInMode::Add)).expect("sign-in");
-    signin.next(SignInInput::Start).await;
-    assert_eq!(
-        signin.next(SignInInput::Fields(vec![key(PASTED)])).await,
-        SignInStep::Failed(SignInFault::Unreadable)
-    );
-
-    // A later check asks the account's own server.
-    let mut holder = account("openai-compatible");
-    holder.endpoints = endpoints.clone();
-    provider.discover(&holder, &live(PASTED)).await.unwrap();
-    assert_eq!(
-        provider.discover(&holder, &live("sk-dead")).await,
-        Err(ProviderError::Unauthorized)
-    );
-    holder.endpoints.clear();
-    assert_eq!(
-        provider.discover(&holder, &live(PASTED)).await,
-        Err(ProviderError::Unreadable)
-    );
-
-    // Signing in again asks the key only: the account has its address.
-    let mut signin = provider
-        .sign_in(start(SignInMode::Reauthenticate {
-            account: AccountId::parse("cloud-1").expect("id"),
-            endpoints: endpoints.clone(),
-        }))
-        .expect("sign-in");
-    let SignInStep::AskFields(fields) = signin.next(SignInInput::Start).await else {
-        panic!("a form");
-    };
-    assert_eq!(fields.len(), 1);
-    assert_eq!(fields[0].kind, FieldKind::ApiKey);
-    assert_eq!(
-        signed_of(signin.next(typed(PASTED)).await).endpoints,
-        *endpoints
-    );
 }

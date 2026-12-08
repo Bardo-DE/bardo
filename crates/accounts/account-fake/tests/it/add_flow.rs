@@ -57,21 +57,18 @@ kind = "mail"
 v = { access = "read_write", send = "present", delta = "poll", transport = "imap", labels = "folders" }
 "#;
 
-const LOCAL: &str = r#"
-id = "runtime"
-label = "Runtime"
+const OPEN: &str = r#"
+id = "open"
+label = "Open"
 mark = "generic"
 [auth]
-kind = "local_runtime"
+kind = "none"
 [discovery]
-kind = "supervised"
-[ai]
-locality = { kind = "on_device" }
-billing = { kind = "free" }
+kind = "fixed"
 [[capability]]
-family = "ollama_native"
+family = "chat_completions"
 kind = "llm"
-v = { features = ["chat"], context = 2048, max_output = 2048, wire = "ollama_native" }
+v = { features = ["chat"], context = 2048, max_output = 2048, wire = "chat_completions" }
 "#;
 
 /// The address and whether the client was signed in before, one sign-in was started with.
@@ -1186,7 +1183,7 @@ async fn a_registry_that_cannot_be_saved_takes_back_the_account() {
 async fn providers_with_nothing_to_sign_in_are_not_listed() {
     let script = Script::default();
     let runtime = ScriptedProvider {
-        spec: parse_provider(LOCAL).expect("spec"),
+        spec: parse_provider(OPEN).expect("spec"),
         script: script.clone(),
         refuses_to_start: false,
     };

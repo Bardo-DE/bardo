@@ -242,6 +242,5 @@ mod tests {
     fn an_issuer_with_a_userinfo_endpoint_needs_no_rules_of_its_own() {
         assert!(Standard::serves(Issuer::Yahoo));
         assert!(!Standard::serves(Issuer::Dropbox));
-        assert!(!Standard::serves(Issuer::OpenRouter));
     }
 }

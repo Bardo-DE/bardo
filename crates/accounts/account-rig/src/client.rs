@@ -5,32 +5,22 @@
 //! `{"result":"error", ...}` and the process exits 1.
 //!
 //! The commands are the app side of the scenarios: list the identities and continue as one,
-//! ask for a permit to use the person's AI keys and add a key, run the agent launcher's calls.
+//! add a key, run the agent launcher's calls.
 //! No credential crosses a bus, so there is nothing to ask a grant for or to open a relay to. The
 //! app's identity is the daemons' to find (see `fixture`). The sync commands (settle a conflict,
 //! watch for them) are `sync-rig-client`'s.
 
 use account_capability::AgentProgram;
-use account_client::{AccountClient, Accounts, AccountsError, AiKeysError, IdentitiesError};
+use account_client::{AccountClient, Accounts, AccountsError, IdentitiesError};
 use account_client_dbus::{Bus, Identities, Launcher, LauncherError};
 use account_core::ProviderHint;
 use account_core::SessionToken;
-use account_core::consent::Usage;
 use account_core::{AccountId, GrantId, ProviderId};
 use account_core::{DataClass, IdentityId};
 use account_wire::ParentWindow;
 use clap::Subcommand;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-
-/// What the commands share: who asks and what for.
-#[derive(Debug, Clone)]
-pub struct Ask {
-    /// The data class of the need (`files`, `photos`, `mail`, `public`, ...).
-    pub class: DataClass,
-    /// `interactive` or `background`.
-    pub usage: Usage,
-}
 
 /// A word of a closed set as the wire spells it (`files`, `background`, `fast`).
 ///
@@ -53,9 +43,6 @@ pub enum Command {
     /// The identities signed in on this machine, and "Continue as".
     #[command(subcommand)]
     Identities(IdentitiesCommand),
-    /// The person's AI keys: ask for a permit to use them (adding one is `add-account`).
-    #[command(subcommand)]
-    AiKeys(AiKeysCommand),
     /// The agent launcher's calls to accountd.
     #[command(subcommand)]
     Launcher(LauncherCommand),
@@ -98,20 +85,6 @@ pub enum IdentitiesCommand {
         /// The identity.
         #[arg(value_parser = identity)]
         identity: IdentityId,
-    },
-}
-
-/// The person's AI keys: ask for a permit to use them (adding one is `add-account`).
-#[derive(Debug, Clone, Subcommand)]
-pub enum AiKeysCommand {
-    /// Asks accountd for a permit to use the person's AI keys (`Accounts1.Keys.RequestKey`).
-    Request {
-        /// The data class.
-        #[arg(long, default_value = "files", value_parser = word::<DataClass>)]
-        class: DataClass,
-        /// `interactive` or `background`.
-        #[arg(long, default_value = "interactive", value_parser = word::<Usage>)]
-        usage: Usage,
     },
 }
 
@@ -182,9 +155,6 @@ pub async fn run(
         }
         Command::Identities(IdentitiesCommand::RegisterUse { identity }) => {
             identities_register_use(connection, &identity, emit).await
-        }
-        Command::AiKeys(AiKeysCommand::Request { class, usage }) => {
-            ai_keys_request(connection, &Ask { class, usage }, emit).await
         }
         Command::Launcher(LauncherCommand::RequestKey {
             program,
@@ -277,28 +247,6 @@ async fn identities_register_use(
             emit(json!({ "result": "registered", "identity": identity.as_str() }));
             true
         }
-        Err(why) => {
-            emit(failure(why));
-            false
-        }
-    }
-}
-
-async fn ai_keys_request(
-    connection: &zbus::Connection,
-    ask: &Ask,
-    emit: &mut impl FnMut(Value),
-) -> bool {
-    let permit = Bus::over(connection.clone())
-        .ai_keys()
-        .request_key(ask.class, ask.usage, &ParentWindow::Unparented)
-        .await;
-    match permit {
-        Ok(permit) => {
-            emit(json!({ "result": "granted", "permit": permit.as_str() }));
-            true
-        }
-        Err(AiKeysError::Refused(refusal)) => refused(refusal, emit),
         Err(why) => {
             emit(failure(why));
             false

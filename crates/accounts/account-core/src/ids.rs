@@ -3,7 +3,7 @@
 use base_ids::slug_id;
 
 slug_id!(
-    /// One configured account (a row in accountd's registry, or a discovered local runtime).
+    /// One configured account (a row in accountd's registry).
     AccountId,
     "account id"
 );

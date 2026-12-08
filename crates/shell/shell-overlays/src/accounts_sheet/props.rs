@@ -383,7 +383,7 @@ fn part_of(kind: FieldKind) -> Option<FormPart> {
         FieldKind::Username | FieldKind::Password | FieldKind::AppPassword | FieldKind::Token => {
             Some(FormPart::SignIn)
         }
-        // A server address (the accounts service's ServerUrl) and any kind the accounts service adds later: no group.
+        // Any kind the accounts service adds later: no group.
         _ => None,
     }
 }
@@ -412,7 +412,6 @@ pub(super) fn role_of(kind: FieldKind) -> FieldRole {
         FieldKind::OutgoingPort => FieldRole::OutgoingPort,
         FieldKind::OutgoingSecurity => FieldRole::OutgoingSecurity,
         FieldKind::SessionUrl => FieldRole::SessionUrl,
-        FieldKind::ServerUrl => FieldRole::ServerUrl,
         // A name has no role of its own in the UI kit's form yet, so it is the plain server field.
         FieldKind::Server | FieldKind::Name => FieldRole::Server,
     }
@@ -435,7 +434,6 @@ pub(super) fn kind_of(role: FieldRole) -> FieldKind {
         FieldRole::OutgoingPort => FieldKind::OutgoingPort,
         FieldRole::OutgoingSecurity => FieldKind::OutgoingSecurity,
         FieldRole::SessionUrl => FieldKind::SessionUrl,
-        FieldRole::ServerUrl => FieldKind::ServerUrl,
     }
 }
 

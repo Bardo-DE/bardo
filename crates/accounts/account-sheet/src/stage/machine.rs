@@ -246,7 +246,7 @@ fn submit(sheet: Sheet, answers: &[FieldAnswer]) -> (Sheet, Vec<SheetEffect>) {
     // The server form changes with its answers (JMAP has no outgoing server): what is checked
     // and sent is the form as the answers make it.
     let fields = &manual::refit(fields, answers);
-    let problem = manual::form_problem_among(fields, answers, &sheet.own).or_else(|| {
+    let problem = manual::form_problem(fields, answers).or_else(|| {
         // An account's servers are edited in the protocol it speaks.
         match &sheet.purpose {
             Purpose::EditServers { current, .. } => {

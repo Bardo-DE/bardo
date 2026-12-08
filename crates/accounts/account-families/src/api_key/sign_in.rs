@@ -1,15 +1,12 @@
-//! The `ApiKey` sign-in flow: one hidden field, the models listing as the check, a review. A provider
-//! file that names no server (`openai-compatible`) also asks for the server's address, and its
-//! key may be left empty.
+//! The `ApiKey` sign-in flow: one hidden field, the models listing as the check, a review.
 
-use crate::key::{asks_server, check, check_server, own_server, signed, signed_server};
-use account_core::{Family, LoginName, SecretText, ServiceEndpoint, Tls, server_address_shape};
+use crate::key::{check, signed};
+use account_core::SecretText;
 use account_family_kit::{Flow, Move};
 use account_provider::{ProviderSpec, SignInMode, SignInStep, Signed};
 use account_sheet::{
     Entry, FieldAnswer, FieldKind, FieldSpec, FieldValue, SignInFault, SignInInput,
 };
-use base_url::UrlScheme;
 use http_core::Http;
 use http_reqwest::ReqwestHttp;
 use std::sync::Arc;
@@ -34,38 +31,14 @@ impl<H> ApiKeyFlow<H> {
         Self { spec, http, mode }
     }
 
-    /// The server the account already has, when it signs in again.
-    fn held_server(&self) -> Option<ServiceEndpoint> {
-        match &self.mode {
-            SignInMode::Reauthenticate { endpoints, .. } => own_server(endpoints).cloned(),
-            // `Add`, or a variant a newer the accounts service adds: no held server, so the person is asked
-            // for one
-            _ => None,
-        }
-    }
-
-    /// The form: the key, and for a file that names no server the server's address before it.
-    /// A server of the person's own may need no key.
-    fn form(&self) -> Vec<FieldSpec> {
-        let key = |required| FieldSpec {
+    /// The form: the key.
+    fn form() -> Vec<FieldSpec> {
+        vec![FieldSpec {
             kind: FieldKind::ApiKey,
             entry: Entry::Secret,
-            required,
+            required: true,
             prefill: None,
-        };
-        match (asks_server(&self.spec), self.held_server()) {
-            (false, _) => vec![key(true)],
-            (true, Some(_)) => vec![key(false)],
-            (true, None) => vec![
-                FieldSpec {
-                    kind: FieldKind::ServerUrl,
-                    entry: Entry::Plain,
-                    required: true,
-                    prefill: None,
-                },
-                key(false),
-            ],
-        }
+        }]
     }
 
     fn finished(&self, signed: Signed) -> Move<()> {
@@ -91,30 +64,6 @@ fn typed_key(answers: &[FieldAnswer]) -> Option<SecretText> {
         .map(SecretText::new)
 }
 
-/// The server's address as typed. The sheet's machine has already checked it against the rule
-/// of `server_address` (it alone knows the person's own computers); this reads it, and only
-/// requires a web address.
-fn typed_server(answers: &[FieldAnswer]) -> Option<ServiceEndpoint> {
-    let text = answers
-        .iter()
-        .find(|a| a.kind == FieldKind::ServerUrl)
-        .and_then(|a| match &a.value {
-            FieldValue::Plain(text) => Some(text.trim().to_owned()),
-            FieldValue::Secret(_) => None,
-        })?;
-    let url = server_address_shape(&text).ok()?;
-    let tls = match url.origin().scheme {
-        UrlScheme::Https => Tls::Implicit,
-        _ => Tls::Plain,
-    };
-    Some(ServiceEndpoint {
-        family: Family::ChatCompletions,
-        url,
-        tls,
-        login: LoginName(String::new()),
-    })
-}
-
 /// A company's key, checked at the company's address.
 async fn company_signed<H: Http>(
     http: &H,
@@ -126,32 +75,9 @@ async fn company_signed<H: Http>(
     Ok(signed(spec, key))
 }
 
-/// A server of the person's own, checked at the address they gave (or the account's own). No
-/// key is an empty key, which is presented as none.
-async fn server_signed<H: Http>(
-    http: &H,
-    spec: &ProviderSpec,
-    held: Option<ServiceEndpoint>,
-    answers: &[FieldAnswer],
-) -> Result<Signed, SignInFault> {
-    let server = held
-        .or_else(|| typed_server(answers))
-        .ok_or(SignInFault::Unreadable)?;
-    let key = typed_key(answers).unwrap_or_else(|| SecretText::new(String::new()));
-    check_server(http, &server.url, &key)
-        .await
-        .map_err(SignInFault::from)?;
-    Ok(signed_server(spec, server, key))
-}
-
 impl<H: Http + 'static> ApiKeyFlow<H> {
     async fn submitted(&self, answers: Vec<FieldAnswer>) -> Move<()> {
-        let signed = if asks_server(&self.spec) {
-            server_signed(&*self.http, &self.spec, self.held_server(), &answers).await
-        } else {
-            company_signed(&*self.http, &self.spec, &answers).await
-        };
-        match signed {
+        match company_signed(&*self.http, &self.spec, &answers).await {
             Ok(signed) => self.finished(signed),
             Err(fault) => Move::Fail(fault),
         }
@@ -166,7 +92,7 @@ impl<H: Http + 'static> Flow for ApiKeyFlow<H> {
         reason = "`start` implements an async trait method, and this implementation has nothing to wait for"
     )]
     async fn start(&mut self) -> Move<()> {
-        Move::Next(SignInStep::AskFields(self.form()), ())
+        Move::Next(SignInStep::AskFields(Self::form()), ())
     }
 
     async fn resume(&mut self, (): (), input: SignInInput) -> Move<()> {

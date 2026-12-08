@@ -30,17 +30,17 @@ impl ProviderGroup {
 
     /// The group of a provider whose file does not name one, from the way its accounts sign in
     /// and the kinds of service they offer: an agent that signs itself in is an `Agent`; a
-    /// runtime on this computer, and a provider whose services are all AI (an API key, a minted
-    /// key, a plan; the coding agent a key provider also names counts as AI), is
-    /// `Intelligence`; everything else is `Internet`.
+    /// provider whose services are all AI (an API key; the coding agent a key provider also names
+    /// counts as AI) is `Intelligence`; everything else is `Internet`.
     #[must_use]
     pub fn fallback(auth: AuthKind, kinds: &[CapabilityKind]) -> Self {
-        let ai = |kind: &CapabilityKind| kind.is_ai() || *kind == CapabilityKind::Agent;
+        let ai =
+            |kind: &CapabilityKind| matches!(kind, CapabilityKind::Llm | CapabilityKind::Agent);
         let only_ai = !kinds.is_empty() && kinds.iter().all(ai);
         let facts = auth.facts();
         if facts.way == SignInWay::Agent {
             ProviderGroup::Agent
-        } else if facts.probed || only_ai {
+        } else if only_ai {
             ProviderGroup::Intelligence
         } else {
             ProviderGroup::Internet
@@ -79,24 +79,10 @@ mod tests {
     fn a_file_without_a_group_gets_one_from_its_sign_in_and_its_services() {
         let table = [
             (AuthKind::AgentLogin, vec![Agent], ProviderGroup::Agent),
-            (
-                AuthKind::LocalRuntime,
-                vec![Llm],
-                ProviderGroup::Intelligence,
-            ),
-            (
-                AuthKind::ApiKey,
-                vec![Llm, Embeddings],
-                ProviderGroup::Intelligence,
-            ),
+            (AuthKind::ApiKey, vec![Llm], ProviderGroup::Intelligence),
             (
                 AuthKind::ApiKey,
                 vec![Llm, Agent],
-                ProviderGroup::Intelligence,
-            ),
-            (
-                AuthKind::OAuthMintsKey,
-                vec![Llm],
                 ProviderGroup::Intelligence,
             ),
             (AuthKind::None, vec![Llm], ProviderGroup::Intelligence),

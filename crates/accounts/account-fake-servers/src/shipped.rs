@@ -18,8 +18,7 @@ pub fn google() -> ProviderSpec {
 
 /// The shipped `providers/<id>.toml` of an AI company served by the `api_key` family.
 ///
-/// The ids are `anthropic`, `google-ai`, `moonshot`, `openai`, `openrouter`, and
-/// `openai-compatible`, which names no server: the sign-in asks for one.
+/// The ids are `anthropic`, `google-ai` and `openai`.
 ///
 /// # Panics
 ///
@@ -27,11 +26,8 @@ pub fn google() -> ProviderSpec {
 #[must_use]
 pub fn ai(id: &str) -> ProviderSpec {
     let text = match id {
-        "openai-compatible" => include_str!("../../providers/openai-compatible.toml"),
         "anthropic" => include_str!("../../providers/anthropic.toml"),
         "google-ai" => include_str!("../../providers/google-ai.toml"),
-        "moonshot" => include_str!("../../providers/moonshot.toml"),
-        "openrouter" => include_str!("../../providers/openrouter.toml"),
         "openai" => include_str!("../../providers/openai.toml"),
         other => panic!("no shipped AI provider file `{other}`"),
     };

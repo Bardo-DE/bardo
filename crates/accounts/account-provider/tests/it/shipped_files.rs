@@ -253,42 +253,18 @@ fn the_generic_files_make_generic_rows_and_every_other_file_a_provider_row() {
 #[test]
 fn the_agent_files_hold_no_secret_and_name_their_program_and_variables() {
     use account_capability::Capability;
-    use account_capability::{AgentProtocol as P, CapabilityKind as K};
+    use account_capability::CapabilityKind as K;
     use account_core::{AuthKind, Family};
     use account_provider::Discovery;
-    // (id, program, key variable, base-url variable, protocols)
-    type Row = (
-        &'static str,
-        &'static str,
-        Option<&'static str>,
-        Option<&'static str>,
-        &'static [P],
-    );
+    // (id, program, key variable)
+    type Row = (&'static str, &'static str, Option<&'static str>);
     const CASES: &[Row] = &[
-        (
-            "claude-code",
-            "claude-code",
-            Some("ANTHROPIC_API_KEY"),
-            Some("ANTHROPIC_BASE_URL"),
-            &[P::AnthropicMessages],
-        ),
-        (
-            "gemini-cli",
-            "gemini-cli",
-            Some("GEMINI_API_KEY"),
-            None,
-            &[P::GenerateContent],
-        ),
-        (
-            "codex",
-            "codex",
-            Some("OPENAI_API_KEY"),
-            Some("OPENAI_BASE_URL"),
-            &[P::OpenAiCompatible],
-        ),
-        ("acp-agent", "acp-agent", None, None, &[P::OpenAiCompatible]),
+        ("claude-code", "claude-code", Some("ANTHROPIC_API_KEY")),
+        ("gemini-cli", "gemini-cli", Some("GEMINI_API_KEY")),
+        ("codex", "codex", Some("OPENAI_API_KEY")),
+        ("acp-agent", "acp-agent", None),
     ];
-    for (id, program, key, base_url, protocols) in CASES {
+    for (id, program, key) in CASES {
         let spec = shipped_spec(id);
         assert_eq!(
             (spec.auth.kind, spec.auth.issuer),
@@ -296,7 +272,6 @@ fn the_agent_files_hold_no_secret_and_name_their_program_and_variables() {
             "{id}"
         );
         assert_eq!(spec.discovery, Discovery::Fixed, "{id}");
-        assert!(spec.ai.is_none(), "{id}");
         assert_eq!(spec.capabilities.len(), 1, "{id}");
         let row = &spec.capabilities[0];
         assert_eq!(
@@ -319,15 +294,6 @@ fn the_agent_files_hold_no_secret_and_name_their_program_and_variables() {
             *key,
             "{id}"
         );
-        assert_eq!(
-            agent
-                .base_url_env
-                .as_ref()
-                .map(account_capability::EnvName::as_str),
-            *base_url,
-            "{id}"
-        );
-        assert_eq!(agent.protocols, protocols.iter().copied().collect(), "{id}");
     }
 }
 
@@ -349,8 +315,6 @@ fn a_key_provider_names_the_agent_programs_that_may_use_its_key() {
     assert_eq!(named("anthropic"), ["claude-code"]);
     assert_eq!(named("openai"), ["codex"]);
     assert_eq!(named("google-ai"), ["gemini-cli"]);
-    assert!(named("openrouter").is_empty());
-    assert!(named("moonshot").is_empty());
     // The model row is still the first row of a key provider.
     for id in ["anthropic", "openai", "google-ai"] {
         assert_eq!(shipped_spec(id).capabilities[0].capability.kind(), K::Llm);
@@ -438,7 +402,6 @@ fn no_shipped_provider_label_uses_a_developer_word() {
         ("generic-imap", "Other email account"),
         ("generic-dav", "Other calendar and contacts"),
         ("generic-jmap", "Other email account (newer servers)"),
-        ("openai-compatible", "Other provider (OpenAI-compatible)"),
     ] {
         assert_eq!(labels[id], label, "{id}");
     }

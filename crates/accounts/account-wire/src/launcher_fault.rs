@@ -17,7 +17,7 @@ pub enum LauncherWireError {
     /// turn of the agent would find the key gone.
     OnceGrant,
     /// `IssueProcessCredential` under a grant of an account that holds no API key to hand over
-    /// (an OAuth account, an agent that signs itself in, a local runtime).
+    /// (an OAuth account, an agent that signs itself in).
     NotAKeyAccount,
     /// `RevokeProcessCredential` for a credential this connection was not issued: never made,
     /// ended already, or another connection's.
