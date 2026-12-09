@@ -5,10 +5,6 @@
 //! each as here or absent.
 //! Feature `dbus` does the asking (zbus, session bus, plus the system bus for `PackageKit`); without
 //! it everything is `Absent` and no D-Bus crate is linked.
-#![expect(
-    missing_docs,
-    reason = "lints baseline: this crate documents its public items when its domain is refactored (plan phases 3-7)"
-)]
 
 mod capability;
 mod desktop;

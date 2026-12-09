@@ -9,18 +9,17 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-base-time = { path = "../../base/base-time" }
+base-time = { path = "../../base/base-time", optional = true }
 zbus = {workspace = true, features = ["default"], optional = true}
 
 [dev-dependencies]
 base-testkit = {path = "../../base/base-testkit", features = ["dbus"]}
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros"]}
-dbus-kit = { path = "../../bus/dbus-kit" }
 
 [features]
 # `Desktop::probe` over the session bus (and the system bus for PackageKit).
 # Without it every capability is Absent and zbus is not in the dependency tree.
-dbus = ["dep:zbus"]
+dbus = ["dep:zbus", "dep:base-time"]
 
 # The one integration binary: it starts a private D-Bus and needs the `dbus` feature.
 [[test]]

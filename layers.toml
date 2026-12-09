@@ -625,7 +625,6 @@ kind = "unclassified"
 lints = "baseline"
 [crate.ui-desktop]
 kind = "unclassified"
-lints = "baseline"
 [crate.ui-emoji]
 kind = "unclassified"
 lints = "baseline"
