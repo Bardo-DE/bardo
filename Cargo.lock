@@ -3649,25 +3649,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "consumer"
-version = "0.1.0"
-dependencies = [
- "base-machine",
- "dioxus",
- "dioxus-ssr",
- "serde",
- "settings-store",
- "settings-store-fs",
- "settings-types",
- "ui-blitz",
- "ui-components",
- "ui-harness",
- "ui-host-hooks",
- "ui-lint",
- "ui-settings",
-]
-
-[[package]]
 name = "convert_case"
 version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -13874,7 +13855,6 @@ dependencies = [
  "tokio",
  "ui-blitz",
  "ui-components",
- "ui-desktop",
  "ui-emoji",
  "ui-harness",
  "ui-host-hooks",
@@ -13904,7 +13884,6 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
- "toml",
  "ui-core",
  "ui-lint",
  "ui-motion",
@@ -13946,8 +13925,6 @@ dependencies = [
  "base-testkit",
  "base-time",
  "dbus-kit",
- "dioxus",
- "outputs-dbus",
  "tokio",
  "zbus",
 ]
@@ -14060,22 +14037,6 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "ui-components",
-]
-
-[[package]]
-name = "ui-icon-tool"
-version = "0.1.0"
-dependencies = [
- "base-testkit",
- "clap",
- "image",
- "serde",
- "settings-types",
- "thiserror 2.0.21",
- "toml",
- "ui-components",
- "ui-settings",
- "ui-style",
 ]
 
 [[package]]

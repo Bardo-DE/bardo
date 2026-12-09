@@ -16,7 +16,6 @@ packages = [
   "sync-daemon",
   "action-cli",
   "settings-app",
-  "ui-icon-tool",
   "account-rig",
   "sync-rig",
 ]

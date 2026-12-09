@@ -1,8 +1,7 @@
 //! The shell's work areas on the session bus (`org.bardo.Outputs1`).
 //!
-//! The shell serves them (`shell-services`); an app that sizes and places a window reads them
-//! (`ui-desktop`). The names, the wire row and the proxy live here, below both, so a UI crate
-//! never names a shell crate.
+//! The shell serves them (`shell-services`). The names, the wire row and the proxy live here,
+//! below any reader, so a UI crate never names a shell crate.
 
 /// The well-known name `org.bardo.Outputs1` is served under.
 pub const OUTPUTS_BUS: &str = "org.bardo.Outputs1";

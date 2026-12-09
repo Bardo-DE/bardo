@@ -117,7 +117,7 @@ drops the progress, answers a question Stop (the queue would wait for ever), tel
 toast in the front tab, and still updates what Undo would take back. The clipboard and what Undo
 would take back are the window's, copied to every tab when one changes them. Closing the last tab is
 `Effect::CloseWindow`, which the edge says as `Heard::CloseWindow` and the window turns into the
-window handle's `close`. The tab bar is the UI kit's `SegmentedControl` (the strip `TabView` is made of),
+window handle's `close`. The tab bar is the UI kit's `SegmentedControl`,
 drawn only from two tabs on; ⌘T, ⇧⌘] and ⇧⌘[ are files' actions, ⌘W is the chord keymap's standard Close.
 Requests from outside (FileManager1, the intents) act on the front tab. Folder views and Quick Look
 are per tab.

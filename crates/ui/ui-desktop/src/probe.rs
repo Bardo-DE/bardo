@@ -83,14 +83,6 @@ pub(crate) mod bus {
         }
     }
 
-    /// The capabilities whose service is `name` on `bus`.
-    pub(crate) fn capabilities_named(bus: Bus, name: &str) -> impl Iterator<Item = Capability> {
-        let name = name.to_owned();
-        Capability::ALL
-            .into_iter()
-            .filter(move |c| c.service().is_some_and(|s| s.bus == bus && s.name == name))
-    }
-
     /// Fill `desktop` from the buses, one capability at a time; a caller that cuts it short keeps
     /// the capabilities filled so far.
     pub(crate) async fn fill(desktop: &mut Desktop, session: Option<&Side>, system: Option<&Side>) {

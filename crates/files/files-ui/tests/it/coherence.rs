@@ -1,5 +1,5 @@
-//! The four coherence rules (the UI kit's `CONSUMING.md` section 5) for files' window, as Bardo's
-//! consumer example proves them (`examples/consumer/tests/it/coherence.rs` at the pin):
+//! The four coherence rules (the UI kit's `CONSUMING.md` section 5) for files' window, as a
+//! consumer proves them:
 //! 1. [`our_stylesheet_lints_clean`]: no literal design value in the window's own CSS.
 //! 2. [`rendered_markup_uses_only_styled_classes`] and [`no_raw_form_control_or_svg_is_rendered`]:
 //!    no raw markup, no class nothing styles, in the real window with a folder listed, with a

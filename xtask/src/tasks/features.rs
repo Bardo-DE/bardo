@@ -121,7 +121,6 @@ const UI_PORTABLE: &[Portable] = &[
     bare("ui-blitz"),
     bare("ui-harness"),
     bare("ui-conformance"),
-    bare("ui-icon-tool"),
     bare("ui-gallery"),
 ];
 

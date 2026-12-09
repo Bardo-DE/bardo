@@ -41,8 +41,6 @@ const ALLOWED: [&str; 12] = [
     "anyview-peek",
     // The program that runs the shell: it picks the host and the window renderer.
     "shell-app",
-    // The toolkit's example of an outside app: an app picks the window renderer, as any app does.
-    "consumer",
     // The program of the file manager: it opens the window.
     "files",
     // The program of the Settings app: it opens the window and serves the app.

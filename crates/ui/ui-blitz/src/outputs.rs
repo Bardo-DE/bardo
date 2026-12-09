@@ -1,12 +1,9 @@
-//! The shell's per-output work areas, as an app reads them.
+//! The shell's per-output work areas, as an app is told them (`AppHandle::set_desktop_outputs`):
+//! each output's frame, its work area (the frame less the bar's and dock's exclusive zones) and its
+//! scale.
 //!
-//! The shell's per-output work areas, as an app reads them (`org.bardo.Outputs1`, capability
-//! [`Capability::Outputs`](crate::Capability::Outputs)): each output's frame, its work area (the
-//! frame less the bar's and dock's exclusive zones) and its scale. The data and its lookups are
-//! plain and always built; reading the bus is [`Outputs::read`] (feature `dbus`).
-//!
-//! The portable fallback is the empty list, which is what everything yields without the shell:
-//! the caller then keeps the window system's own output size (`ui_blitz::ScreenArea`).
+//! The portable fallback is the empty list, which is what an app that is told nothing has: the
+//! window system's own output size then stands (`ScreenArea`).
 
 /// A rectangle in the compositor's logical pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -32,39 +29,7 @@ pub struct OutputArea {
     pub scale: u32,
 }
 
-/// The most rows read from the wire. A desk has a handful of outputs; a longer list is not one,
-/// and a process squatting the shell's name cannot make us hold or draw an unbounded one.
-#[cfg(any(feature = "dbus", test))]
-const MAX_ROWS: usize = 16;
-
-/// The wire row, `(us(iiuu)(iiuu)u)`.
-#[cfg(any(feature = "dbus", test))]
-pub(crate) type Wire = outputs_dbus::WorkAreaWire;
-
-#[cfg(any(feature = "dbus", test))]
-fn rect((x, y, width, height): (i32, i32, u32, u32)) -> OutputRect {
-    OutputRect {
-        x,
-        y,
-        width,
-        height,
-    }
-}
-
-#[cfg(any(feature = "dbus", test))]
-impl OutputRect {
-    fn has_size(&self) -> bool {
-        self.width > 0 && self.height > 0
-    }
-}
-
 impl OutputArea {
-    /// Whether the frame and the work area have a size and the scale is not zero.
-    #[cfg(any(feature = "dbus", test))]
-    fn has_size(&self) -> bool {
-        self.frame.has_size() && self.work.has_size() && self.scale > 0
-    }
-
     /// The output's size in device pixels: the frame times the scale, rounded.
     #[must_use]
     pub fn physical(&self) -> (u32, u32) {
@@ -87,27 +52,6 @@ impl Outputs {
     #[must_use]
     pub fn new(areas: Vec<OutputArea>) -> Outputs {
         Outputs { areas }
-    }
-
-    /// Outputs from the property's wire rows: at most [`MAX_ROWS`] of them, and a row with a
-    /// frame or work area of no size, or a scale of zero, is dropped (windows fitted into
-    /// nothing are worse than no answer: the caller then keeps the window system's own size).
-    #[cfg(any(feature = "dbus", test))]
-    pub(crate) fn of_wire(rows: Vec<Wire>) -> Outputs {
-        Outputs {
-            areas: rows
-                .into_iter()
-                .take(MAX_ROWS)
-                .map(|(id, name, frame, work, scale)| OutputArea {
-                    id,
-                    name,
-                    frame: rect(frame),
-                    work: rect(work),
-                    scale,
-                })
-                .filter(OutputArea::has_size)
-                .collect(),
-        }
     }
 
     /// The outputs, in the shell's order.
@@ -222,73 +166,5 @@ mod tests {
     fn no_shell_is_an_empty_list() {
         assert_eq!(Outputs::default().of_physical((1920, 1080)), None);
         assert_eq!(Outputs::default().areas(), []);
-    }
-
-    #[test]
-    fn wire_rows_become_areas() {
-        let rows = vec![(
-            3,
-            "DP-2".to_owned(),
-            (0, 0, 2560, 1440),
-            (0, 32, 2560, 1340),
-            180,
-        )];
-        let outputs = Outputs::of_wire(rows);
-        assert_eq!(outputs.areas(), &[area_with(3, "DP-2", 32, 1340)]);
-    }
-
-    #[test]
-    fn wire_rows_that_cannot_hold_a_window_are_dropped_and_the_list_is_capped() {
-        let row = |id: u32, frame: (i32, i32, u32, u32), work: (i32, i32, u32, u32), scale: u32| {
-            (id, format!("DP-{id}"), frame, work, scale)
-        };
-        let good = (0, 0, 1920, 1080);
-        let table = [
-            ("a good row stays", vec![row(1, good, good, 120)], 1),
-            (
-                "a zero-height work area",
-                vec![row(1, good, (0, 0, 1920, 0), 120)],
-                0,
-            ),
-            (
-                "a zero-width frame",
-                vec![row(1, (0, 0, 0, 1080), good, 120)],
-                0,
-            ),
-            ("a zero scale", vec![row(1, good, good, 0)], 0),
-            (
-                "only the bad row goes",
-                vec![row(1, good, (0, 0, 0, 0), 120), row(2, good, good, 120)],
-                1,
-            ),
-            (
-                "a long list is cut",
-                (0..1000).map(|id| row(id, good, good, 120)).collect(),
-                MAX_ROWS,
-            ),
-        ];
-        for (name, rows, want) in table {
-            assert_eq!(Outputs::of_wire(rows).areas().len(), want, "{name}");
-        }
-    }
-
-    fn area_with(id: u32, name: &str, top: i32, height: u32) -> OutputArea {
-        OutputArea {
-            id,
-            name: name.to_owned(),
-            frame: OutputRect {
-                x: 0,
-                y: 0,
-                width: 2560,
-                height: 1440,
-            },
-            work: OutputRect {
-                x: 0,
-                y: top,
-                width: 2560,
-                height,
-            },
-            scale: 180,
-        }
     }
 }

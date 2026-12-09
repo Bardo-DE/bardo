@@ -260,7 +260,6 @@ tangle ui_components::components::chrome::capsule::model::CapsuleSlot,ui_compone
 tangle ui_components::components::menus::menu::panel::Panel,ui_components::components::menus::menu::submenu::SubMenu
 tangle ui_core::colour::oklab::Oklab,ui_core::colour::oklab::Oklch,ui_core::colour::srgb::LinearRgb,ui_core::colour::srgb::Srgb
 tangle ui_core::palette::model::PaletteState,ui_core::palette::step::Step,ui_core::palette::step::closed,ui_core::palette::step::open,ui_core::palette::step::run
-tangle ui_desktop::desktop::Desktop,ui_desktop::watch::Watch
 tangle ui_harness::harness::Harness,ui_harness::harness_clock::advance
 tangle ui_lint::rule::Rule,ui_lint::severity::WARNINGS
 tangle ui_style::icon::Icon,ui_style::icon::geometry_control::shapes,ui_style::icon::geometry_files::shapes,ui_style::icon::geometry_markup::shapes,ui_style::icon::geometry_shell::shapes,ui_style::icon::native::TABLE,ui_style::icon::solid_fan::shapes,ui_style::icon::solid_files::shapes,ui_style::icon::solid_mailo::shapes,ui_style::icon::solid_markup::shapes,ui_style::icon::solid_more::shapes,ui_style::icon::solid_shell::shapes,ui_style::icon::style::GlyphStyle,ui_style::icon::style::PAIR_ON
@@ -920,7 +919,6 @@ wide-directory crates/ui/ui-gallery/src/
 wide-directory crates/ui/ui-gallery/src/pages/
 wide-directory crates/ui/ui-gallery/src/pages/structure/
 wide-directory crates/ui/ui-harness/src/
-wide-directory crates/ui/ui-icon-tool/src/
 wide-directory crates/ui/ui-lint/src/
 wide-directory crates/ui/ui-motion/src/
 wide-directory crates/ui/ui-motion/src/detail/

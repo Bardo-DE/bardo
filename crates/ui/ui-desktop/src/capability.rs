@@ -42,15 +42,11 @@ pub enum Capability {
     Share,
     /// `PackageKit` answers, so a missing helper can be installed on the spot.
     Helpers,
-    /// The shell's per-output work area and scale (`org.bardo.Outputs1`), so a window can be
-    /// sized and placed against the usable screen. The portable fallback is the window system's
-    /// own output size ([`crate::Outputs`] is empty).
-    Outputs,
 }
 
 impl Capability {
     /// Every capability, in declaration order.
-    pub const ALL: [Capability; 8] = [
+    pub const ALL: [Capability; 7] = [
         Capability::Intents,
         Capability::Accounts,
         Capability::Appearance,
@@ -58,7 +54,6 @@ impl Capability {
         Capability::Peek,
         Capability::Share,
         Capability::Helpers,
-        Capability::Outputs,
     ];
 
     /// The D-Bus name that means this capability, or `None` where no service name is settled
@@ -75,8 +70,6 @@ impl Capability {
             // accountd, the accounts repo (accounts/crates/accountd/src/lib.rs:2); also named by
             // ui-settings' live client docs.
             Capability::Accounts => Some(session("org.bardo.Accounts1")),
-            // bardo-shell's `work_areas` service (bardo-shell/crates/shell-services/src/work_areas).
-            Capability::Outputs => Some(session("org.bardo.Outputs1")),
             Capability::Helpers => Some(Service {
                 bus: Bus::System,
                 name: "org.freedesktop.PackageKit",
