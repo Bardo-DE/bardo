@@ -23,6 +23,8 @@ files-model = {path = "../files-model"}
 files-trash = {path = "../files-trash"}
 files-ui = {path = "../files-ui"}
 ui-blitz = {path = "../../ui/ui-blitz"}
+# The desktop integration `run` installs: activation, the window frame, the desktop's keymap.
+ui-blitz-desktop = {path = "../../ui/ui-blitz-desktop"}
 tracing = { workspace = true }
 freedesktop-icons = { workspace = true }
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros", "process"]}

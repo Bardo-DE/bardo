@@ -615,6 +615,8 @@ kind = "unclassified"
 [crate.ui-blitz]
 kind = "unclassified"
 lints = "baseline"
+[crate.ui-blitz-desktop]
+kind = "unclassified"
 [crate.ui-components]
 kind = "unclassified"
 lints = "baseline"
@@ -2961,7 +2963,7 @@ crate = "settings-app"
 features = "all"
 exactly = ["settings-app-callers", "settings-app-client", "settings-app-files", "settings-app-intents",
   "settings-app-link", "settings-app-model", "settings-app-system", "settings-app-ui",
-  "ui-blitz", "ui-settings", "base-xdg", "settings-store-fs"]
+  "ui-blitz", "ui-blitz-desktop", "ui-settings", "base-xdg", "settings-store-fs"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 # DIRECT fence: what the window may not NAME in its own [dependencies] though it reaches them through the
@@ -3921,9 +3923,9 @@ why = "finds the colour emoji face with fontique only: no renderer, toolkit, bus
 
 [[reach]]
 crate = "ui-blitz"
-forbid = ["zbus", "pdfrum-anyrender", "pdfrum", "pdfrum-edit"]
+forbid = ["zbus", "pdfrum-anyrender", "pdfrum", "pdfrum-edit", "desktop-protocols", "wayland-raw-handle", "keymap-gnome", "keymap-kde"]
 forbid-features = ["ui-blitz/print"]
-why = "D-Bus only through its opt-in print feature, pdfrum only through its pdf feature (memfd is the print feature's, named as the feature because a dioxus crate brings memfd too)"
+why = "D-Bus only through its opt-in print feature, pdfrum only through its pdf feature (memfd is the print feature's, named as the feature because a dioxus crate brings memfd too); no desktop of ours: that is ui-blitz-desktop's, installed through the host seam"
 
 [[reach]]
 crate = "ui-host-hooks"
@@ -4085,8 +4087,14 @@ why = "the crate's direct dependencies on workspace crates are exactly the ones 
 crate = "ui-blitz"
 features = "all"
 exactly = ["base-fs", "base-machine", "base-time", "base-xdg", "blitz-embed", "blitz-embed-types",
-  "desktop-protocols", "keymap", "keymap-gnome", "keymap-kde", "ui-components",
-  "ui-emoji", "ui-host-hooks", "wayland-raw-handle"]
+  "keymap", "ui-components", "ui-emoji", "ui-host-hooks"]
+why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
+
+[[edges]]
+crate = "ui-blitz-desktop"
+features = "all"
+exactly = ["base-xdg", "desktop-protocols", "keymap", "keymap-gnome", "keymap-kde", "ui-blitz",
+  "ui-components", "wayland-raw-handle"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]

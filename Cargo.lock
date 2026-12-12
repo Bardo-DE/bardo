@@ -5074,6 +5074,7 @@ dependencies = [
  "tokio",
  "tracing",
  "ui-blitz",
+ "ui-blitz-desktop",
  "ui-extensions",
  "xdg-core",
  "xdg-fs",
@@ -11149,6 +11150,7 @@ dependencies = [
  "tokio",
  "toml",
  "ui-blitz",
+ "ui-blitz-desktop",
  "ui-settings",
 ]
 
@@ -13826,7 +13828,6 @@ dependencies = [
  "blitz-paint",
  "blitz-shell",
  "blitz-traits",
- "desktop-protocols",
  "dioxus",
  "dioxus-asset-resolver",
  "dioxus-native",
@@ -13834,8 +13835,6 @@ dependencies = [
  "image",
  "keyboard-types",
  "keymap",
- "keymap-gnome",
- "keymap-kde",
  "memfd",
  "parley",
  "pdfrum",
@@ -13855,14 +13854,30 @@ dependencies = [
  "ui-harness",
  "ui-host-hooks",
  "url",
- "wayland-client",
- "wayland-protocols",
- "wayland-raw-handle",
- "wayland-server",
  "webbrowser",
  "wgpu 30.0.2",
  "wgpu_context",
  "zbus",
+]
+
+[[package]]
+name = "ui-blitz-desktop"
+version = "0.1.0"
+dependencies = [
+ "base-xdg",
+ "desktop-protocols",
+ "keymap",
+ "keymap-gnome",
+ "keymap-kde",
+ "raw-window-handle",
+ "thiserror 2.0.21",
+ "ui-blitz",
+ "ui-components",
+ "wayland-client",
+ "wayland-protocols",
+ "wayland-raw-handle",
+ "wayland-server",
+ "winit-core",
 ]
 
 [[package]]

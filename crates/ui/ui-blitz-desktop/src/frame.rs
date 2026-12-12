@@ -8,13 +8,13 @@
 
 use desktop_protocols::client::bardo_window_v1::bardo_window_manager_v1::BardoWindowManagerV1;
 use desktop_protocols::client::bardo_window_v1::bardo_window_v1::{BardoWindowV1, FrameMode};
-use dioxus_native::winit::window::Window;
-use ui_components::style::tokens::shape::Radius;
+use ui_blitz::desktop::{HostError, WindowFrame};
 use wayland_client::globals::{BindError, GlobalError, GlobalListContents, registry_queue_init};
 use wayland_client::protocol::wl_registry::WlRegistry;
 use wayland_client::{Connection, Dispatch, EventQueue, Proxy, QueueHandle};
 use wayland_protocols::xdg::shell::client::xdg_toplevel::XdgToplevel;
 use wayland_raw_handle::{AdoptError, Adopted};
+use winit_core::window::Window;
 
 /// Why the compositor could not be told.
 #[derive(Debug, thiserror::Error)]
@@ -31,13 +31,6 @@ pub(crate) enum FrameError {
     /// The connection failed while the request went out.
     #[error("sending the request: {0}")]
     Send(#[from] wayland_client::backend::WaylandError),
-}
-
-/// The corner radius a window's edge is drawn with, in logical pixels: `--r-window`, the token the
-/// stylesheet reads. A titlebar-only window's `--r-window-plain` is the same number, so one value
-/// serves every window; if a look gives it its own, this takes the window's kind.
-pub(crate) fn window_radius() -> u32 {
-    u32::from(Radius::Window.px())
 }
 
 /// One window's `bardo_window_v1`, alive until this is dropped.
@@ -104,6 +97,12 @@ impl BardoWindow {
         // The emphasis and placement events nothing here reads.
         let _ = self.queue.dispatch_pending(&mut Quiet);
         Ok(())
+    }
+}
+
+impl WindowFrame for BardoWindow {
+    fn set_radius(&mut self, radius: u32) -> Result<(), HostError> {
+        Ok(BardoWindow::set_radius(self, radius)?)
     }
 }
 

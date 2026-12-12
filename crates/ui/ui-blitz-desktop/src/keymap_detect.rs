@@ -1,13 +1,12 @@
 //! The keymap source a launched app gets when it names none, and the one an app that builds its own
-//! keymap asks for: the platform from the environment (the chord keymap's `detect`), and for it the
-//! desktop's own shortcut settings. Plasma's are in `kdeglobals`; GNOME's are in the dconf
+//! keymap asks for: for a platform, the desktop's own shortcut settings. Plasma's are in `kdeglobals`; GNOME's are in the dconf
 //! database, read through `dconf dump /`; every other platform has its conventions alone. Both
 //! stores are watched, so a change the person makes in the desktop's settings reaches the app as it
 //! runs. Our desktop's own source (the key remap) is plugged in by the desktop's launcher, not found here.
 //! The environment is read through a lookup the caller passes, so a test supplies its own.
 
 use base_xdg::Xdg;
-use keymap::{ChangeCallback, Desktop, HostOs, Keymap, KeymapSource, Platform, SourceError, Watch};
+use keymap::{ChangeCallback, Desktop, Keymap, KeymapSource, Platform, SourceError, Watch};
 use keymap_gnome::{GnomeSource, parse_dconf_dump};
 use keymap_kde::KdeSource;
 use std::path::{Path, PathBuf};
@@ -27,12 +26,6 @@ const LOOK_EVERY: Duration = Duration::from_secs(2);
 /// The most of `dconf dump /` that is read; a larger dump is refused, keeping the last one.
 const DUMP_LIMIT: usize = 4 << 20;
 
-/// The platform the lookup describes and the desktop's shortcut settings for it: what a launch
-/// that names no source uses.
-pub(crate) fn detected_key_source(var: &impl Fn(&str) -> Option<String>) -> KeySource {
-    system_key_source(platform_of(var), var)
-}
-
 /// The desktop's own shortcut settings for `platform`, under the config directory the lookup names
 /// (`XDG_CONFIG_HOME`, else `~/.config`).
 ///
@@ -41,11 +34,6 @@ pub(crate) fn detected_key_source(var: &impl Fn(&str) -> Option<String>) -> KeyS
 /// database is read when the source is made and again on the watch's thread, never during a load.
 pub fn system_key_source(platform: Platform, var: &impl Fn(&str) -> Option<String>) -> KeySource {
     source_for(platform, config_dir(var), Arc::new(run_dconf_dump))
-}
-
-/// The platform the lookup describes (`BARDO_KEYMAP_PLATFORM` wins).
-pub(crate) fn platform_of(var: &impl Fn(&str) -> Option<String>) -> Platform {
-    keymap::detect(HostOs::compiled(), var)
 }
 
 /// The user's config directory: `XDG_CONFIG_HOME`, else `~/.config`.
@@ -268,31 +256,6 @@ mod tests {
         for (vars, want) in cases {
             let found = config_dir(&lookup(vars));
             assert_eq!(found, want.map(PathBuf::from), "{vars:?}");
-        }
-    }
-
-    #[test]
-    fn the_platform_comes_from_the_environment() {
-        let kde = Platform::Linux {
-            desktop: Desktop::Kde,
-        };
-        let ours = Platform::Linux {
-            desktop: Desktop::Ours,
-        };
-        let cases: &[(Vars, Platform)] = &[
-            (
-                &[("BARDO_KEYMAP_PLATFORM", "linux-kde"), ("HOME", "/nowhere")],
-                kde,
-            ),
-            (&[("BARDO_KEYMAP_PLATFORM", "linux-ours")], ours),
-            (&[("BARDO_KEYMAP_PLATFORM", "windows")], Platform::Windows),
-        ];
-        for (vars, want) in cases {
-            assert_eq!(
-                detected_key_source(&lookup(vars)).platform(),
-                *want,
-                "{vars:?}"
-            );
         }
     }
 

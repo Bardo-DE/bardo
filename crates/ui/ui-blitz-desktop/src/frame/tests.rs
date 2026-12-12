@@ -3,7 +3,7 @@
 //! without the global is told nothing and nothing fails.
 
 use super::fake_compositor::{Fake, Frame, Log, Mode, Offer};
-use super::{BardoWindow, FrameError, attach_toplevel, window_radius};
+use super::{BardoWindow, FrameError, attach_toplevel};
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use wayland_client::globals::{GlobalListContents, registry_queue_init};
 use wayland_client::protocol::wl_compositor::WlCompositor;
@@ -15,6 +15,9 @@ use wayland_protocols::xdg::shell::client::xdg_toplevel::XdgToplevel;
 use wayland_protocols::xdg::shell::client::xdg_wm_base::XdgWmBase;
 use wayland_raw_handle::testing::Foreign;
 use wayland_raw_handle::{Adopted, adopt};
+
+/// The radius the library hands the host: `--r-window`, the token the stylesheet reads.
+const WINDOW_RADIUS: u32 = 10;
 
 /// The client the app is: a connection, and the surface and toplevel of its one window.
 struct App {
@@ -107,7 +110,7 @@ fn the_compositor_is_told_to_draw_the_shadow_at_the_window_radius() {
     let window = app.window();
 
     let mut told = attach_shared(&window, &app.toplevel).expect("the object is made");
-    told.set_radius(window_radius()).expect("sent");
+    told.set_radius(WINDOW_RADIUS).expect("sent");
     app.settle();
 
     let log = compositor.log();
@@ -116,13 +119,8 @@ fn the_compositor_is_told_to_draw_the_shadow_at_the_window_radius() {
         log.frames,
         [Frame {
             mode: Mode::CompositorShadow,
-            corner_radius: 10,
+            corner_radius: WINDOW_RADIUS,
         }]
-    );
-    assert_eq!(
-        window_radius(),
-        10,
-        "the token the stylesheet's --r-window reads"
     );
     drop(told);
 }
@@ -134,7 +132,7 @@ fn the_object_lives_until_the_window_lets_go_of_it() {
     let window = app.window();
 
     let mut told = attach_shared(&window, &app.toplevel).expect("the object is made");
-    told.set_radius(window_radius()).expect("sent");
+    told.set_radius(WINDOW_RADIUS).expect("sent");
     app.settle();
     assert_eq!(compositor.log().destroyed, 0);
 

@@ -20,6 +20,7 @@ pub fn run(launch: Launch) -> Result<(), LaunchError> {
     let config = AppConfig::new("Files", size)
         .with_app_id(AppId(APP_ID.to_owned()))
         .with_context(launch);
+    let config = ui_blitz_desktop::install(config);
     let config = match runtime {
         Some(handle) => config.with_runtime(handle),
         None => config,

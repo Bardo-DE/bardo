@@ -110,7 +110,7 @@ pub fn run() -> ExitCode {
         .with_handle(app)
         .with_last_window(LastWindowClosed::StayFor(IDLE))
         .with_context(env);
-    ended(launch_idle(config))
+    ended(launch_idle(ui_blitz_desktop::install(config)))
 }
 
 #[cfg(test)]

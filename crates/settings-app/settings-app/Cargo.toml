@@ -19,6 +19,8 @@ settings-app-system = {path = "../settings-app-system"}
 settings-app-model = {path = "../settings-app-model"}
 settings-app-ui = {path = "../settings-app-ui"}
 ui-blitz = {path = "../../ui/ui-blitz"}
+# The desktop integration `run` installs: activation, the window frame, the desktop's keymap.
+ui-blitz-desktop = {path = "../../ui/ui-blitz-desktop"}
 base-xdg = { path = "../../base/base-xdg" }
 settings-store-fs = { path = "../../settings/settings-store-fs" }
 ui-settings = { path = "../../ui/ui-settings", features = ["tokio"] }

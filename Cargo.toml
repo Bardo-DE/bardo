@@ -216,6 +216,7 @@ members = [
     "crates/ui/ui-components",
     "crates/ui/ui-behaviour",
     "crates/ui/ui-blitz",
+    "crates/ui/ui-blitz-desktop",
     "crates/ui/ui-conformance",
     "crates/ui/ui-core",
     "crates/ui/ui-desktop",

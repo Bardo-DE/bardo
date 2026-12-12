@@ -1,0 +1,45 @@
+[package]
+name = "ui-blitz-desktop"
+description = "Bardo's desktop integration for ui-blitz: xdg-activation, the window frame protocol, and the desktop's keymap settings."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The seam this crate fills (`DesktopHost`) and the config it installs into.
+ui-blitz = {path = "../ui-blitz"}
+ui-components = {path = "../ui-components"}
+base-xdg = { path = "../../base/base-xdg" }
+# The keymap types and the sources the desktop's own settings are read through: kdeglobals and a
+# GNOME dconf dump. Only this I/O crate links the source crates.
+keymap = {path = "../../keymap/keymap"}
+keymap-kde = {path = "../../keymap/keymap-kde"}
+keymap-gnome = {path = "../../keymap/keymap-gnome"}
+# The window the host is handed (the one winit's `Window` trait that `ui-blitz` names).
+winit-core = { workspace = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+thiserror = { workspace = true }
+# The window's display handle and surface, adopted onto the app's own Wayland connection.
+raw-window-handle = { workspace = true }
+wayland-client = { workspace = true }
+# The window's display and surface, adopted from winit's handles (the one place that writes `unsafe`).
+wayland-raw-handle = { path = "../../wayland/wayland-raw-handle", features = ["winit"] }
+wayland-protocols = { workspace = true, features = ["client", "staging", "unstable"] }
+# `bardo_window`: the client bindings of our own bardo_window_v1.
+desktop-protocols = { path = "../../wayland/desktop-protocols", features = ["client"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+# `Foreign`: a test connection's surface handed to `adopt` in place of a winit window.
+wayland-raw-handle = {path = "../../wayland/wayland-raw-handle", features = ["testing"]}
+# The fake compositor the activation and frame tests talk to.
+wayland-server = { workspace = true }
+# The server side of `bardo_window_v1`, for the same fake compositor.
+desktop-protocols = { path = "../../wayland/desktop-protocols", features = ["server"] }
+wayland-protocols = { workspace = true, features = ["client", "server", "staging", "unstable"] }
+
+[lints]
+workspace = true

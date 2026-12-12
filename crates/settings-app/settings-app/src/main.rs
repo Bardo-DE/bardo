@@ -144,7 +144,7 @@ fn settings(opening: Opening) -> ExitCode {
         .with_decorations(Decorations::Client)
         .with_file_roots(roots)
         .with_context(env);
-    ended(launch(App, config))
+    ended(launch(App, ui_blitz_desktop::install(config)))
 }
 
 /// The exit code of a window that ran to its end: failure, with the reason said, when it could not run.
