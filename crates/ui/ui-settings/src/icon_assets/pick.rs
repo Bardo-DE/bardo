@@ -1,7 +1,7 @@
 //! Which file draws an app at a size and a style (design/08-ICONS.md 2.11).
 
 use super::lookup::{Presence, a_file, apps_dir};
-use appearance_settings::IconStyle;
+use ui_style::appearance::icon_style::IconStyle;
 use settings_types::Px;
 use std::path::{Path, PathBuf};
 
@@ -84,7 +84,7 @@ pub fn app_icon_path(app: &str, size: Px, style: IconStyle) -> Option<PathBuf> {
 mod tests {
     use super::{APP_ICON_PX, AppIconName, find_app_icon, sizes_to_try};
     use crate::icon_assets::lookup::{Presence, a_file};
-    use appearance_settings::IconStyle;
+    use ui_style::appearance::icon_style::IconStyle;
     use settings_types::Px;
     use std::path::{Path, PathBuf};
 

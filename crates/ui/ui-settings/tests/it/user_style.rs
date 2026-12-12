@@ -9,7 +9,8 @@ use settings_store_fs::{Store, WatchState};
 use std::pin::Pin;
 use std::time::Duration;
 use support::Scratch;
-use ui_settings::UserStyle;
+use ui_settings::StyleFile;
+use ui_style::kit::UserStyle;
 
 /// Generous slack over the 30 ms debounce for a test runner under load.
 const MARGIN: Duration = Duration::from_millis(2_000);
@@ -22,17 +23,17 @@ impl Spawner for TestSpawner {
     }
 }
 
-fn style(text: &str) -> UserStyle {
-    UserStyle(text.to_owned())
+fn style(text: &str) -> StyleFile {
+    StyleFile(UserStyle(text.to_owned()))
 }
 
-fn watch(store: &Store) -> settings_store_fs::Watch<UserStyle> {
-    store.watch::<UserStyle>(&TestSpawner(tokio::runtime::Handle::current()))
+fn watch(store: &Store) -> settings_store_fs::Watch<StyleFile> {
+    store.watch::<StyleFile>(&TestSpawner(tokio::runtime::Handle::current()))
 }
 
 async fn next(
-    watch: &mut settings_store_fs::Watch<UserStyle>,
-) -> settings_store::Loaded<UserStyle> {
+    watch: &mut settings_store_fs::Watch<StyleFile>,
+) -> settings_store::Loaded<StyleFile> {
     tokio::time::timeout(MARGIN, watch.changed())
         .await
         .unwrap_or_else(|_| panic!("no change observed within the debounce plus margin"))
@@ -42,9 +43,9 @@ async fn next(
 #[test]
 fn a_missing_file_is_an_empty_style() {
     let scratch = Scratch::new();
-    let loaded = scratch.store().load::<UserStyle>();
-    assert_eq!(loaded.value, UserStyle::default());
-    assert!(loaded.value.is_blank());
+    let loaded = scratch.store().load::<StyleFile>();
+    assert_eq!(loaded.value, StyleFile::default());
+    assert!(loaded.value.0.is_blank());
     assert!(loaded.invalid.is_empty() && loaded.unknown.is_empty());
 }
 
@@ -58,7 +59,7 @@ fn the_file_is_style_css_and_its_text_round_trips_byte_for_byte() {
         std::fs::read_to_string(scratch.app_dir().join("style.css")).ok(),
         Some(text.to_owned())
     );
-    assert_eq!(store.load::<UserStyle>().value, style(text));
+    assert_eq!(store.load::<StyleFile>().value, style(text));
 }
 
 #[test]
@@ -67,7 +68,7 @@ fn text_that_is_not_css_still_loads() {
     let text = ".a { color: red \n} } ((( \"unterminated";
     std::fs::create_dir_all(scratch.app_dir()).unwrap_or_else(|e| panic!("{e}"));
     std::fs::write(scratch.app_dir().join("style.css"), text).unwrap_or_else(|e| panic!("{e}"));
-    let loaded = scratch.store().load::<UserStyle>();
+    let loaded = scratch.store().load::<StyleFile>();
     assert_eq!(loaded.value, style(text));
     assert!(loaded.invalid.is_empty(), "{:?}", loaded.invalid);
 }
@@ -78,8 +79,8 @@ fn a_file_that_is_not_utf8_at_load_is_empty_and_reported() {
     std::fs::create_dir_all(scratch.app_dir()).unwrap_or_else(|e| panic!("{e}"));
     std::fs::write(scratch.app_dir().join("style.css"), [0x2e, 0xff, 0xfe])
         .unwrap_or_else(|e| panic!("{e}"));
-    let loaded = scratch.store().load::<UserStyle>();
-    assert_eq!(loaded.value, UserStyle::default());
+    let loaded = scratch.store().load::<StyleFile>();
+    assert_eq!(loaded.value, StyleFile::default());
     assert_eq!(loaded.invalid.len(), 1, "{:?}", loaded.invalid);
 }
 
@@ -89,7 +90,7 @@ async fn the_watch_publishes_each_edit_whole_and_an_emptied_file_as_empty() {
     let store = scratch.store();
     let mut watch = watch(&store);
     assert_eq!(watch.state(), &WatchState::Live);
-    assert_eq!(watch.current(), UserStyle::default());
+    assert_eq!(watch.current(), StyleFile::default());
 
     store
         .save(&style(".a { }"))
@@ -102,8 +103,8 @@ async fn the_watch_publishes_each_edit_whole_and_an_emptied_file_as_empty() {
     assert_eq!(next(&mut watch).await.value, style(".b { }"));
 
     std::fs::remove_file(scratch.app_dir().join("style.css")).unwrap_or_else(|e| panic!("{e}"));
-    assert_eq!(next(&mut watch).await.value, UserStyle::default());
-    assert_eq!(watch.current(), UserStyle::default());
+    assert_eq!(next(&mut watch).await.value, StyleFile::default());
+    assert_eq!(watch.current(), StyleFile::default());
 }
 
 #[tokio::test]

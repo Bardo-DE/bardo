@@ -1,6 +1,6 @@
 [package]
 name = "appearance-settings"
-description = "The appearance settings without a toolkit: the theme, accent, motion, transparency and icon-style words, the keys of appearance.toml that hold them, and its schema."
+description = "The settings side of the appearance: the keys of appearance.toml, its schema, and the conversion to the UI library's Appearance value."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,6 +12,7 @@ publish.workspace = true
 base-words = { path = "../../base/base-words" }
 settings-store = { path = "../settings-store" }
 settings-types = { path = "../settings-types" }
+ui-style = { path = "../../ui/ui-style", default-features = false }
 serde = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]

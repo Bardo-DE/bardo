@@ -30,6 +30,7 @@ use shell_ui_kit::settings::TurnOnStyles;
 use tokio::runtime::Runtime;
 use tokio::sync::watch;
 use ui_components::style::kit::{StyleHomes, Styles, UserStyle};
+use ui_settings::StyleFile;
 use ui_host_hooks::{StylesGuard, TokioSpawner};
 
 use super::look::{ChosenLook, LookSearch, chosen_look, spawn_look_watch};
@@ -171,15 +172,15 @@ pub fn load_styles(
     appearance: &Store,
     search: &LookSearch,
 ) -> Styles {
-    let own = app.load::<UserStyle>();
+    let own = app.load::<StyleFile>();
     report(&own);
-    let wide = desktop.load::<UserStyle>();
+    let wide = desktop.load::<StyleFile>();
     report(&wide);
     let ChosenLook { style, home } = chosen_look(desktop, appearance, search);
     Styles {
         look: style,
-        desktop: wide.value,
-        app: own.value,
+        desktop: wide.value.0,
+        app: own.value.0,
         homes: StyleHomes {
             look: home,
             desktop: desktop.dir(),
@@ -212,7 +213,7 @@ fn write_use(store: &Store) -> Result<(), SettingsError> {
 /// directory that cannot be watched is logged and the style then changes only through
 /// `bardo-shell reload`.
 fn spawn_style_watch(runtime: &Runtime, store: &Store, sheet: Sheet, host: HostHandle<ShellMsg>) {
-    let mut watch = store.watch::<UserStyle>(&TokioSpawner::on(runtime.handle().clone()));
+    let mut watch = store.watch::<StyleFile>(&TokioSpawner::on(runtime.handle().clone()));
     if let WatchState::Blind { reason } = watch.state() {
         eprintln!("bardo-shell: watching the style: {reason}");
         return;
@@ -221,7 +222,7 @@ fn spawn_style_watch(runtime: &Runtime, store: &Store, sheet: Sheet, host: HostH
         while let Some(loaded) = watch.changed().await {
             report(&loaded);
             if host
-                .send(ShellMsg::Style(sheet, Box::new(loaded.value)))
+                .send(ShellMsg::Style(sheet, Box::new(loaded.value.0)))
                 .is_err()
             {
                 break;

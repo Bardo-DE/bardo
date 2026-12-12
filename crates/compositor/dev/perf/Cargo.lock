@@ -27,16 +27,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "appearance-settings"
-version = "0.1.0"
-dependencies = [
- "base-words",
- "serde",
- "settings-store",
- "settings-types",
-]
-
-[[package]]
 name = "base-clock"
 version = "0.1.0"
 dependencies = [
@@ -159,7 +149,6 @@ name = "compositor-layout"
 version = "0.1.0"
 dependencies = [
  "account-core",
- "appearance-settings",
  "base-ids",
  "compositor-core",
  "desktop-protocols",
@@ -516,39 +505,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "settings-store"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "settings-types",
- "thiserror",
- "toml",
- "toml_edit",
-]
-
-[[package]]
-name = "settings-types"
-version = "0.1.0"
-dependencies = [
- "base-ids",
- "base-words",
- "serde",
- "settings-types-macros",
- "thiserror",
- "toml",
-]
-
-[[package]]
-name = "settings-types-macros"
-version = "0.1.0"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
 name = "slotmap"
 version = "1.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -656,7 +612,6 @@ dependencies = [
  "indexmap",
  "toml_datetime",
  "toml_parser",
- "toml_writer",
  "winnow",
 ]
 
@@ -709,7 +664,6 @@ dependencies = [
 name = "ui-style"
 version = "0.1.0"
 dependencies = [
- "appearance-settings",
  "base-clock",
  "base-ids",
  "base-machine",
@@ -718,7 +672,6 @@ dependencies = [
  "base-words-macros",
  "serde",
  "serde_json",
- "settings-store",
  "ui-core",
 ]
 

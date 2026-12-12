@@ -51,7 +51,7 @@ A1 and A4):
 | `compositor-wayland` | smithay's wayland frontend and desktop; names no device backend, reaches neither drm nor gbm (B6) |
 | `compositor-backend` | smithay's renderers, EGL, session and winit; names no `compositor_wayland` and no `smithay::wayland` module but dmabuf (B5); only its thin adapters name the device crates (B7), and they compile only under the features `tty` and `libinput` (A2) |
 | `compositor-testclient` | wayland-client and the protocol crates; no smithay (B9) |
-| `compositor-ipc`, `compositor` | no `ui-settings`: they read `appearance-settings` (`compositor`) and `settings-portal` (`compositor-ipc`), which name no toolkit (B13; the test kit reaches them only through `compositor` and names none of it) |
+| `compositor-ipc`, `compositor` | no `ui-settings`: they read `appearance-settings` (`compositor`) and `settings-portal` (`compositor-ipc`), which name no toolkit's Dioxus, settings or renderer (`appearance-settings` links `ui-style` without its `dioxus` feature for the appearance words; B13; the test kit reaches them only through `compositor` and names none of it) |
 | `compositor-privacy` | compositor-core, desktop-protocols, ui-helpers (no features: no bus), thiserror, tracing; reads no clock (the date is an argument) and no environment (the folders are arguments) |
 
 Every crate: no action, agent or shell crate (B12), no text stack outside compositor-chrome (B15), no

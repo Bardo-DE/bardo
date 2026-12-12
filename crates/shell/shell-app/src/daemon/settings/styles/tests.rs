@@ -10,6 +10,7 @@ use appearance_settings::AppearanceFile;
 use layer_shell_host::HostEvent;
 use settings_store_fs::Store;
 use ui_components::style::kit::{Styles, UserStyle};
+use ui_settings::StyleFile;
 use ui_host_hooks::{StylesGuard, TokioSpawner};
 
 use super::StyleKeeper;
@@ -87,9 +88,9 @@ fn a_reload_re_reads_both_files_and_a_deleted_file_is_an_empty_style() {
     let (wide, own) = (desktop_store(&dir), store(&dir));
     let keeper = keeper(&dir);
     assert_eq!(styles_of(&keeper).app, UserStyle::default(), "no file yet");
-    wide.save(&style(".d { }"))
+    wide.save(&StyleFile(style(".d { }")))
         .unwrap_or_else(|e| panic!("{e}"));
-    own.save(&style(".a { }")).unwrap_or_else(|e| panic!("{e}"));
+    own.save(&StyleFile(style(".a { }"))).unwrap_or_else(|e| panic!("{e}"));
     keeper.reload();
     let now = styles_of(&keeper);
     assert_eq!((now.desktop, now.app), (style(".d { }"), style(".a { }")));
@@ -101,7 +102,7 @@ fn a_reload_re_reads_both_files_and_a_deleted_file_is_an_empty_style() {
     assert_eq!(now.homes.app, own.dir());
     for store in [&wide, &own] {
         let path = store
-            .path::<UserStyle>()
+            .path::<StyleFile>()
             .unwrap_or_else(|| panic!("no path"));
         std::fs::remove_file(path).unwrap_or_else(|e| panic!("{e}"));
     }
@@ -121,15 +122,15 @@ async fn a_desktop_wide_file_write_reaches_the_feed_without_a_reload() {
     let dir = temp_dir("live");
     let wide = desktop_store(&dir);
     let keeper = keeper(&dir);
-    let mut watch = wide.watch::<UserStyle>(&TokioSpawner::current());
+    let mut watch = wide.watch::<StyleFile>(&TokioSpawner::current());
 
-    wide.save(&style(".b { }"))
+    wide.save(&StyleFile(style(".b { }")))
         .unwrap_or_else(|e| panic!("{e}"));
     let loaded = tokio::time::timeout(Duration::from_secs(2), watch.changed())
         .await
         .unwrap_or_else(|_| panic!("no settled change within 2s"))
         .unwrap_or_else(|| panic!("the watch stopped"));
-    keeper.publish(&watched(Sheet::Desktop, &loaded.value.0));
+    keeper.publish(&watched(Sheet::Desktop, &loaded.value.0.0));
 
     assert_eq!(styles_of(&keeper).desktop, style(".b { }"));
     let _ = std::fs::remove_dir_all(&dir);
@@ -141,7 +142,7 @@ async fn a_desktop_wide_file_write_reaches_the_feed_without_a_reload() {
 fn two_unfinished_starts_turn_the_styles_off_and_turn_on_again_brings_them_back() {
     let dir = temp_dir("guard");
     desktop_store(&dir)
-        .save(&style(".d { }"))
+        .save(&StyleFile(style(".d { }")))
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(load_of(&keeper(&dir)), Some(true));
     assert_eq!(load_of(&keeper(&dir)), Some(true));
@@ -159,7 +160,7 @@ fn two_unfinished_starts_turn_the_styles_off_and_turn_on_again_brings_them_back(
 fn a_change_to_any_sheet_gives_a_turned_off_start_a_fresh_try() {
     let dir = temp_dir("fix");
     desktop_store(&dir)
-        .save(&style(".d { }"))
+        .save(&StyleFile(style(".d { }")))
         .unwrap_or_else(|e| panic!("{e}"));
     keeper(&dir);
     keeper(&dir);

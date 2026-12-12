@@ -2072,7 +2072,8 @@ features = ["media", "pane"]
 # the real clock moved out of base-time into base-clock (phase 3.1: the same code in its own crate),
 # 607 when the machine and stamp code moved out of ui-core into base-machine (phase 3.4, likewise),
 # 608 when ui-blitz took the window protocol from desktop-protocols instead of its own copy (phase 4.4).
-# 609 when the appearance enums moved out of ui-style into appearance-settings (phase 4.1, likewise).
+# 609 when the appearance enums moved out of ui-style into appearance-settings (phase 4.1, likewise);
+# they are back in ui-style's data-only part since the style seam (plan row 6.1), same code.
 # 610 when the kinds and format families moved out of anyview-core into file-types (phase 4.7: same code).
 # 611 when sevenz-rust2 went to 0.21 for RUSTSEC-2026-0624 (extraction outside the folder); it reads LZMA
 # through lzma-rust2 now.
@@ -3249,6 +3250,7 @@ exactly = [
     "ui-harness",
     "ui-host-hooks",
     "ui-settings",
+    "ui-style",
 ]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
@@ -3995,7 +3997,7 @@ why = "the crate's direct dependencies on workspace crates are exactly the ones 
 [[edges]]
 crate = "ui-style"
 features = "all"
-exactly = ["appearance-settings", "base-ids", "base-machine", "base-time", "base-words", "base-words-macros", "settings-store", "ui-core", "base-clock"]
+exactly = ["base-ids", "base-machine", "base-time", "base-words", "base-words-macros", "ui-core", "base-clock"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
@@ -4019,7 +4021,7 @@ why = "the crate's direct dependencies on workspace crates are exactly the ones 
 [[edges]]
 crate = "ui-components"
 features = "all"
-exactly = ["appearance-settings", "base-ids", "base-machine", "base-spawn", "base-words", "keymap", "ui-core", "ui-motion",
+exactly = ["base-ids", "base-machine", "base-spawn", "base-words", "keymap", "ui-core", "ui-motion",
   "ui-style"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
@@ -4046,7 +4048,7 @@ why = "the crate's direct dependencies on workspace crates are exactly the ones 
 [[edges]]
 crate = "ui-helpers"
 features = "all"
-exactly = ["base-time", "xdg-core"]
+exactly = ["base-time"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
@@ -4096,7 +4098,7 @@ why = "the crate's direct dependencies on workspace crates are exactly the ones 
 [[edges]]
 crate = "ui-gallery"
 features = "all"
-exactly = ["appearance-settings", "base-machine", "keymap", "ui-blitz", "ui-components", "ui-core", "ui-harness", "ui-lint",
+exactly = ["base-machine", "keymap", "ui-blitz", "ui-components", "ui-core", "ui-harness", "ui-lint",
   "ui-shell"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 

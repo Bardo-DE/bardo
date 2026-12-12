@@ -13,6 +13,7 @@ pub mod icon_assets;
 mod portal;
 pub mod published_parts;
 mod spaces_storage;
+mod style_file;
 
 #[cfg(feature = "dioxus")]
 pub use environment::{Environment, use_environment};
@@ -20,4 +21,4 @@ pub use icon_assets::{app_icon_path, apps_dir};
 pub use portal::{SystemSettingsSource, SystemSettingsWatch};
 pub use published_parts::{PublishedParts, discover_parts, parts_dirs, parts_dirs_from};
 pub use spaces_storage::{Fixup, Origin, SpacesLoad, SpacesStorage};
-pub use ui_style::kit::UserStyle;
+pub use style_file::StyleFile;

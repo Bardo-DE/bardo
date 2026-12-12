@@ -4,7 +4,7 @@
 use crate::support;
 
 use appearance_settings::AppearanceFile;
-use appearance_settings::Theme;
+use ui_style::appearance::theme::Theme;
 use base_spawn::Spawner;
 use settings_store_fs::{DEBOUNCE, WatchState};
 use std::pin::Pin;

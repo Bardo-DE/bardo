@@ -1,27 +1,17 @@
-//! The appearance settings, without a toolkit: the words a person picks (theme, accent, motion,
-//! transparency, icon style), the keys of `bardo/appearance.toml` that hold them, and that file's
-//! schema.
+//! The settings side of the appearance: the keys of `bardo/appearance.toml` that hold what a
+//! person picked, that file's schema, and the conversion to the library's
+//! [`Appearance`](ui_style::appearance::appearance::Appearance) value.
 //!
-//! A program that only reads what the person chose (the compositor) depends on this crate and
-//! names no UI toolkit. The toolkit (`ui-style`) resolves these words to a look; each word is
-//! defined once, here.
+//! The words themselves (theme, accent, motion, transparency, icon style) are defined once, in
+//! `ui-style`'s data-only part, which a program that only needs them links without Dioxus. This
+//! crate reads the file and hands the library a value; the library never names a settings crate.
 //!
 //! Every struct is read leniently through the settings store, so a bad value costs only its own
 //! key, and the stored words are the ones the enums write.
 
-mod accent;
 mod file;
-mod icon_style;
-mod motion;
 mod schema;
 mod settings;
-mod theme;
-mod transparency;
 
-pub use accent::Accent;
-pub use icon_style::IconStyle;
-pub use motion::Motion;
 pub use schema::bardo_schema;
 pub use settings::{AppearanceFile, AppearanceSettings, IconsSettings};
-pub use theme::Theme;
-pub use transparency::Transparency;

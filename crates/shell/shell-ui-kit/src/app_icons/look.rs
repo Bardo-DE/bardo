@@ -62,7 +62,7 @@ mod tests {
     use ui_components::style::icon::retint::Tint;
     use ui_components::style::space::presets::default_look;
 
-    fn icons(style: appearance_settings::IconStyle) -> IconsSettings {
+    fn icons(style: ui_style::appearance::icon_style::IconStyle) -> IconsSettings {
         IconsSettings { style }
     }
 
@@ -72,7 +72,7 @@ mod tests {
 
     #[test]
     fn colour_and_muted_ignore_the_tint() {
-        use appearance_settings::IconStyle as S;
+        use ui_style::appearance::icon_style::IconStyle as S;
         let work = default_look(0, Grain(35));
         for (style, want) in [(S::Colour, IconStyle::Colour), (S::Muted, IconStyle::Muted)] {
             let look = icon_look(&icons(style), &work, Scheme::Light);
@@ -90,7 +90,7 @@ mod tests {
     /// Monochrome follows the workspace's preset: Work near 268, Home near 152.
     #[test]
     fn monochrome_takes_the_spaces_hue() {
-        use appearance_settings::IconStyle::Monochrome;
+        use ui_style::appearance::icon_style::IconStyle::Monochrome;
         let work = default_look(0, Grain(35));
         let home = default_look(1, Grain(55));
         let at = |space| icon_look(&icons(Monochrome), space, Scheme::Light);
@@ -108,7 +108,7 @@ mod tests {
     /// Colour draws every icon as it comes, so it keys on the light rule whatever the scheme.
     #[test]
     fn only_a_retinted_style_keys_on_the_scheme() {
-        use appearance_settings::IconStyle as S;
+        use ui_style::appearance::icon_style::IconStyle as S;
         let work = default_look(0, Grain(35));
         let cases = [
             (S::Colour, Scheme::Light),

@@ -4,7 +4,7 @@
 
 use std::time::Duration;
 
-use appearance_settings::IconStyle;
+use ui_style::appearance::icon_style::IconStyle;
 use shell_dock::Dock;
 use shell_launcher::AppId;
 use shell_model::badges::Badges;

@@ -115,6 +115,7 @@ dependencies = [
  "serde",
  "settings-store",
  "settings-types",
+ "ui-style",
 ]
 
 [[package]]
@@ -786,7 +787,6 @@ name = "compositor-layout"
 version = "0.1.0"
 dependencies = [
  "account-core",
- "appearance-settings",
  "base-ids",
  "compositor-core",
  "desktop-protocols",
@@ -3659,7 +3659,6 @@ dependencies = [
 name = "ui-style"
 version = "0.1.0"
 dependencies = [
- "appearance-settings",
  "base-clock",
  "base-ids",
  "base-machine",
@@ -3668,7 +3667,6 @@ dependencies = [
  "base-words-macros",
  "serde",
  "serde_json",
- "settings-store",
  "ui-core",
 ]
 

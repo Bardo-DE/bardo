@@ -3,13 +3,14 @@
 
 use crate::support;
 
-use appearance_settings::Accent;
+use ui_style::appearance::accent::Accent;
 
-use appearance_settings::Motion;
+use ui_style::appearance::motion::Motion;
 
-use appearance_settings::Theme;
-use appearance_settings::Transparency;
-use appearance_settings::{AppearanceFile, IconStyle};
+use ui_style::appearance::theme::Theme;
+use ui_style::appearance::transparency::Transparency;
+use ui_style::appearance::icon_style::IconStyle;
+use appearance_settings::AppearanceFile;
 use settings_store::Loaded;
 use std::path::Path;
 use support::Scratch;

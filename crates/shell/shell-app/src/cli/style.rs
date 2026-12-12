@@ -14,7 +14,7 @@ use clap::Subcommand;
 use settings_store_fs::{ConfigRoot, Store};
 use shell_settings::APP;
 use ui_lint::{UserStyleNote, user_stylesheet};
-use ui_settings::UserStyle;
+use ui_settings::StyleFile;
 
 use super::stdout::{self, Emitted};
 
@@ -92,7 +92,7 @@ pub fn main(action: &StyleAction) -> ExitCode {
     let source = match file {
         Some(path) => Source::Given(path.clone()),
         None => {
-            if let Some(path) = Store::new(ConfigRoot::Xdg, APP).path::<UserStyle>() {
+            if let Some(path) = Store::new(ConfigRoot::Xdg, APP).path::<StyleFile>() {
                 Source::Own(path)
             } else {
                 eprintln!("bardo-shell: no config directory to find style.css in");

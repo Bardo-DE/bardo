@@ -7,7 +7,12 @@ use serde::{Deserialize, Serialize};
 use settings_types::RegionSettings;
 use settings_types::schema::{Page, Provided};
 
-use crate::{Accent, IconStyle, Motion, Theme, Transparency};
+use ui_style::appearance::accent::Accent;
+use ui_style::appearance::appearance::Appearance;
+use ui_style::appearance::icon_style::IconStyle;
+use ui_style::appearance::motion::Motion;
+use ui_style::appearance::theme::Theme;
+use ui_style::appearance::transparency::Transparency;
 
 /// `appearance.*`: what every surface resolves its look from.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, settings_types::SettingsSchema)]
@@ -94,6 +99,18 @@ impl Default for AppearanceSettings {
             look: Provided::standard(),
             file_icons: Provided::standard(),
             custom_styles: true,
+        }
+    }
+}
+
+impl From<&AppearanceSettings> for Appearance {
+    /// The choices a `.ds` root resolves, from the person's stored settings.
+    fn from(settings: &AppearanceSettings) -> Appearance {
+        Appearance {
+            theme: settings.theme,
+            accent: settings.accent,
+            motion: settings.motion_level,
+            transparency: settings.transparency,
         }
     }
 }

@@ -5,7 +5,8 @@ use std::sync::mpsc::SyncSender;
 use shell_ipc::request::Request;
 use shell_ipc::response::Response;
 use shell_settings::ShellFile;
-use ui_settings::{Environment, UserStyle};
+use ui_components::style::kit::UserStyle;
+use ui_settings::Environment;
 
 /// Which of the person's two `style.css` files a text is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
