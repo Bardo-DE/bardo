@@ -4047,7 +4047,7 @@ why = "the crate's direct dependencies on workspace crates are exactly the ones 
 [[edges]]
 crate = "ui-spaces"
 features = "all"
-exactly = ["appearance-settings", "base-ids", "base-machine", "base-words", "keymap", "ui-components", "ui-core",
+exactly = ["base-ids", "base-machine", "base-words", "keymap", "ui-components", "ui-core",
   "ui-motion", "ui-style"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
