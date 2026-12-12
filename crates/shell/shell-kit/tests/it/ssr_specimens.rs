@@ -15,6 +15,7 @@ fn all() -> Vec<Specimen> {
         crate::month_grid_ssr::specimens(),
         crate::notifications_ssr::specimens(),
         crate::shot_thumbnail_ssr::specimens(),
+        crate::spaces_bar_ssr::specimens(),
         crate::surface_materials_ssr::specimens(),
         crate::user_picture_ssr::specimens(),
         crate::widget_contract_ssr::specimens(),

@@ -6,6 +6,7 @@ use account_core::SpaceId;
 use dioxus::prelude::*;
 use layer_shell_hooks::use_watch;
 use layer_shell_types::{OutputInfo, Visibility};
+use shell_kit::spaces_bar::{BarLayout as DrawnBar, BarSpaceKey, SpaceTile};
 use shell_model::apps::AppIndex;
 use shell_model::desktop::target::Rect as WholeRect;
 use shell_model::desktop::{
@@ -16,8 +17,7 @@ use shell_model::wallpaper::WallpaperService;
 use shell_ui_kit::hooks::{use_appearance, use_map_when_shown, use_service};
 use shell_ui_kit::links::{SpacesBarFeed, SpacesBarLink};
 use ui_components::prelude::{
-    Appearance, BarLayout as DrawnBar, BarSpaceKey, DropState, ImageSource, Rect, Scheme,
-    SpaceLook, SpaceTile, resolve,
+    Appearance, DropState, ImageSource, Rect, Scheme, SpaceLook, resolve,
 };
 
 use crate::wallpaper::url_for;
@@ -215,10 +215,9 @@ fn use_publish_layout(
 #[cfg(test)]
 mod tests {
     use super::{published, whole};
+    use shell_kit::spaces_bar::{BarLayout as DrawnBar, BarSpaceKey, SpaceRects};
     use shell_model::desktop::BarTile;
-    use ui_components::prelude::{
-        BarLayout as DrawnBar, BarSpaceKey, Point, Px, Rect, Size, SpaceRects,
-    };
+    use ui_components::prelude::{Point, Px, Rect, Size};
 
     fn rect(x: f32, y: f32, w: f32, h: f32) -> Rect {
         Rect {

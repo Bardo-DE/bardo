@@ -228,6 +228,7 @@ members = [
     "crates/ui/ui-motion",
     "crates/ui/ui-settings",
     "crates/ui/ui-shell",
+    "crates/ui/ui-spaces",
     "crates/ui/ui-style",
     "crates/ui/ui-emoji",
     "crates/layer-shell/layer-shell-host",

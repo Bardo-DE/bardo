@@ -48,6 +48,7 @@ files-ui = { path = ".", features = ["testing"] }
 # `FakeThumbnails`, the cache in memory.
 anyview-platform = {features = ["testing"], path = "../../anyview/crates/anyview-platform"}
 ui-harness = {path = "../../ui/ui-harness"}
+dioxus-ssr = { workspace = true }
 ui-lint = {path = "../../ui/ui-lint"}
 files-fs = {path = "../files-fs", features = ["testing"]}
 base-testkit = {path = "../../base/base-testkit", features = ["tokio"]}

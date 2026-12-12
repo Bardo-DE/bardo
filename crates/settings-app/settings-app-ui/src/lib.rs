@@ -16,6 +16,7 @@ mod extensions;
 mod files;
 mod hero_view;
 mod hot_corners;
+mod hover_strip;
 mod icons;
 mod key_row;
 mod live;
@@ -42,5 +43,9 @@ pub use app::App;
 pub use env::{Env, Homes, Opening};
 pub use marks::ProviderMarks;
 
-/// The app's own layout stylesheet: tokens only.
-pub const STYLE: &str = include_str!("style.css");
+/// The app's own layout stylesheet: tokens only. The hover strip's rules follow the layout's.
+pub const STYLE: &str = concat!(
+    include_str!("style.css"),
+    "\n",
+    include_str!("hover_strip.css")
+);

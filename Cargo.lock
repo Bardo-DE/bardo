@@ -5174,6 +5174,7 @@ dependencies = [
  "base-machine",
  "base-testkit",
  "dioxus",
+ "dioxus-ssr",
  "file-types",
  "files-core",
  "files-fs",
@@ -13913,6 +13914,7 @@ dependencies = [
  "ui-harness",
  "ui-host-hooks",
  "ui-shell",
+ "ui-spaces",
 ]
 
 [[package]]
@@ -13983,6 +13985,7 @@ dependencies = [
  "ui-harness",
  "ui-lint",
  "ui-shell",
+ "ui-spaces",
 ]
 
 [[package]]
@@ -14109,6 +14112,24 @@ dependencies = [
  "base-words",
  "dioxus",
  "dioxus-ssr",
+ "ui-components",
+ "ui-core",
+ "ui-lint",
+ "ui-motion",
+ "ui-style",
+]
+
+[[package]]
+name = "ui-spaces"
+version = "0.1.0"
+dependencies = [
+ "appearance-settings",
+ "base-ids",
+ "base-machine",
+ "base-words",
+ "dioxus",
+ "dioxus-ssr",
+ "keymap",
  "ui-components",
  "ui-core",
  "ui-lint",

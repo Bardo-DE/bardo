@@ -17,6 +17,7 @@ mod quick_look;
 mod rename;
 mod row;
 mod sidebar;
+mod status_bar;
 mod table;
 mod tabs;
 mod toolbar;
@@ -36,8 +37,12 @@ use crate::launch::Launch;
 use self::file_icons::use_file_icons;
 use self::window::Window;
 
-/// files' own CSS: layout only, the UI kit's tokens only.
-pub const STYLE: &str = include_str!("view/style.css");
+/// files' own CSS: layout only, the UI kit's tokens only. The status bar's rules follow the layout's.
+pub const STYLE: &str = concat!(
+    include_str!("view/style.css"),
+    "\n",
+    include_str!("view/status_bar.css")
+);
 
 /// The window's root component: the look from the person's settings and the desktop, then the
 /// window itself under the UI kit's `Ds`.

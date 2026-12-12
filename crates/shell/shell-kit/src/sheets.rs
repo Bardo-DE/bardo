@@ -5,7 +5,7 @@
 use ui_components::style::kit::Sheet;
 
 /// The shell's sheets, in cascade order.
-pub(crate) const SHEETS: [Sheet; 28] = [
+pub(crate) const SHEETS: [Sheet; 29] = [
     Sheet {
         name: "date_picker",
         css: include_str!("date_picker/style.css"),
@@ -130,6 +130,11 @@ pub(crate) const SHEETS: [Sheet; 28] = [
         name: "shot_thumbnail",
         css: include_str!("thumbs/shot_thumbnail.css"),
         after: "sheet",
+    },
+    Sheet {
+        name: "spaces_bar",
+        css: include_str!("spaces_bar/spaces_bar.css"),
+        after: "skeleton_row",
     },
     Sheet {
         name: "widget_frame",

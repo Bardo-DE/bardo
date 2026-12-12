@@ -48,6 +48,8 @@ mod segmented_thumb;
 mod self_lint;
 mod shot_thumbnail;
 mod shot_thumbnail_ssr;
+mod spaces_bar;
+mod spaces_bar_ssr;
 mod ssr_specimens;
 mod status_slots;
 mod stylesheet;

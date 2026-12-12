@@ -6,6 +6,7 @@
 
 use dioxus::prelude::*;
 use layer_shell_types::OutputInfo;
+use shell_kit::spaces_bar::{BarSpaceKey, SpacesBar};
 use shell_model::apps::AppsService;
 use ui_components::prelude::*;
 

@@ -7,13 +7,14 @@ use dioxus::prelude::*;
 use files_core::CloudDrive;
 use ui_components::components::overlays::empty_state::EmptyForm;
 use ui_components::prelude::{
-    Button, EmptyState, Fade, Fraction, Progress, ProgressIndicator, ProgressStyle, StatusBar,
-    Symbol, SymbolEffect,
+    Button, EmptyState, Fade, Fraction, Progress, ProgressIndicator, ProgressStyle, Symbol,
+    SymbolEffect,
 };
 use ui_components::style::tokens::control_size::ControlSize;
 
 use crate::cloud::Badge;
 use crate::state::Browse;
+use crate::view::status_bar::StatusBar;
 use crate::words::{SIGN_IN_BUTTON, status_words, trouble_title};
 
 /// The badge of one row: the glyph, or a pie that fills while the item moves. A badge that is no

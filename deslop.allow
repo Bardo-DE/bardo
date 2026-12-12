@@ -160,8 +160,6 @@ module-cycle ui_blitz::host,ui_blitz::window_build
 module-cycle ui_blitz::open_window,ui_blitz::window,ui_blitz::window_requests
 module-cycle ui_blitz::pdf_thumb::cache,ui_blitz::pdf_thumb::raster,ui_blitz::pdf_thumb::request
 module-cycle ui_blitz::sized_window,ui_blitz::window_sizer
-module-cycle ui_components::components::app::spaces::controller,ui_components::components::app::spaces::open_menu
-module-cycle ui_components::components::app::spaces::menu_link,ui_components::components::app::spaces::menu_pick
 module-cycle ui_components::components::content::level_glyph,ui_components::components::content::status
 module-cycle ui_components::components::fields::text_field_area,ui_components::components::fields::text_field_parts
 module-cycle ui_components::components::menus::menu::panel,ui_components::components::menus::menu::submenu
@@ -181,6 +179,8 @@ module-cycle ui_lint::markup,ui_lint::markup_hig
 module-cycle ui_motion::detail,ui_motion::timeline
 module-cycle ui_motion::machine::handle,ui_motion::machine::waking
 module-cycle ui_motion::recipe,ui_motion::recipe_detail,ui_motion::recipe_own,ui_motion::recipe_symbol
+module-cycle ui_spaces::spaces::controller,ui_spaces::spaces::open_menu
+module-cycle ui_spaces::spaces::menu_link,ui_spaces::spaces::menu_pick
 module-cycle ui_style::css,ui_style::kit
 module-cycle ui_style::icon::posed,ui_style::icon::render,ui_style::icon::slash,ui_style::icon::stroke
 module-cycle ui_style::kit::kits,ui_style::kit::model
@@ -256,7 +256,6 @@ tangle ui_behaviour::hot_corner::model::Corner,ui_behaviour::hot_corner::step::S
 tangle ui_behaviour::space_swipe::finish::Step,ui_behaviour::space_swipe::finish::begin,ui_behaviour::space_swipe::model::Swipe,ui_behaviour::space_swipe::step::Step,ui_behaviour::space_swipe::step::finishing,ui_behaviour::space_swipe::step::follow,ui_behaviour::space_swipe::step::idle,ui_behaviour::space_swipe::step::track,ui_behaviour::space_swipe::step::tracking,ui_behaviour::space_swipe::step::unchanged
 tangle ui_behaviour::switcher::model::Phase,ui_behaviour::switcher::step::Step,ui_behaviour::switcher::step::armed,ui_behaviour::switcher::step::hidden,ui_behaviour::switcher::step::no_apps,ui_behaviour::switcher::step::phase_step,ui_behaviour::switcher::step::shown
 tangle ui_blitz::sized_window::SizedWindow,ui_blitz::sized_window::WinitSized,ui_blitz::window_sizer::WindowSizer
-tangle ui_components::components::chrome::capsule::model::CapsuleSlot,ui_components::components::chrome::capsule::priority::RankedSlot
 tangle ui_components::components::menus::menu::panel::Panel,ui_components::components::menus::menu::submenu::SubMenu
 tangle ui_core::colour::oklab::Oklab,ui_core::colour::oklab::Oklch,ui_core::colour::srgb::LinearRgb,ui_core::colour::srgb::Srgb
 tangle ui_core::palette::model::PaletteState,ui_core::palette::step::Step,ui_core::palette::step::closed,ui_core::palette::step::open,ui_core::palette::step::run
@@ -902,7 +901,6 @@ wide-directory crates/ui/ui-blitz/src/
 wide-directory crates/ui/ui-blitz/tests/it/
 wide-directory crates/ui/ui-components/src/
 wide-directory crates/ui/ui-components/src/components/
-wide-directory crates/ui/ui-components/src/components/app/
 wide-directory crates/ui/ui-components/src/components/chrome/
 wide-directory crates/ui/ui-components/src/components/content/
 wide-directory crates/ui/ui-components/src/components/controls/
