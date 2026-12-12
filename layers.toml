@@ -619,7 +619,6 @@ lints = "baseline"
 kind = "unclassified"
 [crate.ui-components]
 kind = "unclassified"
-lints = "baseline"
 [crate.ui-conformance]
 kind = "unclassified"
 [crate.ui-core]
