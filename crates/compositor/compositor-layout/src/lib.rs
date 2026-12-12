@@ -25,8 +25,6 @@ mod scene_layout;
 mod spec;
 mod taffy_bridge;
 
-pub use ui_style::appearance::theme::Theme;
-pub use ui_style::appearance::transparency::Transparency;
 pub use arrangement::{
     Arrangement, BackdropTarget, ConfigureNeed, DividerTarget, LayoutReport, OverviewSlot,
     SlotKind, SpaceTarget, SpaceThumb, WindowTarget,
@@ -45,4 +43,6 @@ pub use spec::{
     WindowPlacement, WindowSpec,
 };
 pub use ui_style::appearance::theme::Scheme;
+pub use ui_style::appearance::theme::Theme;
+pub use ui_style::appearance::transparency::Transparency;
 pub use ui_style::tokens::chrome::GroupHover;

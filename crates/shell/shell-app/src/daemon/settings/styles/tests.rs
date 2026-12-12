@@ -10,8 +10,8 @@ use appearance_settings::AppearanceFile;
 use layer_shell_host::HostEvent;
 use settings_store_fs::Store;
 use ui_components::style::kit::{Styles, UserStyle};
-use ui_settings::StyleFile;
 use ui_host_hooks::{StylesGuard, TokioSpawner};
+use ui_settings::StyleFile;
 
 use super::StyleKeeper;
 use crate::daemon::msg::{Sheet, ShellMsg};
@@ -90,7 +90,8 @@ fn a_reload_re_reads_both_files_and_a_deleted_file_is_an_empty_style() {
     assert_eq!(styles_of(&keeper).app, UserStyle::default(), "no file yet");
     wide.save(&StyleFile(style(".d { }")))
         .unwrap_or_else(|e| panic!("{e}"));
-    own.save(&StyleFile(style(".a { }"))).unwrap_or_else(|e| panic!("{e}"));
+    own.save(&StyleFile(style(".a { }")))
+        .unwrap_or_else(|e| panic!("{e}"));
     keeper.reload();
     let now = styles_of(&keeper);
     assert_eq!((now.desktop, now.app), (style(".d { }"), style(".a { }")));

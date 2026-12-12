@@ -3,10 +3,10 @@
 
 use crate::support;
 
-use ui_style::appearance::theme::Theme;
 use serde::{Deserialize, Serialize};
 use settings_store::{FileName, Format, SettingsDoc};
 use support::Scratch;
+use ui_style::appearance::theme::Theme;
 use ui_style::space::look::Grain;
 use ui_style::space::store::{SpaceStore, WorkspaceId};
 

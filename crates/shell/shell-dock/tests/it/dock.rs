@@ -4,7 +4,6 @@
 
 use std::time::Duration;
 
-use ui_style::appearance::icon_style::IconStyle;
 use shell_dock::Dock;
 use shell_launcher::AppId;
 use shell_model::badges::Badges;
@@ -15,6 +14,7 @@ use shell_ui_kit::harness::{SurfaceHarness, fake};
 use shell_ui_kit::hooks::PinnedAppearance;
 use ui_lint::{LintConfig, Profile, assert_clean};
 use ui_settings::Environment;
+use ui_style::appearance::icon_style::IconStyle;
 
 type Running = SurfaceHarness<Dock>;
 

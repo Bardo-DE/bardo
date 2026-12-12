@@ -30,8 +30,8 @@ use shell_ui_kit::settings::TurnOnStyles;
 use tokio::runtime::Runtime;
 use tokio::sync::watch;
 use ui_components::style::kit::{StyleHomes, Styles, UserStyle};
-use ui_settings::StyleFile;
 use ui_host_hooks::{StylesGuard, TokioSpawner};
+use ui_settings::StyleFile;
 
 use super::look::{ChosenLook, LookSearch, chosen_look, spawn_look_watch};
 use super::store::report;
