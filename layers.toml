@@ -3921,7 +3921,7 @@ why = "finds the colour emoji face with fontique only: no renderer, toolkit, bus
 crate = "ui-blitz"
 forbid = ["zbus", "pdfrum-anyrender", "pdfrum", "pdfrum-edit"]
 forbid-features = ["ui-blitz/print"]
-why = "D-Bus only through its opt-in print and menus features, pdfrum only through its pdf feature (memfd is the print feature's, named as the feature because a dioxus crate brings memfd too)"
+why = "D-Bus only through its opt-in print feature, pdfrum only through its pdf feature (memfd is the print feature's, named as the feature because a dioxus crate brings memfd too)"
 
 [[reach]]
 crate = "ui-host-hooks"

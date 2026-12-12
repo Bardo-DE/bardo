@@ -4,9 +4,9 @@ version = 4
 
 [[package]]
 name = "ab_glyph"
-version = "0.2.32"
+version = "0.2.33"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "01c0457472c38ea5bd1c3b5ada5e368271cb550be7a4ca4a0b4634e9913f6cc2"
+checksum = "b197ad61b81eb8cd7e6feaab2e6c3bbca6c3a6f0ab37555c193658a7ff2bffe9"
 dependencies = [
  "ab_glyph_rasterizer",
  "owned_ttf_parser",
@@ -8924,9 +8924,9 @@ checksum = "1a80800c0488c3a21695ea981a54918fbb37abf04f4d0720c453632255e2ff0e"
 
 [[package]]
 name = "owned_ttf_parser"
-version = "0.25.1"
+version = "0.25.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "36820e9051aca1014ddc75770aab4d68bc1e9e632f0f5627c4086bc216fb583b"
+checksum = "9940e65afd456f5d960fb31337ddc19f3ab0d29683527145bde9b68d6a1cf17f"
 dependencies = [
  "ttf-parser",
 ]
@@ -13826,9 +13826,6 @@ dependencies = [
  "blitz-paint",
  "blitz-shell",
  "blitz-traits",
- "caller-identity-dbus",
- "caller-roles",
- "dbus-kit",
  "desktop-protocols",
  "dioxus",
  "dioxus-asset-resolver",
@@ -13847,7 +13844,6 @@ dependencies = [
  "pdfrum-edit",
  "peniko",
  "raw-window-handle",
- "serde",
  "skrifa 0.49.0",
  "spellbook",
  "tempfile",
@@ -13984,7 +13980,6 @@ dependencies = [
  "anyrender_vello_cpu",
  "anyrender_vello_gpu",
  "base-machine",
- "base-testkit",
  "blitz-dom",
  "blitz-embed",
  "blitz-html",
@@ -13998,7 +13993,6 @@ dependencies = [
  "parley",
  "peniko",
  "rustc-hash 2.1.3",
- "serde",
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
@@ -14009,7 +14003,6 @@ dependencies = [
  "vello_gpu",
  "wgpu 30.0.2",
  "wgpu_context",
- "zbus",
 ]
 
 [[package]]
