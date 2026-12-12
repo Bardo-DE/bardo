@@ -633,7 +633,7 @@ blitz-paint = { git = "https://github.com/Bardo-DE/blitz", rev = "dffe9454b2e7da
 blitz-shell = { git = "https://github.com/Bardo-DE/blitz", rev = "dffe9454b2e7dad22b381bfdc1c333e21f1565ee", default-features = false }
 blitz-traits = { git = "https://github.com/Bardo-DE/blitz", rev = "dffe9454b2e7dad22b381bfdc1c333e21f1565ee" }
 bzip2 = "0.6"
-calamine = { version = "0.38", default-features = false }
+calamine = { version = "0.39", default-features = false }
 calloop = "0.14"
 calloop-wayland-source = "0.4"
 cargo_metadata = "0.23"

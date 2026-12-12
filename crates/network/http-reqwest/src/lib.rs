@@ -22,6 +22,7 @@ use http_core::{BodySink, HttpError, HttpStream, Progress, Waits};
 use reqwest::redirect::Policy;
 use reqwest::{Certificate, Client};
 use std::error::Error;
+#[cfg(unix)]
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -54,7 +55,8 @@ pub struct Options {
     /// chain, the validity dates and the host name are checked either way.
     pub only_these_roots: bool,
     /// Reach every request's server through this Unix socket (the URL's host is only the `Host`
-    /// header).
+    /// header). Unix only: reqwest has no socket path elsewhere, so a caller there cannot ask.
+    #[cfg(unix)]
     pub unix_socket: Option<PathBuf>,
     /// One connection per request and none kept, and no proxy from the environment: dropping a
     /// request's future drops its connection, which stops generation in a model engine.
@@ -120,6 +122,7 @@ impl ReqwestHttp {
         if let Some(wait) = options.connect_timeout {
             builder = builder.connect_timeout(wait);
         }
+        #[cfg(unix)]
         if let Some(path) = &options.unix_socket {
             builder = builder.unix_socket(path.as_path());
         }

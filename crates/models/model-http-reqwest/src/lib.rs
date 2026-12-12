@@ -46,6 +46,7 @@ fn options_of(endpoint: &HttpEndpoint, roots: &TlsRoots) -> Options {
     Options {
         roots,
         only_these_roots: only,
+        #[cfg(unix)]
         unix_socket: match &endpoint.target {
             HttpTarget::Unix(path) => Some(path.clone()),
             _ => None,
