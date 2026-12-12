@@ -28,7 +28,7 @@ thiserror = { workspace = true }
 
 [dev-dependencies]
 base-testkit = {path = "../../base/base-testkit"}
-appearance-settings = { path = "../../settings/appearance-settings" }
+appearance-settings = { path = "../appearance-settings" }
 
 [lints]
 workspace = true

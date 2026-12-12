@@ -47,7 +47,7 @@ ui-core = {path = "../../ui/ui-core", default-features = false}
 settings-store = { path = "../../settings/settings-store" }
 settings-store-fs = { path = "../../settings/settings-store-fs" }
 settings-types = { path = "../../settings/settings-types" }
-appearance-settings = { path = "../../settings/appearance-settings" }
+appearance-settings = { path = "../../ui/appearance-settings" }
 keymap = {path = "../../keymap/keymap"}
 key-remap-core = {path = "../../keymap/key-remap-core"}
 key-remap-client = {path = "../../input/key-remap-client"}

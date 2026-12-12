@@ -1854,7 +1854,6 @@ dependencies = [
 name = "appearance-settings"
 version = "0.1.0"
 dependencies = [
- "base-words",
  "serde",
  "settings-store",
  "settings-store-fs",

@@ -9,7 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-appearance-settings = { path = "../../settings/appearance-settings" }
+appearance-settings = { path = "../appearance-settings" }
 base-spawn = { path = "../../base/base-spawn" }
 base-fs = { path = "../../base/base-fs" }
 base-xdg = { path = "../../base/base-xdg" }

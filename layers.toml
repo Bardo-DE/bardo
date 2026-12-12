@@ -478,8 +478,6 @@ kind = "unclassified"
 kind = "unclassified"
 
 # settings
-[crate.appearance-settings]
-kind = "unclassified"
 [crate.settings-dbus]
 kind = "unclassified"
 lints = "baseline"
@@ -610,6 +608,8 @@ kind = "unclassified"
 kind = "unclassified"
 
 # ui
+[crate.appearance-settings]
+kind = "unclassified"
 [crate.ui-behaviour]
 kind = "unclassified"
 [crate.ui-blitz]
