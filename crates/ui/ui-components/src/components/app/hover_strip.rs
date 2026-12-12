@@ -1,14 +1,14 @@
 //! `HoverStrip`: a pill of icon buttons that appears on a hovered row, each previewing its
 //! result through a Fly tooltip (design/04-COMPONENTS.md section 17).
 
+use crate::focus::click::kept_click;
+use crate::host::measure::client_rect;
 use dioxus::prelude::*;
 use std::rc::Rc;
-use ui_components::base::geometry::units::Rect;
-use ui_components::base::vocab::{aria_word, shown_word};
-use ui_components::focus::click::kept_click;
-use ui_components::host::measure::client_rect;
-use ui_components::style::icon::Icon;
-use ui_components::style::icon::render::{Glyph, IconSize};
+use ui_core::geometry::units::Rect;
+use ui_core::vocab::{aria_word, shown_word};
+use ui_style::icon::Icon;
+use ui_style::icon::render::{Glyph, IconSize};
 
 /// Which action a strip button is, by the consumer's own name: `archive`, `snooze`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]

@@ -5,8 +5,8 @@
 //! top. The words are the app's (`words::status_words`); a bottom bar is for small status, never
 //! for anything critical (design/27 section 5.10).
 //!
-//! Markup: `div.ds-status-bar[role=status]` of `span.ds-status-bar-leading`,
-//! `span.ds-status-bar-text` and `span.ds-status-bar-trailing`. The two slots are always
+//! Markup: `div.files-status-bar[role=status]` of `span.files-status-bar-leading`,
+//! `span.files-status-bar-text` and `span.files-status-bar-trailing`. The two slots are always
 //! present, so the text stays centred when only one of them is used.
 
 use dioxus::prelude::*;
@@ -26,18 +26,18 @@ pub(super) fn StatusBar(
     rsx! {
         div {
             id: common.id.clone(),
-            class: common.class("ds-status-bar"),
+            class: common.class("files-status-bar"),
             role: "status",
             "aria-label": common.aria_label.clone(),
             onmounted: move |event| mounted.mounted(event),
             ..data,
-            span { class: "ds-status-bar-leading",
+            span { class: "files-status-bar-leading",
                 if let Some(leading) = leading {
                     {leading}
                 }
             }
-            span { class: "ds-status-bar-text", "{text}" }
-            span { class: "ds-status-bar-trailing",
+            span { class: "files-status-bar-text", "{text}" }
+            span { class: "files-status-bar-trailing",
                 if let Some(trailing) = trailing {
                     {trailing}
                 }
@@ -83,9 +83,9 @@ mod tests {
         assert!(page.contains("role=\"status\""), "{page}");
         assert!(page.contains("12 items, 40 GB available"), "{page}");
         let parts: Vec<usize> = [
-            "ds-status-bar-leading",
-            "ds-status-bar-text",
-            "ds-status-bar-trailing",
+            "files-status-bar-leading",
+            "files-status-bar-text",
+            "files-status-bar-trailing",
         ]
         .iter()
         .map(|class| page.find(class).unwrap_or(usize::MAX))
@@ -101,7 +101,7 @@ mod tests {
         let page = render(with_slots);
         assert!(page.contains("1 item<"), "{page}");
         let before = page.find("id=\"before\"").expect("the leading slot");
-        let text = page.find("ds-status-bar-text").expect("the text");
+        let text = page.find("files-status-bar-text").expect("the text");
         let after = page.find("id=\"after\"").expect("the trailing slot");
         assert!(before < text && text < after, "{page}");
     }
