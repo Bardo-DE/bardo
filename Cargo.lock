@@ -14123,7 +14123,6 @@ dependencies = [
 name = "ui-spaces"
 version = "0.1.0"
 dependencies = [
- "appearance-settings",
  "base-ids",
  "base-machine",
  "base-words",
