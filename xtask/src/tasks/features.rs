@@ -112,17 +112,10 @@ const ANYVIEW_PORTABLE: &[Portable] = &[
     bare("anyview-platform"),
 ];
 
-/// The UI kit: every crate with a `desktop` feature (default on) builds without it, so no core
-/// module reaches the desktop's D-Bus clients (ui-settings, ui-helpers and ui-blitz keep theirs
-/// behind `desktop`). Replaces the workspace-wide `--no-default-features` build, which is too slow.
-const UI_PORTABLE: &[Portable] = &[
-    bare("ui-settings"),
-    bare("ui-helpers"),
-    bare("ui-blitz"),
-    bare("ui-harness"),
-    bare("ui-conformance"),
-    bare("ui-gallery"),
-];
+/// The desktop's UI crates: ui-settings builds without its `desktop` feature (default on), so no
+/// core module reaches the desktop's D-Bus clients. The library's crates (Bardo-DE/ui) are checked
+/// the same way by its own gate.
+const UI_PORTABLE: &[Portable] = &[bare("ui-settings")];
 
 /// The portable cores, by domain.
 const PORTABLE: &[(&str, &[Portable])] = &[
