@@ -515,30 +515,30 @@ wgpu_context = {git = "https://github.com/Bardo-DE/anyrender", rev = "a494b4848f
 
 [workspace.dependencies]
 # The UI library and the base crates it shares with the desktop: Bardo-DE/ui, one tag for all.
-base-clock = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-base-fs = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-base-ids = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-base-machine = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-base-secret = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-base-spawn = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-base-testkit = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-base-time = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-base-words = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-base-xdg = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-blitz-embed = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-blitz-embed-types = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-keymap = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-settings-types = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-ui-behaviour = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-ui-blitz = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-ui-components = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-ui-core = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-ui-harness = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-ui-host-hooks = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-ui-lint = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-ui-motion = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-ui-shell = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
-ui-style = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+base-clock = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+base-fs = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+base-ids = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+base-machine = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+base-secret = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+base-spawn = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+base-testkit = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+base-time = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+base-words = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+base-xdg = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+blitz-embed = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+blitz-embed-types = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+keymap = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+settings-types = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+ui-behaviour = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+ui-blitz = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+ui-components = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+ui-core = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+ui-harness = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+ui-host-hooks = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+ui-lint = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+ui-motion = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+ui-shell = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
+ui-style = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.1"}
 
 agent-client-protocol = { version = "3.5", default-features = false }
 anyhow = "1"
