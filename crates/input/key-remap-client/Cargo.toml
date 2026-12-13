@@ -9,12 +9,12 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-keymap = {path = "../../keymap/keymap"}
-base-fs = { path = "../../base/base-fs" }
-base-xdg = { path = "../../base/base-xdg" }
+keymap = {workspace = true}
+base-fs = {workspace = true}
+base-xdg = {workspace = true}
 
 [dev-dependencies]
-base-testkit = {path = "../../base/base-testkit"}
+base-testkit = {workspace = true}
 tempfile = { workspace = true }
 
 [lints]

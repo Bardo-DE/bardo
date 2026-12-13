@@ -10,23 +10,23 @@ publish.workspace = true
 
 [dependencies]
 appearance-settings = { path = "../appearance-settings" }
-base-spawn = { path = "../../base/base-spawn" }
-base-fs = { path = "../../base/base-fs" }
-base-xdg = { path = "../../base/base-xdg" }
+base-spawn = {workspace = true}
+base-fs = {workspace = true}
+base-xdg = {workspace = true}
 settings-store = { path = "../../settings/settings-store" }
 settings-store-fs = { path = "../../settings/settings-store-fs" }
-settings-types = { path = "../../settings/settings-types" }
+settings-types = {workspace = true}
 settings-portal = { path = "../../settings/settings-portal", default-features = false }
-ui-style = {path = "../ui-style", default-features = false}
+ui-style = {workspace = true}
 dioxus = { workspace = true, features = ["macro", "html", "hooks", "signals"], optional = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 toml = { workspace = true }
 
 [dev-dependencies]
-base-testkit = {path = "../../base/base-testkit"}
-base-words = { path = "../../base/base-words" }
-ui-components = {path = "../ui-components"}
+base-testkit = {workspace = true}
+base-words = {workspace = true}
+ui-components = {workspace = true}
 # The tests' runtime and the `Spawner` they hand the watches; the crate itself names no runtime.
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros"]}
 

@@ -29,6 +29,7 @@ dependencies = [
 [[package]]
 name = "base-clock"
 version = "0.1.0"
+source = "git+https://github.com/Bardo-DE/ui?tag=v0.1.0#edd9777eba3b59c3e1fb77eae4dfbdaaa6be5e5f"
 dependencies = [
  "base-time",
  "futures-timer",
@@ -37,6 +38,7 @@ dependencies = [
 [[package]]
 name = "base-ids"
 version = "0.1.0"
+source = "git+https://github.com/Bardo-DE/ui?tag=v0.1.0#edd9777eba3b59c3e1fb77eae4dfbdaaa6be5e5f"
 dependencies = [
  "serde",
  "thiserror",
@@ -45,6 +47,7 @@ dependencies = [
 [[package]]
 name = "base-machine"
 version = "0.1.0"
+source = "git+https://github.com/Bardo-DE/ui?tag=v0.1.0#edd9777eba3b59c3e1fb77eae4dfbdaaa6be5e5f"
 dependencies = [
  "futures-timer",
  "serde",
@@ -53,6 +56,7 @@ dependencies = [
 [[package]]
 name = "base-secret"
 version = "0.1.0"
+source = "git+https://github.com/Bardo-DE/ui?tag=v0.1.0#edd9777eba3b59c3e1fb77eae4dfbdaaa6be5e5f"
 dependencies = [
  "secrecy",
  "serde",
@@ -63,6 +67,7 @@ dependencies = [
 [[package]]
 name = "base-time"
 version = "0.1.0"
+source = "git+https://github.com/Bardo-DE/ui?tag=v0.1.0#edd9777eba3b59c3e1fb77eae4dfbdaaa6be5e5f"
 dependencies = [
  "futures-timer",
  "jiff",
@@ -82,6 +87,7 @@ dependencies = [
 [[package]]
 name = "base-words"
 version = "0.1.0"
+source = "git+https://github.com/Bardo-DE/ui?tag=v0.1.0#edd9777eba3b59c3e1fb77eae4dfbdaaa6be5e5f"
 dependencies = [
  "base-words-macros",
 ]
@@ -89,6 +95,7 @@ dependencies = [
 [[package]]
 name = "base-words-macros"
 version = "0.1.0"
+source = "git+https://github.com/Bardo-DE/ui?tag=v0.1.0#edd9777eba3b59c3e1fb77eae4dfbdaaa6be5e5f"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -371,6 +378,7 @@ dependencies = [
 [[package]]
 name = "keymap"
 version = "0.1.0"
+source = "git+https://github.com/Bardo-DE/ui?tag=v0.1.0#edd9777eba3b59c3e1fb77eae4dfbdaaa6be5e5f"
 dependencies = [
  "keyboard-types",
  "thiserror",
@@ -633,6 +641,7 @@ checksum = "06bdbd8cfc056b8d2e2e85f29b56a3bdbecb527cef81eb39e3e7b98af4652770"
 [[package]]
 name = "ui-behaviour"
 version = "0.1.0"
+source = "git+https://github.com/Bardo-DE/ui?tag=v0.1.0#edd9777eba3b59c3e1fb77eae4dfbdaaa6be5e5f"
 dependencies = [
  "base-machine",
 ]
@@ -640,6 +649,7 @@ dependencies = [
 [[package]]
 name = "ui-core"
 version = "0.1.0"
+source = "git+https://github.com/Bardo-DE/ui?tag=v0.1.0#edd9777eba3b59c3e1fb77eae4dfbdaaa6be5e5f"
 dependencies = [
  "base-machine",
  "base-words",
@@ -652,6 +662,7 @@ dependencies = [
 [[package]]
 name = "ui-motion"
 version = "0.1.0"
+source = "git+https://github.com/Bardo-DE/ui?tag=v0.1.0#edd9777eba3b59c3e1fb77eae4dfbdaaa6be5e5f"
 dependencies = [
  "base-ids",
  "base-machine",
@@ -663,6 +674,7 @@ dependencies = [
 [[package]]
 name = "ui-style"
 version = "0.1.0"
+source = "git+https://github.com/Bardo-DE/ui?tag=v0.1.0#edd9777eba3b59c3e1fb77eae4dfbdaaa6be5e5f"
 dependencies = [
  "base-clock",
  "base-ids",

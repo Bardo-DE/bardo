@@ -18,7 +18,7 @@ action-tools = {path = "../action-tools"}
 agent-client-protocol = { workspace = true }
 base-path = { path = "../../base/base-path" }
 base-random = { path = "../../base/base-random" }
-base-xdg = { path = "../../base/base-xdg" }
+base-xdg = {workspace = true}
 sandbox-core = {path = "../../sandbox/sandbox-core"}
 action-client = {path = "../action-client", default-features = false}
 action-core = {path = "../action-core"}

@@ -776,6 +776,7 @@ shallow-module shell_ui_kit::hooks
 shallow-module shell_ui_kit::links
 shallow-module shell_ui_kit::status
 shallow-module shell_ui_kit::surface
+shallow-module sync_bus
 shallow-module sync_core
 shallow-module sync_storage::drive
 shallow-module tailscale_types

@@ -13,8 +13,8 @@ account-capability = {path = "../../accounts/account-capability"}
 account-client = {path = "../../accounts/account-client"}
 account-core = {path = "../../accounts/account-core"}
 dav-proto = { workspace = true, features = ["discovery"] }
-base-ids = { path = "../../base/base-ids" }
-base-time = { path = "../../base/base-time" }
+base-ids = {workspace = true}
+base-time = {workspace = true}
 base-url = { path = "../../base/base-url" }
 http-core = {path = "../../network/http-core"}
 http-relay = {path = "../../accounts/http-relay"}

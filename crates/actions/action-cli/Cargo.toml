@@ -13,7 +13,7 @@ name = "bardo-do"
 path = "src/main.rs"
 
 [dependencies]
-base-ids = { path = "../../base/base-ids" }
+base-ids = {workspace = true}
 action-core = {path = "../action-core"}
 action-wire = {path = "../action-wire"}
 action-manifest = {path = "../action-manifest"}
@@ -30,7 +30,7 @@ tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macro
 [dev-dependencies]
 # action-daemon's test support, which these tests share, names the caller roles.
 caller-role-types = {path = "../../identity/caller-role-types"}
-base-testkit = {path = "../../base/base-testkit", features = ["dbus", "tokio"]}
+base-testkit = {workspace = true, features = ["dbus", "tokio"]}
 action-dbus = {path = "../action-dbus", features = ["fixture-callers"]}
 permission-core = {path = "../permission-core"}
 dbus-kit = { path = "../../bus/dbus-kit" }

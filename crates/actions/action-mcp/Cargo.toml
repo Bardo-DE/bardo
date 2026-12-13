@@ -25,7 +25,7 @@ action-manifest = {path = "../action-manifest"}
 action-settings = {path = "../action-settings"}
 action-settings-fs = {path = "../action-settings-fs"}
 provenance = {path = "../../provenance/provenance"}
-base-ids = { path = "../../base/base-ids" }
+base-ids = {workspace = true}
 rmcp = { workspace = true, features = ["server", "transport-io"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
@@ -36,7 +36,7 @@ tracing = { workspace = true }
 zbus = {workspace = true, features = ["tokio"]}
 
 [dev-dependencies]
-base-testkit = {path = "../../base/base-testkit", features = ["dbus"]}
+base-testkit = {workspace = true, features = ["dbus"]}
 permission-core = {path = "../permission-core"}
 action-vocab = {path = "../action-vocab"}
 action-dbus = {path = "../action-dbus", features = ["fixture-callers"]}

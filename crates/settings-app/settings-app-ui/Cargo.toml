@@ -15,17 +15,17 @@ publish.workspace = true
 settings-app-client = {path = "../settings-app-client"}
 settings-app-model = {path = "../settings-app-model"}
 dioxus = { workspace = true, features = ["macro", "html", "hooks", "signals"] }
-ui-components = {path = "../../ui/ui-components"}
-ui-lint = {path = "../../ui/ui-lint"}
+ui-components = {workspace = true}
+ui-lint = {workspace = true}
 settings-store-fs = { path = "../../settings/settings-store-fs" }
-settings-types = { path = "../../settings/settings-types" }
+settings-types = {workspace = true}
 ui-settings = { path = "../../ui/ui-settings", default-features = false, features = ["dioxus"] }
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros"]}
-ui-host-hooks = {path = "../../ui/ui-host-hooks"}
+ui-host-hooks = {workspace = true}
 
 [dev-dependencies]
 # The runtime the coherence test enters (`ui_blitz::enter_runtime`).
-ui-blitz = {path = "../../ui/ui-blitz"}
+ui-blitz = {workspace = true}
 # Fixtures: the in-memory links (the daemons' live settings modules among them: `FakeModules`) and
 # the test kit, and the UI kit's harness. The tests that stand a service that is no live module up on a
 # private bus (the portal, the sync service, and the owner checks) need the commented ones below.
@@ -35,7 +35,7 @@ settings-app-testkit = {path = "../settings-app-testkit"}
 settings-dbus = { path = "../../settings/settings-dbus", features = ["testing"] }
 settings-proto = { path = "../../settings/settings-proto" }
 dioxus-ssr = { workspace = true }
-ui-harness = {path = "../../ui/ui-harness"}
+ui-harness = {workspace = true}
 image = { workspace = true, features = ["png", "jpeg"] }
 toml = { workspace = true }
 # A stand-in service on a private bus is vouched for by `AnyOwner`, or by the role check over peers
@@ -50,10 +50,10 @@ account-dbus = {path = "../../accounts/account-dbus"}
 account-wire = {path = "../../accounts/account-wire"}
 zbus = {workspace = true, features = ["default", "tokio"]}
 # The Keyboard test names chords.
-keymap = {path = "../../keymap/keymap"}
+keymap = {workspace = true}
 dbus-kit = { path = "../../bus/dbus-kit" }
 # The settle waits on real threads with the one deadline.
-base-testkit = {path = "../../base/base-testkit", features = ["dbus"]}
+base-testkit = {workspace = true, features = ["dbus"]}
 
 [lints]
 workspace = true

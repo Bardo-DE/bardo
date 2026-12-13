@@ -14,9 +14,9 @@ account-oauth-probe-proto = {path = "../account-oauth-probe-proto"}
 account-core = {path = "../account-core"}
 account-capability = {path = "../account-capability"}
 account-sheet = {path = "../account-sheet"}
-base-ids = { path = "../../base/base-ids" }
+base-ids = {workspace = true}
 base-random = { path = "../../base/base-random" }
-base-time = { path = "../../base/base-time" }
+base-time = {workspace = true}
 base-url = { path = "../../base/base-url" }
 account-provider = {path = "../account-provider"}
 http-core = {path = "../../network/http-core"}
@@ -29,7 +29,7 @@ tokio = {workspace = true, features = ["io-util", "macros", "net", "process", "r
 tracing = { workspace = true }
 
 [dev-dependencies]
-base-testkit = {path = "../../base/base-testkit"}
+base-testkit = {workspace = true}
 tokio = {workspace = true, features = ["io-util", "macros", "net", "process", "rt", "rt-multi-thread", "sync", "time"]}
 
 [lints]

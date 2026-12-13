@@ -12,11 +12,11 @@ publish.workspace = true
 action-manifest = {path = "../../actions/action-manifest"}
 action-vocab = {path = "../../actions/action-vocab"}
 account-sheet = {path = "../../accounts/account-sheet"}
-base-ids = { path = "../../base/base-ids" }
-base-secret = { path = "../../base/base-secret" }
-base-time = { path = "../../base/base-time" }
-keymap = {path = "../../keymap/keymap"}
-settings-types = { path = "../../settings/settings-types" }
+base-ids = {workspace = true}
+base-secret = {workspace = true}
+base-time = {workspace = true}
+keymap = {workspace = true}
+settings-types = {workspace = true}
 keymap-desktop = {path = "../../keymap/keymap-desktop"}
 account-core = {path = "../../accounts/account-core"}
 regex = { workspace = true, features = ["std", "perf", "unicode"] }

@@ -9,9 +9,9 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-settings-types = { path = "../settings-types" }
+settings-types = {workspace = true}
 # The deadline every call to another process runs under.
-base-time = { path = "../../base/base-time" }
+base-time = {workspace = true}
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

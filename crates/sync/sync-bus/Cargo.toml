@@ -12,7 +12,7 @@ publish.workspace = true
 caller-identity-core = {default-features = false, path = "../../identity/caller-identity-core"}
 account-dbus = {path = "../../accounts/account-dbus"}
 dbus-kit = { path = "../../bus/dbus-kit" }
-base-ids = { path = "../../base/base-ids" }
+base-ids = {workspace = true}
 serde = { workspace = true, features = ["derive"] }
 zbus = {workspace = true, features = ["tokio"]}
 

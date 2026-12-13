@@ -9,7 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-blitz-embed-types = { path = "../../blitz-embed/blitz-embed-types" }
+blitz-embed-types = {workspace = true}
 serde = { workspace = true, features = ["derive"] }
 thiserror = { workspace = true }
 

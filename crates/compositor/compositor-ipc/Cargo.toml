@@ -10,8 +10,8 @@ publish.workspace = true
 
 [dependencies]
 caller-identity-core = {default-features = false, path = "../../identity/caller-identity-core"}
-base-ids = { path = "../../base/base-ids" }
-base-spawn = { path = "../../base/base-spawn" }
+base-ids = {workspace = true}
+base-spawn = {workspace = true}
 compositor-core = {path = "../compositor-core"}
 key-types = {path = "../../keymap/key-types"}
 compositor-dbus = {path = "../compositor-dbus"}
@@ -25,7 +25,7 @@ account-dbus = {path = "../../accounts/account-dbus"}
 # `live`: `org.bardo.SettingsModule1`, the way Settings reads and changes the Privacy list.
 settings-dbus = { path = "../../settings/settings-dbus" }
 settings-proto = { path = "../../settings/settings-proto" }
-settings-types = { path = "../../settings/settings-types" }
+settings-types = {workspace = true}
 # The desktop's colour scheme: the settings portal on the session bus.
 settings-portal = { path = "../../settings/settings-portal", default-features = false, features = ["desktop"] }
 calloop = { workspace = true }
@@ -48,7 +48,7 @@ dbus-kit = { path = "../../bus/dbus-kit" }
 [dev-dependencies]
 # The shipped caller table is read by the role test, so the table reader is on.
 caller-identity-core = {path = "../../identity/caller-identity-core"}
-base-testkit = {path = "../../base/base-testkit", features = ["dbus", "tokio"]}
+base-testkit = {workspace = true, features = ["dbus", "tokio"]}
 # `BusPeers::introduce`, `FixtureProc`: the tests make a sender stand as a chosen caller on a
 # private bus and never read the real `/proc` for it.
 caller-identity-dbus = {default-features = false, features = ["fake", "tokio"], path = "../../identity/caller-identity-dbus"}

@@ -15,7 +15,7 @@ plugin-core = { path = "../plugin-core" }
 serde = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
-base-testkit = { path = "../../base/base-testkit" }
+base-testkit = {workspace = true}
 
 [lints]
 workspace = true

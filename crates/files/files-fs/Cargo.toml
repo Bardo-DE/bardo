@@ -13,7 +13,7 @@ publish.workspace = true
 testing = []
 
 [dependencies]
-base-fs = { path = "../../base/base-fs" }
+base-fs = {workspace = true}
 files-core = {path = "../files-core"}
 notify = { workspace = true }
 thiserror = { workspace = true }

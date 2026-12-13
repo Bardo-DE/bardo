@@ -9,17 +9,17 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-base-words = { path = "../../base/base-words" }
+base-words = {workspace = true}
 key-remap-core = {path = "../../keymap/key-remap-core"}
 shell-launcher = {path = "../shell-launcher"}
 shell-model = {path = "../shell-model"}
 settings-store = { path = "../../settings/settings-store" }
-settings-types = { path = "../../settings/settings-types" }
+settings-types = {workspace = true}
 serde = { workspace = true, features = ["derive"] }
 toml = { workspace = true }
 
 [dev-dependencies]
-base-testkit = {path = "../../base/base-testkit"}
+base-testkit = {workspace = true}
 settings-store-fs = { path = "../../settings/settings-store-fs" }
 
 [lints]

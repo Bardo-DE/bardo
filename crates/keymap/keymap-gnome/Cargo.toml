@@ -9,8 +9,8 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-keymap = {path = "../keymap"}
-base-fs = { path = "../../base/base-fs" }
+keymap = {workspace = true}
+base-fs = {workspace = true}
 
 [lints]
 workspace = true

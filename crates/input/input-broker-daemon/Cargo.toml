@@ -26,9 +26,9 @@ required-features = ["fake"]
 fake = []
 
 [dependencies]
-base-fs = { path = "../../base/base-fs" }
-base-time = { path = "../../base/base-time" }
-base-clock = { path = "../../base/base-clock" }
+base-fs = {workspace = true}
+base-time = {workspace = true}
+base-clock = {workspace = true}
 rustix = {workspace = true, features = ["event", "fs", "net", "std"]}
 input-broker-core = {path = "../input-broker-core"}
 input-broker-wire = {path = "../input-broker-wire"}
@@ -41,7 +41,7 @@ caller-identity-linux = {path = "../../identity/caller-identity-linux"}
 caller-identity-core = {path = "../../identity/caller-identity-core"}
 
 [dev-dependencies]
-base-testkit = {path = "../../base/base-testkit"}
+base-testkit = {workspace = true}
 # Test seams (a fixture file tree standing for /proc and the table files); never in a shipped build.
 caller-identity-linux = {features = ["fake"], path = "../../identity/caller-identity-linux"}
 input-broker-client = {path = "../input-broker-client"}

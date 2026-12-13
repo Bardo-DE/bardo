@@ -9,8 +9,8 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-base-ids = { path = "../../base/base-ids" }
-base-time = { path = "../../base/base-time" }
+base-ids = {workspace = true}
+base-time = {workspace = true}
 drive-core = {path = "../drive-core"}
 sync-core = {path = "../sync-core"}
 sync-engine = {path = "../sync-engine"}

@@ -3,7 +3,6 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/ui/ui-settings-page",
     "crates/network/bluez-proxy",
     "crates/network/http-core",
     "crates/accounts/http-relay",
@@ -25,8 +24,6 @@ members = [
     "crates/plugin/plugin-core",
     "crates/plugin/plugin-fake",
     "crates/plugin/plugin-host",
-    "crates/blitz-embed/blitz-embed",
-    "crates/blitz-embed/blitz-embed-types",
     "crates/sandbox/sandbox",
     "crates/sandbox/sandbox-core",
     "crates/sandbox/sandbox-enter",
@@ -57,7 +54,6 @@ members = [
     "crates/xdg/file-types",
     "crates/xdg/xdg-core",
     "crates/xdg/xdg-fs",
-    "crates/keymap/keymap",
     "crates/keymap/key-remap-core",
     "crates/keymap/keymap-desktop",
     "crates/keymap/keymap-gnome",
@@ -193,44 +189,17 @@ members = [
     "crates/settings/settings-proto",
     "crates/settings/settings-store",
     "crates/settings/settings-store-fs",
-    "crates/settings/settings-types",
-    "crates/settings/settings-types-macros",
     "crates/base/accept-kit",
-    "crates/base/base-clock",
-    "crates/base/base-fs",
-    "crates/base/base-ids",
-    "crates/base/base-machine",
     "crates/base/base-path",
     "crates/base/base-process",
     "crates/base/base-random",
-    "crates/base/base-secret",
     "crates/base/base-stream",
-    "crates/base/base-spawn",
-    "crates/base/base-testkit",
-    "crates/base/base-time",
     "crates/base/base-url",
-    "crates/base/base-words",
-    "crates/base/base-words-macros",
-    "crates/base/base-xdg",
     "crates/provenance/provenance",
-    "crates/ui/ui-components",
-    "crates/ui/ui-behaviour",
-    "crates/ui/ui-blitz",
     "crates/ui/ui-blitz-desktop",
-    "crates/ui/ui-conformance",
-    "crates/ui/ui-core",
     "crates/ui/ui-desktop",
     "crates/ui/ui-extensions",
-    "crates/ui/ui-gallery",
-    "crates/ui/ui-harness",
-    "crates/ui/ui-helpers",
-    "crates/ui/ui-lint",
-    "crates/ui/ui-motion",
     "crates/ui/ui-settings",
-    "crates/ui/ui-shell",
-    "crates/ui/ui-spaces",
-    "crates/ui/ui-style",
-    "crates/ui/ui-emoji",
     "crates/layer-shell/layer-shell-host",
     "crates/layer-shell/layer-shell-hooks",
     "crates/layer-shell/layer-shell-types",
@@ -545,20 +514,43 @@ vello_gpu_shaders = {git = "https://github.com/Bardo-DE/vello", rev = "b73a8dfa2
 wgpu_context = {git = "https://github.com/Bardo-DE/anyrender", rev = "a494b4848f971650cd9fb54fe06bec4dda7805a3"}
 
 [workspace.dependencies]
+# The UI library and the base crates it shares with the desktop: Bardo-DE/ui, one tag for all.
+base-clock = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+base-fs = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+base-ids = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+base-machine = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+base-secret = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+base-spawn = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+base-testkit = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+base-time = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+base-words = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+base-xdg = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+blitz-embed = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+blitz-embed-types = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+keymap = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+settings-types = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+ui-behaviour = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+ui-blitz = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+ui-components = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+ui-core = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+ui-harness = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+ui-host-hooks = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+ui-lint = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+ui-motion = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+ui-shell = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+ui-style = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+
 agent-client-protocol = { version = "3.5", default-features = false }
 anyhow = "1"
 anyrender = "0.15"
 anyrender_vello_cpu = "0.19"
 anyrender_vello_gpu = "0.12"
 apple-native-keyring-store = "1"
-arboard = { version = "3.6", default-features = false }
 async-trait = "0.1"
 base64 = "0.23"
 bitflags = "2"
 blitz-dom = { git = "https://github.com/Bardo-DE/blitz", rev = "dffe9454b2e7dad22b381bfdc1c333e21f1565ee", default-features = false }
-blitz-html = { git = "https://github.com/Bardo-DE/blitz", rev = "dffe9454b2e7dad22b381bfdc1c333e21f1565ee" }
 blitz-paint = { git = "https://github.com/Bardo-DE/blitz", rev = "dffe9454b2e7dad22b381bfdc1c333e21f1565ee" }
-blitz-shell = { git = "https://github.com/Bardo-DE/blitz", rev = "dffe9454b2e7dad22b381bfdc1c333e21f1565ee", default-features = false }
 blitz-traits = { git = "https://github.com/Bardo-DE/blitz", rev = "dffe9454b2e7dad22b381bfdc1c333e21f1565ee" }
 bzip2 = "0.6"
 calamine = { version = "0.39", default-features = false }
@@ -569,7 +561,6 @@ cedar-policy = "4.13"
 chardetng = "1"
 clap = { version = "4", default-features = false }
 const-hex = "1.19"
-cssparser = "0.38"
 csv = "1"
 cursor-icon = "1"
 dav-proto = "0.1"
@@ -577,9 +568,7 @@ ddc = "0.2"
 ddc-i2c = { version = "0.2.2", default-features = false }
 digest = "0.11"
 dioxus = { version = "0.8.0-alpha.3", default-features = false }
-dioxus-asset-resolver = "0.8.0-alpha.3"
 dioxus-document = "0.8.0-alpha.3"
-dioxus-native = { git = "https://github.com/Bardo-DE/blitz", rev = "dffe9454b2e7dad22b381bfdc1c333e21f1565ee", default-features = false }
 dioxus-native-dom = { git = "https://github.com/Bardo-DE/blitz", rev = "dffe9454b2e7dad22b381bfdc1c333e21f1565ee", default-features = false }
 dioxus-ssr = "0.8.0-alpha.3"
 dirs = "6"
@@ -588,7 +577,6 @@ encoding_rs = "0.8"
 fend-core = "1.5.8"
 flate2 = { version = "1.1.10", default-features = false }
 fnv = "1"
-fontique = { version = "0.13", default-features = false }
 form_urlencoded = "1.2"
 freedesktop-icons = "0.4"
 fuser = { version = "0.18", default-features = false }
@@ -628,7 +616,6 @@ lzma-rs = "0.3"
 lzma-rust2 = { version = "0.19", default-features = false }
 matroska-demuxer = "0.8"
 md-5 = "0.11"
-memfd = "0.6"
 mime_guess = { version = "2.0", default-features = false }
 minisign-verify = "0.2.5"
 miniz_oxide = { version = "0.9", default-features = false }
@@ -641,15 +628,10 @@ nucleo-matcher = "0.3.1"
 objc2-core-foundation = { version = "0.3.2", default-features = false }
 oo7 = "0.6"
 parley = { version = "0.13", default-features = false }
-pdfrum = { version = "0.5", default-features = false }
-pdfrum-anyrender = "0.5"
-pdfrum-common = "0.5"
-pdfrum-edit = "0.5"
 peniko = "0.6"
 percent-encoding = "2.3"
 pipewire = "0.10"
 png = "0.18"
-proc-macro-crate = "3"
 proc-macro2 = "1"
 proptest = "1"
 psd = "0.3.5"
@@ -666,13 +648,11 @@ resvg = { version = "0.50", default-features = false }
 rmcp = { version = "3.5", default-features = false }
 roxmltree = "0.21"
 rusqlite = "0.43"
-rustc-hash = "2"
 rustix = { version = "1.1", default-features = false }
 rustls = { version = "0.23", default-features = false }
 rustls-native-certs = "0.8"
 rustls-pki-types = "1"
 ruzstd = "0.9.1"
-secrecy = "0.10.3"
 semver = "1"
 serde = "1"
 serde_json = "1"
@@ -681,7 +661,6 @@ sha2 = "0.11"
 skrifa = "0.49"
 smithay = { git = "https://github.com/Bardo-DE/smithay", rev = "9bd5ba73b89f5056995f341298c10861a51ce4dc", default-features = false }
 smithay-client-toolkit = { version = "0.21", default-features = false }
-spellbook = "0.4"
 subtle = "2.6.1"
 symphonia = { version = "0.6", default-features = false }
 syn = "2"
@@ -716,7 +695,6 @@ winit-core = "=0.31.0-beta.4"
 winit-wayland = { version = "=0.31.0-beta.4", default-features = false }
 wayland-scanner = "0.31"
 wayland-server = "0.31"
-webbrowser = "1.0"
 webpki-roots = "1"
 wgpu = "30"
 wgpu_context = "0.11"

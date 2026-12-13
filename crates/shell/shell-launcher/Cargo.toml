@@ -9,11 +9,11 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-base-words = { path = "../../base/base-words" }
+base-words = {workspace = true}
 action-vocab = {path = "../../actions/action-vocab"}
 nucleo-matcher = { workspace = true }
-settings-types = { path = "../../settings/settings-types" }
-keymap = {features = ["serde"], path = "../../keymap/keymap"}
+settings-types = {workspace = true}
+keymap = {workspace = true, features = ["serde"]}
 action-core = {path = "../../actions/action-core"}
 provenance = {path = "../../provenance/provenance"}
 serde = { workspace = true, features = ["derive"] }

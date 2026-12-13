@@ -13,7 +13,7 @@ publish.workspace = true
 testing = []
 
 [dependencies]
-base-machine = { path = "../../base/base-machine" }
+base-machine = {workspace = true}
 anyview-core = {path = "../../anyview/crates/anyview-core"}
 anyview-fs = {path = "../../anyview/crates/anyview-fs"}
 # The picture of a file for the icon view: scaled and encoded here, kept in the shared thumbnail cache below.
@@ -22,15 +22,15 @@ anyview-image = {path = "../../anyview/crates/anyview-image"}
 anyview-peek = {default-features = false, features = ["pane"], path = "../../anyview/crates/anyview-peek"}
 # The shared thumbnail cache's trait (and its freedesktop implementation, which the binary builds).
 anyview-platform = {path = "../../anyview/crates/anyview-platform"}
-keymap = {path = "../../keymap/keymap"}
+keymap = {workspace = true}
 jiff = { workspace = true }
 dioxus = { workspace = true, features = ["macro", "html", "hooks", "signals"] }
-ui-components = {path = "../../ui/ui-components"}
+ui-components = {workspace = true}
 ui-extensions = {path = "../../ui/ui-extensions"}
 xdg-core = { path = "../../xdg/xdg-core" }
 settings-store = { path = "../../settings/settings-store" }
 settings-store-fs = { path = "../../settings/settings-store-fs" }
-settings-types = { path = "../../settings/settings-types" }
+settings-types = {workspace = true}
 ui-settings = { path = "../../ui/ui-settings", features = ["dioxus"] }
 files-core = {path = "../files-core"}
 files-fs = {path = "../files-fs"}
@@ -40,18 +40,18 @@ files-trash = {path = "../files-trash"}
 serde = { workspace = true, features = ["derive"] }
 thiserror = { workspace = true }
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros", "process"]}
-ui-host-hooks = {path = "../../ui/ui-host-hooks"}
+ui-host-hooks = {workspace = true}
 file-types = { path = "../../xdg/file-types" }
 
 [dev-dependencies]
 files-ui = { path = ".", features = ["testing"] }
 # `FakeThumbnails`, the cache in memory.
 anyview-platform = {features = ["testing"], path = "../../anyview/crates/anyview-platform"}
-ui-harness = {path = "../../ui/ui-harness"}
+ui-harness = {workspace = true}
 dioxus-ssr = { workspace = true }
-ui-lint = {path = "../../ui/ui-lint"}
+ui-lint = {workspace = true}
 files-fs = {path = "../files-fs", features = ["testing"]}
-base-testkit = {path = "../../base/base-testkit", features = ["tokio"]}
+base-testkit = {workspace = true, features = ["tokio"]}
 files-trash = {path = "../files-trash", features = ["testing"]}
 tempfile = { workspace = true }
 toml = { workspace = true }

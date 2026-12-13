@@ -19,7 +19,7 @@ media = ["dep:symphonia", "dep:mp4parse", "dep:matroska-demuxer"]
 pane = ["dep:dioxus", "dep:ui-components", "dep:ui-blitz"]
 
 [dependencies]
-base-words = { path = "../../../base/base-words" }
+base-words = {workspace = true}
 anyview-archive = {path = "../anyview-archive"}
 anyview-book = {path = "../anyview-book"}
 anyview-core = {path = "../anyview-core"}
@@ -28,16 +28,16 @@ anyview-image = {path = "../anyview-image"}
 # `OnDisk`, `is_regular` and `open_regular`: core does no I/O, so a path is opened here.
 anyview-fs = {path = "../anyview-fs"}
 anyview-text = {path = "../anyview-text"}
-ui-core = {path = "../../../ui/ui-core"}
+ui-core = {workspace = true}
 # A look that panics or is refused is logged; the binary installs the logger.
 log = { workspace = true }
 # The `pane` feature: the component, and the PDF page cache. Nothing outside `card/` names a type of
 # `ds` or dioxus, so a headless build links neither.
 dioxus = { workspace = true, features = ["macro", "html", "hooks", "signals"], optional = true }
-ui-components = {optional = true, path = "../../../ui/ui-components"}
+ui-components = {workspace = true, optional = true}
 # `pdf`: `pdf_thumb_blocking`, the first page of a PDF rasterised by pdfrum and cached. pdfrum is
 # reached only through it.
-ui-blitz = {features = ["pdf"], optional = true, path = "../../../ui/ui-blitz"}
+ui-blitz = {workspace = true, features = ["pdf"], optional = true}
 thiserror = { workspace = true }
 # The `media` feature: pure-Rust readers of a recording's header (never a decoder).
 matroska-demuxer = { workspace = true, optional = true }
@@ -48,12 +48,12 @@ file-types = { path = "../../../xdg/file-types" }
 [dev-dependencies]
 # The crate's own tests need its test-only features.
 anyview-peek = {path = ".", features = ["media"]}
-base-testkit = {path = "../../../base/base-testkit"}
-ui-components = {path = "../../../ui/ui-components"}
+base-testkit = {workspace = true}
+ui-components = {workspace = true}
 # Pins the time zone the expected dates are written in.
 anyview-core = {path = "../anyview-core", features = ["testing"]}
-ui-harness = {features = ["pdf"], path = "../../../ui/ui-harness"}
-ui-lint = {path = "../../../ui/ui-lint"}
+ui-harness = {workspace = true, features = ["pdf"]}
+ui-lint = {workspace = true}
 dioxus-ssr = { workspace = true }
 tempfile = { workspace = true }
 # Builds the zip the archive peek reads (a test fixture, never a normal dependency).

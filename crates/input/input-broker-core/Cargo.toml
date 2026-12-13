@@ -13,7 +13,7 @@ name = "it"
 path = "tests/it/main.rs"
 
 [dependencies]
-base-time = { path = "../../base/base-time" }
+base-time = {workspace = true}
 caller-identity-core = {default-features = false, path = "../../identity/caller-identity-core"}
 input-broker-wire = {path = "../input-broker-wire"}
 key-types = {path = "../../keymap/key-types"}

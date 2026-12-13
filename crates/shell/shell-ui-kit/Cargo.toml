@@ -9,26 +9,26 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-base-words = { path = "../../base/base-words" }
-base-fs = { path = "../../base/base-fs" }
+base-words = {workspace = true}
+base-fs = {workspace = true}
 shell-model = {path = "../shell-model"}
 shell-desktop-fs = {path = "../shell-desktop-fs"}
 dioxus = { workspace = true, features = ["macro", "html", "hooks", "signals"] }
-ui-components = {path = "../../ui/ui-components"}
-ui-behaviour = {path = "../../ui/ui-behaviour"}
-keymap = {path = "../../keymap/keymap"}
+ui-components = {workspace = true}
+ui-behaviour = {workspace = true}
+keymap = {workspace = true}
 key-remap-client = {path = "../../input/key-remap-client"}
 shell-kit = {path = "../shell-kit"}
 settings-store-fs = { path = "../../settings/settings-store-fs" }
-settings-types = { path = "../../settings/settings-types" }
+settings-types = {workspace = true}
 ui-settings = { path = "../../ui/ui-settings", default-features = false, features = ["dioxus"] }
 appearance-settings = { path = "../../ui/appearance-settings" }
-ui-style = {path = "../../ui/ui-style", default-features = false}
+ui-style = {workspace = true}
 # The test driver, for the `harness` feature.
-ui-harness = {path = "../../ui/ui-harness", optional = true}
+ui-harness = {workspace = true, optional = true}
 shell-settings = {path = "../shell-settings"}
 shell-launcher = {path = "../shell-launcher"}
-ui-core = {path = "../../ui/ui-core"}
+ui-core = {workspace = true}
 account-core = {path = "../../accounts/account-core"}
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros", "process", "io-util"]}
 # App icons in the icon style (`app_icons`): decode and encode rasters, rasterise theme SVGs
@@ -36,10 +36,10 @@ tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macro
 # and find `$XDG_CACHE_HOME`.
 image = { workspace = true, features = ["png", "jpeg", "webp"] }
 resvg = { workspace = true }
-base-xdg = { path = "../../base/base-xdg" }
-base-clock = { path = "../../base/base-clock" }
-base-time = { path = "../../base/base-time" }
-base-machine = { path = "../../base/base-machine" }
+base-xdg = {workspace = true}
+base-clock = {workspace = true}
+base-time = {workspace = true}
+base-machine = {workspace = true}
 # Civil dates for the calendar widgets' month grid and the world clock.
 jiff = { workspace = true }
 thiserror = { workspace = true }
@@ -48,7 +48,7 @@ thiserror = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 layer-shell-types = {path = "../../layer-shell/layer-shell-types"}
 layer-shell-hooks = {path = "../../layer-shell/layer-shell-hooks"}
-ui-host-hooks = {path = "../../ui/ui-host-hooks"}
+ui-host-hooks = {workspace = true}
 
 [features]
 # Fake services and the values they start at, for tests and demos (`harness`).
@@ -58,7 +58,7 @@ harness = ["dep:ui-harness"]
 # The crate's own tests drive surfaces through `harness`.
 shell-ui-kit = {path = ".", features = ["harness"]}
 # `lint` is off by default: only test builds need `ds::lint::markup`.
-ui-lint = {path = "../../ui/ui-lint"}
+ui-lint = {workspace = true}
 dioxus-ssr = { workspace = true }
 
 [lints]

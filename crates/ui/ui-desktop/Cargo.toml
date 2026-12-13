@@ -9,11 +9,11 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-base-time = { path = "../../base/base-time", optional = true }
+base-time = {workspace = true, optional = true}
 zbus = {workspace = true, features = ["default"], optional = true}
 
 [dev-dependencies]
-base-testkit = {path = "../../base/base-testkit", features = ["dbus"]}
+base-testkit = {workspace = true, features = ["dbus"]}
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros"]}
 
 [features]

@@ -16,7 +16,7 @@ http-body-util = { workspace = true }
 tokio = {workspace = true, features = ["io-util", "macros", "net", "process", "rt", "rt-multi-thread", "sync", "time"]}
 
 [dev-dependencies]
-base-testkit = {path = "../../base/base-testkit", features = ["tokio"]}
+base-testkit = {workspace = true, features = ["tokio"]}
 account-fake-servers = {path = "../../accounts/account-fake-servers"}
 
 [lints]

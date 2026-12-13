@@ -14,11 +14,11 @@ compositor-dbus = { path = "../../compositor/compositor-dbus" }
 settings-app-model = {path = "../settings-app-model"}
 settings-dbus = { path = "../../settings/settings-dbus", features = ["tokio"] }
 settings-proto = { path = "../../settings/settings-proto" }
-settings-types = { path = "../../settings/settings-types" }
+settings-types = {workspace = true}
 sync-bus = {path = "../../sync/sync-bus"}
 tokio = {workspace = true, features = ["rt", "sync"]}
 toml = { workspace = true }
-base-time = { path = "../../base/base-time" }
+base-time = {workspace = true}
 
 [dev-dependencies]
 settings-app-callers = {path = "../settings-app-callers"}

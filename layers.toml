@@ -13,7 +13,6 @@ domains = [
     "xdg",
     "settings",
     "keymap",
-    "blitz-embed",
     "plugin",
     "ui",
     "accounts",
@@ -215,14 +214,6 @@ kind = "unclassified"
 # base
 [crate.accept-kit]
 kind = "unclassified"
-[crate.base-clock]
-kind = "unclassified"
-[crate.base-fs]
-kind = "unclassified"
-[crate.base-ids]
-kind = "unclassified"
-[crate.base-machine]
-kind = "unclassified"
 [crate.base-path]
 kind = "unclassified"
 [crate.base-process]
@@ -230,33 +221,10 @@ kind = "unclassified"
 unsafe = true
 [crate.base-random]
 kind = "unclassified"
-[crate.base-secret]
-kind = "unclassified"
 [crate.base-stream]
 kind = "core"
-[crate.base-spawn]
-kind = "unclassified"
-[crate.base-testkit]
-kind = "unclassified"
-[crate.base-time]
-kind = "unclassified"
 [crate.base-url]
 kind = "unclassified"
-[crate.base-words]
-kind = "unclassified"
-[crate.base-words-macros]
-kind = "unclassified"
-[crate.base-xdg]
-kind = "unclassified"
-
-# blitz-embed
-[crate.blitz-embed]
-kind = "unclassified"
-lints = "baseline"
-[crate.blitz-embed-types]
-kind = "unclassified"
-lints = "baseline"
-
 # bus
 [crate.dbus-kit]
 kind = "unclassified"
@@ -370,8 +338,6 @@ lints = "baseline"
 # keymap
 [crate.key-types]
 kind = "core"
-[crate.keymap]
-kind = "unclassified"
 [crate.keymap-desktop]
 kind = "unclassified"
 [crate.keymap-gnome]
@@ -490,13 +456,6 @@ kind = "unclassified"
 lints = "baseline"
 [crate.settings-store-fs]
 kind = "unclassified"
-[crate.settings-types]
-kind = "unclassified"
-lints = "baseline"
-[crate.settings-types-macros]
-kind = "unclassified"
-lints = "baseline"
-
 # shell
 [crate.shell-app]
 kind = "unclassified"
@@ -610,53 +569,14 @@ kind = "unclassified"
 # ui
 [crate.appearance-settings]
 kind = "unclassified"
-[crate.ui-behaviour]
-kind = "unclassified"
-[crate.ui-blitz]
-kind = "unclassified"
-lints = "baseline"
 [crate.ui-blitz-desktop]
 kind = "unclassified"
-[crate.ui-components]
-kind = "unclassified"
-[crate.ui-conformance]
-kind = "unclassified"
-[crate.ui-core]
-kind = "unclassified"
-lints = "baseline"
 [crate.ui-desktop]
 kind = "unclassified"
-[crate.ui-emoji]
-kind = "unclassified"
-lints = "baseline"
 [crate.ui-extensions]
 kind = "unclassified"
-[crate.ui-gallery]
-kind = "unclassified"
-[crate.ui-harness]
-kind = "unclassified"
-[crate.ui-helpers]
-kind = "unclassified"
-[crate.ui-host-hooks]
-kind = "unclassified"
-[crate.ui-lint]
-kind = "unclassified"
-[crate.ui-motion]
-kind = "unclassified"
-lints = "baseline"
 [crate.ui-settings]
 kind = "unclassified"
-[crate.ui-settings-page]
-kind = "unclassified"
-lints = "baseline"
-[crate.ui-shell]
-kind = "unclassified"
-[crate.ui-spaces]
-kind = "unclassified"
-[crate.ui-style]
-kind = "unclassified"
-lints = "baseline"
-
 # updater
 [crate.updater-core]
 kind = "unclassified"
@@ -697,21 +617,6 @@ kind = "unclassified"
 # --- accounts (from crates/accounts/scripts/check-boundary.sh)
 
 [[reach]]
-crate = "base-ids"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "toml"]
-why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, settings)"
-
-[[reach]]
-crate = "base-machine"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "toml"]
-why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, settings)"
-
-[[reach]]
-crate = "base-time"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "toml"]
-why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, settings)"
-
-[[reach]]
 crate = "base-url"
 forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "toml"]
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, settings)"
@@ -739,11 +644,6 @@ why = "crate stays free of what its table row forbids (bus, runtime, HTTP client
 [[reach]]
 crate = "account-sheet"
 forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings", "toml"]
-why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, settings)"
-
-[[reach]]
-crate = "base-fs"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings"]
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, settings)"
 
 [[reach]]
@@ -798,11 +698,6 @@ why = "an accounts-only client reaches no bus, runtime, HTTP client, keyring or 
 
 [[reach]]
 crate = "account-fake"
-forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings"]
-why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, settings)"
-
-[[reach]]
-crate = "base-testkit"
 forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "ureq", "oo7", "keyring", "secret-service", "interprocess", "service-locator", "ui-settings"]
 why = "crate stays free of what its table row forbids (bus, runtime, HTTP client, keyring, settings)"
 
@@ -905,7 +800,7 @@ why = "the nextcloud family feature reaches only what it really uses"
 [[edges]]
 crate = "account-families"
 features = ["nextcloud"]
-exactly = ["account-capability", "account-core", "account-family-kit", "account-family-nextcloud", "account-provider", "account-sheet", "base-time", "base-url", "http-core"]
+exactly = ["account-capability", "account-core", "account-family-kit", "account-family-nextcloud", "account-provider", "account-sheet", "base-url", "http-core"]
 why = "the nextcloud family feature's direct workspace dependencies are exactly these"
 
 [[reach]]
@@ -917,7 +812,7 @@ why = "the generic family feature reaches only what it really uses"
 [[edges]]
 crate = "account-families"
 features = ["generic"]
-exactly = ["account-capability", "account-core", "account-family-generic", "account-family-kit", "account-provider", "account-sheet", "base-time", "base-url", "http-core"]
+exactly = ["account-capability", "account-core", "account-family-generic", "account-family-kit", "account-provider", "account-sheet", "base-url", "http-core"]
 why = "the generic family feature's direct workspace dependencies are exactly these"
 
 [[reach]]
@@ -929,7 +824,7 @@ why = "the oauth family feature reaches only what it really uses"
 [[edges]]
 crate = "account-families"
 features = ["oauth"]
-exactly = ["account-capability", "account-core", "account-family-kit", "account-family-oauth", "account-provider", "account-sheet", "base-time", "base-url", "http-core"]
+exactly = ["account-capability", "account-core", "account-family-kit", "account-family-oauth", "account-provider", "account-sheet", "base-url", "http-core"]
 why = "the oauth family feature's direct workspace dependencies are exactly these"
 
 [[reach]]
@@ -941,7 +836,7 @@ why = "the api_key family feature reaches only what it really uses"
 [[edges]]
 crate = "account-families"
 features = ["api_key"]
-exactly = ["account-capability", "account-core", "account-family-kit", "account-provider", "account-sheet", "base-time", "base-url", "http-core", "http-reqwest"]
+exactly = ["account-capability", "account-core", "account-family-kit", "account-provider", "account-sheet", "base-url", "http-core", "http-reqwest"]
 why = "the api_key family feature's direct workspace dependencies are exactly these"
 
 [[reach]]
@@ -953,7 +848,7 @@ why = "the agent_login family feature reaches only what it really uses"
 [[edges]]
 crate = "account-families"
 features = ["agent_login"]
-exactly = ["account-capability", "account-core", "account-family-kit", "account-provider", "account-sheet", "base-time", "base-url", "http-core"]
+exactly = ["account-capability", "account-core", "account-family-kit", "account-provider", "account-sheet", "base-url", "http-core"]
 why = "the agent_login family feature's direct workspace dependencies are exactly these"
 
 [[reach]]
@@ -965,7 +860,7 @@ why = "the tailnet family feature reaches only what it really uses"
 [[edges]]
 crate = "account-families"
 features = ["tailnet"]
-exactly = ["account-capability", "account-core", "account-family-kit", "account-provider", "account-sheet", "tailscale-types", "base-time", "base-url", "http-core", "tailscale-io"]
+exactly = ["account-capability", "account-core", "account-family-kit", "account-provider", "account-sheet", "tailscale-types", "base-url", "http-core", "tailscale-io"]
 why = "the tailnet family feature's direct workspace dependencies are exactly these"
 
 [[reach]]
@@ -977,18 +872,8 @@ why = "the set family feature reaches only what it really uses"
 [[edges]]
 crate = "account-families"
 features = ["set"]
-exactly = ["account-capability", "account-core", "account-discover", "account-discover-dns", "account-family-generic", "account-family-kit", "account-family-nextcloud", "account-family-oauth", "account-provider", "account-sheet", "tailscale-types", "base-time", "base-url", "http-core", "http-reqwest", "base-clock", "tailscale-io"]
+exactly = ["account-capability", "account-core", "account-discover", "account-discover-dns", "account-family-generic", "account-family-kit", "account-family-nextcloud", "account-family-oauth", "account-provider", "account-sheet", "tailscale-types", "base-url", "http-core", "http-reqwest", "tailscale-io"]
 why = "the set family feature's direct workspace dependencies are exactly these"
-
-[[source]]
-path = "crates/base/base-ids/src"
-pattern = 'std::(fs|process|env)\b'
-why = "base-ids source is pure: no file, process or environment access"
-
-[[source]]
-path = "crates/base/base-time/src"
-pattern = 'std::(fs|process|env)\b'
-why = "base-time source is pure: no file, process or environment access"
 
 [[source]]
 path = "crates/base/base-url/src"
@@ -1002,11 +887,6 @@ why = "account-core source is pure: no file, process or environment access"
 
 [[source]]
 path = "crates/accounts/account-core/src/identity.rs"
-pattern = 'std::(fs|io|env|process|net|os)\b|\b(File|Command|TcpStream|UnixStream)::'
-why = "this file parses what an edge read and never reads it itself"
-
-[[source]]
-path = "crates/base/base-time/src/clock.rs"
 pattern = 'std::(fs|io|env|process|net|os)\b|\b(File|Command|TcpStream|UnixStream)::'
 why = "this file parses what an edge read and never reads it itself"
 
@@ -1039,24 +919,6 @@ tests = true
 why = "a hand-written scratch directory type is deleted; use base_testkit::Scratch"
 
 [[edges]]
-crate = "base-ids"
-features = "all"
-exactly = []
-why = "the table of allowed direct edges between workspace crates"
-
-[[edges]]
-crate = "base-time"
-features = "all"
-exactly = []
-why = "the table of allowed direct edges between workspace crates"
-
-[[edges]]
-crate = "base-clock"
-features = "all"
-exactly = ["base-time"]
-why = "the table of allowed direct edges between workspace crates"
-
-[[edges]]
 crate = "base-random"
 features = "all"
 exactly = []
@@ -1071,25 +933,25 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "base-url"
 features = "all"
-exactly = ["base-ids"]
+exactly = []
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-capability"
 features = "all"
-exactly = ["base-ids"]
+exactly = []
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-match"
 features = "all"
-exactly = ["account-capability", "base-ids"]
+exactly = ["account-capability"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-core"
 features = "all"
-exactly = ["account-capability", "base-ids", "base-secret", "base-time", "base-url", "caller-identity-core", "http-core"]
+exactly = ["account-capability", "base-url", "caller-identity-core", "http-core"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -1101,13 +963,7 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "account-sheet"
 features = "all"
-exactly = ["account-capability", "account-core", "account-wire", "base-ids", "base-url"]
-why = "the table of allowed direct edges between workspace crates"
-
-[[edges]]
-crate = "base-fs"
-features = "all"
-exactly = ["base-time"]
+exactly = ["account-capability", "account-core", "account-wire", "base-url"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -1119,109 +975,97 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "account-provider"
 features = "all"
-exactly = ["account-capability", "account-core", "account-match", "account-sheet", "base-ids", "base-url"]
+exactly = ["account-capability", "account-core", "account-match", "account-sheet", "base-url"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-secrets"
 features = "all"
-exactly = ["account-capability", "account-core", "account-keyring-chunked", "base-time"]
+exactly = ["account-capability", "account-core", "account-keyring-chunked"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-service-core"
 features = "all"
-exactly = ["account-capability", "account-core", "account-match", "account-provider", "account-secrets", "account-sheet", "account-wire", "base-time", "base-url"]
+exactly = ["account-capability", "account-core", "account-match", "account-provider", "account-secrets", "account-sheet", "account-wire", "base-url"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-service-accounts"
 features = "all"
-exactly = ["account-capability", "account-core", "account-match", "account-provider", "account-secrets", "account-service-core", "account-sheet", "account-wire", "base-time", "base-url"]
+exactly = ["account-capability", "account-core", "account-match", "account-provider", "account-secrets", "account-service-core", "account-sheet", "account-wire", "base-url"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-service-grants"
 features = "all"
-exactly = ["account-capability", "account-core", "account-match", "account-provider", "account-secrets", "account-service-accounts", "account-service-core", "account-sheet", "account-wire", "base-ids", "base-time"]
+exactly = ["account-capability", "account-core", "account-match", "account-provider", "account-secrets", "account-service-accounts", "account-service-core", "account-sheet", "account-wire"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-service"
 features = "all"
-exactly = ["account-capability", "account-core", "account-match", "account-provider", "account-secrets", "account-service-accounts", "account-service-core", "account-service-grants", "account-sheet", "account-wire", "base-time"]
+exactly = ["account-capability", "account-core", "account-match", "account-provider", "account-secrets", "account-service-accounts", "account-service-core", "account-service-grants", "account-sheet", "account-wire"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-settings"
 features = "all"
-exactly = ["account-capability", "account-core", "account-provider", "account-service-core", "account-sheet", "base-ids", "base-time", "settings-dbus", "settings-proto", "settings-types"]
+exactly = ["account-capability", "account-core", "account-provider", "account-service-core", "account-sheet", "settings-dbus", "settings-proto"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-callers"
 features = "all"
-exactly = ["account-core", "base-fs", "caller-identity-core", "caller-identity-dbus", "caller-identity-linux", "caller-role-types", "peers-callers"]
+exactly = ["account-core", "caller-identity-core", "caller-identity-dbus", "caller-identity-linux", "caller-role-types", "peers-callers"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-dbus"
 features = "all"
-exactly = ["account-core", "tailscale-types", "account-wire", "base-ids", "base-time", "dbus-kit"]
+exactly = ["account-core", "tailscale-types", "account-wire", "dbus-kit"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-client"
 features = "all"
-exactly = ["account-capability", "account-core", "account-match", "account-sheet", "account-wire", "base-ids", "base-stream"]
+exactly = ["account-capability", "account-core", "account-match", "account-sheet", "account-wire", "base-stream"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-client-dbus"
 features = "all"
-exactly = ["account-capability", "account-client", "account-core", "account-dbus", "account-match", "tailscale-types", "account-wire", "base-ids", "base-time"]
+exactly = ["account-capability", "account-client", "account-core", "account-dbus", "account-match", "tailscale-types", "account-wire"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-client-inproc"
 features = "all"
-exactly = ["account-capability", "account-client", "account-core", "account-match", "account-provider", "account-proxy", "account-proxy-io", "account-secrets", "account-service", "account-service-accounts", "account-service-core", "account-service-grants", "account-sheet", "account-wire", "base-time", "base-clock", "base-stream"]
+exactly = ["account-capability", "account-client", "account-core", "account-match", "account-provider", "account-proxy", "account-proxy-io", "account-secrets", "account-service", "account-service-accounts", "account-service-core", "account-service-grants", "account-sheet", "account-wire", "base-stream"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-fake"
 features = "all"
-exactly = ["account-capability", "account-core", "account-provider", "account-secrets", "account-service", "account-service-core", "account-sheet", "account-wire", "base-time"]
-why = "the table of allowed direct edges between workspace crates"
-
-[[edges]]
-crate = "base-machine"
-features = "all"
-exactly = []
-why = "the table of allowed direct edges between workspace crates"
-
-[[edges]]
-crate = "base-testkit"
-features = "all"
-exactly = []
+exactly = ["account-capability", "account-core", "account-provider", "account-secrets", "account-service", "account-service-core", "account-sheet", "account-wire"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "accept-kit"
 features = "all"
-exactly = ["base-testkit"]
+exactly = []
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-fake-servers"
 features = "all"
-exactly = ["account-core", "account-discover", "account-fake", "account-provider", "base-testkit", "base-url"]
+exactly = ["account-core", "account-discover", "account-fake", "account-provider", "base-url"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "http-core"
 features = "all"
-exactly = ["base-time", "base-url"]
+exactly = ["base-url"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -1251,7 +1095,7 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "account-oauth"
 features = "all"
-exactly = ["account-core", "account-provider", "base-time", "http-core"]
+exactly = ["account-core", "account-provider", "http-core"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -1275,7 +1119,7 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "tailscale-types"
 features = "all"
-exactly = ["base-ids", "base-time"]
+exactly = []
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -1287,13 +1131,13 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "account-nextcloud-proto"
 features = "all"
-exactly = ["account-capability", "account-core", "base-ids", "base-url"]
+exactly = ["account-capability", "account-core", "base-url"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-oauth-probe-proto"
 features = "all"
-exactly = ["account-capability", "base-ids", "base-url"]
+exactly = ["account-capability", "base-url"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -1305,49 +1149,49 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "account-families"
 features = "all"
-exactly = ["account-capability", "account-core", "account-discover", "account-discover-dns", "account-family-generic", "account-family-kit", "account-family-nextcloud", "account-family-oauth", "account-provider", "account-sheet", "tailscale-types", "base-time", "base-url", "http-core", "http-reqwest", "base-clock", "tailscale-io"]
+exactly = ["account-capability", "account-core", "account-discover", "account-discover-dns", "account-family-generic", "account-family-kit", "account-family-nextcloud", "account-family-oauth", "account-provider", "account-sheet", "tailscale-types", "base-url", "http-core", "http-reqwest", "tailscale-io"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-family-kit"
 features = "all"
-exactly = ["account-core", "account-provider", "account-sheet", "http-core", "base-time"]
+exactly = ["account-core", "account-provider", "account-sheet", "http-core"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-family-nextcloud"
 features = "all"
-exactly = ["account-family-kit", "account-nextcloud-proto", "account-core", "account-capability", "account-sheet", "account-provider", "http-core", "base-time"]
+exactly = ["account-family-kit", "account-nextcloud-proto", "account-core", "account-capability", "account-sheet", "account-provider", "http-core"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-family-generic"
 features = "all"
-exactly = ["account-family-kit", "account-generic-proto", "account-core", "account-capability", "account-sheet", "account-provider", "http-core", "account-discover", "account-proxy", "account-proxy-io", "base-clock", "base-stream"]
+exactly = ["account-family-kit", "account-generic-proto", "account-core", "account-capability", "account-sheet", "account-provider", "http-core", "account-discover", "account-proxy", "account-proxy-io", "base-stream"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-family-oauth"
 features = "all"
-exactly = ["account-capability", "account-core", "account-family-kit", "account-oauth", "account-oauth-io", "account-oauth-probe-proto", "account-provider", "account-sheet", "base-ids", "base-random", "base-time", "base-url", "http-core", "http-reqwest"]
+exactly = ["account-capability", "account-core", "account-family-kit", "account-oauth", "account-oauth-io", "account-oauth-probe-proto", "account-provider", "account-sheet", "base-random", "base-url", "http-core", "http-reqwest"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-daemon"
 features = "all"
-exactly = ["account-callers", "account-capability", "account-core", "account-dbus", "account-families", "account-family-oauth", "account-match", "account-provider", "account-proxy", "account-proxy-io", "account-secrets", "account-service", "account-service-accounts", "account-service-core", "account-settings", "account-sheet", "tailscale-types", "account-wire", "base-fs", "base-ids", "base-time", "base-xdg", "caller-role-types", "dbus-kit", "settings-dbus", "settings-proto", "settings-types", "base-clock", "tailscale-io"]
+exactly = ["account-callers", "account-capability", "account-core", "account-dbus", "account-families", "account-family-oauth", "account-match", "account-provider", "account-proxy", "account-proxy-io", "account-secrets", "account-service", "account-service-accounts", "account-service-core", "account-settings", "account-sheet", "tailscale-types", "account-wire", "caller-role-types", "dbus-kit", "settings-dbus", "settings-proto", "tailscale-io"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-rig"
 features = "all"
-exactly = ["account-callers", "account-capability", "account-client", "account-client-dbus", "account-core", "account-fake", "account-fake-secret-service", "account-fake-servers", "account-wire", "base-fs", "base-testkit"]
+exactly = ["account-callers", "account-capability", "account-client", "account-client-dbus", "account-core", "account-fake", "account-fake-secret-service", "account-fake-servers", "account-wire"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "account-fake-secret-service"
 features = "all"
-exactly = ["base-time", "dbus-kit", "base-clock"]
+exactly = ["dbus-kit"]
 why = "the table of allowed direct edges between workspace crates"
 
 # --- accounts, second pass (untranslated checks of the same script)
@@ -1642,7 +1486,6 @@ crate = "action-log"
 forbid = ["zbus", "zvariant", "tokio", "reqwest", "hyper", "hyper-util", "rustls", "pipewire", "wayland-client", "wayland-backend", "reis", "atspi", "oo7", "ort", "fastembed", "rusqlite", "notify", "rmcp", "cedar-policy", "toml"]
 why = "what this crate reaches through any path is limited to its tier"
 
-
 # --- actions: tiers (the script's LAYERS table; second pass)
 
 [[tiers]]
@@ -1848,7 +1691,6 @@ forbid = []
 forbid-features = ["action-dbus/fixture-callers", "account-callers/test-proc-root", "account-daemon/test-proc-root"]
 why = "a shipped build never turns on the fixture tree (callers read from a fixture instead of /proc)"
 
-
 # --- anyview (from crates/anyview/scripts/check-boundary.sh)
 
 # Bardo holds only anyview's library crates (crates/anyview/crates/*); the viewer app and its other crates live
@@ -1996,49 +1838,49 @@ why = "the platform crate reaches the bus, desktop-entry readers and the actions
 [[edges]]
 crate = "anyview-core"
 features = "all"
-exactly = ["base-words", "file-types", "keymap", "ui-core"]
+exactly = ["file-types"]
 why = "the allowed edges between the viewer's own crates (ARCHITECTURE.md section 1)"
 
 [[edges]]
 crate = "anyview-store"
 features = "all"
-exactly = ["anyview-core", "base-fs", "file-types"]
+exactly = ["anyview-core", "file-types"]
 why = "the allowed edges between the viewer's own crates (ARCHITECTURE.md section 1)"
 
 [[edges]]
 crate = "anyview-fs"
 features = "all"
-exactly = ["anyview-core", "base-fs"]
+exactly = ["anyview-core"]
 why = "the allowed edges between the viewer's own crates (ARCHITECTURE.md section 1)"
 
 [[edges]]
 crate = "anyview-image"
 features = "all"
-exactly = ["anyview-core", "base-words", "file-types"]
+exactly = ["anyview-core", "file-types"]
 why = "the allowed edges between the viewer's own crates (ARCHITECTURE.md section 1)"
 
 [[edges]]
 crate = "anyview-text"
 features = "all"
-exactly = ["anyview-core", "anyview-fs", "base-words", "file-types", "ui-core"]
+exactly = ["anyview-core", "anyview-fs", "file-types"]
 why = "the allowed edges between the viewer's own crates (ARCHITECTURE.md section 1)"
 
 [[edges]]
 crate = "anyview-platform"
 features = "all"
-exactly = ["account-core", "action-core", "action-dbus", "action-manifest", "action-provider", "action-vocab", "anyview-core", "base-fs", "base-ids", "base-words", "base-xdg", "provenance", "service-locator"]
+exactly = ["account-core", "action-core", "action-dbus", "action-manifest", "action-provider", "action-vocab", "anyview-core", "provenance", "service-locator"]
 why = "the allowed edges between the viewer's own crates (ARCHITECTURE.md section 1)"
 
 [[edges]]
 crate = "anyview-peek"
 features = "all"
-exactly = ["anyview-archive", "anyview-book", "anyview-core", "anyview-font", "anyview-fs", "anyview-image", "anyview-text", "base-words", "file-types", "ui-blitz", "ui-components", "ui-core"]
+exactly = ["anyview-archive", "anyview-book", "anyview-core", "anyview-font", "anyview-fs", "anyview-image", "anyview-text", "file-types"]
 why = "the allowed edges between the viewer's own crates (ARCHITECTURE.md section 1)"
 
 [[edges]]
 crate = "anyview-archive"
 features = "all"
-exactly = ["anyview-core", "base-words", "file-types"]
+exactly = ["anyview-core", "file-types"]
 why = "the allowed edges between the viewer's own crates (ARCHITECTURE.md section 1)"
 
 [[edges]]
@@ -2114,23 +1956,6 @@ why = "fixture callers are a test build's feature: a fake /proc must never be ab
 # so `forbid` here uses `name` (exact) and `name-*` / `name_*` (a family). It walked the tree with
 # --no-dedupe and --prune wgpu: wgpu's own backends link wayland-sys for their own windows, which is the
 # GPU driver's business. `prune` lists packages whose subtrees are not walked (the package itself still counts).
-
-[[reach]]
-crate = "blitz-embed"
-features = "all"
-prune = ["wgpu"]
-forbid = ["ds", "ds-*", "ds_*", "dioxus", "dioxus-*", "dioxus_*", "wayland", "wayland-*", "wayland_*", "smithay", "smithay-*", "smithay_*", "bardo", "bardo-*", "bardo_*", "bardo-shell", "layer-shell-host", "layer-shell-host-*", "layer-shell-host_*", "mouse_gestures", "mouse_gestures-*", "mouse_gestures_*"]
-why = "the Blitz kit stands below every consumer: no design system, no Dioxus, no Wayland, no shell"
-
-# --- compositor (from crates/compositor/scripts/check-boundary.sh)
-
-# GLOB NOTE: the script's package-name regexes (wayland-[a-z-]+, blitz[a-z-]*, vello[a-z_]*, ...) are
-# written as globs in `forbid` (wayland-*, blitz*, vello*, ...). The script's old UI-kit name `ds` is today's
-# ui-components. The script read `cargo tree -e normal` with default features, so build = false. The
-# script ran from the old `crates/` folder, which held only the compositor-* crates; its source rows
-# (names rows) cover those, not dev/ or wlcs-compositor.
-
-# B1 compositor-core is pure (taffy included). B2 compositor-layout and B3 compositor-motion are pure.
 
 [[reach]]
 crate = "compositor-core"
@@ -2662,16 +2487,7 @@ build = false
 forbid = ["zbus", "tokio", "async-std", "smol", "caller-identity-dbus"]
 why = "a root service: may read /proc through the caller-identity library, but never links the bus or an async runtime"
 
-
 # --- keymap (from crates/keymap/scripts/check-boundary.sh)
-
-[[reach]]
-crate = "keymap"
-forbid = ["tokio", "async-std", "smol", "futures", "zbus", "zvariant", "notify", "rustix", "libc", "nix", "mio", "evdev", "toml", "serde_json", "plist", "base-fs"]
-why = "the core is pure: no I/O, runtime, bus or file-watching crate may be reachable from it"
-
-
-# --- key-remap (the pure core the compositor hosts)
 
 [[reach]]
 crate = "key-remap-core"
@@ -2698,7 +2514,6 @@ crate = "key-remap-client"
 features = "all"
 exactly = ["base-fs", "base-xdg", "keymap"]
 why = "what an app links to read the desktop keymap files: no runtime, no file watcher, no socket (the handled-actions table lives in keymap-desktop, so no shell-verbs here)"
-
 
 # --- layer-shell (from crates/layer-shell/scripts/check-boundary.sh)
 
@@ -2899,72 +2714,55 @@ why = "the crate's direct dependencies on workspace crates are exactly the ones 
 [[edges]]
 crate = "settings-app-callers"
 features = "all"
-exactly = ["account-wire", "caller-identity-dbus", "caller-identity-dev", "caller-roles",
-  "compositor-dbus", "peers-callers", "portal-dbus", "settings-dbus", "shell-dbus", "sync-bus",
-  "updater-dbus"]
+exactly = ["account-wire", "caller-identity-dbus", "caller-identity-dev", "caller-roles", "compositor-dbus", "peers-callers", "portal-dbus", "settings-dbus", "shell-dbus", "sync-bus", "updater-dbus"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "settings-app-model"
 features = "all"
-exactly = ["account-core", "account-sheet", "action-manifest", "action-vocab", "base-ids",
-  "base-secret", "base-time", "keymap", "keymap-desktop", "settings-types"]
+exactly = ["account-core", "account-sheet", "action-manifest", "action-vocab", "keymap-desktop"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "settings-app-files"
 features = "all"
-exactly = ["base-fs", "key-remap-client", "keymap", "settings-app-model", "settings-store",
-  "settings-store-fs", "settings-types", "ui-extensions", "ui-settings", "xdg-core"]
+exactly = ["key-remap-client", "settings-app-model", "settings-store", "settings-store-fs", "ui-extensions", "ui-settings", "xdg-core"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "settings-app-link"
 features = "all"
-exactly = ["account-wire", "base-time", "compositor-dbus", "settings-app-model", "settings-dbus",
-  "settings-proto", "settings-types", "sync-bus"]
+exactly = ["account-wire", "compositor-dbus", "settings-app-model", "settings-dbus", "settings-proto", "sync-bus"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "settings-app-client"
 features = "all"
-exactly = ["account-provider", "settings-app-files", "settings-app-link", "settings-app-model",
-  "settings-dbus", "settings-types"]
+exactly = ["account-provider", "settings-app-files", "settings-app-link", "settings-app-model", "settings-dbus"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "settings-app-intents"
 features = "all"
-exactly = ["account-core", "action-core", "action-dbus", "action-manifest", "action-provider",
-  "action-vocab", "base-ids", "base-time", "caller-roles", "provenance",
-  "settings-app-callers", "settings-app-client", "settings-app-files", "settings-app-link",
-  "settings-app-model", "settings-types"]
+exactly = ["account-core", "action-core", "action-dbus", "action-manifest", "action-provider", "action-vocab", "caller-roles", "provenance", "settings-app-callers", "settings-app-client", "settings-app-files", "settings-app-link", "settings-app-model"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "settings-app-system"
 features = "all"
-exactly = ["account-client", "account-client-dbus", "account-core", "account-dbus", "account-wire",
-  "agent-acp-dbus", "anyview-core", "anyview-fs", "anyview-image", "anyview-platform", "base-clock",
-  "base-time", "base-xdg", "bluez-proxy", "dbus-kit", "desktop-client", "desktop-protocols",
-  "networkmanager-proxy", "portal-dbus", "settings-app-callers", "settings-app-files",
-  "settings-app-link", "settings-app-model", "settings-dbus", "settings-proto", "settings-types",
-  "shell-dbus", "sync-bus", "updater-dbus"]
+exactly = ["account-client", "account-client-dbus", "account-core", "account-dbus", "account-wire", "agent-acp-dbus", "anyview-core", "anyview-fs", "anyview-image", "anyview-platform", "bluez-proxy", "dbus-kit", "desktop-client", "desktop-protocols", "networkmanager-proxy", "portal-dbus", "settings-app-callers", "settings-app-files", "settings-app-link", "settings-app-model", "settings-dbus", "settings-proto", "shell-dbus", "sync-bus", "updater-dbus"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "settings-app-ui"
 features = "all"
-exactly = ["settings-app-client", "settings-app-model", "settings-store-fs", "settings-types",
-  "ui-components", "ui-host-hooks", "ui-lint", "ui-settings"]
+exactly = ["settings-app-client", "settings-app-model", "settings-store-fs", "ui-settings"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "settings-app"
 features = "all"
-exactly = ["settings-app-callers", "settings-app-client", "settings-app-files", "settings-app-intents",
-  "settings-app-link", "settings-app-model", "settings-app-system", "settings-app-ui",
-  "ui-blitz", "ui-blitz-desktop", "ui-settings", "base-xdg", "settings-store-fs"]
+exactly = ["settings-app-callers", "settings-app-client", "settings-app-files", "settings-app-intents", "settings-app-link", "settings-app-model", "settings-app-system", "settings-app-ui", "ui-blitz-desktop", "ui-settings", "settings-store-fs"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 # DIRECT fence: what the window may not NAME in its own [dependencies] though it reaches them through the
@@ -3101,8 +2899,7 @@ why = "a surface crate reaches no other surface, not the shell binary and no ser
 [[edges]]
 crate = "shell-launcher"
 features = "all"
-exactly = ["action-core", "action-vocab", "base-words", "keymap", "provenance",
-  "settings-types"]
+exactly = ["action-core", "action-vocab", "provenance"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
@@ -3120,251 +2917,85 @@ why = "the crate's direct dependencies on workspace crates are exactly the ones 
 [[edges]]
 crate = "shell-kit"
 features = "all"
-exactly = ["base-machine", "ui-components", "ui-core", "ui-shell"]
+exactly = []
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "shell-model"
 features = "all"
-exactly = ["account-capability", "account-core", "account-sheet", "action-core", "action-manifest",
-  "action-vocab", "base-ids", "base-machine", "base-secret", "base-time", "base-url", "base-words",
-  "base-xdg", "desktop-protocols", "key-remap-core", "keymap", "permission-core", "provenance", "shell-launcher", "ui-core", "xdg-core", "xdg-fs"]
+exactly = ["account-capability", "account-core", "account-sheet", "action-core", "action-manifest", "action-vocab", "base-url", "desktop-protocols", "key-remap-core", "permission-core", "provenance", "shell-launcher", "xdg-core", "xdg-fs"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "shell-settings"
 features = "all"
-exactly = ["base-words", "key-remap-core", "settings-store", "settings-types", "shell-launcher",
-  "shell-model"]
+exactly = ["key-remap-core", "settings-store", "shell-launcher", "shell-model"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "shell-ipc"
 features = "all"
-exactly = ["base-words", "shell-launcher", "shell-model"]
+exactly = ["shell-launcher", "shell-model"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "shell-services"
 features = "all"
-exactly = [
-  "account-client",
-  "account-client-dbus",
-  "account-core",
-  "account-dbus",
-  "account-sheet",
-  "account-wire",
-  "action-client",
-  "action-core",
-  "action-dbus",
-  "action-manifest",
-  "action-provider",
-  "action-vocab",
-  "agent-acp-dbus",
-  "anyview-core",
-  "anyview-platform",
-  "base-clock",
-  "base-fs",
-  "base-ids",
-  "base-machine",
-  "base-secret",
-  "base-time",
-  "base-words",
-  "bluez-proxy",
-  "caller-identity-dbus",
-  "caller-identity-dev",
-  "caller-roles",
-  "compositor-dbus",
-  "dbus-kit",
-  "desktop-client",
-  "desktop-protocols",
-  "http-core",
-  "http-reqwest",
-  "key-remap-core",
-  "networkmanager-proxy",
-  "outputs-dbus",
-  "peers-callers",
-  "permission-core",
-  "portal-dbus",
-  "provenance",
-  "settings-store",
-  "settings-store-fs",
-  "settings-types",
-  "shell-dbus",
-  "shell-desktop-fs",
-  "shell-launcher",
-  "shell-model",
-  "sync-bus",
-  "xdg-core",
-  "xdg-fs",
-]
+exactly = ["account-client", "account-client-dbus", "account-core", "account-dbus", "account-sheet", "account-wire", "action-client", "action-core", "action-dbus", "action-manifest", "action-provider", "action-vocab", "agent-acp-dbus", "anyview-core", "anyview-platform", "bluez-proxy", "caller-identity-dbus", "caller-identity-dev", "caller-roles", "compositor-dbus", "dbus-kit", "desktop-client", "desktop-protocols", "http-core", "http-reqwest", "key-remap-core", "networkmanager-proxy", "outputs-dbus", "peers-callers", "permission-core", "portal-dbus", "provenance", "settings-store", "settings-store-fs", "shell-dbus", "shell-desktop-fs", "shell-launcher", "shell-model", "sync-bus", "xdg-core", "xdg-fs"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "shell-search"
 features = "all"
-exactly = [
-    "action-core",
-    "action-manifest",
-    "action-vocab",
-    "anyview-core",
-    "anyview-store",
-    "base-clock",
-    "base-fs",
-    "base-time",
-    "base-words",
-    "file-types",
-    "http-reqwest",
-    "provenance",
-    "settings-types",
-    "shell-launcher",
-    "shell-model",
-    "shell-services",
-    "ui-core",
-]
+exactly = ["action-core", "action-manifest", "action-vocab", "anyview-core", "anyview-store", "file-types", "http-reqwest", "provenance", "shell-launcher", "shell-model", "shell-services"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "shell-ui-kit"
 features = "all"
-exactly = [
-    "account-core",
-    "appearance-settings",
-    "base-clock",
-    "base-fs",
-    "base-machine",
-    "base-time",
-    "base-words",
-    "base-xdg",
-    "key-remap-client",
-    "keymap",
-    "layer-shell-hooks",
-    "layer-shell-types",
-    "settings-store-fs",
-    "settings-types",
-    "shell-desktop-fs",
-    "shell-kit",
-    "shell-launcher",
-    "shell-model",
-    "shell-settings",
-    "ui-behaviour",
-    "ui-components",
-    "ui-core",
-    "ui-harness",
-    "ui-host-hooks",
-    "ui-settings",
-    "ui-style",
-]
+exactly = ["account-core", "appearance-settings", "key-remap-client", "layer-shell-hooks", "layer-shell-types", "settings-store-fs", "shell-desktop-fs", "shell-kit", "shell-launcher", "shell-model", "shell-settings", "ui-settings"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "shell-bar"
 features = "all"
-exactly = ["base-fs", "base-machine", "layer-shell-hooks", "layer-shell-types", "shell-kit", "shell-launcher",
-  "shell-model", "shell-settings", "shell-ui-kit", "ui-components", "ui-host-hooks"]
+exactly = ["layer-shell-hooks", "layer-shell-types", "shell-kit", "shell-launcher", "shell-model", "shell-settings", "shell-ui-kit"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "shell-dock"
 features = "all"
-exactly = ["base-machine", "keymap", "layer-shell-hooks", "layer-shell-types", "shell-desktop-fs", "shell-kit",
-  "shell-launcher", "shell-model", "shell-settings", "shell-ui-kit", "ui-components"]
+exactly = ["layer-shell-hooks", "layer-shell-types", "shell-desktop-fs", "shell-kit", "shell-launcher", "shell-model", "shell-settings", "shell-ui-kit"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "shell-launcher-ui"
 features = "all"
-exactly = [
-    "action-vocab",
-    "anyview-core",
-    "anyview-fs",
-    "anyview-image",
-    "anyview-peek",
-    "anyview-platform",
-    "base-clock",
-    "base-machine",
-    "base-time",
-    "base-xdg",
-    "keymap",
-    "layer-shell-hooks",
-    "layer-shell-types",
-    "shell-kit",
-    "shell-launcher",
-    "shell-model",
-    "shell-settings",
-    "shell-ui-kit",
-    "ui-components",
-]
+exactly = ["action-vocab", "anyview-core", "anyview-fs", "anyview-image", "anyview-peek", "anyview-platform", "layer-shell-hooks", "layer-shell-types", "shell-kit", "shell-launcher", "shell-model", "shell-settings", "shell-ui-kit"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "shell-notify-ui"
 features = "all"
-exactly = [
-    "base-machine", "ui-components",
-    "ui-settings",
-    "shell-model",
-    "shell-settings",
-    "shell-kit",
-    "shell-ui-kit",
-    "ui-host-hooks",
-    "layer-shell-types",
-    "layer-shell-hooks",
-    "base-clock",
-    "base-time",
-]
+exactly = ["ui-settings", "shell-model", "shell-settings", "shell-kit", "shell-ui-kit", "layer-shell-types", "layer-shell-hooks"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "shell-overlays"
 features = "all"
-exactly = ["account-capability", "account-core", "account-sheet", "base-machine", "base-secret", "base-url", "keymap",
-  "layer-shell-hooks", "layer-shell-types", "shell-kit", "shell-launcher", "shell-model",
-  "shell-settings", "shell-ui-kit", "ui-behaviour", "ui-components", "ui-shell"]
+exactly = ["account-capability", "account-core", "account-sheet", "base-url", "layer-shell-hooks", "layer-shell-types", "shell-kit", "shell-launcher", "shell-model", "shell-settings", "shell-ui-kit"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "shell-host-config"
 features = "all"
-exactly = ["ui-blitz", "ui-components", "layer-shell-host", "shell-model"]
+exactly = ["layer-shell-host", "shell-model"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "shell-app"
 features = "all"
-exactly = [
-  "appearance-settings",
-  "base-words",
-  "base-xdg",
-  "layer-shell-hooks",
-  "layer-shell-host",
-  "layer-shell-types",
-  "service-locator",
-  "settings-store",
-  "settings-store-fs",
-  "settings-types",
-  "shell-bar",
-  "shell-desktop-fs",
-  "shell-dock",
-  "shell-host-config",
-  "shell-ipc",
-  "shell-kit",
-  "shell-launcher",
-  "shell-launcher-ui",
-  "shell-model",
-  "shell-notify-ui",
-  "shell-overlays",
-  "shell-search",
-  "shell-services",
-  "shell-settings",
-  "shell-ui-kit",
-  "shell-verbs",
-  "ui-components",
-  "ui-extensions",
-  "ui-host-hooks",
-  "ui-lint",
-  "ui-settings",
-]
+exactly = ["appearance-settings", "layer-shell-hooks", "layer-shell-host", "layer-shell-types", "service-locator", "settings-store", "settings-store-fs", "shell-bar", "shell-desktop-fs", "shell-dock", "shell-host-config", "shell-ipc", "shell-kit", "shell-launcher", "shell-launcher-ui", "shell-model", "shell-notify-ui", "shell-overlays", "shell-search", "shell-services", "shell-settings", "shell-ui-kit", "shell-verbs", "ui-extensions", "ui-settings"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 # --- sync (from crates/sync/scripts/check-boundary.sh)
@@ -3586,73 +3217,73 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "sync-core"
 features = "all"
-exactly = ["account-capability", "base-ids", "base-time", "base-url"]
+exactly = ["account-capability", "base-url"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "sync-core-fake"
 features = "all"
-exactly = ["account-capability", "base-ids", "base-time", "sync-core"]
+exactly = ["account-capability", "sync-core"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "replica-http"
 features = "all"
-exactly = ["base-time", "http-core", "sync-core"]
+exactly = ["http-core", "sync-core"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "replica-webdav"
 features = "all"
-exactly = ["account-capability", "base-ids", "base-time", "base-url", "http-core", "replica-http", "sync-core"]
+exactly = ["account-capability", "base-url", "http-core", "replica-http", "sync-core"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "replica-graph"
 features = "all"
-exactly = ["account-capability", "base-ids", "base-time", "base-url", "http-core", "replica-http", "sync-core"]
+exactly = ["account-capability", "base-url", "http-core", "replica-http", "sync-core"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "replica-gdrive"
 features = "all"
-exactly = ["account-capability", "base-ids", "base-time", "base-url", "http-core", "replica-http", "sync-core"]
+exactly = ["account-capability", "base-url", "http-core", "replica-http", "sync-core"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "drive-cache"
 features = "all"
-exactly = ["account-capability", "base-fs", "base-time", "drive-core", "sync-core", "base-clock"]
+exactly = ["account-capability", "drive-core", "sync-core"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "drive-core"
 features = "all"
-exactly = ["account-capability", "base-ids", "base-time", "quickxorhash", "sync-core"]
+exactly = ["account-capability", "quickxorhash", "sync-core"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "drive-fake"
 features = "all"
-exactly = ["account-capability", "base-ids", "base-time", "base-url", "drive-core", "sync-core"]
+exactly = ["account-capability", "base-url", "drive-core", "sync-core"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "drive-fuse"
 features = "all"
-exactly = ["drive-cache", "drive-core", "drive-mount-daemon", "base-time"]
+exactly = ["drive-cache", "drive-core", "drive-mount-daemon"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "drive-mount-daemon"
 features = "all"
-exactly = ["base-xdg"]
+exactly = []
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "sync-bus"
 features = "all"
-exactly = ["account-dbus", "base-ids", "caller-identity-core", "dbus-kit"]
+exactly = ["account-dbus", "caller-identity-core", "dbus-kit"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -3664,7 +3295,7 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "sync-rig"
 features = "all"
-exactly = ["account-dbus", "account-fake-servers", "account-rig", "base-fs", "sync-bus", "sync-fake-graph"]
+exactly = ["account-dbus", "account-fake-servers", "account-rig", "sync-bus", "sync-fake-graph"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
@@ -3676,67 +3307,67 @@ why = "the table of allowed direct edges between workspace crates"
 [[edges]]
 crate = "sync-engine"
 features = "all"
-exactly = ["account-capability", "base-time", "sync-core"]
+exactly = ["account-capability", "sync-core"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "sync-engine-fake"
 features = "all"
-exactly = ["base-ids", "sync-core", "sync-engine"]
+exactly = ["sync-core", "sync-engine"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "sync-journal-sqlite"
 features = "all"
-exactly = ["base-ids", "base-time", "drive-core", "sync-core", "sync-engine"]
+exactly = ["drive-core", "sync-core", "sync-engine"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "sync-xdg"
 features = "all"
-exactly = ["account-callers", "base-xdg"]
+exactly = ["account-callers"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "sync-driver"
 features = "all"
-exactly = ["account-callers", "account-core", "base-time", "caller-role-types", "sync-core", "sync-engine", "sync-xdg", "base-clock"]
+exactly = ["account-callers", "account-core", "caller-role-types", "sync-core", "sync-engine", "sync-xdg"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "sync-relay"
 features = "all"
-exactly = ["account-client", "account-core", "base-ids", "base-url", "http-relay", "replica-gdrive", "replica-graph", "replica-webdav", "sync-core"]
+exactly = ["account-client", "account-core", "base-url", "http-relay", "replica-gdrive", "replica-graph", "replica-webdav", "sync-core"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "sync-pim-feed"
 features = "all"
-exactly = ["account-capability", "account-client", "account-core", "base-ids", "base-time", "base-url", "http-core", "http-relay", "replica-http", "replica-webdav", "sync-core", "sync-engine", "sync-relay"]
+exactly = ["account-capability", "account-client", "account-core", "base-url", "http-core", "http-relay", "replica-http", "replica-webdav", "sync-core", "sync-engine", "sync-relay"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "sync-vdir"
 features = "all"
-exactly = ["base-fs", "sync-pim-feed"]
+exactly = ["sync-pim-feed"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "sync-pim-mirror"
 features = "all"
-exactly = ["account-capability", "account-client", "account-core", "account-match", "base-ids", "base-time", "sync-core", "sync-driver", "sync-engine", "sync-journal-sqlite", "sync-pim-feed", "sync-vdir", "sync-xdg"]
+exactly = ["account-capability", "account-client", "account-core", "account-match", "sync-core", "sync-driver", "sync-engine", "sync-journal-sqlite", "sync-pim-feed", "sync-vdir", "sync-xdg"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "sync-daemon"
 features = "all"
-exactly = ["account-callers", "account-capability", "account-client", "account-client-dbus", "account-core", "account-dbus", "account-match", "account-wire", "base-ids", "base-time", "base-xdg", "caller-role-types", "dbus-kit", "drive-core", "drive-fuse", "settings-dbus", "settings-proto", "settings-types", "sync-bus", "sync-core", "sync-driver", "sync-engine", "sync-pim-mirror", "sync-storage", "sync-xdg", "base-clock"]
+exactly = ["account-callers", "account-capability", "account-client", "account-client-dbus", "account-core", "account-dbus", "account-match", "account-wire", "caller-role-types", "dbus-kit", "drive-core", "drive-fuse", "settings-dbus", "settings-proto", "sync-bus", "sync-core", "sync-driver", "sync-engine", "sync-pim-mirror", "sync-storage", "sync-xdg"]
 why = "the table of allowed direct edges between workspace crates"
 
 [[edges]]
 crate = "sync-storage"
 features = "all"
-exactly = ["account-capability", "account-client", "account-core", "account-dbus", "account-match", "base-fs", "base-ids", "drive-cache", "drive-core", "drive-fuse", "http-core", "replica-gdrive", "replica-graph", "sync-bus", "sync-core", "sync-driver", "sync-engine", "sync-journal-sqlite", "sync-pim-mirror", "sync-relay", "sync-xdg"]
+exactly = ["account-capability", "account-client", "account-core", "account-dbus", "account-match", "drive-cache", "drive-core", "drive-fuse", "http-core", "replica-gdrive", "replica-graph", "sync-bus", "sync-core", "sync-driver", "sync-engine", "sync-journal-sqlite", "sync-pim-mirror", "sync-relay", "sync-xdg"]
 why = "the table of allowed direct edges between workspace crates"
 
 # --- sync, second pass (untranslated checks of the same script)
@@ -3818,78 +3449,6 @@ why = "test-only caller fixtures are never in the daemon's normal dependency tre
 # What a crate reaches through any path (default features, normal and build edges).
 
 [[reach]]
-crate = "ui-core"
-forbid = ["keymap-kde", "keymap-gnome", "zbus", "notify", "tokio", "winit", "dioxus", "blitz",
-  "blitz-dom", "blitz-paint", "blitz-traits", "blitz-html", "blitz-net", "blitz-shell",
-  "stylo_taffy", "dioxus-native", "dioxus-native-dom", "anyrender", "anyrender_vello",
-  "anyrender_vello_cpu", "anyrender_vello_hybrid", "anyrender_skia", "anyrender_svg",
-  "pdfrum-anyrender", "pdfrum-edit", "wgpu", "wgpu_context"]
-why = "plain data and maths: no bus, file watcher, runtime, window system, Dioxus, renderer or the keymap's file readers"
-
-[[reach]]
-crate = "ui-behaviour"
-forbid = ["zbus", "notify", "tokio", "winit", "dioxus", "blitz", "blitz-dom", "blitz-paint",
-  "blitz-traits", "blitz-html", "blitz-net", "blitz-shell", "stylo_taffy", "dioxus-native",
-  "dioxus-native-dom", "anyrender", "anyrender_vello", "anyrender_vello_cpu",
-  "anyrender_vello_hybrid", "anyrender_skia", "anyrender_svg", "pdfrum-anyrender",
-  "pdfrum-edit", "wgpu", "wgpu_context"]
-why = "input machines a compositor runs too: no bus, file watcher, runtime, window system, Dioxus or renderer"
-
-[[reach]]
-crate = "ui-style"
-forbid = ["dioxus", "zbus", "notify", "tokio", "winit", "blitz", "blitz-dom", "blitz-paint",
-  "blitz-traits", "blitz-html", "blitz-net", "blitz-shell", "stylo_taffy", "dioxus-native",
-  "dioxus-native-dom", "anyrender", "anyrender_vello", "anyrender_vello_cpu",
-  "anyrender_vello_hybrid", "anyrender_skia", "anyrender_svg", "pdfrum-anyrender",
-  "pdfrum-edit", "wgpu", "wgpu_context"]
-why = "Dioxus only through its dioxus feature; no bus, file watcher, runtime, window system or renderer"
-
-[[reach]]
-crate = "ui-motion"
-forbid = ["dioxus", "zbus", "notify", "tokio", "winit", "blitz", "blitz-dom", "blitz-paint",
-  "blitz-traits", "blitz-html", "blitz-net", "blitz-shell", "stylo_taffy", "dioxus-native",
-  "dioxus-native-dom", "anyrender", "anyrender_vello", "anyrender_vello_cpu",
-  "anyrender_vello_hybrid", "anyrender_skia", "anyrender_svg", "pdfrum-anyrender",
-  "pdfrum-edit", "wgpu", "wgpu_context"]
-why = "Dioxus only through its dioxus feature; no bus, file watcher, runtime, window system or renderer"
-
-[[reach]]
-crate = "ui-lint"
-forbid = ["zbus", "notify", "tokio", "winit", "dioxus", "blitz", "blitz-dom", "blitz-paint",
-  "blitz-traits", "blitz-html", "blitz-net", "blitz-shell", "stylo_taffy", "dioxus-native",
-  "dioxus-native-dom", "anyrender", "anyrender_vello", "anyrender_vello_cpu",
-  "anyrender_vello_hybrid", "anyrender_skia", "anyrender_svg", "pdfrum-anyrender",
-  "pdfrum-edit", "wgpu", "wgpu_context"]
-why = "no bus, file watcher, runtime, window system, Dioxus or renderer"
-
-[[reach]]
-crate = "ui-shell"
-forbid = ["zbus", "notify", "tokio", "winit", "blitz", "blitz-dom", "blitz-paint", "blitz-traits",
-  "blitz-html", "blitz-net", "blitz-shell", "stylo_taffy", "dioxus-native",
-  "dioxus-native-dom", "anyrender", "anyrender_vello", "anyrender_vello_cpu",
-  "anyrender_vello_hybrid", "anyrender_skia", "anyrender_svg", "pdfrum-anyrender",
-  "pdfrum-edit", "wgpu", "wgpu_context"]
-why = "no bus, file watcher, runtime, window system or renderer"
-
-[[reach]]
-crate = "ui-spaces"
-forbid = ["zbus", "notify", "tokio", "winit", "blitz", "blitz-dom", "blitz-paint", "blitz-traits",
-  "blitz-html", "blitz-net", "blitz-shell", "stylo_taffy", "dioxus-native",
-  "dioxus-native-dom", "anyrender", "anyrender_vello", "anyrender_vello_cpu",
-  "anyrender_vello_hybrid", "anyrender_skia", "anyrender_svg", "pdfrum-anyrender",
-  "pdfrum-edit", "wgpu", "wgpu_context"]
-why = "no bus, file watcher, runtime, window system or renderer"
-
-[[reach]]
-crate = "ui-components"
-forbid = ["keymap-kde", "keymap-gnome", "zbus", "notify", "tokio", "winit", "blitz", "blitz-dom",
-  "blitz-paint", "blitz-traits", "blitz-html", "blitz-net", "blitz-shell", "stylo_taffy",
-  "dioxus-native", "dioxus-native-dom", "anyrender", "anyrender_vello", "anyrender_vello_cpu",
-  "anyrender_vello_hybrid", "anyrender_skia", "anyrender_svg", "pdfrum-anyrender",
-  "pdfrum-edit", "wgpu", "wgpu_context"]
-why = "no bus, file watcher, runtime, window system, renderer or the keymap's file readers (ui-blitz injects those)"
-
-[[reach]]
 crate = "ui-settings"
 forbid = ["dioxus", "tokio", "blitz", "blitz-dom", "blitz-paint", "blitz-traits", "blitz-html",
   "blitz-net", "blitz-shell", "stylo_taffy", "dioxus-native", "dioxus-native-dom", "anyrender",
@@ -3907,14 +3466,6 @@ forbid = ["dioxus", "zbus", "tokio", "winit", "blitz", "blitz-dom", "blitz-paint
 why = "a library with no UI, runtime or bus"
 
 [[reach]]
-crate = "ui-helpers"
-forbid = ["dioxus", "tokio", "blitz", "blitz-dom", "blitz-paint", "blitz-traits", "blitz-html",
-  "blitz-net", "blitz-shell", "stylo_taffy", "dioxus-native", "dioxus-native-dom", "anyrender",
-  "anyrender_vello", "anyrender_vello_cpu", "anyrender_vello_hybrid", "anyrender_skia",
-  "anyrender_svg", "pdfrum-anyrender", "pdfrum-edit", "wgpu", "wgpu_context"]
-why = "zbus only: no Dioxus, runtime or renderer"
-
-[[reach]]
 crate = "ui-desktop"
 forbid = ["zbus", "dioxus", "tokio", "blitz", "blitz-dom", "blitz-paint", "blitz-traits", "blitz-html",
   "blitz-net", "blitz-shell", "stylo_taffy", "dioxus-native", "dioxus-native-dom", "anyrender",
@@ -3922,503 +3473,47 @@ forbid = ["zbus", "dioxus", "tokio", "blitz", "blitz-dom", "blitz-paint", "blitz
   "anyrender_svg", "pdfrum-anyrender", "pdfrum-edit", "wgpu", "wgpu_context"]
 why = "the capability probe names zbus only through its opt-in `dbus` feature, so the default build links none"
 
-[[reach]]
-crate = "ui-emoji"
-forbid = ["zbus", "notify", "tokio", "winit", "dioxus", "blitz", "blitz-dom", "blitz-paint",
-  "blitz-traits", "blitz-html", "blitz-net", "blitz-shell", "stylo_taffy", "dioxus-native",
-  "dioxus-native-dom", "anyrender", "anyrender_vello", "anyrender_vello_cpu",
-  "anyrender_vello_hybrid", "anyrender_skia", "anyrender_svg", "pdfrum-anyrender",
-  "pdfrum-edit", "wgpu", "wgpu_context", "parley"]
-why = "finds the colour emoji face with fontique only: no renderer, toolkit, bus or parley"
-
-[[reach]]
-crate = "ui-blitz"
-forbid = ["zbus", "pdfrum-anyrender", "pdfrum", "pdfrum-edit", "desktop-protocols", "wayland-raw-handle", "keymap-gnome", "keymap-kde"]
-forbid-features = ["ui-blitz/print"]
-why = "D-Bus only through its opt-in print feature, pdfrum only through its pdf feature (memfd is the print feature's, named as the feature because a dioxus crate brings memfd too); no desktop of ours: that is ui-blitz-desktop's, installed through the host seam"
-
-[[reach]]
-crate = "ui-host-hooks"
-forbid = ["zbus", "notify", "winit", "blitz", "blitz-dom", "blitz-paint", "blitz-traits", "blitz-html",
-  "blitz-net", "blitz-shell", "stylo_taffy", "dioxus-native", "dioxus-native-dom", "anyrender",
-  "anyrender_vello", "anyrender_vello_cpu", "anyrender_vello_hybrid", "anyrender_skia",
-  "anyrender_svg", "pdfrum-anyrender", "pdfrum-edit", "wgpu", "wgpu_context", "ui-blitz",
-  "blitz-embed", "layer-shell-host"]
-why = "no bus, file watcher, window system, renderer, or the layers above it"
-
-[[reach]]
-crate = "ui-harness"
-forbid = ["zbus", "pdfrum-anyrender", "pdfrum", "pdfrum-edit"]
-forbid-features = ["ui-blitz/print"]
-why = "inherits ui-blitz's rule: D-Bus and pdfrum only through opt-in features"
-
-[[reach]]
-crate = "base-words-macros"
-forbid = ["dioxus", "zbus", "tokio"]
-why = "no Dioxus, bus or runtime"
-
-[[reach]]
-crate = "base-words"
-forbid = ["dioxus", "zbus", "tokio"]
-why = "no Dioxus, bus or runtime"
-
-[[reach]]
-crate = "base-spawn"
-forbid = ["dioxus", "zbus", "tokio"]
-why = "no Dioxus, bus or runtime"
-
-[[reach]]
-crate = "settings-types-macros"
-forbid = ["dioxus", "zbus", "tokio"]
-why = "no Dioxus, bus or runtime"
-
-# Direct dependencies on workspace crates, exactly (all features, normal and build edges in the script;
-# [[edges]] counts normal ones). The lists are today's (base, settings and keymap crates moved into the
-# workspace since the script). The script's dev-dependency check for ui-conformance is not translated.
-
-[[edges]]
-crate = "base-words-macros"
-features = "all"
-exactly = []
-why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
-
-[[edges]]
-crate = "base-words"
-features = "all"
-exactly = ["base-words-macros"]
-why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
-
-[[edges]]
-crate = "base-spawn"
-features = "all"
-exactly = []
-why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
-
-[[edges]]
-crate = "settings-types-macros"
-features = "all"
-exactly = []
-why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
-
-[[edges]]
-crate = "ui-core"
-features = "all"
-exactly = ["base-machine", "base-words", "keymap"]
-why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
-
-[[edges]]
-crate = "ui-style"
-features = "all"
-exactly = ["base-ids", "base-machine", "base-time", "base-words", "base-words-macros", "ui-core", "base-clock"]
-why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
-
-[[edges]]
-crate = "ui-motion"
-features = "all"
-exactly = ["base-ids", "base-machine", "base-words", "ui-core", "ui-style"]
-why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
-
-[[edges]]
-crate = "ui-lint"
-features = "all"
-exactly = ["base-words", "ui-style"]
-why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
-
-[[edges]]
-crate = "ui-behaviour"
-features = "all"
-exactly = ["base-machine"]
-why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
-
-[[edges]]
-crate = "ui-components"
-features = "all"
-exactly = ["base-ids", "base-machine", "base-spawn", "base-words", "keymap", "ui-core", "ui-motion",
-  "ui-style"]
-why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
-
-[[edges]]
-crate = "ui-shell"
-features = "all"
-exactly = ["base-secret", "base-words", "ui-components", "ui-core", "ui-motion", "ui-style"]
-why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
-
-[[edges]]
-crate = "ui-spaces"
-features = "all"
-exactly = ["base-ids", "base-machine", "base-words", "keymap", "ui-components", "ui-core",
-  "ui-motion", "ui-style"]
-why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
-
 [[edges]]
 crate = "ui-settings"
 features = "all"
-exactly = ["appearance-settings", "base-fs", "base-spawn", "base-xdg", "settings-portal", "settings-store", "settings-store-fs", "settings-types",
-  "ui-style"]
+exactly = ["appearance-settings", "settings-portal", "settings-store", "settings-store-fs"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "ui-extensions"
 features = "all"
-exactly = ["base-fs", "base-words", "base-xdg", "file-types", "plugin-core", "plugin-host", "settings-store", "settings-store-fs", "settings-types",
-  "ui-style", "xdg-core"]
-why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
-
-[[edges]]
-crate = "ui-helpers"
-features = "all"
-exactly = ["base-time"]
+exactly = ["file-types", "plugin-core", "plugin-host", "settings-store", "settings-store-fs", "xdg-core"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "file-types"
 features = "all"
-exactly = ["base-words"]
+exactly = []
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "xdg-core"
 features = "all"
-exactly = ["base-fs", "base-xdg", "file-types"]
+exactly = ["file-types"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "xdg-fs"
 features = "all"
-exactly = ["base-fs", "xdg-core"]
+exactly = ["xdg-core"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "ui-desktop"
 features = "all"
-exactly = ["base-time"]
-why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
-
-[[edges]]
-crate = "ui-host-hooks"
-features = "all"
-exactly = ["base-fs", "ui-components"]
-why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
-
-[[edges]]
-crate = "ui-blitz"
-features = "all"
-exactly = ["base-fs", "base-machine", "base-time", "base-xdg", "blitz-embed", "blitz-embed-types",
-  "keymap", "ui-components", "ui-emoji", "ui-host-hooks"]
+exactly = []
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
 
 [[edges]]
 crate = "ui-blitz-desktop"
 features = "all"
-exactly = ["base-xdg", "desktop-protocols", "keymap", "keymap-gnome", "keymap-kde", "ui-blitz",
-  "ui-components", "wayland-raw-handle"]
+exactly = ["desktop-protocols", "keymap-gnome", "keymap-kde", "wayland-raw-handle"]
 why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
-
-[[edges]]
-crate = "ui-harness"
-features = "all"
-exactly = ["base-machine", "blitz-embed", "keymap", "ui-blitz", "ui-components", "ui-core", "ui-host-hooks"]
-why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
-
-[[edges]]
-crate = "ui-gallery"
-features = "all"
-exactly = ["base-machine", "keymap", "ui-blitz", "ui-components", "ui-core", "ui-harness", "ui-lint",
-  "ui-shell", "ui-spaces"]
-why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
-
-[[edges]]
-crate = "ui-conformance"
-features = "all"
-exactly = []
-why = "the crate's direct dependencies on workspace crates are exactly the ones its table row lists"
-
-# Layers inside ui-components: host < (focus edit file_drop keys machine spell window) < stack < root <
-# components < assembly. A file in a layer names (`crate::<module>`) only its own layer and the ones below
-# it. The script read every line, doc links and test code included, so these rules set comments and tests;
-# each layer's module root file (host.rs beside host/, since `foo.rs` beside `foo/` replaced `foo/mod.rs`)
-# has a rule of its own. `machine` is a file (machine.rs), not a directory.
-
-[[source]]
-path = "crates/ui/ui-components/src/host"
-pattern = 'crate::(focus|edit|file_drop|keys|machine|spell|window|stack|root|components|assembly)\b'
-why = "a layer names only itself and the layers below it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/host.rs"
-pattern = 'crate::(focus|edit|file_drop|keys|machine|spell|window|stack|root|components|assembly)\b'
-why = "a layer names only itself and the layers below it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/focus"
-pattern = 'crate::(stack|root|components|assembly)\b'
-why = "a layer names only itself and the layers below it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/focus.rs"
-pattern = 'crate::(stack|root|components|assembly)\b'
-why = "a layer names only itself and the layers below it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/edit"
-pattern = 'crate::(stack|root|components|assembly)\b'
-why = "a layer names only itself and the layers below it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/edit.rs"
-pattern = 'crate::(stack|root|components|assembly)\b'
-why = "a layer names only itself and the layers below it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/file_drop"
-pattern = 'crate::(stack|root|components|assembly)\b'
-why = "a layer names only itself and the layers below it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/file_drop.rs"
-pattern = 'crate::(stack|root|components|assembly)\b'
-why = "a layer names only itself and the layers below it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/keys"
-pattern = 'crate::(stack|root|components|assembly)\b'
-why = "a layer names only itself and the layers below it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/keys.rs"
-pattern = 'crate::(stack|root|components|assembly)\b'
-why = "a layer names only itself and the layers below it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/machine.rs"
-pattern = 'crate::(stack|root|components|assembly)\b'
-why = "a layer names only itself and the layers below it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/spell"
-pattern = 'crate::(stack|root|components|assembly)\b'
-why = "a layer names only itself and the layers below it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/spell.rs"
-pattern = 'crate::(stack|root|components|assembly)\b'
-why = "a layer names only itself and the layers below it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/window"
-pattern = 'crate::(stack|root|components|assembly)\b'
-why = "a layer names only itself and the layers below it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/window.rs"
-pattern = 'crate::(stack|root|components|assembly)\b'
-why = "a layer names only itself and the layers below it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/stack"
-pattern = 'crate::(root|components|assembly)\b'
-why = "a layer names only itself and the layers below it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/stack.rs"
-pattern = 'crate::(root|components|assembly)\b'
-why = "a layer names only itself and the layers below it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/root"
-pattern = 'crate::(components|assembly)\b'
-why = "a layer names only itself and the layers below it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/root.rs"
-pattern = 'crate::(components|assembly)\b'
-why = "a layer names only itself and the layers below it"
-comments = true
-tests = true
-
-# Components and their groups, lowest first: content controls overlays lists fields menus editor chrome
-# app. Everything under components/ except app/ names neither assembly nor components::app;
-# a group names only itself and the groups below it. `forms` is no group, so it gets the first rule only.
-# The first rule reads the files directly under components/ (not app.rs, which the script left out with app/).
-
-[[source]]
-path = "crates/ui/ui-components/src/components/*.rs"
-except = ["crates/ui/ui-components/src/components/app.rs"]
-pattern = 'crate::(assembly|components::app)\b'
-why = "components name neither assembly nor the app components above them"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/components/chrome"
-pattern = 'crate::assembly\b|crate::components::(app)\b'
-why = "components::chrome names neither assembly nor a component group above it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/components/chrome.rs"
-pattern = 'crate::assembly\b|crate::components::(app)\b'
-why = "components::chrome names neither assembly nor a component group above it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/components/content"
-pattern = 'crate::assembly\b|crate::components::(controls|overlays|lists|fields|menus|editor|chrome|app)\b'
-why = "components::content names neither assembly nor a component group above it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/components/content.rs"
-pattern = 'crate::assembly\b|crate::components::(controls|overlays|lists|fields|menus|editor|chrome|app)\b'
-why = "components::content names neither assembly nor a component group above it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/components/controls"
-pattern = 'crate::assembly\b|crate::components::(overlays|lists|fields|menus|editor|chrome|app)\b'
-why = "components::controls names neither assembly nor a component group above it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/components/controls.rs"
-pattern = 'crate::assembly\b|crate::components::(overlays|lists|fields|menus|editor|chrome|app)\b'
-why = "components::controls names neither assembly nor a component group above it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/components/editor"
-pattern = 'crate::assembly\b|crate::components::(chrome|app)\b'
-why = "components::editor names neither assembly nor a component group above it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/components/editor.rs"
-pattern = 'crate::assembly\b|crate::components::(chrome|app)\b'
-why = "components::editor names neither assembly nor a component group above it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/components/fields"
-pattern = 'crate::assembly\b|crate::components::(menus|editor|chrome|app)\b'
-why = "components::fields names neither assembly nor a component group above it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/components/fields.rs"
-pattern = 'crate::assembly\b|crate::components::(menus|editor|chrome|app)\b'
-why = "components::fields names neither assembly nor a component group above it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/components/forms"
-pattern = 'crate::(assembly|components::app)\b'
-why = "components::forms names neither assembly nor the app components above it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/components/forms.rs"
-pattern = 'crate::(assembly|components::app)\b'
-why = "components::forms names neither assembly nor the app components above it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/components/lists"
-pattern = 'crate::assembly\b|crate::components::(fields|menus|editor|chrome|app)\b'
-why = "components::lists names neither assembly nor a component group above it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/components/lists.rs"
-pattern = 'crate::assembly\b|crate::components::(fields|menus|editor|chrome|app)\b'
-why = "components::lists names neither assembly nor a component group above it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/components/menus"
-pattern = 'crate::assembly\b|crate::components::(editor|chrome|app)\b'
-why = "components::menus names neither assembly nor a component group above it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/components/menus.rs"
-pattern = 'crate::assembly\b|crate::components::(editor|chrome|app)\b'
-why = "components::menus names neither assembly nor a component group above it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/components/overlays"
-pattern = 'crate::assembly\b|crate::components::(lists|fields|menus|editor|chrome|app)\b'
-why = "components::overlays names neither assembly nor a component group above it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/components/overlays.rs"
-pattern = 'crate::assembly\b|crate::components::(lists|fields|menus|editor|chrome|app)\b'
-why = "components::overlays names neither assembly nor a component group above it"
-comments = true
-tests = true
-
-[[source]]
-path = "crates/ui/ui-components/src/components.rs"
-pattern = 'crate::(assembly|components::app)\b'
-why = "components name neither assembly nor the app components above them"
-comments = true
-tests = true
-
-# --- updater (from crates/updater/scripts/check-boundary.sh)
 
 [[reach]]
 crate = "updater-core"
@@ -4694,7 +3789,6 @@ why = "the removed compositor stack and its maker's crates are never a dependenc
 # Findings the workspace has today, each from a landed change that the never-gated scripts did not catch.
 # They are reported but do not fail the check; a name that matches no finding fails it, so the list only
 # shrinks. Removing them is refactor work (plan phases 3 onwards).
-
 
 [[known]]
 findings = [

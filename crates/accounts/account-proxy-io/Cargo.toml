@@ -23,7 +23,7 @@ webpki-roots = { workspace = true }
 account-capability = {path = "../account-capability"}
 account-fake = {path = "../account-fake"}
 account-fake-servers = {path = "../account-fake-servers"}
-base-testkit = {path = "../../base/base-testkit"}
+base-testkit = {workspace = true}
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros", "net", "io-util", "process"]}
 
 [lints]

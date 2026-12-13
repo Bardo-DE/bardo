@@ -16,9 +16,9 @@ testing = ["zbus/p2p"]
 shell-dbus = { path = "../../shell/shell-dbus" }
 portal-dbus = { path = "../../portal/portal-dbus" }
 updater-dbus = { path = "../../updater/updater-dbus" }
-base-time = { path = "../../base/base-time" }
-base-xdg = { path = "../../base/base-xdg" }
-base-clock = { path = "../../base/base-clock" }
+base-time = {workspace = true}
+base-xdg = {workspace = true}
+base-clock = {workspace = true}
 account-wire = {path = "../../accounts/account-wire"}
 agent-acp-dbus = {path = "../../actions/agent-acp-dbus"}
 bluez-proxy = {default-features = false, features = ["tokio"], path = "../../network/bluez-proxy"}
@@ -35,7 +35,7 @@ settings-app-files = {path = "../settings-app-files"}
 settings-app-model = {path = "../settings-app-model"}
 settings-dbus = { path = "../../settings/settings-dbus", features = ["tokio"] }
 settings-proto = { path = "../../settings/settings-proto" }
-settings-types = { path = "../../settings/settings-types" }
+settings-types = {workspace = true}
 md-5 = { workspace = true }
 account-client = {path = "../../accounts/account-client"}
 account-client-dbus = {path = "../../accounts/account-client-dbus"}
@@ -50,7 +50,7 @@ dbus-kit = { path = "../../bus/dbus-kit" }
 
 [dev-dependencies]
 # The integration tests use the fakes, which the library has behind `testing`.
-base-testkit = {path = "../../base/base-testkit", features = ["dbus"]}
+base-testkit = {workspace = true, features = ["dbus"]}
 settings-app-system = {path = ".", features = ["testing"]}
 settings-app-callers = {path = "../settings-app-callers", features = ["testing"]}
 settings-dbus = { path = "../../settings/settings-dbus", features = ["testing"] }

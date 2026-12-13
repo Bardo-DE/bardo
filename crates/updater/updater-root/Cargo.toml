@@ -23,7 +23,7 @@ name = "bardo-updater-health"
 path = "src/bin/bardo_updater_health.rs"
 
 [dependencies]
-base-fs = { path = "../../base/base-fs" }
+base-fs = {workspace = true}
 updater-core = {path = "../updater-core"}
 thiserror = { workspace = true }
 semver = { workspace = true, features = ["serde"] }

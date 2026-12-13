@@ -10,8 +10,8 @@ publish.workspace = true
 
 [dependencies]
 layer-shell-host = {path = "../../layer-shell/layer-shell-host"}
-ui-blitz = {path = "../../ui/ui-blitz"}
-ui-components = {path = "../../ui/ui-components"}
+ui-blitz = {workspace = true}
+ui-components = {workspace = true}
 shell-model = {path = "../shell-model"}
 
 [dev-dependencies]

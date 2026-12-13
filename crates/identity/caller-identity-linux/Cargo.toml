@@ -9,7 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-base-fs = { path = "../../base/base-fs" }
+base-fs = {workspace = true}
 caller-identity-core = {path = "../caller-identity-core"}
 nix = { workspace = true, features = ["socket"] }
 rustix = {workspace = true, features = ["std", "event", "net", "process"]}

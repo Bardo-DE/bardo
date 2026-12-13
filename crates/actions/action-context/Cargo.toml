@@ -17,7 +17,7 @@ action-vocab = {path = "../action-vocab"}
 permission-policy = {path = "../permission-policy"}
 provenance = {path = "../../provenance/provenance"}
 account-core = {path = "../../accounts/account-core"}
-base-ids = { path = "../../base/base-ids" }
+base-ids = {workspace = true}
 tracing = { workspace = true }
 futures-channel = { workspace = true, features = ["std"] }
 

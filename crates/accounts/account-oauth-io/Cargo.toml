@@ -16,7 +16,7 @@ tokio = {workspace = true, features = ["io-util", "macros", "net", "process", "r
 account-core = {path = "../account-core"}
 account-provider = {path = "../account-provider"}
 account-fake-servers = {path = "../account-fake-servers"}
-base-time = { path = "../../base/base-time" }
+base-time = {workspace = true}
 http-core = {path = "../../network/http-core"}
 tokio = {workspace = true, features = ["io-util", "macros", "net", "process", "rt", "rt-multi-thread", "sync", "time"]}
 

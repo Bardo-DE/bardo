@@ -14,9 +14,9 @@ path = "src/main.rs"
 
 [dependencies]
 updater-dbus = { path = "../updater-dbus" }
-base-fs = { path = "../../base/base-fs" }
-base-time = { path = "../../base/base-time" }
-base-xdg = { path = "../../base/base-xdg" }
+base-fs = {workspace = true}
+base-time = {workspace = true}
+base-xdg = {workspace = true}
 updater-core = {path = "../updater-core"}
 updater-root = {path = "../updater-root"}
 thiserror = { workspace = true }
@@ -24,7 +24,7 @@ serde = { workspace = true, features = ["derive"] }
 toml = { workspace = true }
 semver = { workspace = true, features = ["serde"] }
 base-url = { path = "../../base/base-url" }
-base-clock = { path = "../../base/base-clock" }
+base-clock = {workspace = true}
 http-core = { path = "../../network/http-core" }
 http-reqwest = { path = "../../network/http-reqwest" }
 zbus = {workspace = true, features = ["tokio"]}
@@ -37,7 +37,7 @@ tracing-subscriber = { workspace = true, features = ["fmt", "std", "env-filter"]
 dbus-kit = { path = "../../bus/dbus-kit" }
 
 [dev-dependencies]
-base-testkit = {path = "../../base/base-testkit", features = ["dbus", "tokio"]}
+base-testkit = {workspace = true, features = ["dbus", "tokio"]}
 caller-identity-dbus = {default-features = false, features = ["fake", "tokio"], path = "../../identity/caller-identity-dbus"}
 tempfile = { workspace = true }
 tar = {workspace = true, features = ["default"]}

@@ -10,8 +10,8 @@ publish.workspace = true
 
 [dependencies]
 compositor-core = {path = "../compositor-core"}
-ui-core = {path = "../../ui/ui-core", default-features = false}
-ui-style = {path = "../../ui/ui-style", default-features = false}
+ui-core = {workspace = true}
+ui-style = {workspace = true}
 parley = { workspace = true, features = ["std", "system"] }
 thiserror = { workspace = true }
 vello_cpu = {workspace = true}

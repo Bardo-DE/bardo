@@ -10,7 +10,7 @@ publish.workspace = true
 
 [dependencies]
 base-path = { path = "../../base/base-path" }
-base-time = { path = "../../base/base-time" }
+base-time = {workspace = true}
 action-core = {path = "../action-core"}
 action-manifest = {path = "../action-manifest", features = ["manifest-file"]}
 permission-core = {path = "../permission-core"}
@@ -25,7 +25,7 @@ thiserror = { workspace = true }
 tracing = { workspace = true }
 
 [dev-dependencies]
-base-ids = { path = "../../base/base-ids" }
+base-ids = {workspace = true}
 action-client = {path = "../action-client", default-features = false, features = ["in_process"]}
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros", "net", "io-util", "process"]}
 action-wire = {path = "../action-wire"}

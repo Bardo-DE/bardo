@@ -13,10 +13,10 @@ publish.workspace = true
 testing = []
 
 [dependencies]
-base-words = { path = "../../../base/base-words" }
+base-words = {workspace = true}
 # The actions and chords of the keymap: a file action's own id and default chord.
-keymap = {path = "../../../keymap/keymap"}
-ui-core = {path = "../../../ui/ui-core"}
+keymap = {workspace = true}
+ui-core = {workspace = true}
 infer = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 jiff = { workspace = true }
@@ -25,7 +25,7 @@ file-types = { path = "../../../xdg/file-types" }
 
 [dev-dependencies]
 # `ui_core::testing::word_matches_serde`, for the stored `Word` enums.
-ui-core = {features = ["testing"], path = "../../../ui/ui-core"}
+ui-core = {workspace = true, features = ["testing"]}
 serde_json = { workspace = true }
 
 [lints]

@@ -23,7 +23,7 @@ url = { workspace = true, optional = true }
 otlp = ["dep:serde_json", "dep:thiserror", "dep:url"]
 
 [dev-dependencies]
-base-testkit = {path = "../../base/base-testkit"}
+base-testkit = {workspace = true}
 
 [lints]
 workspace = true

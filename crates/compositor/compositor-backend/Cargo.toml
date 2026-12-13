@@ -9,13 +9,13 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-base-ids = { path = "../../base/base-ids" }
+base-ids = {workspace = true}
 compositor-core = {path = "../compositor-core"}
 key-types = {path = "../../keymap/key-types"}
 compositor-egl = {path = "../compositor-egl"}
 desktop-protocols = {path = "../../wayland/desktop-protocols"}
 compositor-render = {path = "../compositor-render"}
-ui-core = {path = "../../ui/ui-core", default-features = false}
+ui-core = {workspace = true}
 smithay = {workspace = true, features = ["backend_egl", "backend_session", "backend_winit", "renderer_gl", "renderer_multi", "renderer_pixman"]}
 # The KMS fixtures (`KmsResources` and its parts) are serde values, recorded and replayed by the
 # test kit's FakeKms.

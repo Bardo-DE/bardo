@@ -18,10 +18,10 @@ settings-app-link = {path = "../settings-app-link"}
 settings-app-system = {path = "../settings-app-system"}
 settings-app-model = {path = "../settings-app-model"}
 settings-app-ui = {path = "../settings-app-ui"}
-ui-blitz = {path = "../../ui/ui-blitz"}
+ui-blitz = {workspace = true}
 # The desktop integration `run` installs: activation, the window frame, the desktop's keymap.
 ui-blitz-desktop = {path = "../../ui/ui-blitz-desktop"}
-base-xdg = { path = "../../base/base-xdg" }
+base-xdg = {workspace = true}
 settings-store-fs = { path = "../../settings/settings-store-fs" }
 ui-settings = { path = "../../ui/ui-settings", features = ["tokio"] }
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros"]}
@@ -34,7 +34,7 @@ tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macro
 dev-callers = ["dep:settings-app-callers", "settings-app-callers/dev-callers"]
 
 [dev-dependencies]
-base-testkit = {path = "../../base/base-testkit"}
+base-testkit = {workspace = true}
 toml = { workspace = true }
 
 [lints]

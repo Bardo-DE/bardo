@@ -9,7 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-base-words = { path = "../../base/base-words" }
+base-words = {workspace = true}
 clap = {workspace = true, features = ["default", "derive"], optional = true}
 shell-launcher = {path = "../shell-launcher"}
 shell-model = {path = "../shell-model"}

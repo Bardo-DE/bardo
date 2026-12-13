@@ -14,12 +14,12 @@ name = "bardo-drive-mount"
 path = "src/main.rs"
 
 [dependencies]
-base-xdg = { path = "../../base/base-xdg" }
+base-xdg = {workspace = true}
 listenfd = { workspace = true }
 rustix = {workspace = true, features = ["std", "event", "fs", "net", "time", "process"]}
 
 [dev-dependencies]
-base-testkit = {path = "../../base/base-testkit"}
+base-testkit = {workspace = true}
 
 [lints]
 workspace = true

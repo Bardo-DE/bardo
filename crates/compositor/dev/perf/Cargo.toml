@@ -11,15 +11,15 @@ publish = false
 [workspace]
 
 [dependencies]
-base-ids = { path = "../../../base/base-ids" }
+base-ids = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
 compositor-core = { path = "../../compositor-core" }
 compositor-layout = { path = "../../compositor-layout" }
 compositor-motion = { path = "../../compositor-motion" }
 desktop-protocols = { path = "../../../wayland/desktop-protocols" }
 account-core = { path = "../../../accounts/account-core" }
-ui-core = { path = "../../../ui/ui-core", default-features = false }
-ui-motion = { path = "../../../ui/ui-motion", default-features = false }
-ui-style = { path = "../../../ui/ui-style", default-features = false }
+ui-core = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+ui-motion = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
+ui-style = {git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0"}
 
 [[bin]]
 name = "layout"

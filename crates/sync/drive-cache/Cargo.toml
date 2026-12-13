@@ -10,9 +10,9 @@ publish.workspace = true
 
 [dependencies]
 account-capability = {path = "../../accounts/account-capability"}
-base-time = { path = "../../base/base-time" }
-base-fs = {path = "../../base/base-fs"}
-base-clock = { path = "../../base/base-clock" }
+base-time = {workspace = true}
+base-fs = {workspace = true}
+base-clock = {workspace = true}
 drive-core = {path = "../drive-core"}
 sync-core = {path = "../sync-core"}
 rustix = {workspace = true, features = ["std", "event", "fs", "net", "time", "process"]}
@@ -23,7 +23,7 @@ thiserror = { workspace = true }
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros", "net", "io-util", "process"]}
 
 [dev-dependencies]
-base-testkit = {path = "../../base/base-testkit", features = ["tokio"]}
+base-testkit = {workspace = true, features = ["tokio"]}
 drive-fake = {path = "../drive-fake"}
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros", "net", "io-util", "process"]}
 

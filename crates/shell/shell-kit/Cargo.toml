@@ -9,22 +9,22 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-base-machine = { path = "../../base/base-machine" }
+base-machine = {workspace = true}
 dioxus = { workspace = true, features = ["macro", "html", "hooks", "signals"] }
-ui-components = {path = "../../ui/ui-components"}
-ui-core = {path = "../../ui/ui-core"}
-ui-shell = {path = "../../ui/ui-shell"}
+ui-components = {workspace = true}
+ui-core = {workspace = true}
+ui-shell = {workspace = true}
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 image = { workspace = true, features = ["png", "jpeg", "webp"] }
 
 [dev-dependencies]
 dioxus-ssr = { workspace = true }
-ui-blitz = {path = "../../ui/ui-blitz"}
-ui-core = {path = "../../ui/ui-core", features = ["testing"]}
-ui-harness = {path = "../../ui/ui-harness"}
-ui-lint = {path = "../../ui/ui-lint"}
-ui-host-hooks = {path = "../../ui/ui-host-hooks"}
+ui-blitz = {workspace = true}
+ui-core = {workspace = true, features = ["testing"]}
+ui-harness = {workspace = true}
+ui-lint = {workspace = true}
+ui-host-hooks = {workspace = true}
 
 [lints]
 workspace = true

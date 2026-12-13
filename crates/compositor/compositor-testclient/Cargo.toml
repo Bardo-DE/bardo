@@ -24,7 +24,7 @@ path = "src/bin/shell_exec.rs"
 
 [dependencies]
 compositor-dbus = { path = "../compositor-dbus" }
-base-xdg = { path = "../../base/base-xdg" }
+base-xdg = {workspace = true}
 compositor-core = {path = "../compositor-core"}
 desktop-protocols = {path = "../../wayland/desktop-protocols", features = ["client"]}
 # The capture helpers fold events with its reducer and read its Frame; no wire layer (a fixture

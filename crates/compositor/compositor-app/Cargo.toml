@@ -19,13 +19,13 @@ path = "src/main.rs"
 required-features = ["tty", "libinput"]
 
 [dependencies]
-base-ids = { path = "../../base/base-ids" }
-base-spawn = { path = "../../base/base-spawn" }
-base-words = { path = "../../base/base-words" }
-base-time = { path = "../../base/base-time" }
-base-xdg = { path = "../../base/base-xdg" }
-base-fs = { path = "../../base/base-fs" }
-base-clock = { path = "../../base/base-clock" }
+base-ids = {workspace = true}
+base-spawn = {workspace = true}
+base-words = {workspace = true}
+base-time = {workspace = true}
+base-xdg = {workspace = true}
+base-fs = {workspace = true}
+base-clock = {workspace = true}
 compositor-core = {path = "../compositor-core"}
 key-types = {path = "../../keymap/key-types"}
 compositor-layout = {path = "../compositor-layout"}
@@ -43,12 +43,12 @@ desktop-protocols = {path = "../../wayland/desktop-protocols", features = ["serv
 shell-verbs = {path = "../../wayland/shell-verbs"}
 account-core = {path = "../../accounts/account-core"}
 caller-identity-core = {default-features = false, path = "../../identity/caller-identity-core"}
-ui-core = {path = "../../ui/ui-core", default-features = false}
+ui-core = {workspace = true}
 settings-store = { path = "../../settings/settings-store" }
 settings-store-fs = { path = "../../settings/settings-store-fs" }
-settings-types = { path = "../../settings/settings-types" }
+settings-types = {workspace = true}
 appearance-settings = { path = "../../ui/appearance-settings" }
-keymap = {path = "../../keymap/keymap"}
+keymap = {workspace = true}
 key-remap-core = {path = "../../keymap/key-remap-core"}
 key-remap-client = {path = "../../input/key-remap-client"}
 # A14's feature list, the union the binary links (xwayland off until the Q-C5 gate). The device
@@ -66,7 +66,7 @@ tracing = { workspace = true }
 tracing-subscriber = { workspace = true, features = ["fmt", "std", "env-filter"] }
 
 [dev-dependencies]
-base-testkit = { path = "../../base/base-testkit" }
+base-testkit = {workspace = true}
 caller-identity-linux = {features = ["fake"], path = "../../identity/caller-identity-linux"}
 keymap-desktop = {path = "../../keymap/keymap-desktop"}
 tempfile = { workspace = true }

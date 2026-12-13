@@ -9,8 +9,8 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-base-xdg = { path = "../../base/base-xdg" }
-base-fs = { path = "../../base/base-fs" }
+base-xdg = {workspace = true}
+base-fs = {workspace = true}
 mouse-gestures-core = { path = "../mouse-gestures-core" }
 mouse-gestures-proto = { path = "../mouse-gestures-proto" }
 thiserror = { workspace = true }

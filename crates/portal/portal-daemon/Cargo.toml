@@ -26,10 +26,10 @@ shell-dbus = { path = "../../shell/shell-dbus" }
 portal-dbus = { path = "../portal-dbus" }
 compositor-dbus = { path = "../../compositor/compositor-dbus" }
 dbus-kit = { path = "../../bus/dbus-kit" }
-base-clock = { path = "../../base/base-clock" }
-base-fs = { path = "../../base/base-fs" }
-base-time = { path = "../../base/base-time" }
-base-xdg = { path = "../../base/base-xdg" }
+base-clock = {workspace = true}
+base-fs = {workspace = true}
+base-time = {workspace = true}
+base-xdg = {workspace = true}
 portal-core = {path = "../portal-core"}
 portal-pipewire = { path = "../portal-pipewire" }
 portal-store = { path = "../portal-store" }
@@ -47,7 +47,7 @@ rustix = {workspace = true, features = ["std", "process"]}
 image = { workspace = true, features = ["png"] }
 
 [dev-dependencies]
-base-testkit = {path = "../../base/base-testkit", features = ["dbus", "tokio"]}
+base-testkit = {workspace = true, features = ["dbus", "tokio"]}
 # `introduce` makes a test's connection stand as the frontend or the shell without looking at it.
 caller-identity-dbus = {default-features = false, features = ["fake", "tokio"], path = "../../identity/caller-identity-dbus"}
 tempfile = { workspace = true }

@@ -9,7 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-base-testkit = {path = "../base-testkit"}
+base-testkit = {workspace = true}
 
 [lints]
 workspace = true

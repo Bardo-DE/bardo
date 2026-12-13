@@ -13,7 +13,7 @@ settings-app-files = {path = "../settings-app-files"}
 settings-app-model = {path = "../settings-app-model"}
 settings-app-link = {path = "../settings-app-link"}
 settings-dbus = { path = "../../settings/settings-dbus", features = ["tokio"] }
-settings-types = { path = "../../settings/settings-types" }
+settings-types = {workspace = true}
 account-provider = {path = "../../accounts/account-provider"}
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros"]}
 toml = { workspace = true }

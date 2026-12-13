@@ -14,7 +14,7 @@ account-match = {path = "../account-match"}
 account-capability = {path = "../account-capability"}
 account-sheet = {path = "../account-sheet"}
 account-wire = {path = "../account-wire"}
-base-time = { path = "../../base/base-time" }
+base-time = {workspace = true}
 base-url = { path = "../../base/base-url" }
 account-provider = {path = "../account-provider"}
 account-secrets = {path = "../account-secrets"}

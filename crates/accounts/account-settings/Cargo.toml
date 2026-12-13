@@ -11,14 +11,14 @@ publish.workspace = true
 [dependencies]
 account-core = {path = "../account-core"}
 account-capability = {path = "../account-capability"}
-base-ids = { path = "../../base/base-ids" }
-base-time = { path = "../../base/base-time" }
+base-ids = {workspace = true}
+base-time = {workspace = true}
 account-sheet = {path = "../account-sheet"}
 account-provider = {path = "../account-provider"}
 account-service-core = {path = "../account-service-core"}
 settings-dbus = { path = "../../settings/settings-dbus", features = ["tokio"] }
 settings-proto = { path = "../../settings/settings-proto" }
-settings-types = { path = "../../settings/settings-types" }
+settings-types = {workspace = true}
 toml = { workspace = true }
 
 [dev-dependencies]

@@ -10,13 +10,13 @@ publish.workspace = true
 
 [dependencies]
 dioxus = { workspace = true, features = ["macro", "html", "hooks", "signals"] }
-ui-components = {path = "../../ui/ui-components", features = ["icon-classify"]}
+ui-components = {workspace = true, features = ["icon-classify"]}
 shell-kit = {path = "../shell-kit"}
 image = { workspace = true, features = ["png", "jpeg", "webp"] }
 # The tray icons' art (`bar/tray_icon.rs`): theme lookup and a capped file read.
 freedesktop-icons = { workspace = true }
-base-fs = { path = "../../base/base-fs" }
-base-machine = { path = "../../base/base-machine" }
+base-fs = {workspace = true}
+base-machine = {workspace = true}
 shell-launcher = {path = "../shell-launcher"}
 shell-model = {path = "../shell-model"}
 shell-settings = {path = "../shell-settings"}
@@ -24,17 +24,17 @@ shell-ui-kit = {path = "../shell-ui-kit"}
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros", "process", "io-util"]}
 layer-shell-types = {path = "../../layer-shell/layer-shell-types"}
 layer-shell-hooks = {path = "../../layer-shell/layer-shell-hooks"}
-ui-host-hooks = {path = "../../ui/ui-host-hooks"}
+ui-host-hooks = {workspace = true}
 
 [dev-dependencies]
 # A fifo in the tray icon tests.
-base-testkit = {path = "../../base/base-testkit"}
+base-testkit = {workspace = true}
 rustix = {workspace = true, features = ["fs"]}
 serde_json = { workspace = true }
-ui-harness = {path = "../../ui/ui-harness"}
+ui-harness = {workspace = true}
 shell-ui-kit = {path = "../shell-ui-kit", features = ["harness"]}
 dioxus-ssr = { workspace = true }
-ui-lint = {path = "../../ui/ui-lint"}
+ui-lint = {workspace = true}
 layer-shell-host = {path = "../../layer-shell/layer-shell-host", features = ["debug-inject"]}
 jiff = { workspace = true }
 shell-host-config = {path = "../shell-host-config"}

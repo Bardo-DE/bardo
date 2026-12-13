@@ -17,10 +17,10 @@ name = "bardo-actiond"
 path = "src/main.rs"
 
 [dependencies]
-base-time = { path = "../../base/base-time" }
-base-fs = { path = "../../base/base-fs" }
-base-xdg = { path = "../../base/base-xdg" }
-base-clock = { path = "../../base/base-clock" }
+base-time = {workspace = true}
+base-fs = {workspace = true}
+base-xdg = {workspace = true}
+base-clock = {workspace = true}
 permission-core = {path = "../permission-core"}
 account-callers = {path = "../../accounts/account-callers"}
 action-core = {path = "../action-core"}
@@ -56,9 +56,9 @@ dbus-kit = { path = "../../bus/dbus-kit" }
 caller-role-types = {path = "../../identity/caller-role-types"}
 
 [dev-dependencies]
-base-ids = { path = "../../base/base-ids" }
+base-ids = {workspace = true}
 action-daemon = {path = ".", features = ["test-system-callers"]}
-base-testkit = {path = "../../base/base-testkit", features = ["dbus", "tokio"]}
+base-testkit = {workspace = true, features = ["dbus", "tokio"]}
 action-dbus = {path = "../action-dbus", features = ["fixture-callers"]}
 action-fake = {path = "../action-fake"}
 account-wire = {path = "../../accounts/account-wire"}

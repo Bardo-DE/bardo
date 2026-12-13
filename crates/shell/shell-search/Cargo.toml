@@ -9,21 +9,21 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-base-words = { path = "../../base/base-words" }
-base-fs = { path = "../../base/base-fs" }
+base-words = {workspace = true}
+base-fs = {workspace = true}
 action-manifest = {path = "../../actions/action-manifest"}
 action-vocab = {path = "../../actions/action-vocab"}
 anyview-core = {path = "../../anyview/crates/anyview-core"}
 anyview-store = {path = "../../anyview/crates/anyview-store"}
-base-time = { path = "../../base/base-time" }
-base-clock = { path = "../../base/base-clock" }
+base-time = {workspace = true}
+base-clock = {workspace = true}
 shell-launcher = {path = "../shell-launcher"}
 shell-model = {path = "../shell-model"}
 shell-services = {path = "../shell-services"}
-ui-core = {path = "../../ui/ui-core"}
+ui-core = {workspace = true}
 action-core = {path = "../../actions/action-core"}
 provenance = {path = "../../provenance/provenance"}
-settings-types = { path = "../../settings/settings-types" }
+settings-types = {workspace = true}
 emojis = { workspace = true }
 fend-core = { workspace = true }
 jiff = { workspace = true }
@@ -37,7 +37,7 @@ file-types = { path = "../../xdg/file-types" }
 
 [dev-dependencies]
 shell-desktop-fs = {path = "../shell-desktop-fs"}
-base-testkit = {path = "../../base/base-testkit", features = ["tokio"]}
+base-testkit = {workspace = true, features = ["tokio"]}
 serde_json = { workspace = true }
 
 [lints]

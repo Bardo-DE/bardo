@@ -16,7 +16,7 @@ thiserror = { workspace = true }
 file-types = { path = "../../../xdg/file-types" }
 
 [dev-dependencies]
-ui-core = {path = "../../../ui/ui-core"}
+ui-core = {workspace = true}
 # `OnDisk`: the input of a book in the scratch folder (core opens no file).
 anyview-fs = {path = "../anyview-fs"}
 tempfile = { workspace = true }

@@ -9,17 +9,17 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-base-xdg = { path = "../../base/base-xdg" }
+base-xdg = {workspace = true}
 dbus-kit = { path = "../../bus/dbus-kit" }
 account-core = {path = "../account-core"}
 account-match = {path = "../account-match"}
 account-capability = {path = "../account-capability"}
 account-sheet = {path = "../account-sheet"}
 account-wire = {path = "../account-wire"}
-base-ids = { path = "../../base/base-ids" }
-base-time = { path = "../../base/base-time" }
-base-fs = {path = "../../base/base-fs", features = ["book"]}
-base-clock = { path = "../../base/base-clock" }
+base-ids = {workspace = true}
+base-time = {workspace = true}
+base-fs = {workspace = true, features = ["book"]}
+base-clock = {workspace = true}
 account-callers = {path = "../account-callers", features = ["file"]}
 account-dbus = {path = "../account-dbus"}
 account-families = {path = "../account-families", features = ["set"]}
@@ -36,7 +36,7 @@ tailscale-types = {path = "../../network/tailscale-types"}
 tailscale-io = {path = "../../network/tailscale-io"}
 settings-dbus = { path = "../../settings/settings-dbus", features = ["tokio"] }
 settings-proto = { path = "../../settings/settings-proto" }
-settings-types = { path = "../../settings/settings-types" }
+settings-types = {workspace = true}
 clap = {workspace = true, features = ["default", "derive"]}
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
@@ -50,7 +50,7 @@ caller-role-types = {path = "../../identity/caller-role-types"}
 # The client crates are tested against this daemon (tests/it/client), not the other way round.
 account-client = {path = "../account-client"}
 account-client-dbus = {path = "../account-client-dbus"}
-base-testkit = {path = "../../base/base-testkit", features = ["dbus", "tokio"]}
+base-testkit = {workspace = true, features = ["dbus", "tokio"]}
 settings-dbus = { path = "../../settings/settings-dbus", features = ["tokio", "testing"] }
 account-fake = {path = "../account-fake"}
 account-daemon = {path = ".", features = ["test-system-callers", "test-proc-root"]}

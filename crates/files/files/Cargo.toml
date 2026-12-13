@@ -9,20 +9,20 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-base-xdg = { path = "../../base/base-xdg" }
+base-xdg = {workspace = true}
 anyview-platform = {path = "../../anyview/crates/anyview-platform"}
 ui-extensions = {path = "../../ui/ui-extensions"}
 xdg-core = { path = "../../xdg/xdg-core" }
 xdg-fs = { path = "../../xdg/xdg-fs" }
 settings-store-fs = { path = "../../settings/settings-store-fs" }
-settings-types = { path = "../../settings/settings-types" }
+settings-types = {workspace = true}
 files-core = {path = "../files-core"}
 files-desktop = {path = "../files-desktop"}
 files-fs = {path = "../files-fs"}
 files-model = {path = "../files-model"}
 files-trash = {path = "../files-trash"}
 files-ui = {path = "../files-ui"}
-ui-blitz = {path = "../../ui/ui-blitz"}
+ui-blitz = {workspace = true}
 # The desktop integration `run` installs: activation, the window frame, the desktop's keymap.
 ui-blitz-desktop = {path = "../../ui/ui-blitz-desktop"}
 tracing = { workspace = true }

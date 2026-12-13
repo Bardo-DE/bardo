@@ -9,13 +9,13 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-base-ids = { path = "../../base/base-ids" }
+base-ids = {workspace = true}
 compositor-core = {path = "../compositor-core"}
 compositor-layout = {path = "../compositor-layout"}
 desktop-protocols = {path = "../../wayland/desktop-protocols"}
-ui-core = {path = "../../ui/ui-core", default-features = false}
-ui-style = {path = "../../ui/ui-style", default-features = false}
-ui-motion = {path = "../../ui/ui-motion", default-features = false}
+ui-core = {workspace = true}
+ui-style = {workspace = true}
+ui-motion = {workspace = true}
 
 [dev-dependencies]
 account-core = {path = "../../accounts/account-core"}

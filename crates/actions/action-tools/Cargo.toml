@@ -13,7 +13,7 @@ name = "action_tools"
 path = "src/lib.rs"
 
 [dependencies]
-base-secret = { path = "../../base/base-secret" }
+base-secret = {workspace = true}
 action-core = {path = "../action-core"}
 action-manifest = {path = "../action-manifest"}
 permission-core = {path = "../permission-core"}

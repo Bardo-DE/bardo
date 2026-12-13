@@ -9,7 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-base-testkit = {path = "../../base/base-testkit"}
+base-testkit = {workspace = true}
 base64 = { workspace = true }
 account-core = {path = "../account-core"}
 base-url = { path = "../../base/base-url" }
@@ -31,4 +31,4 @@ tokio-rustls = { workspace = true, features = ["ring", "tls12", "logging"] }
 workspace = true
 
 [dev-dependencies]
-base-ids = { path = "../../base/base-ids" }
+base-ids = {workspace = true}

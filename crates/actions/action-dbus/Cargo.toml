@@ -10,7 +10,7 @@ publish.workspace = true
 
 [dependencies]
 caller-identity-core = {default-features = false, path = "../../identity/caller-identity-core"}
-base-xdg = { path = "../../base/base-xdg" }
+base-xdg = {workspace = true}
 action-wire = {path = "../action-wire"}
 action-manifest = {path = "../action-manifest"}
 action-vocab = {path = "../action-vocab"}

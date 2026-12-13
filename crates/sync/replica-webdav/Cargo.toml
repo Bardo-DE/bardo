@@ -11,8 +11,8 @@ publish.workspace = true
 [dependencies]
 dav-proto = { workspace = true, features = ["http"] }
 account-capability = {path = "../../accounts/account-capability"}
-base-ids = { path = "../../base/base-ids" }
-base-time = { path = "../../base/base-time" }
+base-ids = {workspace = true}
+base-time = {workspace = true}
 base-url = { path = "../../base/base-url" }
 http-core = {path = "../../network/http-core"}
 replica-http = {path = "../replica-http"}

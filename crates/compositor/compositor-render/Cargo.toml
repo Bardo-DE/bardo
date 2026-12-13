@@ -9,12 +9,12 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-base-ids = { path = "../../base/base-ids" }
+base-ids = {workspace = true}
 compositor-core = {path = "../compositor-core"}
 compositor-egl = {path = "../compositor-egl"}
 compositor-motion = {path = "../compositor-motion"}
 desktop-protocols = {path = "../../wayland/desktop-protocols"}
-ui-core = {path = "../../ui/ui-core", default-features = false}
+ui-core = {workspace = true}
 smithay = {workspace = true, features = ["backend_egl", "desktop", "renderer_gl", "renderer_pixman", "wayland_frontend"]}
 thiserror = { workspace = true }
 

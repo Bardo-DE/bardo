@@ -10,9 +10,9 @@ publish.workspace = true
 
 [dependencies]
 settings-proto = { path = "../settings-proto" }
-settings-types = { path = "../settings-types" }
+settings-types = {workspace = true}
 # The deadline every call to another process runs under.
-base-time = { path = "../../base/base-time" }
+base-time = {workspace = true}
 # `SenderName` and `Verdict`; no executor of its own, `tokio` below picks zbus's.
 dbus-kit = { path = "../../bus/dbus-kit", default-features = false }
 toml = { workspace = true }
@@ -20,7 +20,7 @@ zbus = { workspace = true, features = ["default"] }
 
 [dev-dependencies]
 # The tests' runtime; the crate itself names none.
-base-testkit = {path = "../../base/base-testkit", features = ["dbus"]}
+base-testkit = {workspace = true, features = ["dbus"]}
 tokio = { workspace = true, features = ["rt-multi-thread", "sync", "time", "macros"] }
 dbus-kit = { path = "../../bus/dbus-kit" }
 

@@ -10,8 +10,8 @@ publish.workspace = true
 
 [dependencies]
 settings-store = { path = "../../settings/settings-store" }
-settings-types = { path = "../../settings/settings-types" }
-ui-style = { path = "../ui-style", default-features = false }
+settings-types = {workspace = true}
+ui-style = {workspace = true}
 serde = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]

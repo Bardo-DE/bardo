@@ -17,8 +17,8 @@ name = "writeback-check"
 path = "src/bin/writeback_check.rs"
 
 [dependencies]
-base-testkit = {path = "../../base/base-testkit", features = ["dbus"]}
-base-time = { path = "../../base/base-time" }
+base-testkit = {workspace = true, features = ["dbus"]}
+base-time = {workspace = true}
 compositor-app = {path = "../compositor-app", default-features = false, features = ["testing"]}
 compositor-core = {path = "../compositor-core"}
 compositor-layout = {path = "../compositor-layout"}
@@ -30,7 +30,7 @@ caller-roles = {path = "../../identity/caller-roles"}
 compositor-testclient = {path = "../compositor-testclient"}
 desktop-protocols = {path = "../../wayland/desktop-protocols", features = ["client"]}
 account-core = {path = "../../accounts/account-core"}
-ui-core = {path = "../../ui/ui-core", default-features = false}
+ui-core = {workspace = true}
 smithay = {workspace = true, features = ["backend_session", "renderer_multi", "renderer_pixman", "wayland_frontend"]}
 image = { workspace = true, features = ["png", "jpeg"] }
 serde = { workspace = true, features = ["derive"] }
@@ -42,7 +42,7 @@ rustix = {workspace = true, features = ["std", "event", "fs", "net", "time", "pr
 proptest = { workspace = true }
 
 [dev-dependencies]
-base-ids = { path = "../../base/base-ids" }
+base-ids = {workspace = true}
 key-types = {path = "../../keymap/key-types"}
 wayland-client = { workspace = true }
 tempfile = { workspace = true }

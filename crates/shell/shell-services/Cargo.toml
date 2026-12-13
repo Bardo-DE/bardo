@@ -21,18 +21,18 @@ portal-dbus = { path = "../../portal/portal-dbus" }
 shell-dbus = { path = "../shell-dbus" }
 outputs-dbus = { path = "../../wayland/outputs-dbus" }
 compositor-dbus = { path = "../../compositor/compositor-dbus" }
-base-words = { path = "../../base/base-words" }
-base-fs = { path = "../../base/base-fs" }
+base-words = {workspace = true}
+base-fs = {workspace = true}
 permission-core = {path = "../../actions/permission-core"}
 action-manifest = {path = "../../actions/action-manifest"}
 action-vocab = {path = "../../actions/action-vocab"}
 account-sheet = {path = "../../accounts/account-sheet"}
 account-wire = {path = "../../accounts/account-wire"}
-base-ids = { path = "../../base/base-ids" }
-base-secret = { path = "../../base/base-secret" }
-base-time = { path = "../../base/base-time" }
-base-clock = { path = "../../base/base-clock" }
-base-machine = { path = "../../base/base-machine" }
+base-ids = {workspace = true}
+base-secret = {workspace = true}
+base-time = {workspace = true}
+base-clock = {workspace = true}
+base-machine = {workspace = true}
 anyview-core = {path = "../../anyview/crates/anyview-core"}
 anyview-platform = {path = "../../anyview/crates/anyview-platform", features = ["desktop"]}
 shell-model = {path = "../shell-model"}
@@ -42,7 +42,7 @@ xdg-core = { path = "../../xdg/xdg-core" }
 xdg-fs = { path = "../../xdg/xdg-fs" }
 settings-store = { path = "../../settings/settings-store" }
 settings-store-fs = { path = "../../settings/settings-store-fs" }
-settings-types = { path = "../../settings/settings-types" }
+settings-types = {workspace = true}
 key-remap-core = {path = "../../keymap/key-remap-core"}
 action-core = {path = "../../actions/action-core"}
 action-dbus = {path = "../../actions/action-dbus"}
@@ -95,7 +95,7 @@ dbus-kit = { path = "../../bus/dbus-kit" }
 [dev-dependencies]
 # The crate's own tests need its test-only features.
 shell-services = {path = ".", features = ["dev-callers"]}
-base-testkit = {path = "../../base/base-testkit", features = ["dbus", "tokio"]}
+base-testkit = {workspace = true, features = ["dbus", "tokio"]}
 desktop-client = {path = "../../wayland/desktop-client", features = ["fake"]}
 # A caller that is only a claim (`BusPeers::introduce`): the tests name who their stand-ins are.
 caller-identity-dbus = {default-features = false, features = ["fake", "tokio"], path = "../../identity/caller-identity-dbus"}

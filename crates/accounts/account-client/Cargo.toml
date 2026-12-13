@@ -14,7 +14,7 @@ base-stream = { path = "../../base/base-stream" }
 account-match = {path = "../account-match"}
 account-capability = {path = "../account-capability"}
 account-wire = {path = "../account-wire"}
-base-ids = { path = "../../base/base-ids" }
+base-ids = {workspace = true}
 account-sheet = {path = "../account-sheet"}
 futures-core = { workspace = true }
 futures-util = { workspace = true }

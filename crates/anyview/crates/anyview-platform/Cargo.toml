@@ -19,9 +19,9 @@ desktop = ["dep:action-provider", "dep:action-core", "dep:action-dbus", "dep:act
 testing = []
 
 [dependencies]
-base-words = { path = "../../../base/base-words" }
-base-fs = { path = "../../../base/base-fs" }
-base-xdg = { path = "../../../base/base-xdg" }
+base-words = {workspace = true}
+base-fs = {workspace = true}
+base-xdg = {workspace = true}
 # Capped reads and atomic writes of the thumbnail and cover caches: Bardo's, shared by the desktop's apps.
 anyview-core = {path = "../anyview-core"}
 service-locator = {path = "../../../platform/service-locator"}
@@ -43,13 +43,13 @@ action-vocab = {optional = true, path = "../../../actions/action-vocab"}
 action-manifest = {optional = true, path = "../../../actions/action-manifest"}
 provenance = {optional = true, path = "../../../provenance/provenance"}
 account-core = {optional = true, path = "../../../accounts/account-core"}
-base-ids = { path = "../../../base/base-ids", optional = true }
+base-ids = {workspace = true, optional = true}
 toml = { workspace = true, optional = true }
 
 [dev-dependencies]
 # The integration tests use the fakes and, with `desktop`, the shared private bus.
 anyview-platform = { path = ".", default-features = false, features = ["testing"] }
-base-testkit = {path = "../../../base/base-testkit", features = ["dbus"]}
+base-testkit = {workspace = true, features = ["dbus"]}
 tempfile = { workspace = true }
 
 # The agent tests stand in for actiond with a fixture /proc, which action-dbus reads only with

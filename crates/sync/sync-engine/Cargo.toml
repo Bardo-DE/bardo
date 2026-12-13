@@ -10,14 +10,14 @@ publish.workspace = true
 
 [dependencies]
 account-capability = {path = "../../accounts/account-capability"}
-base-time = { path = "../../base/base-time" }
+base-time = {workspace = true}
 sync-core = {path = "../sync-core"}
 hex = { workspace = true }
 sha2 = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
-base-ids = { path = "../../base/base-ids" }
+base-ids = {workspace = true}
 base-url = { path = "../../base/base-url" }
 sync-core-fake = {path = "../sync-core-fake"}
 sync-engine-fake = {path = "../sync-engine-fake"}

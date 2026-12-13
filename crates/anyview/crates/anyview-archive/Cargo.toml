@@ -9,7 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-base-words = { path = "../../../base/base-words" }
+base-words = {workspace = true}
 anyview-core = {path = "../anyview-core"}
 bzip2 = { workspace = true }
 flate2 = {workspace = true, features = ["rust_backend"]}

@@ -9,7 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-base-xdg = { path = "../../base/base-xdg" }
+base-xdg = {workspace = true}
 # Only for `SYSTEM_CALLERS`, the one file name the caller table has.
 account-callers = {path = "../../accounts/account-callers"}
 

@@ -13,7 +13,7 @@ account-core = {path = "../account-core"}
 account-match = {path = "../account-match"}
 account-capability = {path = "../account-capability"}
 account-sheet = {path = "../account-sheet"}
-base-ids = { path = "../../base/base-ids" }
+base-ids = {workspace = true}
 base-url = { path = "../../base/base-url" }
 serde = { workspace = true, features = ["derive"] }
 thiserror = { workspace = true }

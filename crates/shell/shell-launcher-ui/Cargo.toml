@@ -21,16 +21,16 @@ anyview-fs = {path = "../../anyview/crates/anyview-fs"}
 anyview-image = {path = "../../anyview/crates/anyview-image"}
 anyview-peek = {path = "../../anyview/crates/anyview-peek", default-features = false, features = ["pane"]}
 anyview-platform = {path = "../../anyview/crates/anyview-platform"}
-keymap = {path = "../../keymap/keymap"}
+keymap = {workspace = true}
 dioxus = { workspace = true, features = ["macro", "html", "hooks", "signals"] }
-base-xdg = { path = "../../base/base-xdg" }
-ui-components = {path = "../../ui/ui-components"}
+base-xdg = {workspace = true}
+ui-components = {workspace = true}
 jiff = { workspace = true }
 # The name of a file's thumbnail in the freedesktop cache is the MD5 of its address.
 md-5 = { workspace = true }
-base-time = { path = "../../base/base-time" }
-base-clock = { path = "../../base/base-clock" }
-base-machine = { path = "../../base/base-machine" }
+base-time = {workspace = true}
+base-clock = {workspace = true}
+base-machine = {workspace = true}
 shell-launcher = {path = "../shell-launcher"}
 shell-model = {path = "../shell-model"}
 shell-settings = {path = "../shell-settings"}
@@ -42,16 +42,16 @@ layer-shell-hooks = {path = "../../layer-shell/layer-shell-hooks"}
 
 [dev-dependencies]
 # The real providers the tests give the panel (`tests/it/launcher_support`).
-base-testkit = {path = "../../base/base-testkit"}
+base-testkit = {workspace = true}
 shell-search = {path = "../shell-search"}
 png = { workspace = true }
-ui-harness = {path = "../../ui/ui-harness"}
+ui-harness = {workspace = true}
 image = { workspace = true, features = ["png", "jpeg", "webp"] }
 shell-ui-kit = {path = "../shell-ui-kit", features = ["harness"]}
 dioxus-ssr = { workspace = true }
-ui-lint = {path = "../../ui/ui-lint"}
+ui-lint = {workspace = true}
 layer-shell-host = {path = "../../layer-shell/layer-shell-host", features = ["debug-inject"]}
-ui-blitz = {path = "../../ui/ui-blitz", features = ["pdf"]}
+ui-blitz = {workspace = true, features = ["pdf"]}
 shell-host-config = {path = "../shell-host-config"}
 
 [[example]]

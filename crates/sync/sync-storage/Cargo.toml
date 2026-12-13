@@ -14,8 +14,8 @@ account-client = {path = "../../accounts/account-client"}
 account-core = {path = "../../accounts/account-core"}
 account-dbus = {path = "../../accounts/account-dbus"}
 account-match = {path = "../../accounts/account-match"}
-base-fs = {path = "../../base/base-fs"}
-base-ids = { path = "../../base/base-ids" }
+base-fs = {workspace = true}
+base-ids = {workspace = true}
 drive-cache = {path = "../drive-cache"}
 drive-core = {path = "../drive-core"}
 drive-fuse = {path = "../drive-fuse"}
@@ -37,7 +37,7 @@ toml_edit = { workspace = true }
 tokio = {workspace = true, features = ["io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"]}
 
 [dev-dependencies]
-base-testkit = {path = "../../base/base-testkit", features = ["tokio"]}
+base-testkit = {workspace = true, features = ["tokio"]}
 drive-fake = {path = "../drive-fake"}
 tempfile = { workspace = true }
 

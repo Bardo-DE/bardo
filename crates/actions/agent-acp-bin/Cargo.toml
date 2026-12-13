@@ -40,9 +40,9 @@ agent-acp-host = {path = "../agent-acp-host"}
 agent-client-protocol = { workspace = true }
 agent-launch = {path = "../agent-launch", features = ["dbus"]}
 agent-registry = {path = "../agent-registry"}
-base-ids = { path = "../../base/base-ids" }
+base-ids = {workspace = true}
 base-path = { path = "../../base/base-path" }
-base-xdg = { path = "../../base/base-xdg" }
+base-xdg = {workspace = true}
 dbus-kit = { path = "../../bus/dbus-kit" }
 futures-util = { workspace = true, features = ["std"] }
 permission-core = {path = "../permission-core"}

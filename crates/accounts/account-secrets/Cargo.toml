@@ -11,7 +11,7 @@ publish.workspace = true
 [dependencies]
 account-core = {path = "../account-core"}
 account-capability = {path = "../account-capability"}
-base-time = { path = "../../base/base-time" }
+base-time = {workspace = true}
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 oo7 = { workspace = true, optional = true }
@@ -29,7 +29,7 @@ apple-native-keyring-store = { workspace = true, features = ["keychain"], option
 windows-native-keyring-store = { workspace = true, optional = true }
 
 [dev-dependencies]
-base-testkit = {path = "../../base/base-testkit"}
+base-testkit = {workspace = true}
 account-secrets = { path = ".", features = ["testing", "keyring"] }
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros", "net", "io-util", "process"]}
 

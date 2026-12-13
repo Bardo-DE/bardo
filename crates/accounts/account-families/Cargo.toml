@@ -16,9 +16,9 @@ account-family-oauth = {path = "../account-family-oauth", optional = true}
 account-core = {path = "../account-core"}
 account-capability = {path = "../account-capability"}
 account-sheet = {path = "../account-sheet"}
-base-time = { path = "../../base/base-time" }
+base-time = {workspace = true}
 base-url = { path = "../../base/base-url" }
-base-clock = { path = "../../base/base-clock", features = ["tokio"], optional = true }
+base-clock = {workspace = true, features = ["tokio"], optional = true}
 account-provider = {path = "../account-provider"}
 http-core = {path = "../../network/http-core"}
 http-reqwest = {path = "../../network/http-reqwest", optional = true}
@@ -29,7 +29,7 @@ tailscale-io = {path = "../../network/tailscale-io", optional = true}
 thiserror = { workspace = true, optional = true }
 
 [dev-dependencies]
-base-testkit = {path = "../../base/base-testkit", features = ["tokio"]}
+base-testkit = {workspace = true, features = ["tokio"]}
 account-fake = {path = "../account-fake"}
 account-fake-servers = {path = "../account-fake-servers"}
 tokio = {workspace = true, features = ["io-util", "macros", "net", "process", "rt", "rt-multi-thread", "sync", "time"]}
@@ -46,8 +46,8 @@ account-proxy = {path = "../account-proxy"}
 account-proxy-io = {path = "../account-proxy-io"}
 serde_json = { workspace = true }
 base64 = { workspace = true }
-base-ids = { path = "../../base/base-ids" }
-base-clock = { path = "../../base/base-clock" }
+base-ids = {workspace = true}
+base-clock = {workspace = true}
 
 [features]
 # `set`: which provider files a daemon serves and the family of each (`set::load_specs`,

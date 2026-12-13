@@ -10,12 +10,12 @@ publish.workspace = true
 
 [dependencies]
 # The seam this crate fills (`DesktopHost`) and the config it installs into.
-ui-blitz = {path = "../ui-blitz"}
-ui-components = {path = "../ui-components"}
-base-xdg = { path = "../../base/base-xdg" }
+ui-blitz = {workspace = true}
+ui-components = {workspace = true}
+base-xdg = {workspace = true}
 # The keymap types and the sources the desktop's own settings are read through: kdeglobals and a
 # GNOME dconf dump. Only this I/O crate links the source crates.
-keymap = {path = "../../keymap/keymap"}
+keymap = {workspace = true}
 keymap-kde = {path = "../../keymap/keymap-kde"}
 keymap-gnome = {path = "../../keymap/keymap-gnome"}
 # The window the host is handed (the one winit's `Window` trait that `ui-blitz` names).
